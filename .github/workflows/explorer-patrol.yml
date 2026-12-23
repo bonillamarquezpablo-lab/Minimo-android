@@ -57,7 +57,9 @@ jobs:
         run: |
           node --check scripts/explorer-patrol.mjs
           node --check scripts/publish-explorer-patrol.mjs
+          node --check scripts/validate_explorer_patrol_report.mjs
           node scripts/test_explorer_patrol.mjs
+          node scripts/test_explorer_patrol_report.mjs
 
       - name: Compute the stable external asset cache fingerprint
         id: asset_cache_fingerprint
@@ -104,6 +106,10 @@ jobs:
           PATROL_TEST_URL: http://127.0.0.1:4175/
         run: node scripts/explorer-patrol.mjs
 
+      - name: Validate physical patrol route coverage and specialist evidence
+        if: always()
+        run: node scripts/validate_explorer_patrol_report.mjs
+
       - name: Stop isolated game server
         if: always()
         run: |
@@ -115,7 +121,8 @@ jobs:
         id: report
         if: always()
         run: |
-          if [ -s artifacts/explorer-patrol/report.json ]; then
+          if [ -s artifacts/explorer-patrol/report.json ] && [ -s artifacts/explorer-patrol/validation.json ] && \
+             node -e "const v=JSON.parse(require('node:fs').readFileSync('artifacts/explorer-patrol/validation.json','utf8'));process.exit(v.valid===true?0:1)"; then
             echo "available=true" >> "$GITHUB_OUTPUT"
           else
             echo "available=false" >> "$GITHUB_OUTPUT"
@@ -126,7 +133,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: explorer-patrol-${{ github.run_id }}
-          path: artifacts/explorer-patrol/report.json
+          path: |
+            artifacts/explorer-patrol/report.json
+            artifacts/explorer-patrol/validation.json
           if-no-files-found: warn
           retention-days: 30
 

@@ -14,6 +14,22 @@ const gameHtml = fs.readFileSync('index.html', 'utf8');
 const buildSite = fs.readFileSync('scripts/build_site.py', 'utf8');
 const startupGuard = fs.readFileSync('scripts/test_startup_guard.cjs', 'utf8');
 const faunaCapture = fs.readFileSync('scripts/fauna-visual-capture.mjs', 'utf8');
+assert.ok(gameHtml.includes("const enabled=typeof group.isEnabled==='function'?group.isEnabled():group.isVisible!==false") &&
+  gameHtml.includes("footingPlacementValid:footingPlacement?footingPlacement.valid===true:null") &&
+  gameHtml.includes("lastAction:group.__habitableStructureAudit?.lastAction||null"),
+  'The hut audit must expose actual visibility and automatic-repair state so diagnostic-only disabled huts cannot be called player-visible defects.');
+assert.ok(patrol.includes("const houseVisibilityNotConfirmed = group.id === 'houses' && row.enabled !== true;") &&
+  patrol.includes("hidden-in-isolated-test-awaiting-runtime-repair-check") &&
+  patrol.includes("if (houseVisibilityNotConfirmed)"),
+  'Ulf must preserve support-gap measurements but withhold critical gameplay classification until a hut is confirmed visible in the real game.');
+
+assert.ok(patrol.includes("footingPlacementValid: typeof row.footingPlacementValid === 'boolean' ? row.footingPlacementValid : null") &&
+  patrol.includes('footingPlacementRequested: row.footingPlacementRequested') &&
+  patrol.includes('footingPlacementActual: row.footingPlacementActual') &&
+  patrol.includes("title: 'Cabaña sin emplazamiento seguro en prueba aislada'") &&
+  patrol.includes('disabled-no-safe-footing-found-awaiting-runtime-repair-check') &&
+  patrol.includes('La medición no demuestra que sea visible al jugador'),
+  'Ulf must preserve failed safe-placement data and report it as an isolated-test warning, never as a confirmed visible gameplay defect.');
 
 assert.match(patrol, /\?test=1/);
 assert.match(patrol, /window\.__ELSN_TEST__/);
@@ -111,6 +127,10 @@ assert.ok(gameHtml.includes("const directClear=tryLandSegment(current.x,current.
   gameHtml.includes("collisionAwareSliding:true"),
   "Patrol pathfinding must use the same collision-aware sliding resolver as live NPC movement when a straight edge is blocked.");
 assert.match(patrol, /physicalRoutes\.every\(physicalNpcRoutePassed\)/);
+assert.ok(patrol.includes("report.world.observedIslands !== 13") &&
+  patrol.includes("report.world.physicalRouteComplete !== true") &&
+  patrol.includes("report.world.physicalRoutes.length !== 13"),
+  "A patrol without 13 verified observations and 13 completed physical routes must fail closed.");
 assert.ok(patrol.includes("page.locator('#intro.open').waitFor("));
 assert.match(patrol, /await newGame\.waitFor\(\{ state: 'visible'/);
 assert.match(patrol, /sceneViewSnapshot/);
@@ -137,6 +157,11 @@ assert.match(patrol, /SwiftShader p95 as labelled CI evidence/);
 assert.doesNotMatch(patrol, /p95 !== null && p95 > \(1000 \/ 60\)/, 'SwiftShader timing must not be reported as physical mobile GPU performance.');
 
 assert.match(patrol, /movementSupported/);
+assert.ok(patrol.includes("title: 'Cimentación sin validar en prueba aislada'") &&
+  patrol.includes('La patrulla lee la auditoría sin aplicar reparaciones') &&
+  patrol.includes('evidence: issueEvidence') &&
+  patrol.includes('footingMeshFootprintCorners'),
+  'Ulf must distinguish test-only retained structures from confirmed player-visible defects and preserve the exact foundation evidence.');
 assert.match(patrol, /const movementSupported = \['walkRoute','moveNpcAlongPath','moveAgentTo','navigateNpc'\]/);
 assert.match(patrol, /global\.movementSupported === true/);
 assert.doesNotMatch(patrol, /typeof window\.__ELSN_TEST__\?\.\[name\]/);
@@ -220,13 +245,19 @@ assert.doesNotMatch(patrol, /window\.BABYLON.*new BABYLON|scene\.createPickingRa
 assert.match(workflow, /schedule:/);
 assert.match(workflow, /0 \*\/6 \* \* \*/);
 assert.match(workflow, /workflow_dispatch:/);
+assert.ok(!workflow.includes('feat/inspector-coastal-texture-ab-capture'), 'The 0.6.408 candidate patrol is owned by the sequential unified Inspector workflow; do not launch a duplicate runner.');
+assert.ok(!workflow.includes('release/elsn-0.6.407-final'), 'The 0.6.408 candidate PR must not launch a second copy of the physical patrol.');
 assert.match(workflow, /PATROL_TEST_URL: http:\/\/127\.0\.0\.1:4175\//);
 assert.match(workflow, /node scripts\/explorer-patrol\.mjs/);
+assert.ok(workflow.includes('node scripts/validate_explorer_patrol_report.mjs'), 'Patrol reports must pass the 13-island and four-specialist validator.');
+assert.ok(workflow.includes('validation.json'), 'The report validator output must be archived with the patrol report.');
 assert.match(workflow, /node scripts\/publish-explorer-patrol\.mjs/);
 assert.match(workflow, /actions\/upload-artifact@v4/);
 
 assert.match(publisher, /inspector\/data\/explorer-patrol\/latest\.json/);
 assert.match(publisher, /inspector\/data\/explorer-patrol\/runs\//);
+assert.ok(publisher.includes("validationPath = 'artifacts/explorer-patrol/validation.json'"), 'The publisher must require a successful validation report.');
+assert.ok(publisher.includes("-validation.json"), 'The validated patrol gate must be archived per run.');
 assert.match(publisher, /inspector-status/);
 
 assert.match(inspectorHtml, /id="patrulla-exploradores"/);

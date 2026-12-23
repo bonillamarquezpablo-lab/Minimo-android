@@ -1,6 +1,8 @@
 (() => {
   'use strict';
   const OWNER='bonillamarquezpablo-lab', REPO='Minimo-android', WORKFLOW='coastal-reference.yml';
+  const CAPTURE_BRANCH='feat/inspector-coastal-texture-ab-capture';
+  const CAPTURE_BASELINE='release/elsn-0.6.407-final';
   const STATUS_BRANCH='inspector-status';
   const API='https://api.github.com/repos/'+OWNER+'/'+REPO;
   const GITHUB_WORKFLOW='https://github.com/'+OWNER+'/'+REPO+'/actions/workflows/'+WORKFLOW;
@@ -17,7 +19,12 @@
   const niceDate=value=>value?new Date(value).toLocaleString('es-ES',{dateStyle:'medium',timeStyle:'short'}):'—';
   const number=(v,d=1)=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v))?Number(v).toLocaleString('es-ES',{maximumFractionDigits:d}):'—';
   const formatElapsed=ms=>{if(!Number.isFinite(ms)||ms<0)return '—';const s=Math.round(ms/1000);if(s<60)return s+' s';const m=Math.floor(s/60),r=s%60;return m+' min '+String(r).padStart(2,'0')+' s';};
-  let chosenLevel='quick',activeRun=null,progressData=null,jobsData=null,activePhase='dawn',activeCompareZone='',comparePosition=50,differenceVisible=false,comparisonMode='wipe',radarData=null,selectedIsland=null,selectedStructure=null;
+  let chosenLevel='quick',activeRun=null,progressData=null,liveCaptureProgress=null,jobsData=null,activePhase='dawn',activeCompareZone='',comparePosition=50,differenceVisible=false,comparisonMode='wipe',differenceScope='scene',radarData=null,selectedIsland=null,selectedStructure=null;
+  let activeDifferenceSceneUrl='',activeDifferenceSandUrl='',activeDifferencePhaseIndex=0,activeDifferenceStrip=false;
+  let publishedComparisonData=null,publishedComparisonRun=null,lastPublishedComparisonLookupAt=0;
+  let originalComparisonData=null,focusedComparisonData=null,recentComparisonData=null,latestComparisonData=null,comparisonCatalog=null,lastCatalogLookupAt=0;
+  let importedComparison=null;
+  const importedComparisonObjectUrls=new Set();
   let currentToken='',refreshTimer=null,fetchBusy=false,refreshQueued=false,launching=false,latestRuns=[],activeRuns=[],selectedRunId=null,lastError=null,lastRunsFetchAt=0,lastJobsFetchAt=0,jobsRunId=null,lastProgressFetchAt=0,progressRunId=null,progressRunStatus=null,usedCachedApiResponse=false;
   let lastApiFailure='';
   const API_CACHE_PREFIX='elsn-inspector-public-api:';
@@ -112,6 +119,20 @@
     const stamp=Date.parse(run.run_started_at||run.created_at||'');
     return Number.isFinite(stamp)?'hace '+formatElapsed(Date.now()-stamp):'tiempo no disponible';
   }
+  function publicationApprovalPending(run=activeRun){
+    if(!run||run.status!=='waiting')return false;
+    const jobs=Array.isArray(jobsData?.jobs)?jobsData.jobs:[];
+    const inspection=jobs.find(job=>String(job.name||'').includes('Inspector único: todas las pruebas'));
+    const publisher=jobs.find(job=>String(job.name||'').includes('Publicar informes y capturas en historial protegido'));
+    return inspection?.status==='completed'&&publisher?.status==='waiting';
+  }
+  function publicationSaving(run=activeRun){
+    if(!run||!['in_progress','waiting'].includes(run.status))return false;
+    const jobs=Array.isArray(jobsData?.jobs)?jobsData.jobs:[];
+    const inspection=jobs.find(job=>String(job.name||'').includes('Inspector único: todas las pruebas'));
+    const publisher=jobs.find(job=>String(job.name||'').includes('Guardar automáticamente informes y capturas en el historial'));
+    return inspection?.status==='completed'&&publisher?.status==='in_progress';
+  }
   function renderActiveRuns(){
     activeRuns=(latestRuns||[]).filter(run=>isInspectorRun(run)&&['in_progress','queued','waiting','requested'].includes(run.status))
       .sort((a,b)=>Date.parse(b.created_at||0)-Date.parse(a.created_at||0));
@@ -132,9 +153,12 @@
     }
     list.innerHTML=activeRuns.map(run=>{
       const info=statusInfo(run),selected=run.id===activeRun?.id;
-      const line=run.status==='in_progress'?'En marcha '+runAgeLabel(run):'En cola '+runAgeLabel(run);
+      const publicationPending=selected&&publicationApprovalPending(run);
+      const publicationIsSaving=selected&&publicationSaving(run);
+      const label=publicationPending?'Publicación pendiente':publicationIsSaving?'Guardando capturas':info.label;
+      const line=publicationPending?'Pruebas terminadas · esperando aprobación':publicationIsSaving?'Pruebas terminadas · guardando imágenes':run.status==='in_progress'?'En marcha '+runAgeLabel(run):'En cola '+runAgeLabel(run);
       return '<button type="button" class="active-run-card '+(selected?'selected':'')+'" data-active-run="'+esc(run.id)+'" aria-pressed="'+String(selected)+'">'+
-        '<span class="active-run-top"><strong class="active-run-number">#'+esc(run.run_number)+'</strong><span class="active-run-status '+info.kind+'"><i></i>'+info.label+'</span><span class="active-run-time">'+esc(line)+'</span></span>'+
+        '<span class="active-run-top"><strong class="active-run-number">#'+esc(run.run_number)+'</strong><span class="active-run-status '+info.kind+'"><i></i>'+label+'</span><span class="active-run-time">'+esc(line)+'</span></span>'+
         '<span class="active-run-branch">'+esc(run.head_branch||'Rama desconocida')+' <span>· '+esc(String(run.head_sha||'').slice(0,8))+'</span></span>'+
         '<span class="active-run-track '+(run.status==='in_progress'?'is-running':'is-queued')+'"><i></i></span>'+
         '<span class="active-run-bottom"><span>'+(run.event==='pull_request'?'Pull request':run.event==='workflow_dispatch'?'Iniciada desde el panel':'Ejecución automática')+'</span><b>'+(selected?'DETALLE ABIERTO':'VER DETALLE →')+'</b></span></button>';
@@ -165,7 +189,9 @@
     const done=normalized.filter(p=>['passed','completed','skipped'].includes(p.status)).length;
     const failed=normalized.filter(p=>p.status==='failed'||p.status==='timed_out').length;
     const running=normalized.find(p=>p.status==='running'||p.status==='in_progress');
-    const queued=['queued','waiting','requested'].includes(activeRun?.status);
+    const publicationPending=publicationApprovalPending(activeRun);
+    const publicationIsSaving=publicationSaving(activeRun);
+    const queued=['queued','waiting','requested'].includes(activeRun?.status)&&!publicationPending&&!publicationIsSaving;
     const percent=normalized.length?Math.round(done/normalized.length*100):null;
     const indeterminate=!queued&&activeRun?.status==='in_progress'&&done===0;
     $('progressValue').textContent=queued?'—':indeterminate?'↻':percent===null?'—':percent+'%';
@@ -174,10 +200,14 @@
     $('progressTrack').style.width=indeterminate?'':(percent??0)+'%';
     $('progressTrack').classList.toggle('indeterminate',indeterminate);
     const runningGuide=running?phaseGuide(running.name):null;
-    $('runPhaseStatus').textContent=queued?'EN COLA':running?(failed?'EN CURSO · CON AVISOS':'EN CURSO'):failed?'REVISAR':done===normalized.length&&normalized.length?'COMPLETADA':'PREPARANDO';
-    $('runPhaseTitle').textContent=queued?'Esperando a que GitHub asigne un runner':running?runningGuide.title:failed?failed+' comprobación(es) necesitan revisión':done===normalized.length&&normalized.length?'Inspección completada':'Preparando la siguiente fase';
-    $('runPhaseDescription').textContent=queued
-      ?'La prueba está en cola. Todavía no ha empezado; el porcentaje aparecerá cuando GitHub publique sus pasos.'
+    $('runPhaseStatus').textContent=publicationPending?'PRUEBAS TERMINADAS · PUBLICACIÓN PENDIENTE':publicationIsSaving?'GUARDANDO CAPTURAS EN EL HISTORIAL':queued?'EN COLA':running?(failed?'EN CURSO · CON AVISOS':'EN CURSO'):failed?'REVISAR':done===normalized.length&&normalized.length?'COMPLETADA':'PREPARANDO';
+    $('runPhaseTitle').textContent=publicationPending?'Esperando aprobación para guardar el historial':publicationIsSaving?'Inspección completada; guardando las imágenes':queued?'Esperando a que GitHub asigne un runner':running?runningGuide.title:failed?failed+' comprobación(es) necesitan revisión':done===normalized.length&&normalized.length?'Inspección completada':'Preparando la siguiente fase';
+    $('runPhaseDescription').textContent=publicationPending
+      ?'Esta es una ejecución anterior que todavía espera aprobación para publicar el historial.'
+      :publicationIsSaving
+        ?'Las pruebas han terminado. El Centro está guardando las imágenes verificadas y la comparación para que puedas abrirlas y usar el deslizador.'
+      :queued
+        ?'La prueba está en cola. Todavía no ha empezado; el porcentaje aparecerá cuando GitHub publique sus pasos.'
       :running
         ?runningGuide.detail+' Tiempo en esta fase: '+formatElapsed(Date.now()-Date.parse(running.startedAt||new Date().toISOString()))+'. '+(done?done+' fase(s) terminadas.':'Aún no hay fases terminadas; mostramos actividad, no un 0% engañoso.')
         :failed?'Hay resultados que necesitan revisión. Abre los pasos para ver cuáles.':done===normalized.length&&normalized.length?'Todas las fases publicadas han terminado.':'Los pasos aparecerán aquí conforme avance la prueba.';
@@ -269,6 +299,173 @@
     finally{window.clearTimeout(timeout);}
     return null;
   }
+  async function fetchLiveCaptureProgress(run){
+    if(!run?.id)return null;
+    const controller=new AbortController();
+    const timeout=window.setTimeout(()=>controller.abort(),6000);
+    try{
+      const response=await fetch(RAW+'/active-capture-progress.json?cache='+Date.now(),{
+        method:'GET',mode:'cors',credentials:'omit',cache:'no-store',signal:controller.signal
+      });
+      if(!response.ok)return null;
+      const snapshot=await response.json();
+      if(snapshot?.schema!==1||String(snapshot.runId)!==String(run.id))return null;
+      return snapshot;
+    }catch(_){return null;}
+    finally{window.clearTimeout(timeout);}
+  }
+  async function fetchComparisonIndex(runId){
+    const id=String(runId||'');
+    if(!/^\d+$/.test(id))return null;
+    const controller=new AbortController();
+    const timeout=window.setTimeout(()=>controller.abort(),9000);
+    try{
+      const response=await fetch(RAW+'/runs/'+id+'-comparison.json?cache='+Date.now(),{
+        method:'GET',mode:'cors',credentials:'omit',cache:'no-store',signal:controller.signal
+      });
+      if(response.ok)return await response.json();
+    }catch(_){}
+    finally{window.clearTimeout(timeout);}
+    return null;
+  }
+  function countVerifiedComparisonPairs(data){
+    return (data?.zones||[]).reduce((total,zone)=>total+
+      (Array.isArray(zone.phases)?zone.phases.filter(row=>row?.before?.cameraVerified===true&&row?.after?.cameraVerified===true).length:0),0);
+  }
+  function mergePublishedComparisonSets(original,focused,catalog,recent=null,latest=null){
+    const namespace=(data,prefix,label)=>{
+      const previews={};
+      const zones=(data.zones||[]).map(zone=>{
+        const id=prefix+':'+zone.id;
+        previews[id]=data.previews?.[zone.id]||zone.previews||{};
+        return {...zone,id,label:label+' · '+(zone.label||zone.id)};
+      });
+      return {zones,previews};
+    };
+    const latestIsSeparate=!!(latest&&String(latest.runId)!==String(recent?.runId||''));
+    const latestSet=latestIsSeparate?namespace(latest,'latest','NUEVAS · ISLA 01'):{zones:[],previews:{}};
+    const recentIsLatest=!!(recent&&latest&&String(recent.runId)===String(latest.runId));
+    const recentLabel=recentIsLatest?'NUEVAS · ISLA 01':'RECIENTES · ENCUADRES INDEPENDIENTES';
+    const recentSet=recent?namespace(recent,'recent',recentLabel):{zones:[],previews:{}};
+    const detail=namespace(focused,'focus','COMPARACIONES ENLAZADAS');
+    const archive=namespace(original,'original','ARCHIVO HISTÓRICO');
+    const zones=[...latestSet.zones,...recentSet.zones,...detail.zones,...archive.zones];
+    return {
+      schema:1,runId:latest?.runId||recent?.runId||focused.runId,builds:latest?.builds||recent?.builds||focused.builds||original.builds,
+      zones,previews:{...latestSet.previews,...recentSet.previews,...detail.previews,...archive.previews},
+      sourceSets:{
+        originalRunId:String(original.runId),originalPairCount:countVerifiedComparisonPairs(original),
+        focusedRunId:String(focused.runId),focusedPairCount:countVerifiedComparisonPairs(focused),
+        recentRunId:String(recent?.runId||''),recentPairCount:recent?countVerifiedComparisonPairs(recent):0,
+        latestRunId:String(latest?.runId||''),latestPairCount:latestIsSeparate?countVerifiedComparisonPairs(latest):0,
+        latestIncluded:latestIsSeparate,recentIndependent:!!recent,matchedCameras:true
+      },
+      previewPersistence:{
+        status:'published',completeness:'complete',complete:true,zones:zones.length,
+        assets:Number(latestIsSeparate?(latest?.previewPersistence?.assets||0):0)+Number(recent?.previewPersistence?.assets||0)+Number(focused.previewPersistence?.assets||0)+Number(original.previewPersistence?.assets||0),
+        historyUrl:(latestIsSeparate?latest?.previewPersistence?.historyUrl:null)||recent?.previewPersistence?.historyUrl||focused.previewPersistence?.historyUrl||original.previewPersistence?.historyUrl||null,
+        publishedAt:(latestIsSeparate?latest?.previewPersistence?.publishedAt:null)||recent?.previewPersistence?.publishedAt||focused.previewPersistence?.publishedAt||original.previewPersistence?.publishedAt||null,
+        assetMode:latestIsSeparate?'latest-run-plus-original-archive-and-closeups':recent?'original-archive-plus-matched-and-independent-closeups':'linked-original-archive-and-matched-closeups'
+      },
+      capturePlan:latestIsSeparate?latest.capturePlan:recent?.capturePlan||focused.capturePlan||null
+    };
+  }
+  async function loadComparisonCatalog(force=false){
+    if(!force&&originalComparisonData&&focusedComparisonData&&
+       (!comparisonCatalog?.recent||recentComparisonData)&&(!comparisonCatalog?.latest||latestComparisonData)&&
+       Date.now()-lastCatalogLookupAt<120000)return true;
+    lastCatalogLookupAt=Date.now();
+    try{
+      const response=await fetch(RAW+'/comparison-catalog.json?cache='+Date.now(),{
+        method:'GET',mode:'cors',credentials:'omit',cache:'no-store'
+      });
+      if(!response.ok)return false;
+      const catalog=await response.json();
+      const originalId=String(catalog?.original?.runId||'');
+      const focusedId=String(catalog?.focused?.runId||'');
+      const recentId=String(catalog?.recent?.runId||'');
+      const latestId=String(catalog?.latest?.runId||'');
+      if(catalog?.schema!==1||!/^[0-9]+$/.test(originalId)||!/^[0-9]+$/.test(focusedId)||
+         catalog?.focused?.matchedCameras!==true||String(catalog?.focused?.sourceOriginalRunId||'')!==originalId||
+         Number(catalog?.original?.pairCount)!==104||Number(catalog?.focused?.pairCount)!==16)return false;
+      if(catalog?.recent&&(!/^[0-9]+$/.test(recentId)||Number(catalog.recent.pairCount)!==24||
+         catalog.recent.matchedCameras!==false))return false;
+      const allowedLatestScopes=['island-coast-smoke-4','island-coast-closeup-24','island-coast-40','full','single-view','single-coast-zone','capture-batch'];
+      if(catalog?.latest&&(!/^[0-9]+$/.test(latestId)||!Number.isInteger(Number(catalog.latest.pairCount))||
+         Number(catalog.latest.pairCount)<1||!allowedLatestScopes.includes(String(catalog.latest.captureScope||''))||
+         catalog.latest.matchedCameras!==false))return false;
+      const [original,focused,recent,latest]=await Promise.all([
+        fetchComparisonIndex(originalId),fetchComparisonIndex(focusedId),
+        recentId?fetchComparisonIndex(recentId):Promise.resolve(null),
+        latestId?fetchComparisonIndex(latestId):Promise.resolve(null)
+      ]);
+      if(!hasPublishedComparison(original)||!hasPublishedComparison(focused))return false;
+      if(String(original.runId)!==originalId||String(focused.runId)!==focusedId||
+         String(focused.sourceOriginalRunId||focused.capturePlan?.referenceRunId||'')!==originalId||
+         countVerifiedComparisonPairs(original)!==104||countVerifiedComparisonPairs(focused)!==16)return false;
+      const referencePairs=(focused.zones||[]).reduce((total,zone)=>total+
+        (zone.phases||[]).filter(row=>row?.before?.referenceCameraVerified===true&&row?.after?.referenceCameraVerified===true).length,0);
+      if(referencePairs!==16)return false;
+      if(recentId&&(!hasPublishedComparison(recent)||String(recent.runId)!==recentId||
+         recent.capturePlan?.scope!=='island-coast-closeup-24'||
+         recent.previewPersistence?.completeness!=='complete'||countVerifiedComparisonPairs(recent)!==24))return false;
+      if(latestId&&(!hasPublishedComparison(latest)||String(latest.runId)!==latestId||
+         latest.capturePlan?.scope!==String(catalog.latest.captureScope)||
+         latest.previewPersistence?.completeness!=='complete'||
+         countVerifiedComparisonPairs(latest)!==Number(catalog.latest.pairCount)))return false;
+      const previousLatestId=String(comparisonCatalog?.latest?.runId||'');
+      comparisonCatalog=catalog;
+      originalComparisonData=original;
+      focusedComparisonData=focused;
+      recentComparisonData=recentId?recent:null;
+      latestComparisonData=latestId?latest:null;
+      publishedComparisonData=mergePublishedComparisonSets(original,focused,catalog,recentComparisonData,latestComparisonData);
+      if(latestId&&latestId!==previousLatestId&&latest?.zones?.length){
+        const prefix=recentId===latestId?'recent:':'latest:';
+        const defaultLatestZone=latest.zones.find(zone=>/wet-dry-transition/.test(String(zone.id||'')))||latest.zones[0];
+        activeCompareZone=prefix+defaultLatestZone.id;
+      }
+      publishedComparisonRun={id:latestId||recentId||focusedId,status:'completed',name:latestId?'Última tanda y archivo de comparaciones':recentId?'Archivo original y primeros planos recientes':'Comparación cercana enlazada al archivo original'};
+      lastPublishedComparisonLookupAt=Date.now();
+      return true;
+    }catch(_){return false;}
+  }
+  async function fetchComparisonProgress(run){
+    if(!run?.id)return null;
+    const controller=new AbortController();
+    const timeout=window.setTimeout(()=>controller.abort(),9000);
+    try{
+      const response=await fetch(RAW+'/runs/'+run.id+'-comparison.json?cache='+Date.now(),{
+        method:'GET',mode:'cors',credentials:'omit',cache:'no-store',signal:controller.signal
+      });
+      if(response.ok)return await response.json();
+    }catch(_){}
+    finally{window.clearTimeout(timeout);}
+    return null;
+  }
+  async function loadPublishedComparison(preferredRun=null,force=false){
+    if(!force&&publishedComparisonData&&Date.now()-lastPublishedComparisonLookupAt<120000)return publishedComparisonData;
+    if(await loadComparisonCatalog(force))return publishedComparisonData;
+    const candidates=[
+      ...(preferredRun?.status==='completed'?[preferredRun]:[]),
+      ...(latestRuns||[]).filter(run=>run.status==='completed'&&isInspectorRun(run)&&
+        (!preferredRun||String(run.id)!==String(preferredRun.id)))
+    ].filter((run,index,all)=>all.findIndex(item=>String(item.id)===String(run.id))===index).slice(0,5);
+    const records=await Promise.all(candidates.map(async candidate=>({
+      candidate,record:await fetchComparisonProgress(candidate)
+    })));
+    for(const item of records){
+      const comparison=item.record?.results?.beforeAfter||item.record?.beforeAfter||item.record;
+      if(hasPublishedComparison(comparison)){
+        publishedComparisonData=comparison;
+        publishedComparisonRun=item.candidate;
+        lastPublishedComparisonLookupAt=Date.now();
+        return comparison;
+      }
+    }
+    lastPublishedComparisonLookupAt=Date.now();
+    return publishedComparisonData;
+  }
   function findLatestInspectorRun(runs){
     const matching=(runs||[]).filter(isInspectorRun);
     const live=matching.filter(run=>['in_progress','queued','waiting','requested'].includes(run.status));
@@ -330,6 +527,10 @@
         renderRunShell(activeRun);
       }
       const run=activeRun;
+      const comparisonNeedsRefresh=!publishedComparisonData||
+        (run?.status==='completed'&&String(publishedComparisonRun?.id)!==String(run.id))||
+        Date.now()-lastPublishedComparisonLookupAt>120000;
+      await loadPublishedComparison(run,comparisonNeedsRefresh);
       if(!run){
         await loadLastGoodManifest(null,force&&!lastGoodManifest);
         const display=composeDisplayManifest(null,lastGoodManifest);renderLastGoodNotice(display);
@@ -346,6 +547,7 @@
         progressData=manifest;
         progressRunId=run.id;
         progressRunStatus=run.status;
+        liveCaptureProgress=await fetchLiveCaptureProgress(run);
       }
       if(hasUsableReport(manifest)){lastGoodManifest=manifest;lastGoodRun=run;lastGoodLookupAt=Date.now();}
       else await loadLastGoodManifest(run.id,force&&!lastGoodManifest);
@@ -364,6 +566,7 @@
         try{
           jobs=await apiGet(jobsUrl);
           jobsData=jobs;jobsRunId=run.id;lastJobsFetchAt=Date.now();
+          renderActiveRuns();
         }catch(error){
           jobsError=error;
           if(jobsData&&jobsRunId===run.id)jobs=jobsData;
@@ -454,6 +657,86 @@
     finally{launching=false;$('launchButton').disabled=false;$('launchButton').innerHTML='Iniciar inspección <span aria-hidden="true">↗</span>';}
   }
   $('launchButton').addEventListener('click',launchInspection);
+
+  let captureLaunching=false;
+  async function launchSingleCapture(){
+    if(captureLaunching)return;
+    const status=$('captureRunStatus');
+    const button=$('captureRunButton');
+    saveToken();
+    if(!currentToken){
+      const details=$('tokenDetails');
+      if(details)details.open=true;
+      status.textContent='Abre Conexión avanzada, introduce tu token de GitHub con permiso Actions: Read and write y pulsa de nuevo.';
+      $('githubToken')?.focus();
+      return;
+    }
+    const island=Number($('captureIslandIndex')?.value||1);
+    const profile=$('captureProfile')?.value||'wet-dry-transition';
+    const phase=$('capturePhase')?.value||'dawn';
+    if(!Number.isInteger(island)||island<1||island>13||!['wet-dry-transition','surf-foam'].includes(profile)||!['dawn','noon','dusk','midnight','all'].includes(phase)){
+      status.textContent='Revisa la isla, la vista y la hora seleccionadas.';
+      return;
+    }
+    captureLaunching=true;
+    button.disabled=true;
+    button.textContent='Enviando captura…';
+    status.textContent='Preparando una captura puntual para la isla '+island+'…';
+    const existingIds=new Set(latestRuns.map(run=>run.id)),clickedAt=Date.now();
+    const inputs={
+      inspection_level:'deep',
+      capture_only:true,
+      capture_island_index:String(island),
+      capture_profile:profile,
+      capture_phase:phase,
+      before_ref:CAPTURE_BASELINE
+    };
+    try{
+      const response=await fetch(API+'/actions/workflows/'+WORKFLOW+'/dispatches',{
+        method:'POST',
+        headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+currentToken,'X-GitHub-Api-Version':'2022-11-28','Content-Type':'application/json'},
+        body:JSON.stringify({ref:CAPTURE_BRANCH,inputs})
+      });
+      if(!response.ok){
+        const body=await response.text();
+        throw new Error('GitHub rechazó la captura ('+response.status+'): '+body.slice(0,260));
+      }
+      activePhase=phase==='all'?'dawn':phase;
+      document.querySelectorAll('[data-phase]').forEach(item=>item.setAttribute('aria-pressed',String(item.dataset.phase===activePhase)));
+      status.textContent='Solicitud aceptada. Localizando la captura…';
+      const run=await findNewDispatch(existingIds,CAPTURE_BRANCH,clickedAt);
+      if(run){
+        selectedRunId=run.id;
+        activeRun=run;
+        status.textContent='Captura en marcha · ejecución #'+(run.run_number||run.id)+'. Al terminar aparecerá guardada aquí.';
+        await refreshDashboard(true);
+      }else{
+        status.textContent='GitHub aceptó la captura. El Centro actualizará el estado cuando aparezca la ejecución.';
+        await refreshDashboard(true);
+      }
+    }catch(error){
+      status.textContent='No se pudo iniciar la captura: '+String(error?.message||error);
+    }finally{
+      captureLaunching=false;
+      button.disabled=false;
+      button.textContent='Capturar y guardar';
+    }
+  }
+  $('captureRunButton')?.addEventListener('click',launchSingleCapture);
+  const capturePhaseSelect=$('capturePhase');
+  function syncCapturePhaseChoices(){
+    const selected=capturePhaseSelect?.value||'dawn';
+    document.querySelectorAll('[data-capture-phase-choice]').forEach(button=>
+      button.setAttribute('aria-pressed',String(button.dataset.capturePhaseChoice===selected)));
+  }
+  document.querySelectorAll('[data-capture-phase-choice]').forEach(button=>button.addEventListener('click',()=>{
+    if(!capturePhaseSelect)return;
+    capturePhaseSelect.value=button.dataset.capturePhaseChoice||'dawn';
+    capturePhaseSelect.dispatchEvent(new Event('change',{bubbles:true}));
+    syncCapturePhaseChoices();
+  }));
+  capturePhaseSelect?.addEventListener('change',syncCapturePhaseChoices);
+  syncCapturePhaseChoices();
 
   function metricDelta(before,after,direction){
     if(!Number.isFinite(Number(before))||!Number.isFinite(Number(after)))return {label:'Sin comparación',kind:'neutral'};
@@ -567,45 +850,101 @@
     const data=manifest?.results?.beforeAfter;
     const zones=Array.isArray(data?.zones)?data.zones:[];
     const previews=data?.previews||{};
-    let readyPairs=0,totalPairs=0,readyImages=0;
-    const pairCard=(zoneLabel,phase,zonePreviews,phaseRow)=>{
+    let totalPairs=0,totalImages=0;
+    const pairCard=(zoneLabel,phase,zonePreviews,phaseRow,pairKey)=>{
       const before=getPhaseCaptureUrl(zonePreviews,'before',phase.id);
       const after=getPhaseCaptureUrl(zonePreviews,'after',phase.id);
       const verified=!!(phaseRow?.before?.cameraVerified&&phaseRow?.after?.cameraVerified);
-      const valid=verified&&!!before&&!!after;
       totalPairs++;
-      if(before)readyImages++;
-      if(after)readyImages++;
-      if(valid)readyPairs++;
       const imageLink=(url,label,side)=>url
-        ?'<a class="evidence-image-link" href="'+esc(url)+'" target="_blank" rel="noopener" aria-label="Abrir imagen '+side+' de '+esc(zoneLabel)+' · '+esc(phase.label)+'"><img src="'+esc(url)+'" alt="'+esc(zoneLabel)+' · '+esc(phase.label)+' · '+side+'" loading="lazy" decoding="async"><span>'+side+'</span></a>'
-        :'<div class="evidence-missing">'+label+' pendiente</div>';
-      return '<article class="evidence-card'+(valid?' is-ready':' is-partial')+'"><div class="evidence-card-head"><strong>'+esc(phase.label)+'</strong><small>'+esc(phase.time)+'</small></div><div class="evidence-pair">'+imageLink(before,'ANTES','ANTES')+imageLink(after,'DESPUÉS','DESPUÉS')+'</div><small class="evidence-card-state">'+(valid?'Cámara verificada':before||after?'Imagen parcial':'Sin imágenes')+'</small></article>';
+        ?'<a class="evidence-image-link" data-evidence-side="'+side+'" href="'+esc(url)+'" target="_blank" rel="noopener" aria-label="Abrir imagen '+side+' de '+esc(zoneLabel)+' · '+esc(phase.label)+'"><img data-evidence-image="true" data-evidence-key="'+esc(pairKey)+'" data-evidence-side="'+side+'" src="'+esc(url)+'" alt="'+esc(zoneLabel)+' · '+esc(phase.label)+' · '+side+'" loading="lazy" decoding="async"><span>'+side+'</span><small class="evidence-image-state">Comprobando…</small></a>'
+        :'<div class="evidence-missing">'+label+' no generada</div>';
+      if(before)totalImages++;
+      if(after)totalImages++;
+      return '<article class="evidence-card is-checking" data-evidence-pair="'+esc(pairKey)+'" data-camera-verified="'+String(verified)+'"><div class="evidence-card-head"><strong>'+esc(phase.label)+'</strong><small>'+esc(phase.time)+'</small></div><div class="evidence-pair">'+imageLink(before,'ANTES','ANTES')+imageLink(after,'DESPUÉS','DESPUÉS')+'</div><small class="evidence-card-state" aria-live="polite">Verificando las dos imágenes y la cámara…</small></article>';
     };
     let html='';
     if(zones.length){
       html=zones.map((zone,index)=>{
         const zonePreviews=previews[zone.id]||zone.previews||{};
         const phaseRows=Array.isArray(zone.phases)?zone.phases:[];
-        const firstPairCount=readyPairs;
-        const cards=PHASES.map(phase=>pairCard(zone.label||zone.id,phase,zonePreviews,phaseRows.find(row=>row.id===phase.id))).join('');
-        const zoneReady=readyPairs-firstPairCount;
+        const firstPairIndex=totalPairs;
+        const cards=PHASES.map(phase=>pairCard(zone.label||zone.id,phase,zonePreviews,phaseRows.find(row=>row.id===phase.id),'pair-'+index+'-'+phase.id)).join('');
+        const zonePairCount=totalPairs-firstPairIndex;
         const island=Number.isInteger(zone.islandIndex)?' · Isla '+(zone.islandIndex+1):'';
-        return '<details class="evidence-zone" '+(index===0?'open':'')+'><summary><span>'+esc(zone.label||zone.id)+esc(island)+'</span><small>'+zoneReady+'/4 horas</small></summary><div class="evidence-zone-grid">'+cards+'</div></details>';
+        return '<details class="evidence-zone" '+(index===0?'open':'')+' data-evidence-zone="'+index+'"><summary><span>'+esc(zone.label||zone.id)+esc(island)+'</span><small data-evidence-zone-count>0/'+zonePairCount+' pares verificados</small></summary><div class="evidence-zone-grid">'+cards+'</div></details>';
       }).join('');
     }else{
-      // Backward compatibility with earlier single-zone four-hour reports.
-      const legacy=PHASES.map(phase=>pairCard('Bahía de Hrafn',phase,previews[phase.id]||{},null)).join('');
+      const legacy=PHASES.map((phase,index)=>pairCard('Bahía de Hrafn',phase,previews[phase.id]||{},null,'legacy-'+index)).join('');
       html=legacy;
     }
     const source=manifest?._sourceRun;
-    const archiveLink=source?.html_url?'<a class="evidence-archive-link" href="'+esc(source.html_url+'#artifacts')+'" target="_blank" rel="noopener">Abrir archivos originales y el informe completo</a>':'';
-    $('evidenceGrid').innerHTML=html+archiveLink;
-    $('evidenceStatus').textContent=readyPairs+' / '+totalPairs+' pares · '+readyImages+' imágenes cargadas';
-    $('evidenceGrid').classList.toggle('waiting',!readyImages);
-    $('evidenceGrid').setAttribute('aria-label',readyImages?readyPairs+' pares antes y después con '+readyImages+' imágenes':'Las capturas todavía no están disponibles');
+    const runPrefix='https://github.com/'+OWNER+'/'+REPO+'/actions/runs/';
+    const archiveUrl=typeof source?.html_url==='string'&&source.html_url.startsWith(runPrefix)?source.html_url+'#artifacts':'';
+    const archiveLink=archiveUrl?'<a class="evidence-archive-link" href="'+esc(archiveUrl)+'" target="_blank" rel="noopener">Abrir archivos originales y el informe completo</a>':'';
+    const grid=$('evidenceGrid');
+    grid.innerHTML=html+archiveLink;
+    const updateCounts=()=>{
+      let verifiedPairs=0,loadedImages=0,failedImages=0;
+      grid.querySelectorAll('[data-evidence-pair]').forEach(card=>{
+        const images=[...card.querySelectorAll('img[data-evidence-image]')];
+        const ready=images.filter(image=>image.dataset.evidenceState==='ready');
+        const failed=images.filter(image=>image.dataset.evidenceState==='failed');
+        loadedImages+=ready.length;failedImages+=failed.length;
+        const verified=card.dataset.cameraVerified==='true';
+        const complete=images.length===2&&ready.length===2&&verified;
+        card.classList.toggle('is-ready',complete);
+        card.classList.toggle('is-partial',!complete);
+        card.classList.toggle('is-checking',images.some(image=>!['ready','failed'].includes(image.dataset.evidenceState)));
+        const state=card.querySelector('.evidence-card-state');
+        if(state)state.textContent=complete?'Par verificado · cámara y 2 PNG íntegros'
+          :failed.length?'Error de archivo · '+failed.length+' imagen(es) no válidas'
+          :!verified?'Imágenes cargadas · falta verificar la cámara'
+          :ready.length+'/2 imágenes cargadas · esperando la pareja completa';
+        if(complete)verifiedPairs++;
+      });
+      grid.querySelectorAll('[data-evidence-zone]').forEach(zone=>{
+        const cards=[...zone.querySelectorAll('[data-evidence-pair]')];
+        const count=cards.filter(card=>card.classList.contains('is-ready')).length;
+        const label=zone.querySelector('[data-evidence-zone-count]');
+        if(label)label.textContent=count+'/'+cards.length+' pares verificados';
+      });
+      $('evidenceStatus').textContent=verifiedPairs+' / '+totalPairs+' pares verificados · '+loadedImages+' / '+totalImages+' imágenes íntegras'+(failedImages?' · '+failedImages+' fallidas':'');
+      grid.classList.toggle('waiting',verifiedPairs===0);
+      grid.setAttribute('aria-label',verifiedPairs
+        ?verifiedPairs+' pares antes y después comprobados; '+loadedImages+' imágenes cargadas'
+        :'Las capturas todavía no han superado la verificación de imagen y cámara');
+    };
+    const validateImage=image=>{
+      const finish=(valid,reason)=>{
+        if(image.dataset.evidenceState==='ready'||image.dataset.evidenceState==='failed')return;
+        const link=image.closest('a');
+        image.dataset.evidenceState=valid?'ready':'failed';
+        if(link){
+          link.classList.toggle('is-image-valid',valid);
+          link.classList.toggle('is-image-invalid',!valid);
+          const state=link.querySelector('.evidence-image-state');
+          if(state)state.textContent=valid?image.naturalWidth+'×'+image.naturalHeight:reason||'Imagen no válida';
+          if(!valid)link.removeAttribute('href');
+        }
+        updateCounts();
+      };
+      const loaded=()=>{
+        const valid=image.naturalWidth>=640&&image.naturalHeight>=360;
+        finish(valid,valid?'':'Resolución insuficiente');
+      };
+      image.addEventListener('load',loaded,{once:true});
+      image.addEventListener('error',()=>finish(false,'No se pudo cargar'),{once:true});
+      if(image.complete){
+        if(image.naturalWidth>0)loaded();
+        else finish(false,'Archivo no disponible');
+      }
+    };
+    grid.querySelectorAll('img[data-evidence-image]').forEach(validateImage);
+    updateCounts();
   }
   function safeComparisonUrl(value){
+    if(typeof value==='string'&&importedComparisonObjectUrls.has(value))return value;
     const prefix=RAW+'/';
     if(typeof value!=='string'||!value.startsWith(prefix)||value.includes('..'))return '';
     const clean=value.split(/[?#]/)[0].toLowerCase();
@@ -620,6 +959,463 @@
     }
     return '';
   }
+  function renderRecentCaptureViews(data){
+    const grid=$('captureRecentGrid');
+    const meta=$('captureRecentMeta');
+    if(!grid)return;
+    const zones=Array.isArray(data?.zones)?data.zones:[];
+    const previews=data?.previews||{};
+    const beforeBuild=String(data?.builds?.before?.build||'ANTES');
+    const afterBuild=String(data?.builds?.after?.build||'DESPUÉS');
+    const islands=new Map();
+    const sourceRank=id=>id.startsWith('latest:')?5:id.startsWith('recent:')?4:id.startsWith('focus:')?3:id.startsWith('original:')?1:2;
+    const viewLabel=zone=>{
+      const profile=String(zone.cameraProfile||zone.id||'');
+      if(profile.includes('wet-dry-transition'))return 'Arena húmeda y seca';
+      if(profile.includes('surf-foam'))return 'Espuma y rompiente';
+      const label=String(zone.label||zone.id||'Vista de costa')
+        .replace(/^(?:NUEVAS · ISLA \\d+|RECIENTES · ENCUADRES INDEPENDIENTES|ÚLTIMA TANDA PUBLICADA|PRIMEROS PLANOS RECIENTES · INDEPENDIENTES|PRIMEROS PLANOS ENLAZADOS|COMPARACIONES ENLAZADAS|ARCHIVO HISTÓRICO|ARCHIVO ORIGINAL) · /,'')
+        .replace(/^Isla\s+\d+\s*[—-]\s*/i,'')
+        .replace(/\s*[—-]\s*encuadre\s+\d+(?:\/\d+)?$/i,'').trim();
+      return label||'Vista de costa';
+    };
+    for(const zone of zones){
+      if(!Number.isInteger(zone.islandIndex)||zone.islandIndex<0||zone.islandIndex>12)continue;
+      const zonePreviews=previews[zone.id]||zone.previews||{};
+      const rows=Array.isArray(zone.phases)?zone.phases:[];
+      const row=rows.find(item=>item.id===activePhase&&item?.before?.cameraVerified===true&&item?.after?.cameraVerified===true&&
+        getPhaseCaptureUrl(zonePreviews,'before',item.id)&&getPhaseCaptureUrl(zonePreviews,'after',item.id))
+        ||rows.find(item=>item.id==='dawn'&&item?.before?.cameraVerified===true&&item?.after?.cameraVerified===true&&
+        getPhaseCaptureUrl(zonePreviews,'before',item.id)&&getPhaseCaptureUrl(zonePreviews,'after',item.id))
+        ||rows.find(item=>item?.before?.cameraVerified===true&&item?.after?.cameraVerified===true&&
+        getPhaseCaptureUrl(zonePreviews,'before',item.id)&&getPhaseCaptureUrl(zonePreviews,'after',item.id));
+      if(!row)continue;
+      const index=zone.islandIndex;
+      const profile=String(zone.cameraProfile||zone.id||'');
+      const source=String(zone.id||'');
+      const candidate={
+        zoneId:String(zone.id),phaseId:row.id,islandIndex:index,
+        view:viewLabel(zone),profile,
+        before:getPhaseCaptureUrl(zonePreviews,'before',row.id),
+        after:getPhaseCaptureUrl(zonePreviews,'after',row.id),
+        source:source.startsWith('latest:')?'NUEVA':
+          source.startsWith('recent:')?(index===0&&comparisonCatalog?.latest?.runId===comparisonCatalog?.recent?.runId?'NUEVA':'RECIENTE'):
+          source.startsWith('focus:')?'PRIMER PLANO':'ARCHIVO',
+        score:sourceRank(source)*100+(profile.includes('wet-dry-transition')?8:0)+(activeCompareZone===zone.id?1000:0)
+      };
+      if(!islands.has(index))islands.set(index,{index,views:[],preferred:null});
+      const group=islands.get(index);
+      group.views.push(candidate);
+      if(!group.preferred||candidate.score>group.preferred.score)group.preferred=candidate;
+    }
+    const selected=[...islands.values()].sort((a,b)=>a.index-b.index);
+    if(meta)meta.textContent=selected.length?selected.length+' islas · '+selected.reduce((sum,item)=>sum+item.views.length,0)+' vistas guardadas':'Esperando capturas verificadas';
+    if(!selected.length){
+      grid.innerHTML='<div class="capture-recent-empty">Las tarjetas de las islas aparecerán aquí cuando haya comparaciones verificadas.</div>';
+      return;
+    }
+    grid.innerHTML=selected.map(group=>{
+      const item=group.preferred;
+      const isSelected=group.views.some(view=>view.zoneId===activeCompareZone);
+      const counts={
+        fresh:group.views.filter(view=>view.source==='NUEVA').length,
+        recent:group.views.filter(view=>view.source==='RECIENTE').length,
+        linked:group.views.filter(view=>view.source==='PRIMER PLANO').length,
+        archive:group.views.filter(view=>view.source==='ARCHIVO').length
+      };
+      const viewSummary=[
+        counts.fresh?counts.fresh+' nuevas':null,
+        counts.recent?counts.recent+' recientes':null,
+        counts.linked?counts.linked+' primeros planos':null,
+        counts.archive?counts.archive+' archivo':null
+      ].filter(Boolean).join(' · ');
+      return '<button class="capture-recent-card capture-island-card'+(isSelected?' is-selected':'')+'" type="button" data-recent-zone="'+esc(item.zoneId)+'" data-recent-phase="'+esc(item.phaseId)+'" data-island-index="'+group.index+'" aria-pressed="'+String(isSelected)+'" aria-label="Abrir Isla '+(group.index+1)+', '+esc(item.view)+'">'+
+        '<span class="capture-recent-image"><img src="'+esc(item.after)+'" alt="Miniatura de Isla '+(group.index+1)+' · '+esc(item.view)+'" loading="lazy" decoding="async"><span>DESPUÉS · v'+esc(afterBuild)+'</span></span>'+
+        '<span class="capture-recent-card-copy"><strong>Isla '+String(group.index+1).padStart(2,'0')+'</strong><small>'+esc(item.view)+'</small><small class="capture-island-source">'+esc(item.source)+' · '+esc(viewSummary||'1 vista guardada')+'</small><small class="capture-island-version">v'+esc(beforeBuild)+' → v'+esc(afterBuild)+'</small></span>'+
+      '</button>';
+    }).join('');
+    grid.querySelectorAll('[data-recent-zone]').forEach(button=>button.addEventListener('click',()=>{
+      activeCompareZone=button.dataset.recentZone||'';
+      activePhase=button.dataset.recentPhase||'dawn';
+      document.querySelectorAll('[data-phase]').forEach(item=>item.setAttribute('aria-pressed',String(item.dataset.phase===activePhase)));
+      renderCompare(progressData);
+      $('compareStage')?.scrollIntoView({behavior:'smooth',block:'center'});
+    }));
+  }
+
+  function hasPublishedComparison(data){
+    const zones=Array.isArray(data?.zones)?data.zones:[];
+    if(!zones.length||data?.previewPersistence?.status!=='published')return false;
+    const previews=data.previews||{};
+    return zones.some(zone=>{
+      const source=previews[zone.id]||zone.previews||{};
+      return (zone.phases||[]).some(phase=>
+        phase?.before?.cameraVerified===true&&phase?.after?.cameraVerified===true&&
+        !!getPhaseCaptureUrl(source,'before',phase.id)&&!!getPhaseCaptureUrl(source,'after',phase.id)
+      );
+    });
+  }
+
+  async function readComparisonZipEntry(bytes,entry){
+    const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+    const offset=Number(entry.localOffset);
+    if(!Number.isInteger(offset)||offset<0||offset+30>bytes.length||view.getUint32(offset,true)!==0x04034b50){
+      throw new Error('El ZIP contiene una entrada dañada: '+entry.name);
+    }
+    const nameLength=view.getUint16(offset+26,true),extraLength=view.getUint16(offset+28,true);
+    const start=offset+30+nameLength+extraLength;
+    const end=start+entry.compressedSize;
+    if(end>bytes.length)throw new Error('La imagen está incompleta dentro del ZIP: '+entry.name);
+    const compressed=bytes.subarray(start,end);
+    let output;
+    if(entry.method===0){
+      output=compressed.slice();
+    }else if(entry.method===8){
+      if(typeof DecompressionStream!=='function')throw new Error('Este navegador no permite abrir ZIP directamente. Actualiza Chrome e inténtalo otra vez.');
+      const stream=new Blob([compressed]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+      output=new Uint8Array(await new Response(stream).arrayBuffer());
+    }else{
+      throw new Error('El ZIP usa un método de compresión no compatible ('+entry.method+').');
+    }
+    if(output.length!==entry.uncompressedSize)throw new Error('La imagen no se pudo descomprimir completa: '+entry.name);
+    return output;
+  }
+  function parseComparisonZipDirectory(bytes){
+    const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+    const minimum=Math.max(0,bytes.length-65557);
+    let eocd=-1;
+    for(let i=bytes.length-22;i>=minimum;i--){
+      if(view.getUint32(i,true)===0x06054b50){eocd=i;break;}
+    }
+    if(eocd<0)throw new Error('No encuentro la estructura ZIP. Comprueba que has elegido el paquete de comparación.');
+    const disk=view.getUint16(eocd+4,true),directoryDisk=view.getUint16(eocd+6,true);
+    const diskEntries=view.getUint16(eocd+8,true),entryCount=view.getUint16(eocd+10,true);
+    const directorySize=view.getUint32(eocd+12,true),directoryOffset=view.getUint32(eocd+16,true);
+    if(disk!==0||directoryDisk!==0||diskEntries!==entryCount||entryCount===0xffff||directoryOffset===0xffffffff||directorySize===0xffffffff){
+      throw new Error('El ZIP está dividido en partes o usa ZIP64; selecciona el paquete de 16 parejas.');
+    }
+    if(directoryOffset+directorySize>bytes.length)throw new Error('El índice del ZIP está incompleto.');
+    const decoder=new TextDecoder('utf-8');
+    const entries=new Map();
+    let cursor=directoryOffset;
+    for(let i=0;i<entryCount;i++){
+      if(cursor+46>bytes.length||view.getUint32(cursor,true)!==0x02014b50)throw new Error('No se puede leer el índice del ZIP.');
+      const flags=view.getUint16(cursor+8,true);
+      if(flags&1)throw new Error('El ZIP está protegido con contraseña.');
+      const method=view.getUint16(cursor+10,true);
+      const compressedSize=view.getUint32(cursor+20,true),uncompressedSize=view.getUint32(cursor+24,true);
+      const nameLength=view.getUint16(cursor+28,true),extraLength=view.getUint16(cursor+30,true),commentLength=view.getUint16(cursor+32,true);
+      const localOffset=view.getUint32(cursor+42,true);
+      const name=decoder.decode(bytes.subarray(cursor+46,cursor+46+nameLength));
+      if(!name.endsWith('/')){
+        if(compressedSize===0xffffffff||uncompressedSize===0xffffffff||localOffset===0xffffffff)throw new Error('El ZIP usa una entrada ZIP64 no compatible: '+name);
+        entries.set(name,{name,method,compressedSize,uncompressedSize,localOffset});
+      }
+      cursor+=46+nameLength+extraLength+commentLength;
+    }
+    if(!entries.size)throw new Error('El ZIP no contiene archivos.');
+    return entries;
+  }
+  const COMPARISON_CACHE_DB='elsn-inspector-coastal-comparison';
+  const COMPARISON_CACHE_STORE='archive';
+  const COMPARISON_CACHE_KEY='verified-16-pairs';
+  const COMPARISON_PHASES=['dawn','noon','dusk','midnight'];
+
+  function openComparisonCache(){
+    return new Promise((resolve,reject)=>{
+      if(!window.indexedDB){reject(new Error('Este navegador no permite guardar la comparación en el dispositivo.'));return;}
+      let request;
+      try{request=indexedDB.open(COMPARISON_CACHE_DB,1);}catch(error){reject(error);return;}
+      request.onupgradeneeded=()=>{
+        if(!request.result.objectStoreNames.contains(COMPARISON_CACHE_STORE))request.result.createObjectStore(COMPARISON_CACHE_STORE);
+      };
+      request.onsuccess=()=>resolve(request.result);
+      request.onerror=()=>reject(request.error||new Error('No se pudo abrir el almacenamiento local.'));
+      request.onblocked=()=>reject(new Error('Cierra otras pestañas del Inspector y vuelve a intentarlo.'));
+    });
+  }
+  async function saveComparison(record){
+    const db=await openComparisonCache();
+    return new Promise((resolve,reject)=>{
+      const tx=db.transaction(COMPARISON_CACHE_STORE,'readwrite');
+      tx.objectStore(COMPARISON_CACHE_STORE).put(record,COMPARISON_CACHE_KEY);
+      tx.oncomplete=()=>{db.close();resolve(true);};
+      tx.onerror=()=>{db.close();reject(tx.error||new Error('No se pudo guardar la comparación en este dispositivo.'));};
+      tx.onabort=()=>{db.close();reject(tx.error||new Error('Chrome canceló el guardado local.'));};
+    });
+  }
+  async function readSavedComparison(){
+    const db=await openComparisonCache();
+    return new Promise((resolve,reject)=>{
+      const tx=db.transaction(COMPARISON_CACHE_STORE,'readonly');
+      const request=tx.objectStore(COMPARISON_CACHE_STORE).get(COMPARISON_CACHE_KEY);
+      request.onsuccess=()=>resolve(request.result||null);
+      request.onerror=()=>reject(request.error||new Error('No se pudo recuperar la comparación guardada.'));
+      tx.oncomplete=()=>db.close();
+      tx.onerror=()=>{db.close();reject(tx.error||new Error('Falló la lectura del archivo guardado.'));};
+    });
+  }
+  async function deleteSavedComparison(){
+    const db=await openComparisonCache();
+    return new Promise((resolve,reject)=>{
+      const tx=db.transaction(COMPARISON_CACHE_STORE,'readwrite');
+      tx.objectStore(COMPARISON_CACHE_STORE).delete(COMPARISON_CACHE_KEY);
+      tx.oncomplete=()=>{db.close();resolve(true);};
+      tx.onerror=()=>{db.close();reject(tx.error||new Error('No se pudo borrar la comparación local.'));};
+    });
+  }
+  async function sha256Hex(bytes){
+    const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
+    return Array.from(digest,value=>value.toString(16).padStart(2,'0')).join('');
+  }
+  async function validateImageBlob(blob,kind,label,expectedSha=null){
+    if(!(blob instanceof Blob)||blob.size<10000)throw new Error('Imagen vacía o dañada: '+label);
+    const bytes=new Uint8Array(await blob.arrayBuffer()),png=kind!=='difference';
+    const signatureOk=png
+      ?bytes.length>24&&bytes[0]===137&&bytes[1]===80&&bytes[2]===78&&bytes[3]===71
+      :bytes.length>4&&bytes[0]===255&&bytes[1]===216&&bytes[2]!==0&&bytes[bytes.length-2]===255&&bytes[bytes.length-1]===217;
+    if(!signatureOk)throw new Error('Formato de imagen incorrecto: '+label);
+    const bitmap=await createImageBitmap(blob),width=bitmap.width,height=bitmap.height;
+    bitmap.close?.();
+    if(width!==1704||height!==960)throw new Error('La imagen no mide 1704 × 960: '+label);
+    const digest=await sha256Hex(bytes);
+    if(expectedSha&&digest!==expectedSha)throw new Error('No coincide la huella de seguridad: '+label);
+    return {sha256:digest,size:blob.size};
+  }
+  function parseComparisonZipDirectory(bytes){
+    const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength),minimum=Math.max(0,bytes.length-65557);
+    let eocd=-1;
+    for(let i=bytes.length-22;i>=minimum;i--){if(view.getUint32(i,true)===0x06054b50){eocd=i;break;}}
+    if(eocd<0)throw new Error('No encuentro la estructura ZIP. Elige el paquete de 16 parejas.');
+    const disk=view.getUint16(eocd+4,true),directoryDisk=view.getUint16(eocd+6,true);
+    const diskEntries=view.getUint16(eocd+8,true),entryCount=view.getUint16(eocd+10,true);
+    const directorySize=view.getUint32(eocd+12,true),directoryOffset=view.getUint32(eocd+16,true);
+    if(disk!==0||directoryDisk!==0||diskEntries!==entryCount||entryCount===0xffff||directoryOffset===0xffffffff||directorySize===0xffffffff){
+      throw new Error('El ZIP está dividido en partes o usa ZIP64.');
+    }
+    if(entryCount<16||entryCount>1000||directoryOffset+directorySize>bytes.length)throw new Error('El índice ZIP no es válido.');
+    const decoder=new TextDecoder('utf-8'),entries=new Map();
+    let cursor=directoryOffset,total=0;
+    for(let i=0;i<entryCount;i++){
+      if(cursor+46>bytes.length||view.getUint32(cursor,true)!==0x02014b50)throw new Error('No se puede leer el índice del ZIP.');
+      const flags=view.getUint16(cursor+8,true);
+      if(flags&1)throw new Error('El ZIP está protegido con contraseña.');
+      const method=view.getUint16(cursor+10,true),compressedSize=view.getUint32(cursor+20,true),uncompressedSize=view.getUint32(cursor+24,true);
+      const nameLength=view.getUint16(cursor+28,true),extraLength=view.getUint16(cursor+30,true),commentLength=view.getUint16(cursor+32,true);
+      const localOffset=view.getUint32(cursor+42,true),name=decoder.decode(bytes.subarray(cursor+46,cursor+46+nameLength));
+      if(!name.endsWith('/')){
+        if(compressedSize===0xffffffff||uncompressedSize===0xffffffff||localOffset===0xffffffff)throw new Error('El ZIP usa ZIP64.');
+        if(name.startsWith('/')||name.split(/[\\/]+/).includes('..')||entries.has(name))throw new Error('Ruta o archivo duplicado dentro del ZIP.');
+        entries.set(name,{name,method,compressedSize,uncompressedSize,localOffset});total+=uncompressedSize;
+      }
+      cursor+=46+nameLength+extraLength+commentLength;
+    }
+    if(!entries.size||total>180000000)throw new Error('El contenido del ZIP supera el límite permitido.');
+    return entries;
+  }
+  async function readComparisonZipEntry(bytes,entry){
+    const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength),offset=Number(entry.localOffset);
+    if(!Number.isInteger(offset)||offset<0||offset+30>bytes.length||view.getUint32(offset,true)!==0x04034b50)throw new Error('Entrada ZIP dañada: '+entry.name);
+    if(entry.uncompressedSize>50000000)throw new Error('Archivo demasiado grande: '+entry.name);
+    const first=offset+30+view.getUint16(offset+26,true)+view.getUint16(offset+28,true),last=first+entry.compressedSize;
+    if(last>bytes.length)throw new Error('La imagen está incompleta: '+entry.name);
+    const compressed=bytes.subarray(first,last);
+    let output;
+    if(entry.method===0)output=compressed.slice();
+    else if(entry.method===8){
+      if(typeof DecompressionStream!=='function')throw new Error('Actualiza Chrome para importar este ZIP.');
+      output=new Uint8Array(await new Response(new Blob([compressed]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+    }else throw new Error('Método ZIP no compatible: '+entry.method);
+    if(output.length!==entry.uncompressedSize)throw new Error('No se pudo descomprimir: '+entry.name);
+    return output;
+  }
+  function buildComparisonView(record,urlSet){
+    const previews={},zones=Array.isArray(record?.zones)?record.zones:[];
+    for(const zone of zones)previews[zone.id]={label:zone.label,islandIndex:zone.islandIndex,before:{},after:{},difference:{},phases:(zone.phases||[]).map(row=>({id:row.id,hour:row.hour,comparison:row.comparison||null}))};
+    for(const image of record.images||[]){
+      if(!previews[image.zoneId]||!COMPARISON_PHASES.includes(image.phase)||!['before','after','difference'].includes(image.kind)||!(image.blob instanceof Blob))continue;
+      const url=URL.createObjectURL(image.blob);urlSet.add(url);previews[image.zoneId][image.kind][image.phase]=url;
+    }
+    return {
+      builds:record.builds||{before:{build:'0.6.407'},after:{build:'0.6.409'}},
+      capturePlan:record.capturePlan||null,zones,previews,
+      previewPersistence:{status:'published',completeness:'complete',zones:zones.length,assets:(record.images||[]).length,historyUrl:null,assetMode:'verified-local-indexeddb-archive',sourceArchiveName:record.sourceArchiveName||'capturas-originales.zip',savedAt:record.savedAt||null}
+    };
+  }
+  async function restoreSavedComparison(){
+    const status=$('compareImportStatus'),reset=$('compareImportReset');
+    try{
+      const record=await readSavedComparison();
+      if(!record)return false;
+      const v=record.verification||{};
+      if(record.schema!==1||v.status!=='passed'||v.archiveImages!==104||v.archiveHashesVerified!==104||
+        v.selectedPairs!==16||v.selectedImages!==32||v.cameraMatches!==16||
+        !Array.isArray(record.images)||record.images.length!==48||!Array.isArray(record.zones)||record.zones.length!==4){
+        throw new Error('La comparación guardada no ha superado las comprobaciones. Vuelve a importar el ZIP de 16 parejas.');
+      }
+      const seen=new Set(),zoneIds=new Set(record.zones.map(zone=>zone.id));
+      for(const image of record.images){
+        const key=image.zoneId+'/'+image.phase+'/'+image.kind;
+        if(seen.has(key)||!zoneIds.has(image.zoneId)||!COMPARISON_PHASES.includes(image.phase))throw new Error('Hay imágenes duplicadas o mal asignadas.');
+        seen.add(key);
+        const audit=await validateImageBlob(image.blob,image.kind,key,image.sha256);
+        if(audit.size!==image.size)throw new Error('Tamaño de imagen incorrecto: '+key);
+      }
+      if(seen.size!==48)throw new Error('No están las 48 imágenes verificadas.');
+      const newUrls=new Set(),view=buildComparisonView(record,newUrls);
+      for(const oldUrl of importedComparisonObjectUrls)URL.revokeObjectURL(oldUrl);
+      importedComparisonObjectUrls.clear();
+      for(const url of newUrls)importedComparisonObjectUrls.add(url);
+      importedComparison=view;activeCompareZone='';activePhase='dawn';differenceVisible=false;comparePosition=50;
+      if($('compareRange'))$('compareRange').value='50';
+      if($('differenceToggle'))$('differenceToggle').checked=false;
+      if(reset)reset.hidden=false;
+      if(status)status.textContent='Comparación recuperada automáticamente · 16 parejas · 48 imágenes verificadas.';
+      renderCompare(progressData,true);
+      return true;
+    }catch(error){
+      if(status)status.textContent='No se pudo recuperar la comparación guardada: '+String(error?.message||error);
+      return false;
+    }
+  }
+  async function importComparisonArchive(file){
+    const status=$('compareImportStatus'),input=$('compareImportZip'),reset=$('compareImportReset');
+    if(!file)return;
+    const newUrls=new Set(),storedImages=[];
+    try{
+      if(!/\.zip$/i.test(file.name||''))throw new Error('Selecciona el ZIP de las 16 parejas, no el archivo de las 104 capturas.');
+      if(file.size<1000000||file.size>250000000)throw new Error('El tamaño del ZIP no coincide con el paquete esperado.');
+      if(status)status.textContent='Comprobando las 104 originales y las 16 parejas…';
+      const bytes=new Uint8Array(await file.arrayBuffer()),entries=parseComparisonZipDirectory(bytes);
+      const findEntry=suffix=>{
+        const matches=[...entries.values()].filter(entry=>entry.name===suffix||entry.name.endsWith('/'+suffix));
+        if(matches.length!==1)throw new Error('Falta un archivo único dentro del ZIP: '+suffix);
+        return matches[0];
+      };
+      const readJson=async suffix=>{
+        const entry=findEntry(suffix);
+        if(entry.uncompressedSize>12000000)throw new Error('El manifiesto supera el tamaño permitido.');
+        return JSON.parse(new TextDecoder().decode(await readComparisonZipEntry(bytes,entry)));
+      };
+      const [viewer,manifest,verification]=await Promise.all([readJson('viewer-data.json'),readJson('manifest.json'),readJson('verification.json')]);
+      const validation=manifest?.captureValidation||{};
+      if(verification?.status!=='passed'||verification.archiveImages!==104||verification.archiveHashesVerified!==104||
+        verification.selectedPairs!==16||verification.selectedImages!==32||verification.cameraMatches!==16||verification.resolution!=='1704x960'||
+        validation.status!=='passed'||validation.verifiedPairs!==16||validation.verifiedImages!==32||
+        validation.sha256VerifiedImages!==32||validation.sourceArchiveVerifiedImages!==104||
+        validation.cameraSynchronizedPairs!==16||validation.resolution!=='1704x960'){
+        throw new Error('El paquete no contiene la verificación completa de las 104 capturas y las 16 parejas.');
+      }
+      const pairs=Array.isArray(viewer?.pairs)?viewer.pairs:[];
+      if(pairs.length!==16)throw new Error('Se esperaban 16 parejas exactas y el ZIP contiene '+pairs.length+'.');
+      const manifestZones=new Map((manifest.zones||[]).map(zone=>[zone.id,zone]));
+      const previews={},zoneMap=new Map(),seenPairs=new Set();
+      let checkedPngs=0,checkedDiffs=0;
+      for(const pair of pairs){
+        if(!pair.zoneId||!COMPARISON_PHASES.includes(pair.phase))throw new Error('Zona u hora no válida dentro del ZIP.');
+        const pairKey=pair.zoneId+'/'+pair.phase;
+        if(seenPairs.has(pairKey))throw new Error('Pareja repetida: '+pairKey);
+        seenPairs.add(pairKey);
+        if(pair.cameraVerified!==true||!/^1704\s*[×x]\s*960$/.test(String(pair.resolution||'')))throw new Error('Cámara o resolución no verificadas: '+pairKey);
+        const sourceZone=manifestZones.get(pair.zoneId),sourcePhase=sourceZone?.phases?.find(row=>row.id===pair.phase);
+        if(!sourcePhase?.before?.cameraVerified||!sourcePhase?.after?.cameraVerified)throw new Error('Falta verificación de cámara: '+pairKey);
+        for(const key of ['x','y','z','targetX','targetY','targetZ']){
+          const a=Number(sourcePhase.before.camera?.[key]),b=Number(sourcePhase.after.camera?.[key]);
+          if(!Number.isFinite(a)||!Number.isFinite(b)||Math.abs(a-b)>.001)throw new Error('Las cámaras no coinciden: '+pairKey);
+        }
+        const captures={};
+        for(const kind of ['before','after']){
+          const capture=sourcePhase[kind];
+          if(typeof capture?.file!=='string'||capture.file!==pair[kind]||!capture.file.startsWith(kind+'/')||capture.file.split(/[\\/]+/).includes('..'))throw new Error('Ruta de imagen no coincide con el manifiesto.');
+          const imageBytes=await readComparisonZipEntry(bytes,findEntry(capture.file));
+          if(imageBytes.length!==Number(capture.bytes))throw new Error('Tamaño incorrecto: '+capture.file);
+          const blob=new Blob([imageBytes],{type:'image/png'});
+          const audit=await validateImageBlob(blob,kind,pairKey+'/'+kind,capture.sha256);
+          const url=URL.createObjectURL(blob);newUrls.add(url);captures[kind]=url;
+          storedImages.push({zoneId:pair.zoneId,phase:pair.phase,kind,blob,sha256:audit.sha256,size:audit.size});
+          checkedPngs++;
+        }
+        const differencePath='previews/'+pair.zoneId+'-'+pair.phase+'-difference.jpg';
+        const diffBytes=await readComparisonZipEntry(bytes,findEntry(differencePath));
+        const diffBlob=new Blob([diffBytes],{type:'image/jpeg'});
+        const diffAudit=await validateImageBlob(diffBlob,'difference',pairKey+'/difference');
+        const diffUrl=URL.createObjectURL(diffBlob);newUrls.add(diffUrl);captures.difference=diffUrl;
+        storedImages.push({zoneId:pair.zoneId,phase:pair.phase,kind:'difference',blob:diffBlob,sha256:diffAudit.sha256,size:diffAudit.size});
+        checkedDiffs++;
+        let zone=zoneMap.get(pair.zoneId);
+        if(!zone){
+          zone={id:pair.zoneId,label:pair.zoneLabel||pair.zoneId,islandIndex:Number(pair.island)-1,phases:[]};
+          zoneMap.set(pair.zoneId,zone);
+          previews[pair.zoneId]={label:zone.label,islandIndex:zone.islandIndex,before:{},after:{},difference:{},phases:[]};
+        }
+        const comparison=sourcePhase.comparison||{changedPixelRatio:Number(pair.changedPixelRatio)||null,meanAbsoluteRgbDelta:Number(pair.meanAbsoluteRgbDelta)||null};
+        zone.phases.push({id:pair.phase,hour:Number(pair.hour),before:{cameraVerified:true,camera:sourcePhase.before.camera},after:{cameraVerified:true,camera:sourcePhase.after.camera},comparison});
+        previews[pair.zoneId].before[pair.phase]=captures.before;
+        previews[pair.zoneId].after[pair.phase]=captures.after;
+        previews[pair.zoneId].difference[pair.phase]=captures.difference;
+      }
+      if(checkedPngs!==32||checkedDiffs!==16||zoneMap.size!==4||seenPairs.size!==16)throw new Error('No se han validado las 32 capturas, los 16 mapas y las cuatro zonas.');
+      for(const zone of zoneMap.values()){
+        if(zone.phases.length!==4||COMPARISON_PHASES.some(phase=>!zone.phases.some(row=>row.id===phase)))throw new Error('Falta una hora en '+zone.id+'.');
+        zone.phases.sort((a,b)=>COMPARISON_PHASES.indexOf(a.id)-COMPARISON_PHASES.indexOf(b.id));
+        const values=zone.phases.map(row=>Number(row.comparison?.changedPixelRatio)).filter(Number.isFinite);
+        zone.averageChangedPixelRatio=values.length?values.reduce((sum,value)=>sum+value,0)/values.length:null;
+        previews[zone.id].phases=zone.phases.map(row=>({id:row.id,hour:row.hour,comparison:row.comparison}));
+      }
+      const next={
+        builds:{before:{build:String(viewer.beforeBuild||verification.beforeBuild||'0.6.407').split('·')[0].trim()},after:{build:String(viewer.afterBuild||verification.afterBuild||'0.6.409').split('·')[0].trim()}},
+        capturePlan:manifest.capturePlan,zones:[...zoneMap.values()],previews,
+        previewPersistence:{status:'published',completeness:'complete',zones:4,assets:storedImages.length,historyUrl:null,assetMode:'local-original-zip-import'}
+      };
+      const storageBytes=storedImages.reduce((sum,image)=>sum+image.size,0);
+      let cacheSaved=false,storagePersisted=false,cacheWarning='';
+      try{
+        const estimate=await navigator.storage?.estimate?.();
+        if(estimate?.quota&&estimate?.usage!==undefined&&estimate.quota-estimate.usage<storageBytes*1.15)throw new Error('No hay suficiente espacio libre en Chrome para guardar las 48 imágenes.');
+        try{storagePersisted=await navigator.storage?.persist?.()===true;}catch(_){}
+        await saveComparison({
+          schema:1,savedAt:new Date().toISOString(),sourceArchiveName:file.name||'ELSN-comparativa-16-parejas.zip',
+          verification:{status:'passed',archiveImages:104,archiveHashesVerified:104,selectedPairs:16,selectedImages:32,cameraMatches:16},
+          builds:next.builds,capturePlan:manifest.capturePlan,zones:next.zones,images:storedImages,storageBytes,storagePersisted
+        });
+        cacheSaved=true;
+      }catch(error){cacheWarning=String(error?.message||error);}
+      for(const oldUrl of importedComparisonObjectUrls)URL.revokeObjectURL(oldUrl);
+      importedComparisonObjectUrls.clear();
+      for(const url of newUrls)importedComparisonObjectUrls.add(url);
+      importedComparison=next;activeCompareZone='';activePhase='dawn';differenceVisible=false;comparePosition=50;
+      if($('compareRange'))$('compareRange').value='50';
+      if($('differenceToggle'))$('differenceToggle').checked=false;
+      if(reset)reset.hidden=false;
+      renderCompare(progressData,true);
+      if(status)status.textContent=cacheSaved
+        ?'Comparación guardada en este dispositivo · 16 parejas · 48 imágenes · se recuperará automáticamente la próxima vez.'+(storagePersisted?'':' Chrome no garantizó almacenamiento permanente.')
+        :'Comparación cargada para esta sesión · 16 parejas · 48 imágenes. No se pudo guardar para la próxima visita: '+cacheWarning;
+      if(input)input.value='';
+    }catch(error){
+      for(const url of newUrls)URL.revokeObjectURL(url);
+      if(status)status.textContent='No se pudo importar el ZIP: '+String(error?.message||error);
+      if(input)input.value='';
+    }
+  }
+  $('compareImportZip')?.addEventListener('change',event=>{
+    const file=event.target.files?.[0];
+    importComparisonArchive(file);
+  });
+  $('compareImportReset')?.addEventListener('click',async()=>{
+    for(const oldUrl of importedComparisonObjectUrls)URL.revokeObjectURL(oldUrl);
+    importedComparisonObjectUrls.clear();
+    importedComparison=null;activeCompareZone='';
+    try{
+      await deleteSavedComparison();
+      if($('compareImportStatus'))$('compareImportStatus').textContent='Comparación borrada de este dispositivo. Mostrando el historial normal.';
+    }catch(error){
+      if($('compareImportStatus'))$('compareImportStatus').textContent='No se pudo borrar la comparación local: '+String(error?.message||error);
+    }
+    renderCompare(progressData,true);
+  });
+
+
   function setCaptureSaveStatus(message){
     const node=$('compareSaveStatus');
     if(node)node.textContent=String(message||'');
@@ -661,15 +1457,30 @@
     const required=[before,after].filter(image=>image?.dataset.captureUrl);
     const failed=required.some(image=>image.dataset.captureState==='failed');
     const ready=required.length===2&&required.every(image=>image.dataset.captureState==='ready');
-    const status=$('compareAssetStatus');
-    if(failed)return;
-    if(ready){
-      if(status)status.textContent='Imágenes cargadas y disponibles para guardar.';
-      if($('compareStage'))$('compareStage').hidden=false;
-      if($('compareEmpty'))$('compareEmpty').hidden=true;
+    const differenceReady=!!difference?.dataset.captureUrl&&difference.dataset.captureState==='ready';
+    const status=$('compareAssetStatus'),stage=$('compareStage'),empty=$('compareEmpty');
+    if(failed){
+      setCompareControlsEnabled(false);
+      if(stage)stage.hidden=true;
+      if(empty)empty.hidden=false;
+      if(status)status.textContent='Captura rechazada: falta una imagen íntegra de la pareja.';
+      $('compareOverallStatus').textContent='CAPTURA NO VÁLIDA';
+      const source=progressData?._sourceRun;
+      setCompareEmpty('No se pudo verificar la captura','Una imagen no se ha podido cargar o no alcanza la resolución mínima. Pulsa Reintentar para volver a comprobar los archivos.',true,source?.html_url?source.html_url+'#artifacts':'');
       return;
     }
-    if(required.length&&status)status.textContent='Cargando imágenes guardadas…';
+    if(ready){
+      setCompareControlsEnabled(true,differenceReady);
+      if(status)status.textContent='Las dos imágenes originales están cargadas y superan la comprobación de resolución.';
+      if(stage){stage.hidden=false;stage.dataset.ready='true';}
+      if(empty)empty.hidden=true;
+      $('compareOverallStatus').textContent='COMPARACIÓN VERIFICADA';
+      return;
+    }
+    setCompareControlsEnabled(false);
+    if(stage){stage.hidden=true;stage.dataset.ready='false';}
+    if(empty)empty.hidden=false;
+    if(required.length&&status)status.textContent='Comprobando archivos ANTES y DESPUÉS…';
   }
   function setCompareImageFrame(image,url,phaseIndex,isStrip,forceReload=false){
     if(!image)return;
@@ -688,7 +1499,11 @@
     image.dataset.captureStrip=isStrip?'1':'0';
     image.onload=()=>{
       if(image.dataset.captureUrl!==safeUrl)return;
-      if(image.dataset.captureStrip==='1'&&(image.naturalWidth<PHASES.length||image.naturalWidth%PHASES.length!==0||image.naturalHeight<1)){
+      const strip=image.dataset.captureStrip==='1';
+      const valid=strip
+        ?image.naturalWidth>=PHASES.length*640&&image.naturalWidth%PHASES.length===0&&image.naturalHeight>=360
+        :image.naturalWidth>=640&&image.naturalHeight>=360;
+      if(!valid){
         image.dataset.captureState='failed';
         showCompareImageFailure(image.id);
         return;
@@ -720,7 +1535,7 @@
     }
     const currentSrc=(image.getAttribute('src')||'').split(/[?#]/)[0];
     if(forceReload||currentSrc!==safeUrl){
-      image.src=safeUrl+(safeUrl.includes('?')?'&':'?')+'refresh='+Date.now();
+      image.src=importedComparisonObjectUrls.has(safeUrl)?safeUrl:(safeUrl+(safeUrl.includes('?')?'&':'?')+'refresh='+Date.now());
     }else if(image.complete&&image.naturalWidth>0){
       image.dataset.captureState='ready';
       updateCaptureAssetStatus();
@@ -729,6 +1544,13 @@
       showCompareImageFailure(image.id);
     }
     updateCaptureDownloadButtons();
+  }
+  function syncDifferenceScopeButtons(){
+    document.querySelectorAll('[data-difference-scope]').forEach(button=>{
+      const mode=button.dataset.differenceScope==='sand'?'sand':'scene';
+      button.disabled=mode==='sand'&&!activeDifferenceSandUrl;
+      button.setAttribute('aria-pressed',String(mode===differenceScope));
+    });
   }
   async function downloadCurrentCapture(kind){
     const ids={before:'beforeImage',after:'afterImage',difference:'differenceImage'};
@@ -823,7 +1645,43 @@
 
   setCompareControlsEnabled(false);
   function renderCompare(manifest,forceRetry=false){
-    const data=manifest?.results?.beforeAfter,previews=data?.previews||{},zones=Array.isArray(data?.zones)?data.zones:[];
+    const reportComparison=manifest?.results?.beforeAfter;
+    const publishedData=hasPublishedComparison(publishedComparisonData)?publishedComparisonData:reportComparison;
+    const publishedReady=hasPublishedComparison(publishedData)&&publishedData?.previewPersistence?.completeness==='complete';
+    // The compact trusted history index is preferred; the full report is the
+    // backward-compatible fallback. A local ZIP is only used when neither exists.
+    const data=publishedReady?publishedData:(importedComparison||publishedData);
+    const previews=data?.previews||{},zones=Array.isArray(data?.zones)?data.zones:[];
+    renderRecentCaptureViews(data);
+    const automaticStatus=$('compareImportStatus');
+    if(automaticStatus&&publishedReady){
+      const verifiedPairs=countVerifiedComparisonPairs(publishedData);
+      if(publishedData.sourceSets){
+        const recentSummary=publishedData.sourceSets.recentPairCount
+          ?' · Primeros planos recientes: '+publishedData.sourceSets.recentPairCount+' parejas (encuadre independiente; no emparejado con las cámaras antiguas)'
+          :'';
+        const latestSummary=publishedData.sourceSets.latestPairCount
+          ?' · Última tanda automática: '+publishedData.sourceSets.latestPairCount+' parejas'
+          :'';
+        automaticStatus.textContent='Archivo original: '+publishedData.sourceSets.originalPairCount+' parejas · Primeros planos enlazados: '+publishedData.sourceSets.focusedPairCount+' parejas'+recentSummary+latestSummary+' · '+zones.length+' zonas cargadas · '+(publishedData.builds?.before?.build||'ANTES')+' → '+(publishedData.builds?.after?.build||'DESPUÉS')+'. Todo listo; no hace falta importar ningún ZIP.';
+      }else{
+        automaticStatus.textContent='Comparación cargada automáticamente · '+zones.length+' zonas · '+verifiedPairs+' parejas verificadas · '+(publishedData.builds?.before?.build||'ANTES')+' → '+(publishedData.builds?.after?.build||'DESPUÉS')+'. No hace falta importar el ZIP.';
+      }
+    }
+    const liveProgressForRun=liveCaptureProgress&&String(liveCaptureProgress.runId)===String(activeRun?.id)?liveCaptureProgress.progress:null;
+    if(automaticStatus&&liveProgressForRun&&activeRun?.status==='in_progress'){
+      const liveSummary='Nueva tanda en marcha: '+number(liveProgressForRun.percent,0)+'% · '+number(liveProgressForRun.verifiedPairs,0)+' parejas listas · '+formatElapsed(liveProgressForRun.estimatedRemainingMs)+' restantes.';
+      automaticStatus.textContent=publishedReady?automaticStatus.textContent+' · '+liveSummary:liveSummary;
+    }
+    const persistence=data?.previewPersistence||manifest?.capturePersistence;
+    const historyLink=$('compareHistoryLink');
+    if(historyLink){
+      const prefix='https://github.com/'+OWNER+'/'+REPO+'/tree/inspector-status/runs/';
+      const url=typeof persistence?.historyUrl==='string'&&persistence.historyUrl.startsWith(prefix)&&persistence.historyUrl.endsWith('/previews')
+        ?persistence.historyUrl:'';
+      historyLink.href=url||'#';
+      historyLink.hidden=!url;
+    }
     $('beforeBuild').textContent=data?.builds?.before?.build||'—';
     $('afterBuild').textContent=data?.builds?.after?.build||'—';
     const zoneSelect=$('compareZone');
@@ -837,11 +1695,31 @@
         const signature=zones.map(zone=>zone.id+':'+zone.label).join('|');
         if(zoneSelect.dataset.signature!==signature){
           zoneSelect.replaceChildren();
-          zones.forEach(zone=>{
-            const option=document.createElement('option');
-            option.value=zone.id;option.textContent=zone.label||zone.id;
-            zoneSelect.appendChild(option);
+          const groups=[
+            {prefix:'latest:',label:'NUEVAS · ISLA 01'},
+            {prefix:'recent:',label:comparisonCatalog?.latest?.runId===comparisonCatalog?.recent?.runId?'NUEVAS · ISLA 01':'RECIENTES · ENCUADRES INDEPENDIENTES'},
+            {prefix:'focus:',label:'COMPARACIONES ENLAZADAS'},
+            {prefix:'original:',label:'ARCHIVO HISTÓRICO'}
+          ];
+          groups.forEach(group=>{
+            const entries=zones.filter(zone=>String(zone.id).startsWith(group.prefix));
+            if(!entries.length)return;
+            const optgroup=document.createElement('optgroup');
+            optgroup.label=group.label;
+            entries.forEach(zone=>{
+              const option=document.createElement('option');
+              option.value=zone.id;
+              option.textContent=(zone.label||zone.id).replace(/^NUEVAS · ISLA 01 · /,'');
+              optgroup.appendChild(option);
+            });
+            zoneSelect.appendChild(optgroup);
           });
+          const ungrouped=zones.filter(zone=>!groups.some(group=>String(zone.id).startsWith(group.prefix)));
+          if(ungrouped.length){
+            const optgroup=document.createElement('optgroup');optgroup.label='OTRAS COMPARACIONES';
+            ungrouped.forEach(zone=>{const option=document.createElement('option');option.value=zone.id;option.textContent=zone.label||zone.id;optgroup.appendChild(option);});
+            zoneSelect.appendChild(optgroup);
+          }
           zoneSelect.dataset.signature=signature;
         }
         zoneSelect.disabled=false;
@@ -851,33 +1729,50 @@
       const island=Number.isInteger(selectedZone.islandIndex)?' · Isla '+(selectedZone.islandIndex+1):'';
       $('compareZoneMeta').textContent=(selectedZone.label||selectedZone.id)+island+' · cámara y hora sincronizadas en ambos builds';
       const phaseRows=selectedZone.phases||selectedPreviews?.phases||[];
+      const usablePhase=row=>!!(row?.before?.cameraVerified&&row?.after?.cameraVerified&&
+        getPhaseCaptureUrl(selectedPreviews,'before',row.id)&&getPhaseCaptureUrl(selectedPreviews,'after',row.id));
+      if(!phaseRows.some(row=>row.id===activePhase&&usablePhase(row))){
+        const firstAvailable=phaseRows.find(usablePhase);
+        if(firstAvailable)activePhase=firstAvailable.id;
+      }
+      document.querySelectorAll('[data-phase]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.phase===activePhase)));
       selectedPhase=phaseRows.find(row=>row.id===activePhase)||null;
       const legacyStripMode=typeof selectedPreviews?.before==='string'&&typeof selectedPreviews?.after==='string';
       const phaseBeforeUrl=getPhaseCaptureUrl(selectedPreviews,'before',activePhase);
       const phaseAfterUrl=getPhaseCaptureUrl(selectedPreviews,'after',activePhase);
       const phaseDifferenceUrl=getPhaseCaptureUrl(selectedPreviews,'difference',activePhase);
+      const phaseSandDifferenceUrl=getPhaseCaptureUrl(selectedPreviews,'sandDifference',activePhase);
       const cameraVerified=phase=>!!(phase?.before?.cameraVerified&&phase?.after?.cameraVerified);
       const phaseHasImages=phaseId=>!!(getPhaseCaptureUrl(selectedPreviews,'before',phaseId)&&getPhaseCaptureUrl(selectedPreviews,'after',phaseId));
       const availablePhases=phaseRows.filter(phase=>cameraVerified(phase)&&phaseHasImages(phase.id)).length;
       const ready=!!cameraVerified(selectedPhase)&&!!phaseBeforeUrl&&!!phaseAfterUrl;
       const setCompareText=(id,value)=>{const target=$(id);if(target)target.textContent=value;};
       const phaseIndexForHeading=PHASES.findIndex(phase=>phase.id===activePhase);
+      activeDifferenceSceneUrl=phaseDifferenceUrl;
+      activeDifferenceSandUrl=phaseSandDifferenceUrl;
+      activeDifferencePhaseIndex=phaseIndexForHeading;
+      activeDifferenceStrip=legacyStripMode;
+      if(differenceScope==='sand'&&!activeDifferenceSandUrl)differenceScope='scene';
+      syncDifferenceScopeButtons();
       const phaseComparison=selectedPhase?.comparison||{};
+      const sandRegion=phaseComparison.sandRegion||{};
       const measuredZoneRatios=phaseRows.map(row=>row?.comparison?.changedPixelRatio).filter(value=>value!==null&&value!==undefined&&Number.isFinite(Number(value))).map(Number);
       const zoneAverage=selectedZone.averageChangedPixelRatio!==null&&selectedZone.averageChangedPixelRatio!==undefined
         ?Number(selectedZone.averageChangedPixelRatio)
         :measuredZoneRatios.length?measuredZoneRatios.reduce((sum,value)=>sum+value,0)/measuredZoneRatios.length:null;
       setCompareText('compareZoneCount',String(zones.length));
-      setCompareText('comparePhaseCount',availablePhases+' / 4');
+      setCompareText('comparePhaseCount',availablePhases+' / '+phaseRows.length);
       setCompareText('compareZoneDelta',zoneAverage!==null&&zoneAverage!==undefined&&Number.isFinite(Number(zoneAverage))?number(Number(zoneAverage)*100,1)+'%':'—');
-      setCompareText('compareCaptureState',availablePhases===4?'Completa':availablePhases>0?'Parcial':'Pendiente');
-      setCompareText('compareCaptureStateNote',availablePhases+' de 4 horas verificadas');
+      setCompareText('compareCaptureState',availablePhases===phaseRows.length&&phaseRows.length>0?'Completa':availablePhases>0?'Parcial':'Pendiente');
+      setCompareText('compareCaptureStateNote',availablePhases+' de '+phaseRows.length+' horas verificadas');
       setCompareText('compareOverallStatus',ready?'COMPARACIÓN DISPONIBLE':availablePhases?'EVIDENCIA PARCIAL':'ESPERANDO CAPTURAS');
       setCompareText('compareChangedRatio',phaseComparison.changedPixelRatio!==null&&phaseComparison.changedPixelRatio!==undefined?number(Number(phaseComparison.changedPixelRatio)*100,1)+'%':'—');
       setCompareText('compareChangedPixels',phaseComparison.changedPixels!==null&&phaseComparison.changedPixels!==undefined?number(phaseComparison.changedPixels,0)+' de '+number(phaseComparison.totalPixels,0)+' píxeles':'Sin medición disponible');
       setCompareText('compareCameraStatus',cameraVerified(selectedPhase)?'Verificada en ambos builds':'Pendiente de verificar');
       setCompareText('compareMeanDelta',phaseComparison.meanAbsoluteRgbDelta!==null&&phaseComparison.meanAbsoluteRgbDelta!==undefined?number(phaseComparison.meanAbsoluteRgbDelta,2)+' / 255 RGB':'—');
       setCompareText('compareEdgeDelta',phaseComparison.edgeEnergyDeltaPct!==null&&phaseComparison.edgeEnergyDeltaPct!==undefined?(Number(phaseComparison.edgeEnergyDeltaPct)>0?'+':'')+number(phaseComparison.edgeEnergyDeltaPct,1)+'%':'—');
+      setCompareText('compareSandDelta',sandRegion.status==='measured'&&sandRegion.changedPixelRatio!==null&&sandRegion.changedPixelRatio!==undefined?number(Number(sandRegion.changedPixelRatio)*100,1)+'%':sandRegion.status==='insufficient-sand-pixels'?'No medible':'—');
+      setCompareText('compareSandCoverage',sandRegion.maskCoveragePct!==null&&sandRegion.maskCoveragePct!==undefined?number(sandRegion.maskCoveragePct,1)+'% de la imagen':'Sin superficie localizada');
       setCompareText('compareCaptureStatus',ready?'Lista · cámara verificada':'No disponible para esta hora');
       setCompareText('compareVersionPair',(data?.builds?.before?.build||'Anterior')+' → '+(data?.builds?.after?.build||'Nueva'));
       setCompareText('phaseName',PHASES[phaseIndexForHeading]?.label||activePhase);
@@ -903,42 +1798,61 @@
         if(placeholder)placeholder.textContent=button.disabled?'Pendiente':'Imagen lista';
       });
       if(!ready){
+        activeDifferenceSceneUrl='';activeDifferenceSandUrl='';syncDifferenceScopeButtons();
         setCompareControlsEnabled(false);
         setCompareImageFrame($('beforeImage'),null,0,true);
         setCompareImageFrame($('afterImage'),null,0,true);
         setCompareImageFrame($('differenceImage'),null,0,true);
         const persistence=data?.previewPersistence||manifest?.capturePersistence;
-        const message=persistence?.status==='failed'
+        const live=liveCaptureProgress&&String(liveCaptureProgress.runId)===String(activeRun?.id)?liveCaptureProgress:null;
+        const liveProgress=live?.progress||null;
+        const last=liveProgress?.lastCapture;
+        const liveProgressMessage=liveProgress&&activeRun?.status==='in_progress'
+          ?'Capturas en curso: '+number(liveProgress.percent,0)+'% · ANTES '+number(liveProgress.beforeVerified,0)+'/'+number(liveProgress.expected,0)+
+            ' · DESPUÉS '+number(liveProgress.afterVerified,0)+'/'+number(liveProgress.expected,0)+
+            ' · '+formatElapsed(liveProgress.estimatedRemainingMs)+' restantes.'+
+            (last?' Última: '+(last.build==='before'?'ANTES':'DESPUÉS')+' · '+last.zoneId+'/'+last.phase+'.':'')
+          :'';
+        const message=persistence?.status==='published'&&persistence?.completeness==='partial'
+          ?'Se han guardado las capturas válidas de esta ejecución, pero la comparación quedó incompleta. Revisa las fases disponibles.'
+          :persistence?.status==='failed'
           ?'Las capturas se generaron, pero no se confirmó su guardado: '+String(persistence.error||'error de almacenamiento')
           :manifest?._isLastGood
             ?'Se muestran las últimas capturas guardadas del informe anterior.'
-            :manifest?.level!=='deep'
+            :manifest?.level&&manifest.level!=='deep'
               ?'Esta ejecución no genera comparativas. Inicia una inspección en nivel Profundo para crear y guardar capturas.'
-              :activeRun?.status==='in_progress'
+              :liveProgressMessage|| (activeRun?.status==='in_progress'
                 ?'La inspección sigue en curso. Las imágenes aparecerán cuando termine la captura y se guarden en el historial.'
                 :activeRun?.status==='queued'
                   ?'La inspección está en cola. Las capturas aparecerán cuando se ejecute el nivel Profundo.'
-                  :'La inspección terminó sin imágenes publicadas. Revisa los archivos de la ejecución.';
+                  :'La inspección terminó sin imágenes publicadas. Revisa los archivos de la ejecución.');
         const archiveUrl=manifest?._sourceRun?.html_url?manifest._sourceRun.html_url+'#artifacts':'';
         setCompareEmpty('Capturas pendientes',message,false,archiveUrl);
-        $('phaseMeta').textContent=availablePhases+' / 4 horas disponibles';
-        setCompareText('compareCaptureState',persistence?.status==='failed'?'No guardadas':'Pendiente');
-        setCompareText('compareCaptureStatus','Esperando archivos');
-        setCaptureSaveStatus(persistence?.status==='failed'?'El último guardado falló: '+String(persistence.error||'error de almacenamiento'):'Las descargas se activan al cargar las imágenes.');
+        $('phaseMeta').textContent=availablePhases+' / '+phaseRows.length+' horas disponibles';
+        setCompareText('compareCaptureState',liveProgress?'En curso':persistence?.status==='failed'?'No guardadas':persistence?.completeness==='partial'?'Parciales':'Pendiente');
+        setCompareText('compareCaptureStatus',liveProgress?number(liveProgress.percent,0)+'% · '+number(liveProgress.verifiedPairs,0)+' parejas listas':'Esperando archivos');
+        setCaptureSaveStatus(liveProgress?'Guardando cada imagen automáticamente · Tiempo estimado: '+formatElapsed(liveProgress.estimatedRemainingMs)+'.':persistence?.status==='failed'?'El último guardado falló: '+String(persistence.error||'error de almacenamiento'):persistence?.completeness==='partial'?'Capturas parciales guardadas · '+(persistence.assets||0)+' archivos.':'Las descargas se activan al cargar las imágenes.');
         return;
       }
-      setCompareControlsEnabled(true,!!phaseDifferenceUrl);
+      setCompareControlsEnabled(false);
+      $('compareOverallStatus').textContent='VERIFICANDO IMÁGENES';
+      setCaptureSaveStatus('Comprobando integridad de las imágenes originales…');
+      setCompareEmpty('Verificando capturas','La cámara ya está verificada. Se están cargando los dos PNG originales y comprobando sus dimensiones.',false);
       const phaseIndex=PHASES.findIndex(phase=>phase.id===activePhase);
       setCompareImageFrame($('beforeImage'),phaseBeforeUrl,phaseIndex,legacyStripMode,forceRetry);
       setCompareImageFrame($('afterImage'),phaseAfterUrl,phaseIndex,legacyStripMode,forceRetry);
-      setCompareImageFrame($('differenceImage'),phaseDifferenceUrl,phaseIndex,legacyStripMode,forceRetry);
-      $('compareEmpty').hidden=true;$('compareStage').hidden=false;
-      $('compareStage').dataset.ready='true';
+      const visibleDifferenceUrl=differenceScope==='sand'&&phaseSandDifferenceUrl?phaseSandDifferenceUrl:phaseDifferenceUrl;
+      setCompareImageFrame($('differenceImage'),visibleDifferenceUrl,phaseIndex,legacyStripMode,forceRetry);
       const persistence=data?.previewPersistence||manifest?.capturePersistence;
       const sourceLabel=manifest?._isLastGood&&manifest?._sourceRun?' · informe #'+(manifest._sourceRun.run_number||'anterior'):'';
       if(persistence?.status==='published'){
-        setCaptureSaveStatus('Guardadas en el historial · '+(persistence.assets||0)+' archivos · '+(persistence.zones||zones.length)+' zonas'+sourceLabel+'.');
-        $('compareOverallStatus').textContent='CAPTURAS GUARDADAS';
+        const partial=persistence?.completeness==='partial';
+        const captureRunStatus=$('captureRunStatus');
+        if(captureRunStatus)captureRunStatus.textContent=partial
+          ?'Captura parcial guardada. Las imágenes válidas ya están disponibles en esta galería.'
+          :'Captura guardada en el historial. Puedes abrirla, mover el deslizador o descargar las imágenes.';
+        setCaptureSaveStatus((partial?'Capturas parciales guardadas · ':'Guardadas en el historial · ')+(persistence.assets||0)+' archivos · '+(persistence.zones||zones.length)+' zonas'+sourceLabel+'.');
+        $('compareOverallStatus').textContent=partial?'CAPTURAS PARCIALES GUARDADAS':'CAPTURAS GUARDADAS';
       }else if(manifest?._isLastGood){
         setCaptureSaveStatus('Mostrando las últimas capturas guardadas'+sourceLabel+'.');
       }else if(persistence?.status==='failed'){
@@ -951,7 +1865,7 @@
       $('afterTag').textContent='DESPUÉS · '+(data?.builds?.after?.build||'candidata');
       const comparison=selectedPhase?.comparison;
       const changed=comparison?.changedPixelRatio;
-      $('phaseMeta').textContent='Zona '+(zones.findIndex(zone=>zone.id===selectedZone.id)+1)+' / '+zones.length+' · '+(changed!=null?number(changed*100,1)+'% de píxeles distintos':'4 horas capturadas');
+      $('phaseMeta').textContent='Zona '+(zones.findIndex(zone=>zone.id===selectedZone.id)+1)+' / '+zones.length+' · '+(changed!=null?number(changed*100,1)+'% de píxeles distintos':availablePhases+' horas capturadas');
       updateCompareOverlay();
       return;
     }
@@ -993,9 +1907,8 @@
       setCompareEmpty('Capturas no disponibles',archiveMessage,true,source?.html_url?source.html_url+'#artifacts':'');
       $('phaseMeta').textContent=ready.length+' / 4 fases disponibles';return;
     }
-    setCompareControlsEnabled(true,!!selected.difference);
-    $('compareEmpty').hidden=true;$('compareStage').hidden=false;
-    $('compareStage').dataset.ready='true';
+    setCompareControlsEnabled(false);
+    setCompareEmpty('Verificando capturas','Comprobando que ambas imágenes originales se pueden cargar correctamente.',false);
     setCompareImageFrame(beforeImage,selected.before,0,false,forceRetry);setCompareImageFrame(afterImage,selected.after,0,false,forceRetry);
     if(selected.difference)setCompareImageFrame(differenceImage,selected.difference,0,false,forceRetry);else setCompareImageFrame(differenceImage,null,0,false);
     $('phaseName').textContent=PHASES.find(p=>p.id===activePhase)?.label||activePhase;
@@ -1010,7 +1923,7 @@
     const stage=$('compareStage'),sideBySide=comparisonMode==='side-by-side';
     if(!stage)return;
     stage.classList.toggle('is-side-by-side',sideBySide);
-    $('afterImage').style.clipPath=sideBySide?'none':'inset(0 '+(100-comparePosition)+'% 0 0)';
+    $('afterImage').style.clipPath=sideBySide?'none':'inset(0 0 0 '+comparePosition+'%)';
     $('compareDivider').style.left=comparePosition+'%';
     $('compareDivider').hidden=sideBySide;
     $('compareRange').value=String(comparePosition);
@@ -1072,6 +1985,15 @@
     if(comparePointerId===event.pointerId){comparePointerId=null;compareStagePointer.classList.remove('is-dragging');}
   });
   $('differenceToggle').addEventListener('change',event=>{differenceVisible=event.target.checked;updateCompareOverlay();});
+  document.querySelectorAll('[data-difference-scope]').forEach(button=>button.addEventListener('click',()=>{
+    const requested=button.dataset.differenceScope==='sand'?'sand':'scene';
+    if(requested==='sand'&&!activeDifferenceSandUrl)return;
+    differenceScope=requested;
+    syncDifferenceScopeButtons();
+    const url=differenceScope==='sand'?activeDifferenceSandUrl:activeDifferenceSceneUrl;
+    setCompareImageFrame($('differenceImage'),url,activeDifferencePhaseIndex,activeDifferenceStrip,true);
+    updateCompareOverlay();
+  }));
   document.querySelectorAll('[data-compare-preset]').forEach(button=>button.addEventListener('click',()=>{
     comparePosition=Math.max(0,Math.min(100,Number(button.dataset.comparePreset)||0));
     document.querySelectorAll('[data-compare-preset]').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
@@ -1257,7 +2179,7 @@
     $('artifactsLink').addEventListener('click',()=>{if(activeRun?.html_url)window.open(activeRun.html_url+'#artifacts','_blank','noopener');});
   }
   const DASHBOARD_REFRESH_INTERVAL_MS=15000;
-  loadSessionToken();setLevel('quick');bindEvents();refreshDashboard(true);
+  loadSessionToken();setLevel('quick');bindEvents();refreshDashboard(true);restoreSavedComparison();
   refreshTimer=setInterval(()=>{if(document.visibilityState==='visible')refreshDashboard(false);},DASHBOARD_REFRESH_INTERVAL_MS);
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshDashboard(true);});
   window.addEventListener('online',()=>refreshDashboard(true));

@@ -2,6 +2,9 @@ import fs from 'node:fs';
 
 const reportPath = 'artifacts/explorer-patrol/report.json';
 const report = JSON.parse(fs.readFileSync(reportPath, 'utf8'));
+const validationPath = 'artifacts/explorer-patrol/validation.json';
+const validation = JSON.parse(fs.readFileSync(validationPath, 'utf8'));
+if (validation.valid !== true) throw new Error('Inspector rechazó el informe de patrulla: ' + JSON.stringify(validation.errors || []));
 const token = process.env.GITHUB_TOKEN;
 const repository = process.env.GITHUB_REPOSITORY;
 const branch = process.env.PATROL_STATUS_BRANCH || 'inspector-status';
@@ -53,4 +56,5 @@ if (existingRunId === null || !Number.isSafeInteger(candidateRunId) || candidate
 }
 if (process.env.GITHUB_RUN_ID) {
   await put('inspector/data/explorer-patrol/runs/' + process.env.GITHUB_RUN_ID + '.json', serialized, 'Archive Level 1 explorer patrol ' + process.env.GITHUB_RUN_ID);
+  await put('inspector/data/explorer-patrol/runs/' + process.env.GITHUB_RUN_ID + '-validation.json', JSON.stringify(validation, null, 2) + '\\n', 'Archive Level 1 explorer patrol validation ' + process.env.GITHUB_RUN_ID);
 }

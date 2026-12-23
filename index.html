@@ -2095,6 +2095,7 @@ async function removeStrayDebugGeometry(targetScene){
  const B=window.BABYLON,canvas=document.getElementById('renderCanvas');
  const realPlayerArmDebugEnabled=new URLSearchParams(window.location.search).get('armdebug')==='1';
  const testModeEnabled=new URLSearchParams(window.location.search).get('test')==='1';
+ const captureRenderTargetMode=testModeEnabled&&new URLSearchParams(window.location.search).get('captureBackend')==='render-target';
 // Quaternius Ultimate Animated Animals (CC0): rigged GLB models with their own animal animation clips.
 // Source files are pinned to an immutable revision; no sphere/capsule animal placeholders are used.
   const ENEMY_HUMAN_GLB_URL=new URL('./assets/models/armored-knight-rigged.glb',document.baseURI).href;
@@ -2151,7 +2152,7 @@ startupModelPrefetchReport.status='fetching-in-background';
  const coastalReferenceMode=new URLSearchParams(window.location.search).get('coastref')==='1';
  const playerStartupTestEnabled=new URLSearchParams(window.location.search).get('playertest')==='1';
  const groundDebugEnabled=new URLSearchParams(window.location.search).get('grounddebug')==='1';
- const coastalDiagnosticsEnabled=groundDebugEnabled||testModeEnabled;
+ const coastalDiagnosticsEnabled=groundDebugEnabled||testModeEnabled||coastalReferenceMode;
   // Solo ?test=1: interruptores de aislamiento para capturas A/B; nunca activos en juego normal.
   const coastalDiagnosticOverrides={disableShortVertexWaves:false,disableNearWaterDetail:false};
  const realPlayerArmTuningEnabled=true;
@@ -2410,7 +2411,7 @@ startupModelPrefetchReport.status='fetching-in-background';
  }
   
  if(!B||!B.Engine)throw new Error('La librería Babylon.js está incompleta o no es compatible.');
- const engine=new B.Engine(canvas,true,{preserveDrawingBuffer:testModeEnabled,stencil:true,antialias:activeGraphicsProfile!=='performance',powerPreference:'high-performance',failIfMajorPerformanceCaveat:false},false);
+ const engine=new B.Engine(canvas,true,{preserveDrawingBuffer:testModeEnabled&&!captureRenderTargetMode,stencil:true,antialias:activeGraphicsProfile!=='performance',powerPreference:'high-performance',failIfMajorPerformanceCaveat:false},false);
  bootEngineForCleanup=engine;
  // Capture-only scheduler telemetry: prove RAF callbacks keep advancing while the smoke waits.
  const captureRafMonitor={scheduled:0,executed:0,cancelled:0,pending:0,maxOutstanding:0,lastScheduledAtMs:null,lastExecutedAtMs:null,lastCallbackDurationMs:null};
@@ -2692,25 +2693,44 @@ startupModelPrefetchReport.status='fetching-in-background';
    for(let i=0;i<Math.round(5200*densityScale);i++){ctx.fillStyle=accents[i%accents.length];ctx.globalAlpha=.08+Math.random()*.24;let r=.3+Math.random()*(style==='stone'?3:1.8);ctx.beginPath();ctx.arc(Math.random()*size,Math.random()*size,r,0,Math.PI*2);ctx.fill();}
    if(style==='stone')for(let i=0;i<30;i++){ctx.strokeStyle=accents[i%accents.length];ctx.globalAlpha=.18;ctx.lineWidth=.7;ctx.beginPath();let x=Math.random()*size,y=Math.random()*size;ctx.moveTo(x,y);ctx.lineTo(x+8+Math.random()*28,y-5+Math.random()*12);ctx.stroke();}
   }else if(style==='water'){
-   const seaGradient=ctx.createLinearGradient(0,0,size,size);
-   seaGradient.addColorStop(0,'#438593');seaGradient.addColorStop(.42,'#286777');seaGradient.addColorStop(1,'#1b4d5d');
+   // Deep, cold North Atlantic colour: dark blue-green body with restrained silver reflections.
+   const seaGradient=ctx.createLinearGradient(size*.08,0,size*.92,size);
+   seaGradient.addColorStop(0,'#183b43');seaGradient.addColorStop(.34,'#102e37');
+   seaGradient.addColorStop(.72,'#0c2932');seaGradient.addColorStop(1,'#173943');
    ctx.fillStyle=seaGradient;ctx.fillRect(0,0,size,size);
-   for(let i=0;i<1450;i++){
-    const x=Math.random()*size,y=Math.random()*size,len=8+Math.random()*42,curve=(Math.random()-.5)*8;
-    ctx.strokeStyle=accents[i%accents.length];ctx.globalAlpha=.10+Math.random()*.23;ctx.lineWidth=.45+Math.random()*1.35;
-    ctx.beginPath();ctx.moveTo(x,y);ctx.bezierCurveTo(x+len*.28,y+curve,x+len*.72,y-curve,x+len,y+curve*.2);ctx.stroke();
+   // Broad wind-shaped wave shoulders. Paired dark troughs and soft cool highlights
+   // create the layered, irregular surface seen in the supplied open-water reference.
+   for(let i=0;i<1180;i++){
+    const x=Math.random()*size,y=Math.random()*size,len=18+Math.random()*76;
+    const curve=(Math.random()-.5)*12,phase=Math.random();
+    ctx.lineCap='round';
+    ctx.strokeStyle=phase>.52?'#78969a':'#071e26';
+    ctx.globalAlpha=phase>.52?.055+Math.random()*.105:.12+Math.random()*.15;
+    ctx.lineWidth=phase>.52?.55+Math.random()*1.9:1+Math.random()*3.2;
+    ctx.beginPath();ctx.moveTo(x,y);
+    ctx.bezierCurveTo(x+len*.22,y+curve*.35,x+len*.58,y-curve,x+len,y+curve*.16);
+    ctx.stroke();
    }
-   for(let i=0;i<210;i++){
-    const x=Math.random()*size,y=Math.random()*size,len=22+Math.random()*86;
-    const gradient=ctx.createLinearGradient(x,y,x+len,y+2);
-    gradient.addColorStop(0,'rgba(190,224,218,0)');gradient.addColorStop(.5,'rgba(190,224,218,'+(.08+Math.random()*.13)+')');gradient.addColorStop(1,'rgba(190,224,218,0)');
-    ctx.strokeStyle=gradient;ctx.lineWidth=.7+Math.random()*1.8;ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+len*.5,y-2-Math.random()*3,x+len,y+1);ctx.stroke();
+   // Fine capillary ripples catch light in broken, non-uniform streaks.
+   for(let i=0;i<360;i++){
+    const x=Math.random()*size,y=Math.random()*size,len=24+Math.random()*112;
+    const gradient=ctx.createLinearGradient(x,y,x+len,y+1);
+    gradient.addColorStop(0,'rgba(174,205,202,0)');
+    gradient.addColorStop(.24,'rgba(174,205,202,'+(.035+Math.random()*.045)+')');
+    gradient.addColorStop(.56,'rgba(205,220,211,'+(.075+Math.random()*.12)+')');
+    gradient.addColorStop(1,'rgba(174,205,202,0)');
+    ctx.strokeStyle=gradient;ctx.lineWidth=.45+Math.random()*1.15;
+    ctx.beginPath();ctx.moveTo(x,y);
+    ctx.quadraticCurveTo(x+len*.48,y-1-Math.random()*4,x+len,y+1);
+    ctx.stroke();
    }
-   for(let i=0;i<520;i++){
-    const x=Math.random()*size,y=Math.random()*size,r=.4+Math.random()*1.4;
-    ctx.fillStyle=i%3?'rgba(173,211,207,.22)':'rgba(226,235,220,.32)';
-    ctx.beginPath();ctx.ellipse(x,y,r*2,r,Math.random()*Math.PI,0,Math.PI*2);ctx.fill();
+   // Sparse pinprick reflections; avoid the glitter/noise look of a tiled water image.
+   for(let i=0;i<310;i++){
+    const x=Math.random()*size,y=Math.random()*size,r=.25+Math.random()*.95;
+    ctx.fillStyle=i%4?'rgba(151,187,185,.14)':'rgba(224,231,218,.25)';
+    ctx.beginPath();ctx.ellipse(x,y,r*2.4,r,Math.random()*Math.PI,0,Math.PI*2);ctx.fill();
    }
+   ctx.lineCap='butt';
   }else if(style==='leaf'){
    for(let i=0;i<900;i++){ctx.fillStyle=accents[i%accents.length];ctx.globalAlpha=.12+Math.random()*.24;ctx.beginPath();ctx.ellipse(Math.random()*size,Math.random()*size,1+Math.random()*4,1+Math.random()*2,Math.random()*3,0,Math.PI*2);ctx.fill();}
   }else if(style==='thatch'){
@@ -2730,69 +2750,249 @@ startupModelPrefetchReport.status='fetching-in-background';
   texture.uScale=repeat;texture.vScale=repeat;material.specularColor=new B.Color3(.045,.045,.045);
  }
  const texGrass=makePatternTexture('Detailed grass albedo','#617a48',['#a4b96e','#49683c','#c1c18a','#3a5a40'],'grass',isPerformanceMode?(isConstrainedMobile?512:1024):2048,true);
- const texSand=makePatternTexture('Pebbled sand albedo','#ad9870',['#dfc99b','#786c55','#e8d9b8'],'sand',isPerformanceMode?(isConstrainedMobile?256:512):1024,true);
  function makeLivingCoastalSandTexture(){
+  // Keep the established device tiers: 1K Quality, 768 Performance and 512 constrained mobile.
   const size=isPerformanceMode?(isConstrainedMobile?512:768):1024;
-  const tex=new B.DynamicTexture('LivingCoastalSandAlbedo',{width:size,height:size},scene,true),ctx=tex.getContext();
+  const tex=new B.DynamicTexture('LivingCoastalSandAlbedoV2',{width:size,height:size},scene,true),ctx=tex.getContext();
   let seed=42671;const random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
-  const gradient=ctx.createLinearGradient(0,0,size,size);
-  gradient.addColorStop(0,'#c4aa7d');gradient.addColorStop(.48,'#b69a6b');gradient.addColorStop(1,'#a98e64');
-  ctx.fillStyle=gradient;ctx.fillRect(0,0,size,size);
-  const repeatMark=(draw,x,y,pad=48)=>{for(const ox of [-size,0,size])for(const oy of [-size,0,size])if(x+ox>-pad&&x+ox<size+pad&&y+oy>-pad&&y+oy<size+pad)draw(x+ox,y+oy);};
-  // Fine mineral grain, shell fragments and tiny darker basalt flecks at several scales.
-  for(let i=0;i<Math.round(size*size/105);i++){
-   const x=random()*size,y=random()*size,r=.25+random()*1.25,light=random()>.53;
-   const fill=light?(random()>.5?'#ead7b0':'#d8c39a'):(random()>.5?'#786b53':'#927c5a');
-   const alpha=.10+random()*.20,rx=r*(.7+random()*1.8),ry=r*(.45+random()),rotation=random()*Math.PI;
-   repeatMark((px,py)=>{
-    ctx.fillStyle=fill;ctx.globalAlpha=alpha;ctx.beginPath();ctx.ellipse(px,py,rx,ry,rotation,0,Math.PI*2);ctx.fill();
-   },x,y,4);
+  ctx.fillStyle='#a4927b';ctx.fillRect(0,0,size,size);
+  const noiseSize=Math.min(512,size);
+  const makeGrid=cells=>{
+   const values=new Float32Array(cells*cells);
+   for(let i=0;i<values.length;i++)values[i]=random();
+   return {cells,values};
+  };
+  const grids=[makeGrid(4),makeGrid(16),makeGrid(64),makeGrid(256),makeGrid(Math.min(512,size))];
+  const fade=value=>value*value*(3-2*value);
+  const wrapIndex=(value,modulus)=>(value%modulus+modulus)%modulus;
+  const sampleGrid=(grid,x,y)=>{
+   const gx=x/noiseSize*grid.cells,gy=y/noiseSize*grid.cells;
+   const x0=Math.floor(gx),y0=Math.floor(gy),u=fade(gx-x0),v=fade(gy-y0),cells=grid.cells;
+   const at=(ix,iy)=>grid.values[wrapIndex(iy,cells)*cells+wrapIndex(ix,cells)];
+   const a=at(x0,y0)*(1-u)+at(x0+1,y0)*u;
+   const b=at(x0,y0+1)*(1-u)+at(x0+1,y0+1)*u;
+   return a*(1-v)+b*v;
+  };
+  // Periodic multiscale noise keeps every edge continuous, from broad mineral patches to fine grit.
+  const noiseCanvas=document.createElement('canvas');noiseCanvas.width=noiseSize;noiseCanvas.height=noiseSize;
+  const noiseContext=noiseCanvas.getContext('2d',{willReadFrequently:true});
+  if(!noiseContext)throw new Error('No se pudo crear el lienzo temporal de arena.');
+  const noiseImage=noiseContext.createImageData(noiseSize,noiseSize),pixels=noiseImage.data;
+  for(let y=0;y<noiseSize;y++)for(let x=0;x<noiseSize;x++){
+   const broad=sampleGrid(grids[0],x,y),medium=sampleGrid(grids[1],x,y);
+   const patch=sampleGrid(grids[2],x,y),grain=sampleGrid(grids[3],x,y),micro=sampleGrid(grids[4],x,y);
+   const field=broad*.31+medium*.27+patch*.20+grain*.14+micro*.08;
+   const mineral=(field-.5)*25,local=(patch-.5)*7,grit=(grain-.5)*5;
+   const offset=(y*noiseSize+x)*4;
+   pixels[offset]=Math.max(0,Math.min(255,164+mineral+local+grit));
+   pixels[offset+1]=Math.max(0,Math.min(255,146+mineral*.91+local*.82+grit*.65));
+   pixels[offset+2]=Math.max(0,Math.min(255,123+mineral*.72+local*.58+grit*.45));
+   pixels[offset+3]=255;
   }
-  // Low wind-built ripples: shallow, broken curves rather than a repeated striped pattern.
-  for(let i=0;i<Math.round(size*.78);i++){
-   const x=random()*size,y=random()*size,len=8+random()*70,amp=.6+random()*2.7;
-   const stroke=i%3===0?'#e4d0a5':'#806e4d',alpha=.055+random()*.10,width=.35+random()*.75;
+  noiseContext.putImageData(noiseImage,0,0);
+  ctx.drawImage(noiseCanvas,0,0,size,size);
+  const repeatMark=(draw,x,y,pad=8)=>{
+   for(const ox of [-size,0,size])for(const oy of [-size,0,size]){
+    if(x+ox>-pad&&x+ox<size+pad&&y+oy>-pad&&y+oy<size+pad)draw(x+ox,y+oy);
+   }
+  };
+  // Dense mineral grains blend quartz, warm sand, shell powder and darker grit.
+  const grainColors=['#d2c2a5','#c1af91','#e1d3b9','#887a65','#756b5a','#b4a58c','#eee2cc'];
+  for(let i=0;i<Math.round(size*size/64);i++){
+   const x=random()*size,y=random()*size,rx=.22+random()*.78,ry=.18+random()*.58;
+   const color=grainColors[Math.floor(random()*grainColors.length)],alpha=.10+random()*.25,rotation=random()*Math.PI;
    repeatMark((px,py)=>{
-    ctx.strokeStyle=stroke;ctx.globalAlpha=alpha;ctx.lineWidth=width;
-    ctx.beginPath();ctx.moveTo(px,py);ctx.bezierCurveTo(px+len*.28,py-amp,px+len*.68,py+amp,px+len,py+amp*.15);ctx.stroke();
-   },x,y,76);
+    ctx.fillStyle=color;ctx.globalAlpha=alpha;ctx.beginPath();ctx.ellipse(px,py,rx,ry,rotation,0,Math.PI*2);ctx.fill();
+   },x,y,3);
   }
-  for(let i=0;i<Math.round(size*.20);i++){
-   const x=random()*size,y=random()*size,len=2+random()*8;
-   const stroke=i%2?'#efe0bd':'#675a45',alpha=.12+random()*.16,width=.45+random()*.8,slope=(random()-.5)*1.8;
+  ctx.globalAlpha=1;
+  // Sparse scattered micro-pebbles and shell fragments add scale without distinct repeated landmarks.
+  for(let i=0;i<Math.round(size*.085);i++){
+   const x=random()*size,y=random()*size,rx=.85+random()*2.2,ry=rx*(.48+random()*.48),rotation=random()*Math.PI;
+   const color=['#6c685e','#807563','#b8aa91','#d4c7ad','#55564f','#9a8b72'][Math.floor(random()*6)];
    repeatMark((px,py)=>{
-    ctx.strokeStyle=stroke;ctx.globalAlpha=alpha;ctx.lineWidth=width;
+    ctx.save();ctx.translate(px,py);ctx.rotate(rotation);
+    ctx.fillStyle='rgba(53,45,36,.12)';ctx.beginPath();ctx.ellipse(.7,.8,rx*1.1,ry*1.1,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(0,0,rx,ry,0,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle='rgba(245,233,210,.22)';ctx.lineWidth=.45;ctx.beginPath();ctx.ellipse(-rx*.12,-ry*.2,rx*.62,ry*.43,0,Math.PI*1.05,Math.PI*1.82);ctx.stroke();
+    ctx.restore();
+   },x,y,5);
+  }
+  // Tiny mineral fibers are irregular and sparse; there are no repeated wave or dune bands.
+  for(let i=0;i<Math.round(size*.06);i++){
+   const x=random()*size,y=random()*size,len=1.5+random()*5,slope=(random()-.5)*1.5;
+   const color=random()>.5?'rgba(75,63,48,.25)':'rgba(238,222,193,.30)',width=.35+random()*.45;
+   repeatMark((px,py)=>{
+    ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';
     ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px+len,py+slope);ctx.stroke();
-   },x,y,12);
+   },x,y,8);
   }
   ctx.globalAlpha=1;tex.update(false);tex.updateSamplingMode(B.Texture.TRILINEAR_SAMPLINGMODE);
-  tex.anisotropicFilteringLevel=maxAnisotropy;tex.wrapU=B.Texture.WRAP_ADDRESSMODE;tex.wrapV=B.Texture.WRAP_ADDRESSMODE;return tex;
- }
- const texCoastalSand=makeLivingCoastalSandTexture();
- // CC0 photogrammetry overlay. The procedural grain remains underneath as a fallback
- // and the shader blends several transformed UV scales to avoid obvious tile repetition.
- function blendCc0CoastalSand(target){
-  const image=new Image();
-  image.onload=()=>{
-   try{
-    const size=target.getSize().width,ctx=target.getContext();
-    ctx.save();ctx.globalCompositeOperation='soft-light';ctx.globalAlpha=.66;
-    ctx.drawImage(image,0,0,size,size);ctx.restore();target.update(false);
-    console.info('CC0 coastal sand albedo blended',{source:'ambientCG Ground 060',license:'CC0 1.0',width:size,height:size});
-   }catch(error){console.warn('No se pudo mezclar la textura fotogramétrica; se mantiene la arena procedural.',error);}
+  tex.anisotropicFilteringLevel=maxAnisotropy;tex.wrapU=B.Texture.WRAP_ADDRESSMODE;tex.wrapV=B.Texture.WRAP_ADDRESSMODE;
+  console.info('Coastal sand albedo ready',{size,tileable:true,profile:isPerformanceMode?'performance':'quality',layers:['wrapped multiscale mineral noise','fine mineral grains','sparse pebbles'],repeatingWaveBands:false});
+  return tex;
+}
+function makeCoastalSandNormalMap(source){
+  const sourceSize=source.getSize(),width=sourceSize.width,height=sourceSize.height;
+  const sourcePixels=source.getContext().getImageData(0,0,width,height).data;
+  const tex=new B.DynamicTexture('CoastalSandNormalV2',{width,height},scene,true),ctx=tex.getContext(),image=ctx.createImageData(width,height);
+  const strength=.30,wrap=(value,limit)=>(value%limit+limit)%limit;
+  const luminance=(x,y)=>{
+   const index=(wrap(y,height)*width+wrap(x,width))*4;
+   return (sourcePixels[index]*.2126+sourcePixels[index+1]*.7152+sourcePixels[index+2]*.0722)/255;
   };
-  image.onerror=()=>console.warn('No se pudo cargar ambientCG Ground 060; se mantiene la textura procedural.');
-  image.src='./assets/textures/sand-color.jpg';
- }
- blendCc0CoastalSand(texCoastalSand);
- const texCoastalSandNormalPbr=new B.Texture('./assets/textures/sand-normal-gl.jpg',scene,false,true,B.Texture.TRILINEAR_SAMPLINGMODE);
- const texCoastalSandRoughnessPbr=new B.Texture('./assets/textures/sand-roughness.jpg',scene,false,true,B.Texture.TRILINEAR_SAMPLINGMODE);
- [texCoastalSandNormalPbr,texCoastalSandRoughnessPbr].forEach(texture=>{
-  texture.wrapU=B.Texture.WRAP_ADDRESSMODE;texture.wrapV=B.Texture.WRAP_ADDRESSMODE;
-  texture.anisotropicFilteringLevel=maxAnisotropy;
+  for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+   const dx=((luminance(x+1,y-1)+2*luminance(x+1,y)+luminance(x+1,y+1))-(luminance(x-1,y-1)+2*luminance(x-1,y)+luminance(x-1,y+1)))*strength;
+   const dy=((luminance(x-1,y+1)+2*luminance(x,y+1)+luminance(x+1,y+1))-(luminance(x-1,y-1)+2*luminance(x,y-1)+luminance(x+1,y-1)))*strength;
+   let nx=-dx,ny=-dy,nz=1,length=Math.hypot(nx,ny,nz)||1;nx/=length;ny/=length;nz/=length;
+   const index=(y*width+x)*4;
+   image.data[index]=(nx*.5+.5)*255;image.data[index+1]=(ny*.5+.5)*255;image.data[index+2]=(nz*.5+.5)*255;image.data[index+3]=255;
+  }
+  ctx.putImageData(image,0,0);tex.update(false);tex.updateSamplingMode(B.Texture.TRILINEAR_SAMPLINGMODE);
+  tex.anisotropicFilteringLevel=maxAnisotropy;tex.wrapU=B.Texture.WRAP_ADDRESSMODE;tex.wrapV=B.Texture.WRAP_ADDRESSMODE;
+  return tex;
+}
+function makeCoastalSandRoughnessMap(source){
+  const sourceSize=source.getSize(),width=sourceSize.width,height=sourceSize.height;
+  const sourcePixels=source.getContext().getImageData(0,0,width,height).data;
+  const tex=new B.DynamicTexture('CoastalSandRoughnessV2',{width,height},scene,true),ctx=tex.getContext(),image=ctx.createImageData(width,height);
+  const wrap=(value,limit)=>(value%limit+limit)%limit;
+  const luminance=(x,y)=>{
+   const index=(wrap(y,height)*width+wrap(x,width))*4;
+   return (sourcePixels[index]*.2126+sourcePixels[index+1]*.7152+sourcePixels[index+2]*.0722)/255;
+  };
+  for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+   const center=luminance(x,y),average=(luminance(x-1,y)+luminance(x+1,y)+luminance(x,y-1)+luminance(x,y+1))*.25;
+   const detail=Math.abs(center-average);
+   const roughness=Math.max(.86,Math.min(.99,.955-detail*.36+(center-.5)*.018));
+   const value=Math.round(roughness*255),index=(y*width+x)*4;
+   image.data[index]=value;image.data[index+1]=value;image.data[index+2]=value;image.data[index+3]=255;
+  }
+  ctx.putImageData(image,0,0);tex.update(false);tex.updateSamplingMode(B.Texture.TRILINEAR_SAMPLINGMODE);
+  tex.anisotropicFilteringLevel=maxAnisotropy;tex.wrapU=B.Texture.WRAP_ADDRESSMODE;tex.wrapV=B.Texture.WRAP_ADDRESSMODE;
+  return tex;
+}
+const coastalPbrRuntimeTargets={seabedMaterial:null,beachLayers:null};
+const texCoastalSandFallback=makeLivingCoastalSandTexture();
+const texCoastalSandNormalFallback=makeCoastalSandNormalMap(texCoastalSandFallback);
+const texCoastalSandRoughnessFallback=makeCoastalSandRoughnessMap(texCoastalSandFallback);
+[texCoastalSandNormalFallback,texCoastalSandRoughnessFallback].forEach(texture=>{
+ texture.wrapU=B.Texture.WRAP_ADDRESSMODE;texture.wrapV=B.Texture.WRAP_ADDRESSMODE;
+ texture.anisotropicFilteringLevel=maxAnisotropy;
+});
+let texCoastalSand=texCoastalSandFallback;
+let texCoastalSandNormalPbr=texCoastalSandNormalFallback;
+let texCoastalSandRoughnessPbr=texCoastalSandRoughnessFallback;
+const coastalPbrTextureState={
+ status:'loading',
+ source:'ambientCG Ground 060 2K JPG',
+ files:{
+  albedo:'./assets/textures/sand-color.jpg',
+  normal:'./assets/textures/sand-normal-gl.jpg',
+  roughness:'./assets/textures/sand-roughness.jpg'
+ },
+ sizes:null,
+ loadedAtMs:null,
+ error:null
+};
+function loadCoastalPbrTexture(url,name,gammaSpace){
+ return new Promise((resolve,reject)=>{
+  let texture=null,settled=false;
+  const fail=(message,exception)=>{
+   if(settled)return;
+   settled=true;
+   reject(new Error('No se pudo cargar '+name+' ('+url+'): '+String(exception?.message||message||'error de textura')));
+  };
+  try{
+   texture=new B.Texture(url,scene,false,true,B.Texture.TRILINEAR_SAMPLINGMODE,()=>{
+    if(settled)return;
+    try{
+     if(!texture||typeof texture.isReady!=='function'||!texture.isReady()){
+      throw new Error('Babylon terminó la descarga pero la textura aún no está lista.');
+     }
+     texture.name=name;
+     texture.gammaSpace=gammaSpace;
+     texture.wrapU=B.Texture.WRAP_ADDRESSMODE;
+     texture.wrapV=B.Texture.WRAP_ADDRESSMODE;
+     texture.anisotropicFilteringLevel=maxAnisotropy;
+     const size=texture.getSize();
+     if(!size||size.width<1024||size.height<1024){
+      throw new Error('Resolución insuficiente: '+JSON.stringify(size));
+     }
+     settled=true;
+     resolve(texture);
+    }catch(error){fail(error?.message,error);}
+   },(message,exception)=>fail(message,exception));
+   texture.name=name;
+   texture.gammaSpace=gammaSpace;
+   texture.wrapU=B.Texture.WRAP_ADDRESSMODE;
+   texture.wrapV=B.Texture.WRAP_ADDRESSMODE;
+   texture.anisotropicFilteringLevel=maxAnisotropy;
+  }catch(error){fail(error?.message,error);}
  });
-
- const texBark=makePatternTexture('Rough tree bark','#59402d',['#8b6540','#382a22','#a27b50'],'bark');
+}
+async function prepareCoastalPbrTextures({timeoutMs=120000}={}){
+ const budget=Math.max(1000,Math.min(240000,Number(timeoutMs)||120000));
+ let timeoutHandle=null;
+ let settledState;
+ try{
+  settledState=await Promise.race([
+   coastalPbrTexturesPromise,
+   new Promise((_,reject)=>{
+    timeoutHandle=window.setTimeout(()=>reject(new Error('Las tres texturas PBR de Arena V2 no cargaron en '+budget+' ms.')),budget);
+   })
+  ]);
+ }finally{
+  if(timeoutHandle!==null)window.clearTimeout(timeoutHandle);
+ }
+ if(settledState?.status!=='ready'||coastalPbrTextureState.status!=='ready'){
+  throw new Error('Arena V2 no puede fotografiarse sin sus mapas PBR reales: '+String(coastalPbrTextureState.error||coastalPbrTextureState.status));
+ }
+ return {
+  ready:true,
+  source:coastalPbrTextureState.source,
+  files:{...coastalPbrTextureState.files},
+  sizes:coastalPbrTextureState.sizes,
+  loadedAtMs:coastalPbrTextureState.loadedAtMs
+ };
+}
+const coastalPbrTexturesPromise=Promise.allSettled([
+ loadCoastalPbrTexture(coastalPbrTextureState.files.albedo,'AmbientCG_Ground060_Color',true),
+ loadCoastalPbrTexture(coastalPbrTextureState.files.normal,'AmbientCG_Ground060_NormalGL',false),
+ loadCoastalPbrTexture(coastalPbrTextureState.files.roughness,'AmbientCG_Ground060_Roughness',false)
+]).then(results=>{
+ const failed=results.filter(item=>item.status==='rejected');
+ if(failed.length){
+  throw new Error(failed.map(item=>String(item.reason?.message||item.reason)).join(' | '));
+ }
+ const [albedo,normal,roughness]=results.map(item=>item.value);
+ texCoastalSand=albedo;
+ texCoastalSandNormalPbr=normal;
+ texCoastalSandRoughnessPbr=roughness;
+ texCoastalSand.uScale=7.5;texCoastalSand.vScale=7.5;
+ if(!applyCoastalPbrTexturesToScene()){
+  throw new Error('Los mapas PBR llegaron, pero no se pudieron conectar a los materiales de playa.');
+ }
+ coastalPbrTextureState.status='ready';
+ coastalPbrTextureState.sizes={
+  albedo:albedo.getSize(),normal:normal.getSize(),roughness:roughness.getSize()
+ };
+ coastalPbrTextureState.loadedAtMs=Number(performance.now().toFixed(1));
+ coastalPbrTextureState.error=null;
+ // The procedural textures were only a safe visual fallback while the shipped maps loaded.
+ [texCoastalSandFallback,texCoastalSandNormalFallback,texCoastalSandRoughnessFallback].forEach(texture=>{
+  try{texture.dispose();}catch(_){}
+ });
+ console.info('Coastal PBR maps ready',coastalPbrTextureState);
+ return coastalPbrTextureState;
+}).catch(error=>{
+ coastalPbrTextureState.status='error';
+ coastalPbrTextureState.error=String(error?.message||error);
+ coastalPbrTextureState.loadedAtMs=Number(performance.now().toFixed(1));
+ console.error('Coastal PBR maps failed; A/B capture is blocked instead of accepting procedural fallback.',coastalPbrTextureState.error);
+ return coastalPbrTextureState;
+});
+const texBark=makePatternTexture('Rough tree bark','#59402d',['#8b6540','#382a22','#a27b50'],'bark');
  const texWood=makePatternTexture('Weathered timber','#79563a',['#b18a5c','#4e3729','#d0a06b'],'grain');
  const texLeaf=makePatternTexture('Leaf canopy detail','#3c6540',['#769257','#294b35','#a0a66a'],'leaf');
  const texWater=makePatternTexture('Nordic sea surface','#1f5363',['#79a6aa','#183e51','#a8c1b8','#396e7a'],'water',isConstrainedMobile?512:768);
@@ -2825,7 +3025,7 @@ startupModelPrefetchReport.status='fetching-in-background';
  }
  const normalGrass=makeDetailNormal('Grass normal detail',13,.56),normalSand=makeDetailNormal('Sand normal detail',29,.30),normalStone=makeDetailNormal('Stone normal detail',41,.72),normalCloth=makeDetailNormal('Wool normal detail',57,.30),normalLeather=makeDetailNormal('Leather normal detail',73,.42),normalWood=makeDetailNormal('Timber normal detail',89,.42);
  normalGrass.level=.42;normalSand.level=.24;normalStone.level=.48;normalCloth.level=.22;normalLeather.level=.34;normalWood.level=.30;
- [M.grass,M.grass2,M.darkGrass].forEach(m=>m.bumpTexture=normalGrass);M.sand.bumpTexture=texCoastalSandNormalPbr;M.sand.bumpTexture.level=.72;
+ [M.grass,M.grass2,M.darkGrass].forEach(m=>m.bumpTexture=normalGrass);M.sand.bumpTexture=texCoastalSandNormalPbr;M.sand.bumpTexture.level=.42;
  [M.stone,M.stoneLight].forEach(m=>m.bumpTexture=normalStone);
  [M.tunic,M.red,M.blueCloth,M.greenCloth,M.ochreCloth,M.fur].forEach(m=>m.bumpTexture=normalCloth);
  M.leather.bumpTexture=normalLeather;[M.wood,M.woodLight,M.woodDark,M.bark,M.thatch,M.birch,M.hutWoodAmber,M.hutWoodWeathered,M.hutWoodDeep,M.hutThatchGold,M.hutThatchShade].forEach(m=>m.bumpTexture=normalWood);M.hutStone.bumpTexture=normalStone;M.hutMoss.bumpTexture=normalGrass;
@@ -2942,7 +3142,7 @@ startupModelPrefetchReport.status='fetching-in-background';
 
  const albedoNormalTerrain=makeAlbedoNormal('Albedo-derived terrain normal',texTerrain,.48,512,true),albedoNormalGrass=makeAlbedoNormal('Albedo-derived grass normal',texGrass,.72,512,true),albedoNormalSand=makeAlbedoNormal('Albedo-derived sand normal',texCoastalSand,.72,512,true),albedoNormalStone=makeAlbedoNormal('Albedo-derived stone normal',texStone,.86,384),albedoNormalWood=makeAlbedoNormal('Albedo-derived timber normal',texWood,.90,384),albedoNormalBark=makeAlbedoNormal('Albedo-derived bark normal',texBark,.82,384),albedoNormalCloth=makeAlbedoNormal('Albedo-derived wool normal',texCloth,.34,256),albedoNormalLeather=makeAlbedoNormal('Albedo-derived leather normal',texLeather,.52,256),albedoNormalWater=makeAlbedoNormal('Albedo-derived water normal',texWater,.23,256);
  [M.grass,M.grass2,M.darkGrass].forEach(m=>{m.bumpTexture=albedoNormalGrass;m.bumpTexture.level=.44;});
- M.sand.bumpTexture=texCoastalSandNormalPbr;M.sand.bumpTexture.level=.58;
+ M.sand.bumpTexture=texCoastalSandNormalPbr;M.sand.bumpTexture.level=.42;
  [M.stone,M.stoneLight].forEach(m=>{m.bumpTexture=albedoNormalStone;m.bumpTexture.level=.48;});
  [M.wood,M.woodLight,M.woodDark].forEach(m=>{m.bumpTexture=albedoNormalWood;m.bumpTexture.level=.34;});
  [M.bark,M.birch].forEach(m=>{m.bumpTexture=albedoNormalBark;m.bumpTexture.level=.36;});
@@ -3195,7 +3395,7 @@ startupModelPrefetchReport.status='fetching-in-background';
  let oceanTime=0,waterAccumulator=0,waterNormalAccumulator=0,waterFarAccumulator=0,tidalFoamAccumulator=0,tidalFoamWorkPending=false,tidalFoamWorkElapsed=0;
  const TIDAL_FOAM_UPDATE_STEP=isTouchDevice?(isPerformanceMode?1/18:1/15):1/30;
  const TIDAL_FOAM_WORK_SLICE_MS=isTouchDevice?1.35:2.0;
- let debugForcedTideOffset=null;
+ let debugForcedTideOffset=null,testWaterCaptureFreeze=false;
  const TIDE_PERIOD_SECONDS=240,TIDE_NATURAL_AMPLITUDE=.10;
  function tideOffsetAt(t=oceanTime){if(Number.isFinite(debugForcedTideOffset))return debugForcedTideOffset;return Math.sin((t/TIDE_PERIOD_SECONDS)*Math.PI*2)*TIDE_NATURAL_AMPLITUDE;}
  const waterVertexStep=isPerformanceMode?(isUltraLowEndMobile?1/6:(isGalaxyA12NachoPerformance?1/5:(isGalaxyA12LowEndMobile?1/7:(isConstrainedMobile?1/8:(isTouchDevice?1/30:1/30))))):(isTouchDevice?1/30:1/40);
@@ -3386,6 +3586,7 @@ function waterSurfaceNormalAt(x,z,t=oceanTime,step=.25,fadeRadius=WATER_DETAIL_R
   return values[lo]+(values[hi]-values[lo])*t;
  }
  function animateWater(dt){
+  if(testModeEnabled&&testWaterCaptureFreeze)dt=0;
   oceanTime+=dt;updateWaterWaveTime(oceanTime);waterAccumulator+=dt;waterNormalAccumulator+=dt;waterFarAccumulator+=dt;tidalFoamAccumulator+=dt;
   syncActiveBeachIsland();
 
@@ -3797,6 +3998,7 @@ M.water.diffuseTexture.uOffset=(oceanTime*.010)%1;M.water.diffuseTexture.vOffset
 
  const coastalSeabedMeshes=[];
  const coastalSeabedMaterial=new B.PBRMaterial('NordicSubmergedSandPBR',scene);
+ coastalPbrRuntimeTargets.seabedMaterial=coastalSeabedMaterial;
  coastalSeabedMaterial.albedoTexture=texCoastalSand;
  coastalSeabedMaterial.albedoColor=new B.Color3(1,1,1);
  coastalSeabedMaterial.bumpTexture=texCoastalSandNormalPbr;
@@ -3950,6 +4152,45 @@ M.water.diffuseTexture.uOffset=(oceanTime*.010)%1;M.water.diffuseTexture.vOffset
  // and a moisture/foam state per shoreline sample. It uses the same analytical terrain height,
  // so it never changes the walkable collision profile.
  const livingBeachLayers=new Array(land.length);
+ coastalPbrRuntimeTargets.beachLayers=livingBeachLayers;
+function bindCoastalPbrShaderTextures(material){
+ const bindings=Object.freeze({
+  sandSampler:texCoastalSand,
+  sandRoughSampler:texCoastalSandRoughnessPbr,
+  sandNormalSampler:texCoastalSandNormalPbr
+ });
+ material.setTexture('sandSampler',bindings.sandSampler);
+ material.setTexture('sandRoughSampler',bindings.sandRoughSampler);
+ material.setTexture('sandNormalSampler',bindings.sandNormalSampler);
+ material.__norseCoastalTextureBindings=bindings;
+ return bindings;
+}
+function applyCoastalPbrTexturesToScene(){
+ // Texture load callbacks can run before the beach and seabed declarations later in
+ // this script. Only touch materials registered so far; later constructors read the
+ // already-swapped texCoastalSand variables and register themselves in this target map.
+ if(!M.sand||!coastalPbrRuntimeTargets)return false;
+ texCoastalSand.uScale=7.5;texCoastalSand.vScale=7.5;
+ M.sand.diffuseTexture=texCoastalSand;
+ M.sand.diffuseColor=new B.Color3(1,1,1);
+ M.sand.bumpTexture=texCoastalSandNormalPbr;
+ M.sand.bumpTexture.level=.42;
+ M.sand.roughness=.985;
+ const seabed=coastalPbrRuntimeTargets.seabedMaterial;
+ if(seabed){
+  seabed.albedoTexture=texCoastalSand;
+  seabed.albedoColor=new B.Color3(1,1,1);
+  seabed.bumpTexture=texCoastalSandNormalPbr;
+ }
+ const layers=coastalPbrRuntimeTargets.beachLayers;
+ if(Array.isArray(layers)){
+  for(const layer of layers){
+   if(layer?.material)bindCoastalPbrShaderTextures(layer.material);
+  }
+ }
+ return true;
+}
+
  // Match the visible beach overlay to the exact triangulated heightfield where the island exists.
  // Beyond the circular heightfield edge, keep using the owning island's analytical seabed profile;
  // never fall back to terrainSurfaceAt's generic offshore sentinel.
@@ -4035,7 +4276,8 @@ void main(void){
  float windRill=.5+.5*sin(dot(worldXZ,vec2(.83,.56))*1.46+(windWarp-.5)*3.2);
  float windRillMask=(1.0-smoothstep(.12,.66,humidity))*(1.0-smoothstep(.18,.88,water));
  // Evita las bandas sinusoidales repetidas visibles desde cámara baja; el relieve PBR conserva el grano.
- color*=1.0+(windRill-.5)*.012*windRillMask;
+ float windRillCrest=smoothstep(.57,.91,windRill),windRillTrough=1.0-smoothstep(.08,.43,windRill);
+ color*=1.0+(windRillCrest*.018-windRillTrough*.009)*windRillMask;
   // Fine capillary ripples add subtle directional detail to saturated sand.
   float capillaryWarp=noise21(rotateUv(worldXZ*.74,.52)+vec2(6.3,2.8));
   float capillary=.5+.5*sin(dot(worldXZ,vec2(.91,-.41))*5.4+(capillaryWarp-.5)*2.8-beachTime*.34);
@@ -4073,7 +4315,8 @@ void main(void){
 }`;
   }
   const material=new B.ShaderMaterial('LivingBeachSandMaterial_'+index,scene,'norseLivingBeach',{attributes:['position','normal','uv','color'],uniforms:['world','worldViewProjection','beachTime','shoreFoamStrength','drySandStrength','wetSandStrength','shorelineSmoothness','cameraPos'],samplers:['sandSampler','sandRoughSampler','sandNormalSampler','beachStateSampler']});
-  material.setTexture('sandSampler',texCoastalSand);material.setTexture('sandRoughSampler',texCoastalSandRoughnessPbr);material.setTexture('sandNormalSampler',texCoastalSandNormalPbr);material.setTexture('beachStateSampler',coastalStateTexture);
+  bindCoastalPbrShaderTextures(material);
+  material.setTexture('beachStateSampler',coastalStateTexture);
   material.setFloat('beachTime',0);material.setFloat('shoreFoamStrength',.82);material.setFloat('drySandStrength',1);material.setFloat('wetSandStrength',1);material.setFloat('shorelineSmoothness',1);
   material.setVector3('cameraPos',scene.activeCamera&&scene.activeCamera.position?scene.activeCamera.position:v(0,6,0));
   material.backFaceCulling=false;material.alpha=1;material.transparencyMode=B.Material.MATERIAL_ALPHABLEND;material.disableDepthWrite=false;
@@ -4090,6 +4333,8 @@ void main(void){
  }
  function disposeActiveCoastalIslandSystems(index){
   if(!Number.isInteger(index)||index<0)return;
+  const previousIndex=index;
+  GroundDynamics.cancelBeachWorkForIsland(previousIndex);
   const layer=livingBeachLayers[index];
   if(layer){
    try{layer.mesh.dispose(false,false);}catch(_){}
@@ -4111,6 +4356,7 @@ void main(void){
  const GroundDynamics=(()=>{
   const maxParticles=isPerformanceMode?22:48;
   let stepDistance=0,alternateFoot=0,beachClock=0,particleCursor=0,lastStepX=0,lastStepZ=0,hasLastStepPosition=false,footstepsEmitted=0,lastFootstepSegmentLength=0,groundRelaxAccumulator=0,footstepAttempts=0,footstepOutsideLand=0,beachSteps=0,footstepsWaterSide=0,wetSteps=0,shorelineSolveMisses=0,waterParticlesEmitted=0;
+  let coastalInspectionHold=false;
   let footprintAtlasDirty=false,footprintAtlasClock=0,lastAtlasFollowX=NaN,lastAtlasFollowZ=NaN;
   const GROUND_RELAX_INTERVAL=1/30;
   const FOOTPRINT_ATLAS_SIZE=512,FOOTPRINT_WORLD_SIZE=16;
@@ -4329,7 +4575,6 @@ void main(void){
    kickSandGrains(x,z,heading,wet,running,groundY);
   }
   const BEACH_STATE_DEFAULTS=Object.freeze({drySeconds:24,foamSeconds:7,foamDeposit:.56});
-  const BEACH_STATE_INTERVAL=1/12;
   const BEACH_WORK_BUDGET_MS=isTouchDevice?1.5:2.0;
   const BEACH_CELL_BUDGET_MS=BEACH_WORK_BUDGET_MS*.68;
   let beachWorkLayer=null,beachWorkCellCursor=0,beachWorkVertexCursor=0,beachWorkScheduled=false;
@@ -4344,7 +4589,7 @@ void main(void){
     const x=layer.island.x+Math.cos(angle)*radius,z=layer.island.z+Math.sin(angle)*radius;
     if(!layer.coastalGroundReady[cell]){layer.coastalGround[cell]=terrainHeightOnIsland(layer.island,x,z);layer.coastalGroundReady[cell]=1;}
     const ground=layer.coastalGround[cell]+(field?terrainDeformationAt(layer.index,x,z):0),waterLevel=coastalWaterHeight(x,z,oceanTime),coverage=smooth01((waterLevel-ground+.035)/.11);
-    const last=layer.coastalCellLastTime[cell],elapsed=last?Math.min(30,Math.max(.001,sliceNow-last)):BEACH_STATE_INTERVAL;layer.coastalCellLastTime[cell]=sliceNow;
+    const last=layer.coastalCellLastTime[cell],elapsed=last?Math.min(30,Math.max(.001,sliceNow-last)):(1/12);layer.coastalCellLastTime[cell]=sliceNow;
     const transition=state.stepCell(cell,coverage,elapsed,BEACH_STATE_DEFAULTS);beachWorkCellsProcessed++;
     if(transition.flooded){const cellSize=state.metersPerCell(row);if(footprintAtlas.eraseRect(x,z,Math.max(.02,cellSize.tangential*.55),Math.max(.02,cellSize.radial*.55)))footprintAtlasDirty=true;}
    }
@@ -4366,8 +4611,8 @@ void main(void){
   }
   function updateBeach(dt,focusX,focusZ){
    if(beachWorkLayer&&beachWorkLayer.index!==activeBeachIslandIndex){beachWorkLayer=null;beachWorkCellCursor=0;beachWorkVertexCursor=0;beachWorkCellsProcessed=0;}
-   beachClock+=dt;if(beachClock<BEACH_STATE_INTERVAL||beachWorkLayer)return;
-   beachClock%=BEACH_STATE_INTERVAL;const layer=livingBeachLayers[activeBeachIslandIndex]||null;if(!layer)return;
+   beachClock+=dt;if(coastalInspectionHold||beachClock<(1/12)||beachWorkLayer)return;
+   beachClock%=(1/12);const layer=livingBeachLayers[activeBeachIslandIndex]||null;if(!layer)return;
    beachWorkLayer=layer;beachWorkCellCursor=0;beachWorkVertexCursor=0;beachWorkCellsProcessed=0;beachWorkStartedAt=performance.now();
    if(layer.material){layer.material.setFloat('beachTime',beachWorkStartedAt*.001);const camera=scene.activeCamera;if(camera&&camera.position)layer.material.setVector3('cameraPos',camera.position);}scheduleBeachWorkChunk();
   }
@@ -4439,7 +4684,28 @@ void main(void){
    groundDynamicsLastUpdateMs=performance.now()-groundDynamicsStartedAt;
   }
   function reset(){stepDistance=0;alternateFoot=0;hasLastStepPosition=false;footstepsEmitted=0;lastFootstepSegmentLength=0;groundRelaxAccumulator=0;lastAtlasFollowX=NaN;lastAtlasFollowZ=NaN;}
-  return {update,reset,setFootprintStrength:value=>footprintMaterial.setFloat('footprintStrength',Math.max(0,Number(value)||0)),counts:()=>({imprints:footprintAtlas.activePixels(),footprintAtlas:footprintAtlas.dimensions(),particles:particles.reduce((count,item)=>count+(item.life>0?1:0),0),imprintDrawCalls:1,splashDrawCalls:1,footstepsEmitted,footstepAttempts,footstepOutsideLand,beachSteps,footstepsWaterSide,wetSteps,shorelineSolveMisses,waterParticlesEmitted,wetParticlesAlive:particles.reduce((count,item)=>count+(item.life>0&&item.wet?1:0),0),lastFootstepSegmentLength:Number(lastFootstepSegmentLength.toFixed(3)),pendingStepDistance:Number(stepDistance.toFixed(3)),beachWorkBudgetMs:BEACH_WORK_BUDGET_MS,beachWorkPending:!!beachWorkLayer,beachWorkLastSliceMs,beachWorkMaxSliceMs:Number(beachWorkMaxSliceMs.toFixed(3)),beachWorkCellsProcessed})};
+  const coastalWorkState=()=>({pending:!!beachWorkLayer,islandIndex:beachWorkLayer?.index??null,cellsProcessed:beachWorkCellsProcessed});
+  const setCoastalInspectionHold=value=>{coastalInspectionHold=!!value;return {held:coastalInspectionHold,pending:!!beachWorkLayer};};
+  function resetCoastalWorkForInspection(islandIndex){
+   if(!Number.isInteger(islandIndex)||islandIndex<0||islandIndex>=livingBeachLayers.length||!livingBeachLayers[islandIndex]){
+    throw new RangeError('Índice de isla costera no válido para inspección: '+islandIndex);
+   }
+   // Every clock/tide phase needs a fresh, internally consistent pass—even when the previous
+   // partial queue belongs to this same island. Never mix cells calculated at two water states.
+   beachWorkLayer=null;beachWorkCellCursor=0;beachWorkVertexCursor=0;
+   beachWorkCellsProcessed=0;beachWorkScheduled=false;beachClock=0;
+   const layer=livingBeachLayers[islandIndex];
+   layer.inspectionStatePrepared=false;layer.inspectionStateKey=null;
+   return coastalWorkState();
+  }
+  function processCoastalWorkChunkForInspection(){
+   if(beachWorkLayer)processBeachWorkChunk();
+   return coastalWorkState();
+  }
+  return {update,reset,cancelBeachWorkForIsland:index=>{if(beachWorkLayer&&beachWorkLayer.index===index){beachWorkLayer=null;beachWorkCellCursor=0;beachWorkVertexCursor=0;beachWorkCellsProcessed=0;beachWorkScheduled=false;}return coastalWorkState();},
+   coastalWorkState,resetCoastalWorkForInspection,processCoastalWorkChunkForInspection,setCoastalInspectionHold,
+   setFootprintStrength:value=>footprintMaterial.setFloat('footprintStrength',Math.max(0,Number(value)||0)),
+   counts:()=>({imprints:footprintAtlas.activePixels(),footprintAtlas:footprintAtlas.dimensions(),particles:particles.reduce((count,item)=>count+(item.life>0?1:0),0),imprintDrawCalls:1,splashDrawCalls:1,footstepsEmitted,footstepAttempts,footstepOutsideLand,beachSteps,footstepsWaterSide,wetSteps,shorelineSolveMisses,waterParticlesEmitted,wetParticlesAlive:particles.reduce((count,item)=>count+(item.life>0&&item.wet?1:0),0),lastFootstepSegmentLength:Number(lastFootstepSegmentLength.toFixed(3)),pendingStepDistance:Number(stepDistance.toFixed(3)),beachWorkBudgetMs:BEACH_WORK_BUDGET_MS,beachWorkPending:!!beachWorkLayer,beachWorkLastSliceMs,beachWorkMaxSliceMs:Number(beachWorkMaxSliceMs.toFixed(3)),beachWorkCellsProcessed})};
  })(); const tidalFoamMeshes=[];
  let tidalFoamLastUpdateMs=0,tidalFoamMaxUpdateMs=0;
   // Construcción cooperativa de la rompiente: conserva la malla de Calidad completa,
@@ -4695,9 +4961,21 @@ void main(void){
  
 
  let activeBeachIslandIndex=-2;
+ let captureCoastalIslandOverride=null;
  let activeBeachIslandNearestIndex=-1,activeBeachIslandNearestRatioSquared=Infinity;
  let activeBeachIslandScanAt=-Infinity,activeBeachIslandScanX=NaN,activeBeachIslandScanZ=NaN,activeBeachIslandScanOnShip=null;
  function syncActiveBeachIsland(){
+  // Capture-only override: camera-based inspections must build the real coast for the photographed island.
+  if(testModeEnabled&&Number.isInteger(captureCoastalIslandOverride)){
+   const forcedIndex=captureCoastalIslandOverride;
+   if(forcedIndex!==activeBeachIslandIndex){
+    const previousIndex=activeBeachIslandIndex;
+    activeBeachIslandIndex=forcedIndex;
+    if(previousIndex>=0&&previousIndex!==forcedIndex)disposeActiveCoastalIslandSystems(previousIndex);
+    ensureActiveCoastalIslandSystems(forcedIndex);
+   }
+   return;
+  }
   const focus=getActorWorldFocusPosition();
   if(!focus||!Number.isFinite(focus.x)||!Number.isFinite(focus.z))return;
   const now=performance.now(),moveX=focus.x-activeBeachIslandScanX,moveZ=focus.z-activeBeachIslandScanZ;
@@ -4719,6 +4997,125 @@ void main(void){
   activeBeachIslandIndex=nextIndex;
   if(previousIndex>=0&&previousIndex!==nextIndex)disposeActiveCoastalIslandSystems(previousIndex);
   if(nextIndex>=0)ensureActiveCoastalIslandSystems(nextIndex);
+ }
+ function setCoastalInspectionIsland(index){
+  if(!testModeEnabled)throw new Error('La selección costera por isla solo está disponible en ?test=1.');
+  if(!Number.isInteger(index)||index<0||index>=land.length)throw new RangeError('Índice de isla costera no válido: '+index);
+  captureCoastalIslandOverride=index;
+  const previousIndex=activeBeachIslandIndex;
+  activeBeachIslandIndex=index;
+  activeBeachIslandNearestIndex=index;
+  activeBeachIslandNearestRatioSquared=0;
+  activeBeachIslandScanAt=performance.now();
+  activeBeachIslandScanX=land[index].x;activeBeachIslandScanZ=land[index].z;activeBeachIslandScanOnShip=onShip;
+  if(previousIndex>=0&&previousIndex!==index)disposeActiveCoastalIslandSystems(previousIndex);
+  ensureActiveCoastalIslandSystems(index);
+  const layer=livingBeachLayers[index],material=layer?.material,mesh=layer?.mesh;
+  const textureBindings=material?.__norseCoastalTextureBindings||null;
+  const albedo=textureBindings?.sandSampler||null;
+  const normal=textureBindings?.sandNormalSampler||null;
+  const roughness=textureBindings?.sandRoughSampler||null;
+  const textureMapsReady=coastalPbrTextureState.status==='ready'&&
+   albedo?.name==='AmbientCG_Ground060_Color'&&normal?.name==='AmbientCG_Ground060_NormalGL'&&
+   roughness?.name==='AmbientCG_Ground060_Roughness';
+  // ShaderMaterial has no getTexture(name); hasTexture() is Babylon's public live-binding check.
+  const bindingsValid=textureMapsReady&&typeof material?.hasTexture==='function'&&
+   albedo===texCoastalSand&&normal===texCoastalSandNormalPbr&&roughness===texCoastalSandRoughnessPbr&&
+   material.hasTexture(albedo)&&material.hasTexture(normal)&&material.hasTexture(roughness);
+  const meshValid=!!mesh&&mesh.name==='LivingCoastalSand_'+index&&mesh.metadata?.livingBeachSurface===true&&mesh.getTotalVertices()>0&&mesh.material===material;
+  const ready=!!layer&&!!material&&meshValid&&bindingsValid&&!!mesh.isVisible&&(!mesh.isEnabled||mesh.isEnabled());
+  const result={ready,islandIndex:index,meshName:mesh?.name||null,meshVisible:!!mesh?.isVisible,
+   materialName:material?.name||null,albedoTextureName:albedo?.name||null,
+   normalTextureName:normal?.name||null,roughnessTextureName:roughness?.name||null,
+   bindingsValid,textureMapsReady,textureMapSource:coastalPbrTextureState.source,
+   textureMapFiles:{...coastalPbrTextureState.files},textureMapSizes:coastalPbrTextureState.sizes,
+   vertexCount:mesh?.getTotalVertices?.()||0};
+  if(!ready)throw new Error('La arena V2 no está activa en la isla '+(index+1)+': '+JSON.stringify(result));
+  return result;
+ }
+ async function prepareCoastalBeachStateForInspection({islandIndex,timeoutMs=120000}={}){
+  if(!testModeEnabled)throw new Error('La preparación costera de inspección solo está disponible en ?test=1.');
+  const textureMaps=await prepareCoastalPbrTextures({timeoutMs});
+  // Hold automatic beach scheduling while the inspection owns this island's coastal state.
+  const started=performance.now();
+  const integration=setCoastalInspectionIsland(islandIndex);
+  const island=land[islandIndex],layer=livingBeachLayers[islandIndex];
+  if(!layer||!island)throw new Error('No existe la capa de arena de la isla '+(islandIndex+1)+'.');
+  const budget=Math.max(5000,Math.min(240000,Number(timeoutMs)||120000));
+  const deadline=started+budget;
+  const countReadyCells=()=>layer.coastalGroundReady.reduce((count,value)=>count+(value===1?1:0),0);
+  const cellsReadyBefore=countReadyCells();
+  // A new tide/time phase must recalculate wetness even on the same island.
+  const inspectionStateKey=Number(oceanTime).toFixed(4)+':'+(debugForcedTideOffset===null?'natural':Number(debugForcedTideOffset).toFixed(4));
+  let workState=GroundDynamics.coastalWorkState();
+  const reused=layer.inspectionStatePrepared===true&&layer.inspectionStateKey===inspectionStateKey&&
+   !workState.pending&&cellsReadyBefore===layer.coastalState.size;
+  if(!reused){
+   workState=GroundDynamics.resetCoastalWorkForInspection(islandIndex);
+   const inspectionStepSeconds=1/12;
+   GroundDynamics.setCoastalInspectionHold(false);
+   GroundDynamics.update(inspectionStepSeconds+.001,island.x,island.z,0,0,false,true,false);
+   GroundDynamics.setCoastalInspectionHold(true);
+   let slices=0;
+   workState=GroundDynamics.coastalWorkState();
+   while(workState.pending&&workState.islandIndex===islandIndex&&performance.now()<deadline){
+    workState=GroundDynamics.processCoastalWorkChunkForInspection();slices++;
+    if((slices&3)===0)await new Promise(resolve=>setTimeout(resolve,0));
+   }
+   if(workState.pending&&workState.islandIndex===islandIndex)throw new Error('La preparación de humedad y relieve costero agotó '+budget+' ms en la isla '+(islandIndex+1)+'.');
+   if(workState.pending)throw new Error('El cálculo costero terminó en otra isla y no puede aceptarse.');
+   layer.inspectionStatePrepared=true;
+   layer.inspectionStateKey=inspectionStateKey;
+  }
+  GroundDynamics.setCoastalInspectionHold(true);
+  if(performance.now()>=deadline)throw new Error('Se agotó el tiempo de preparación costera antes de completar la inspección.');
+  await syncActiveTidalFoamIsland();
+  // The capture runner may stop Babylon's render loop after its first view.
+  // Complete one full foam update here so every later island has real shore geometry too.
+  tidalFoamWorkPending=false;tidalFoamAccumulator=TIDAL_FOAM_UPDATE_STEP;
+  let foamSlices=0;
+  while((tidalFoamWorkPending||tidalFoamAccumulator>=TIDAL_FOAM_UPDATE_STEP)&&performance.now()<deadline){
+   animateWater(0);foamSlices++;
+   if((foamSlices&3)===0)await new Promise(resolve=>setTimeout(resolve,0));
+  }
+  if(tidalFoamWorkPending)throw new Error('La espuma de la rompiente no terminó de prepararse en la isla '+(islandIndex+1)+'.');
+  for(let frame=0;frame<3;frame++)await new Promise(resolve=>requestAnimationFrame(resolve));
+  const readyCellCount=countReadyCells(),totalCells=layer.coastalState.size;
+  workState=GroundDynamics.coastalWorkState();
+  const stateComplete=readyCellCount===totalCells&&!workState.pending&&layer.inspectionStatePrepared===true;
+  const wetSamples=[],drySamples=[];
+  for(let angleIndex=0;angleIndex<48;angleIndex++){
+   const angle=angleIndex/48*Math.PI*2;
+   const shoreline=shorelineFoamRadius(island,angle,oceanTime);
+   if(!Number.isFinite(shoreline))continue;
+   for(const offset of [-2.4,-1.6,-.8,0,.8,1.6]){
+    const radius=shoreline+offset;
+    const value=layer.coastalState.sampleWetnessBilinear(
+     island.x+Math.cos(angle)*radius,island.z+Math.sin(angle)*radius,island.x,island.z);
+    (value>=.045?wetSamples:drySamples).push(value);
+   }
+  }
+  const wetPeak=wetSamples.length?Math.max(...wetSamples):0;
+  const dryMinimum=drySamples.length?Math.min(...drySamples):1;
+  const wetDryContrastVerified=wetSamples.length>=4&&drySamples.length>=12&&wetPeak>=.045&&dryMinimum<.03;
+  const foam=tidalFoamMeshes.find(item=>item&&item.index===islandIndex);
+  const coast=getWaterCoastDiagnostics();
+  const validFoamSegments=Number(coast.foamValidIntersections)||0;
+  const activeFoamSegments=Number(coast.foamActiveSegments)||0;
+  const foamReady=!!foam&&!!foam.mesh&&foam.mesh.getTotalVertices()>0&&foam.mesh.isVisible&&
+   (!foam.mesh.isEnabled||foam.mesh.isEnabled())&&validFoamSegments>0&&activeFoamSegments>0;
+  const result={
+   ready:integration.ready&&textureMaps.ready&&stateComplete&&wetDryContrastVerified&&foamReady,
+   islandIndex,meshAndMaterialReady:integration.ready,textureMaps,
+   state:{complete:stateComplete,readyCells:readyCellCount,totalCells,textureUploads:beachStateTextureUploads,
+    verticesUpdated:layer.baseY.length,workPending:workState.pending,reused},
+   wetDry:{contrastVerified:wetDryContrastVerified,wetSamples:wetSamples.length,drySamples:drySamples.length,
+    wetPeak:Number(wetPeak.toFixed(3)),dryMinimum:Number(dryMinimum.toFixed(3))},
+   foam:{ready:foamReady,visible:!!foam?.mesh?.isVisible,validSegments:validFoamSegments,activeSegments:activeFoamSegments},
+   elapsedMs:Number((performance.now()-started).toFixed(1))
+  };
+  if(!result.ready)throw new Error('La costa de la isla '+(islandIndex+1)+' no está lista para fotografiar: '+JSON.stringify(result));
+  return result;
  }
  const isLand=(x,z)=>land.some(a=>{const dx=x-a.x,dz=z-a.z,r=a.r*.975;return dx*dx+dz*dz<r*r;});
  function landIslandIndex(x,z){for(let i=0;i<land.length;i++){const a=land[i],dx=x-a.x,dz=z-a.z,r=a.r*.975;if(dx*dx+dz*dz<r*r)return i;}return -1;}
@@ -5967,6 +6364,18 @@ void main(void){
  const ENEMY_HUMAN_CACHE_KEY='armored-knight-rigged-glb-v6';
  const CIVILIAN_HUMAN_CACHE_KEY='norse-peasant-man-rigged-glb-v3';
  let enemyHumanContainer=null,civilianHumanContainer=null,enemyHumanLoadPromise=null,enemyHumanSourceBytes=0,civilianHumanSourceBytes=0;
+ const npcStartupTrace=window.__ELSN_NPC_STARTUP_TRACE__={state:'idle',stage:'not-started',startedAt:null,updatedAt:null,history:[]};
+ function recordNpcStartupTrace(stage,details={}){
+  const now=new Date().toISOString();
+  if(!npcStartupTrace.startedAt)npcStartupTrace.startedAt=now;
+  npcStartupTrace.state=/failed|error/.test(String(stage))?'failed':(/ready|complete/.test(String(stage))?'ready':'loading');
+  npcStartupTrace.stage=String(stage);
+  npcStartupTrace.updatedAt=now;
+  npcStartupTrace.history.push({stage:String(stage),at:now,elapsedMs:Number((performance.now()-(npcStartupTrace.startedAtPerformance||performance.now())).toFixed(1)),...details});
+  if(npcStartupTrace.history.length>100)npcStartupTrace.history.splice(0,npcStartupTrace.history.length-100);
+  if(!npcStartupTrace.startedAtPerformance)npcStartupTrace.startedAtPerformance=performance.now();
+  console.info('[NPC_STARTUP_TRACE]',{stage:String(stage),...details});
+ }
 
 
 
@@ -6578,7 +6987,8 @@ void main(void){
   nodes.forEach(node=>{if(!node||isDisposed(node)||typeof node.dispose!=='function')return;try{node.dispose(false,true);}catch(_){}});
  };
  async function loadEnemyHumanCharacters(){
-  if(enemyHumanLoadPromise)return enemyHumanLoadPromise;
+  if(enemyHumanLoadPromise){recordNpcStartupTrace('loader:reuse-existing-promise');return enemyHumanLoadPromise;}
+  recordNpcStartupTrace('loader:begin',{enemyParts:humanEnemyParts.length,civilianParts:humanCivilianParts.length});
   enemyHumanLoadPromise=(async()=>{
    // Importar primero guardianes y aldeanos de la isla inicial; los demás actores quedan en cola por proximidad.
    // La importación se mantiene secuencial en móviles para contener los picos de memoria.
@@ -6609,8 +7019,10 @@ void main(void){
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),120000);
     try{
      const resolvedUrl=new URL(url,document.baseURI);
+     recordNpcStartupTrace('model-prefetch-await',{label,url:resolvedUrl.href});
      const prefetchedBlob=await takePrefetchedStartupModel(resolvedUrl.href,label);
-     if(prefetchedBlob){setAssetLoadingProgress('enemy',100,label+' · preparado en paralelo');return prefetchedBlob;}
+     if(prefetchedBlob){recordNpcStartupTrace('model-prefetch-ready',{label,bytes:prefetchedBlob.size});setAssetLoadingProgress('enemy',100,label+' · preparado en paralelo');return prefetchedBlob;}
+     recordNpcStartupTrace('model-prefetch-miss',{label});
      const sameOrigin=resolvedUrl.origin===location.origin;
      const response=await fetch(resolvedUrl.href,{mode:sameOrigin?'same-origin':'cors',cache:sameOrigin?'force-cache':'no-cache',credentials:sameOrigin?'same-origin':'omit',signal:controller.signal,headers:{'Accept':'model/gltf-binary,application/octet-stream,*/*'}});
      if(response.type==='opaque')throw new Error('Grab3D bloqueó el acceso CORS al archivo.');
@@ -6636,9 +7048,14 @@ void main(void){
    };
    const containerFromBlob=async(blob,label)=>{
     const objectUrl=URL.createObjectURL(blob);let container;
-    try{container=await timedGlbStage(label,'importación Babylon',()=>B.SceneLoader.LoadAssetContainerAsync('',objectUrl,scene,null,'.glb'),blob.size,120000);}
-    catch(err){throw new Error(label+' descargado, pero Babylon no pudo importarlo: '+(err&&err.message?err.message:String(err)));}
-    finally{URL.revokeObjectURL(objectUrl);}
+    recordNpcStartupTrace('babylon-import:start',{label,bytes:blob.size,meshCount:scene.meshes?.length||0});
+    try{
+     container=await timedGlbStage(label,'importación Babylon',()=>B.SceneLoader.LoadAssetContainerAsync('',objectUrl,scene,null,'.glb'),blob.size,120000);
+     recordNpcStartupTrace('babylon-import:ready',{label,bytes:blob.size,meshes:container?.meshes?.length||0,skeletons:container?.skeletons?.length||0,animationGroups:container?.animationGroups?.length||0});
+    }catch(err){
+     recordNpcStartupTrace('babylon-import:failed',{label,bytes:blob.size,error:String(err&&err.message||err)});
+     throw new Error(label+' descargado, pero Babylon no pudo importarlo: '+(err&&err.message?err.message:String(err)));
+    }finally{URL.revokeObjectURL(objectUrl);}
     if(!container||typeof container.instantiateModelsToScene!=='function')throw new Error(label+': Babylon no creó un contenedor GLB válido.');
     return container;
    };
@@ -6648,9 +7065,11 @@ void main(void){
     if(parts.realHuman&&parts.realHuman.role==='knight'){loadedWarriors++;if(isHomeGuard)loadedHomeGuards++;return;}
     const modelIndex=Math.max(0,warriorPartsToLoad.indexOf(parts)),mountStartedAt=performance.now();
     let inst=null;
+    recordNpcStartupTrace('knight-instance:start',{name:parts.name||'guard',index:modelIndex});
     try{
      inst=knightContainer.instantiateModelsToScene(name=>name+'_ArmoredKnight_'+modelIndex,false);
      attachEnemyHumanModel(parts,inst,modelIndex,'knight');
+     recordNpcStartupTrace('knight-instance:ready',{name:parts.name||'guard',index:modelIndex,meshes:inst?.rootNodes?.length||0});
      recordGlbTiming('Caballero '+(parts.name||modelIndex),'instanciación y montaje',performance.now()-mountStartedAt,enemyHumanSourceBytes,true);
      loadedWarriors++;if(isHomeGuard)loadedHomeGuards++;
     }catch(err){
@@ -6667,8 +7086,11 @@ void main(void){
     let blob=null,source='';
     // Cache API can be delayed by a busy Service Worker during mobile entry. Bound
     // the cache lookup so the civilian GLB download can start alongside the knight.
-    try{blob=await Promise.race([readCivilianHumanCache(),new Promise(resolve=>setTimeout(()=>resolve(null),4000))]);}
-    catch(cacheError){console.info('La consulta de caché de aldeanos falló; se usará la descarga validada:',cacheError);}
+    try{
+     recordNpcStartupTrace('civilian-cache-lookup:start');
+     blob=await Promise.race([readCivilianHumanCache(),new Promise(resolve=>setTimeout(()=>resolve(null),4000))]);
+     recordNpcStartupTrace('civilian-cache-lookup:complete',{cacheHit:!!blob,bytes:blob?.size||0});
+    }catch(cacheError){recordNpcStartupTrace('civilian-cache-lookup:failed',{error:String(cacheError?.message||cacheError)});console.info('La consulta de caché de aldeanos falló; se usará la descarga validada:',cacheError);}
     if(blob)source='caché propia de aldeanos';
     if(blob&&!await isValidGLB(blob)){console.warn('Caché de aldeanos inválida; se volverá a descargar.');blob=null;}
     if(!blob){report('Preparando en paralelo el modelo humano de los aldeanos…');const downloaded=await downloadCivilianGLB();blob=downloaded.blob;source='Grab3D · Man Base Mesh rigged · '+downloaded.url;void saveCivilianHumanCache(blob);}
@@ -6682,7 +7104,9 @@ void main(void){
       let knightBlob=null,knightSource='';
       // IndexedDB may be blocked by another tab or a slow browser. Use it opportunistically,
       // but never let a cache lookup hold the required character import indefinitely.
+      recordNpcStartupTrace('knight-cache-lookup:start');
       const cachedKnight=await Promise.race([readEnemyHumanCache(),new Promise(resolve=>setTimeout(()=>resolve(null),1800))]);
+      recordNpcStartupTrace('knight-cache-lookup:complete',{cacheHit:!!cachedKnight,bytes:cachedKnight?.size||0});
       if(cachedKnight&&await isValidGLB(cachedKnight)){knightBlob=cachedKnight;knightSource='caché propia del caballero';}
       if(knightBlob&&playerHumanBlob&&await sameBlobBytes(knightBlob,playerHumanBlob)){
        console.warn('Caché descartada: era exactamente el GLB del protagonista, no el caballero.');knightBlob=null;knightSource='caché contaminada descartada';
@@ -6692,7 +7116,10 @@ void main(void){
        // The validated GLB is already in memory; persistence must not hold up Babylon import.
        void saveEnemyHumanCache(knightBlob);knightSource='Grab3D · Armored Knight';
       }
-      enemyHumanSourceBytes=knightBlob.size;knightContainer=await containerFromBlob(knightBlob,'El caballero acorazado');enemyHumanContainer=knightContainer;
+      enemyHumanSourceBytes=knightBlob.size;
+      recordNpcStartupTrace('knight-container:import-requested',{source:knightSource,bytes:knightBlob.size});
+      knightContainer=await containerFromBlob(knightBlob,'El caballero acorazado');enemyHumanContainer=knightContainer;
+      recordNpcStartupTrace('knight-container:assigned',{source:knightSource,bytes:knightBlob.size});
       console.info('Knight GLB ready',{source:knightSource,bytes:knightBlob.size,asset:ENEMY_HUMAN_GLB_URL});
      }catch(knightError){
       const reason=(knightError&&knightError.message)?knightError.message:String(knightError||'error desconocido');
@@ -6726,7 +7153,8 @@ void main(void){
        const parts=civilianPartsToLoad[i];if(parts.realHuman&&parts.realHuman.role==='civilian'){loadedCivilians++;continue;}
        let inst=null;
        const mountStartedAt=performance.now();
-       try{inst=civilianContainer.instantiateModelsToScene(name=>name+'_Peasant_'+i,false);attachEnemyHumanModel(parts,inst,i,'civilian');recordGlbTiming('Aldeano '+(parts.name||i),'instanciación y montaje',performance.now()-mountStartedAt,civilianHumanSourceBytes,true);loadedCivilians++;}
+       recordNpcStartupTrace('civilian-instance:start',{name:parts.name||('civilian-'+i),index:i});
+       try{inst=civilianContainer.instantiateModelsToScene(name=>name+'_Peasant_'+i,false);attachEnemyHumanModel(parts,inst,i,'civilian');recordNpcStartupTrace('civilian-instance:ready',{name:parts.name||('civilian-'+i),index:i,meshes:inst?.rootNodes?.length||0});recordGlbTiming('Aldeano '+(parts.name||i),'instanciación y montaje',performance.now()-mountStartedAt,civilianHumanSourceBytes,true);loadedCivilians++;}
        catch(err){const reason=(err&&err.message)?err.message:String(err||'error desconocido');recordGlbTiming('Aldeano '+(parts.name||i),'instanciación y montaje',performance.now()-mountStartedAt,civilianHumanSourceBytes,false);failures.push((parts.name||('aldeano '+i))+': '+reason);console.error('No se pudo montar el aldeano '+i,reason,err);disposeFailedInstance(inst);}
        await yieldMobileFrame();
       }
@@ -6753,10 +7181,12 @@ void main(void){
     }
     const requiredReady=loadedWarriors===warriorTotal&&loadedCivilians===civilianTotal&&warriorTotal>0&&civilianTotal>0;
     console.info('Complete Norse NPC roster ready before entry',{loadedWarriors,warriorTotal,loadedCivilians,civilianTotal,failures:failures.length,firstVillageDefendersFirst:true,civiliansBeforeDistantWarriors:true,loadedHomeGuards,homeGuardTotal,requiredReady});
-    if(!requiredReady)throw new Error('NPC iniciales incompletos antes de entrar: guerreros '+loadedWarriors+'/'+warriorTotal+', aldeanos '+loadedCivilians+'/'+civilianTotal+'. '+failures.slice(0,3).join(' · '));
+    if(!requiredReady)throw new Error('NPC iniciales incompletos tras el montaje GLB: guerreros '+loadedWarriors+'/'+warriorTotal+', aldeanos '+loadedCivilians+'/'+civilianTotal+'. '+failures.slice(0,3).join(' · '));
+    recordNpcStartupTrace('roster:ready',{loadedWarriors,warriorTotal,loadedCivilians,civilianTotal});
     return loaded;
    }catch(err){
     const detail=(err&&err.message)?err.message:String(err||'error desconocido');
+    recordNpcStartupTrace('roster:failed',{error:detail,loadedWarriors,warriorTotal,loadedCivilians,civilianTotal});
     const text='PERSONAJES SECUNDARIOS 3D NO CARGADOS: '+detail;
     showCivilianModelInstaller(humanCivilianParts.length>0);
     console.error(text,err);report('Fallo de personajes obligatorios. Pulsa REINTENTAR.',false);if(modelStatusText)modelStatusText.textContent=text;setModelStatus(text,!gameStarted);setAssetLoadingProgress('enemy',100,'Fallaron personajes obligatorios.');throw new Error(text);
@@ -9198,12 +9628,10 @@ function createRealWeapon(type='axe'){
  let nordicWaterMirror=null,activeWaterReflectionIslandIndex=-2;
  let nordicWaterReflectionBuildPromise=null,requestedWaterReflectionIslandIndex=-2,waterReflectionBuildGeneration=0;
  function yieldWaterReflectionBuildFrame(){
-  return new Promise(resolve=>{
-   let settled=false;
-   const finish=()=>{if(settled)return;settled=true;resolve();};
-   try{requestAnimationFrame(finish);}catch(_){}
-   setTimeout(finish,32);
-  });
+  // Reflection-list construction is background scene preparation, not animation.
+  // Yield to the browser task queue so it progresses even when SwiftShader renders
+  // below 1 FPS; waiting on requestAnimationFrame couples every batch to FPS.
+  return new Promise(resolve=>setTimeout(resolve,0));
  }
  function syncNordicWaterReflectionIsland(){
   if(!nordicWaterMirror||isPerformanceMode)return Promise.resolve(false);
@@ -14073,6 +14501,7 @@ function update(dt){
  function startNpcHumanModels(){
   if(enemyHumanModelsStarted)return enemyHumanLoadTask;
   enemyHumanModelsStarted=true;
+  recordNpcStartupTrace('npc-roster:load-requested');
   console.info('Preparando modelos humanos GLB de guardianes y aldeanos como mejora visual del roster.');
   const npcLoadStarted=performance.now();startupTaskCurrent='GLB caballeros y aldeanos';
   enemyHumanLoadTask=loadEnemyHumanCharacters().then(value=>{
@@ -14085,8 +14514,14 @@ function update(dt){
    const readyCivilians=requiredCivilians.filter(p=>p.realHuman&&p.realHuman.role==='civilian').length;
    window.__elSinNombreStartupNpcRoster={requiredWarriors:requiredWarriors.length,readyWarriors,requiredCivilians:requiredCivilians.length,readyCivilians,lowMemoryNpcBudget,ready:readyWarriors===requiredWarriors.length&&readyCivilians===requiredCivilians.length};
    if(!window.__elSinNombreStartupNpcRoster.ready)throw new Error('Roster humano completo incompleto: '+readyWarriors+'/'+requiredWarriors.length+' guerreros y '+readyCivilians+'/'+requiredCivilians.length+' aldeanos.');
-   recordStartupTask('GLB caballeros y aldeanos',npcLoadStarted,performance.now(),'ready',window.__elSinNombreStartupNpcRoster);return value;
-  },error=>{recordStartupTask('GLB caballeros y aldeanos',npcLoadStarted,performance.now(),'failed',{message:String(error&&error.message||error)});throw error;});
+   recordStartupTask('GLB caballeros y aldeanos',npcLoadStarted,performance.now(),'ready',window.__elSinNombreStartupNpcRoster);
+   recordNpcStartupTrace('npc-roster:verified-ready',window.__elSinNombreStartupNpcRoster);
+   return value;
+  },error=>{
+   recordNpcStartupTrace('npc-roster:verification-failed',{message:String(error&&error.message||error)});
+   recordStartupTask('GLB caballeros y aldeanos',npcLoadStarted,performance.now(),'failed',{message:String(error&&error.message||error)});
+   throw error;
+  });
   return enemyHumanLoadTask;
  }
 
@@ -14098,8 +14533,8 @@ function update(dt){
   return initialIslandWarriors.some(p=>!p.realHuman||p.realHuman.role!=='knight')||initialIslandCivilians.some(p=>!p.realHuman||p.realHuman.role!=='civilian');
  }
  async function retryMissingEnemyVikings(){
-  // Evitar descargas/importaciones de NPC una vez abierta la campaña.
-  if(gameStarted||!enemyHumanModelsStarted)return false;
+  // Los reintentos post-entrada se serializan con enemyHumanRetryPromise y la promesa del loader.
+  if(!enemyHumanModelsStarted)return false;
   if(enemyHumanRetryPromise)return enemyHumanRetryPromise;
   if(!navigator.onLine||!hasMissingEnemyVikings())return false;
   enemyHumanRetryPromise=(async()=>{
@@ -14108,13 +14543,28 @@ function update(dt){
    if(!navigator.onLine||!hasMissingEnemyVikings())return !hasMissingEnemyVikings();
    enemyHumanLoadPromise=null;
    await loadEnemyHumanCharacters();
-   return !hasMissingEnemyVikings();
+   const complete=!hasMissingEnemyVikings();
+   if(complete){
+    const budget=getInitialNpcVisualBudget();
+    const warriors=humanEnemyParts.filter(p=>p.root&&landIslandIndex(p.root.position.x,p.root.position.z)===initialTerrainIslandIndex&&/^VillageGuard/.test(String(p.name||''))).slice(0,budget);
+    const civilians=humanCivilianParts.filter(p=>p.root&&landIslandIndex(p.root.position.x,p.root.position.z)===initialTerrainIslandIndex).slice(0,budget);
+    const readyWarriors=warriors.filter(p=>p.realHuman&&p.realHuman.role==='knight').length;
+    const readyCivilians=civilians.filter(p=>p.realHuman&&p.realHuman.role==='civilian').length;
+    const roster=window.__elSinNombreStartupNpcRoster||{};
+    Object.assign(roster,{state:'ready-after-entry',gameplayReady:true,modelsReady:readyWarriors===warriors.length&&readyCivilians===civilians.length,ready:readyWarriors===warriors.length&&readyCivilians===civilians.length,requiredWarriors:warriors.length,readyWarriors,requiredCivilians:civilians.length,readyCivilians,deferred:false,finishedAt:new Date().toISOString()});
+    window.__elSinNombreStartupNpcRoster=roster;
+    if(window.__ELSN_OPTIONAL_NPC_MODELS__){window.__ELSN_OPTIONAL_NPC_MODELS__.state=roster.modelsReady?'ready-after-entry':'optional-failed';window.__ELSN_OPTIONAL_NPC_MODELS__.finishedAt=roster.finishedAt;window.__ELSN_OPTIONAL_NPC_MODELS__.deferred=false;}
+    if(window.__elSinNombreBackgroundModelTasks)window.__elSinNombreBackgroundModelTasks.npc=roster.modelsReady?'ready-after-entry':'optional-failed';
+    recordStartupTask('Reintento de mejora GLB NPC',performance.now(),performance.now(),roster.modelsReady?'ready-after-entry':'optional-failed',roster);
+    if(roster.modelsReady&&typeof scheduleNearbyNpcVisualUpgrades==='function')scheduleNearbyNpcVisualUpgrades();
+   }
+   return complete;
   })();
   try{return await enemyHumanRetryPromise;}
   finally{enemyHumanRetryPromise=null;}
  }
  function scheduleMissingEnemyVikingsRetry(delay=12000){
-  if(gameStarted||!enemyHumanModelsStarted||enemyHumanRetryAttempts>=3||enemyHumanRetryScheduled||!hasMissingEnemyVikings())return;
+  if(!enemyHumanModelsStarted||enemyHumanRetryAttempts>=3||enemyHumanRetryScheduled||!hasMissingEnemyVikings())return;
   enemyHumanRetryScheduled=true;enemyHumanRetryAttempts++;
   setTimeout(async()=>{
    enemyHumanRetryScheduled=false;
@@ -14122,8 +14572,8 @@ function update(dt){
    if(hasMissingEnemyVikings())scheduleMissingEnemyVikingsRetry([30000,60000,90000][Math.min(2,enemyHumanRetryAttempts-1)]);
   },delay);
  }
- window.addEventListener('online',()=>{if(!gameStarted&&enemyHumanModelsStarted)setTimeout(retryMissingEnemyVikings,1800);});
- document.addEventListener('visibilitychange',()=>{if(!gameStarted&&!document.hidden&&navigator.onLine&&enemyHumanModelsStarted)setTimeout(retryMissingEnemyVikings,2200);});
+ window.addEventListener('online',()=>{if(enemyHumanModelsStarted)setTimeout(retryMissingEnemyVikings,1800);});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&navigator.onLine&&enemyHumanModelsStarted)setTimeout(retryMissingEnemyVikings,2200);});
  // Reintentos serializados: un fallo de red no deja los modelos provisionales sin otra oportunidad,
  // pero tampoco crea descargas duplicadas que consuman memoria de GPU y RAM en el móvil.
 
@@ -14547,7 +14997,7 @@ function update(dt){
 
  // La fauna es contenido ambiental opcional: no debe retener el arranque de la campaña.
  // Su carga se programa después de publicar worldReady y de mostrar el selector.
- if(window.__elSinNombreBackgroundModelTasks){
+ if(!coastalReferenceMode&&window.__elSinNombreBackgroundModelTasks){
   window.__elSinNombreBackgroundModelTasks.fauna='queued-after-entry';
  }
  // La estimación GPU/RAM inspecciona el conjunto completo de mallas y texturas.
@@ -14766,20 +15216,22 @@ function update(dt){
    if(waveBody&&!diagnosticWaveBodyVisibility.has(waveBody))diagnosticWaveBodyVisibility.set(waveBody,{visible:waveBody.isVisible,enabled:typeof waveBody.isEnabled==='function'?waveBody.isEnabled():true});
   };
   const getSheetOpacityDepthDiagnostics=()=>{
-   const threshold=.03,depths=[],alphas=[];
+   const threshold=.03,depths=[],alphas=[];let sampledVertexCount=0,minSampledDepth=Infinity,maxSampledDepth=-Infinity;
+   const activeFoam=tidalFoamMeshes.find(foam=>foam.index===activeTidalFoamIslandIndex)||null;
    for(const foam of tidalFoamMeshes){
     if(foam.index!==activeTidalFoamIslandIndex||!foam.washDiagnosticDepths)continue;
     for(let vertex=0;vertex<foam.washDiagnosticDepths.length;vertex++){
      const depth=foam.washDiagnosticDepths[vertex],alpha=foam.washColors[vertex*4+3];
-     if(Number.isFinite(depth)&&depth>threshold&&Number.isFinite(alpha)){
-      depths.push(depth);alphas.push(alpha);
+     if(Number.isFinite(depth)&&Number.isFinite(alpha)){
+      sampledVertexCount++;minSampledDepth=Math.min(minSampledDepth,depth);maxSampledDepth=Math.max(maxSampledDepth,depth);
+      if(depth>threshold){depths.push(depth);alphas.push(alpha);}
      }
     }
    }
    let alphaSum=0,zeroAlpha=0,maxAlpha=0;
    for(const alpha of alphas){alphaSum+=alpha;if(alpha<=1e-5)zeroAlpha++;maxAlpha=Math.max(maxAlpha,alpha);}
-   const materialAlpha=tidalFoamMeshes.find(foam=>foam.index===activeTidalFoamIslandIndex)?.washMesh.material?.alpha??null;
-   return {implemented:true,activeTidalFoamIslandIndex,thresholdDepthMeters:threshold,submergedVertices:depths.length,zeroAlphaVertices:zeroAlpha,nonZeroAlphaVertices:depths.length-zeroAlpha,zeroAlphaFraction:depths.length?zeroAlpha/depths.length:null,meanVertexAlpha:alphas.length?alphaSum/alphas.length:null,maxVertexAlpha:alphas.length?maxAlpha:null,materialAlpha,maxEffectiveAlpha:alphas.length&&Number.isFinite(materialAlpha)?maxAlpha*materialAlpha:null,allVerticesOverThresholdTransparent:depths.length>0&&zeroAlpha===depths.length,depthRangeMeters:depths.length?{min:Math.min(...depths),max:Math.max(...depths)}:null};
+   const materialAlpha=activeFoam?.washMesh.material?.alpha??null;
+   return {implemented:true,activeTidalFoamIslandIndex,thresholdDepthMeters:threshold,submergedVertices:depths.length,zeroAlphaVertices:zeroAlpha,nonZeroAlphaVertices:depths.length-zeroAlpha,zeroAlphaFraction:depths.length?zeroAlpha/depths.length:null,meanVertexAlpha:alphas.length?alphaSum/alphas.length:null,maxVertexAlpha:alphas.length?maxAlpha:null,materialAlpha,maxEffectiveAlpha:alphas.length&&Number.isFinite(materialAlpha)?maxAlpha*materialAlpha:null,allVerticesOverThresholdTransparent:depths.length>0&&zeroAlpha===depths.length,depthRangeMeters:depths.length?{min:Math.min(...depths),max:Math.max(...depths)}:null,sampledVertexCount,minSampledDepthMeters:Number.isFinite(minSampledDepth)?minSampledDepth:null,maxSampledDepthMeters:Number.isFinite(maxSampledDepth)?maxSampledDepth:null,updatedColumns:Number.isInteger(activeFoam?._norseUpdateColumn)?Math.min(activeFoam._norseUpdateColumn,activeFoam.segments):0,totalColumns:activeFoam?.segments??0,updatePending:tidalFoamWorkPending,workComplete:!!activeFoam&&!tidalFoamWorkPending&&activeFoam._norseUpdateColumn===0};
   };
 
   const coastalAuditPercentile=(values,p)=>{
@@ -15092,10 +15544,42 @@ function update(dt){
   }
   const captureTexturePropertyNames=new Set(['diffuseTexture','ambientTexture','opacityTexture','reflectionTexture','emissiveTexture','specularTexture','bumpTexture','lightmapTexture','refractionTexture','albedoTexture','metallicTexture','roughnessTexture','metallicReflectanceTexture','microSurfaceTexture','reflectivityTexture','environmentBRDFTexture','baseTexture','normalTexture','occlusionTexture','opacityFresnelTexture','detailMap','transmissionTexture','thicknessTexture','iridescenceTexture','iridescenceThicknessTexture','sheenTexture','clearCoatTexture','clearCoatBumpTexture','clearCoatTintTexture','anisotropyTexture','baseWeightTexture','baseDiffuseTexture','baseRoughnessTexture','baseColorTexture','metalnessTexture','normalMapTexture','projectionTexture','renderTargetTexture']);
   function reportTextureCaptureProgress(stage,details={}){if(!testModeEnabled)return;const payload={stage,atMs:Number(performance.now().toFixed(1)),...details};window.__ELSN_CAPTURE_PROGRESS__=payload;console.info('[TEXTURE_CAPTURE_PROGRESS]',payload);}
-  async function captureTextureReadinessSnapshot(){const snapshotStartedAt=performance.now();reportTextureCaptureProgress('texture-snapshot:start',{sceneMeshes:scene.meshes?.length||0,sceneMaterials:scene.materials?.length||0,sceneTextures:scene.textures?.length||0});
+  async function captureTextureReadinessSnapshot({scanBudgetMs=15000}={}){const safeScanBudgetMs=Math.max(15000,Math.min(120000,Number(scanBudgetMs)||15000));
+   const callbacks=Array.isArray(engine._activeRenderLoops)?engine._activeRenderLoops.slice():[];
+   const wasRunning=callbacks.length>0;
+   let stopped=false,result=null,scanError=null,callbacksRestored=0;
+   const restoreErrors=[];
+   try{
+    if(wasRunning){engine.stopRenderLoop();stopped=true;}
+    result=await captureTextureReadinessSnapshotBody(safeScanBudgetMs);
+   }catch(error){scanError=error;}
+   finally{
+    if(stopped){
+     for(const callback of callbacks){
+      if(typeof callback!=='function')continue;
+      try{engine.runRenderLoop(callback);callbacksRestored++;}
+      catch(error){restoreErrors.push(String(error?.message||error));}
+     }
+    }
+    if(result?.report){
+     result.report.renderLoopSuspension={
+      wasRunning,stopped,callbacksBefore:callbacks.length,
+      callbacksRestored,restored:!stopped||callbacksRestored===callbacks.length,
+      restoreErrors
+     };
+    }
+   }
+   if(scanError){
+    if(restoreErrors.length)scanError.message=String(scanError.message||scanError)+' · Render-loop restore: '+restoreErrors.join('; ');
+    throw scanError;
+   }
+   if(restoreErrors.length)throw new Error('No se pudieron restaurar todos los callbacks del render tras la inspección de texturas: '+restoreErrors.join('; '));
+   return result;
+  }
+  async function captureTextureReadinessSnapshotBody(requestedScanBudgetMs=15000){const effectiveScanBudgetMs=Math.max(15000,Math.min(120000,Number(requestedScanBudgetMs)||15000)),snapshotStartedAt=performance.now();reportTextureCaptureProgress('texture-snapshot:start',{sceneMeshes:scene.meshes?.length||0,sceneMaterials:scene.materials?.length||0,sceneTextures:scene.textures?.length||0});
    const activeCamera=scene.activeCamera||camera;let frustumPlanes=null,frustumCheckAvailable=false;try{activeCamera.getViewMatrix(true);activeCamera.getProjectionMatrix(true);if(B.Frustum?.GetPlanes){frustumPlanes=B.Frustum.GetPlanes(activeCamera.getTransformationMatrix());frustumCheckAvailable=!!frustumPlanes;}}catch(_){}
    let activeSet=null;try{const list=scene.getActiveMeshes?.();if(list){const rows=list.data&&Number.isFinite(list.length)?list.data.slice(0,list.length):(Array.isArray(list)?list:[]);activeSet=new Set(rows);}}catch(_){}
-   const textures=new Set((scene.textures||[]).filter(t=>t&&!t.isDisposed?.())),usage=new Map(),visibleMaterials=new Set(),meshForMaterial=new Map(),scanState={errors:[],materialsScanned:new Set(),meshesScanned:0,referenceRootsScanned:0,walkedObjects:0,yieldCount:0,yieldedMs:0,budgetExceeded:false},scanBudgetMs=15000,snapshotDeadline=snapshotStartedAt+scanBudgetMs;let scanYieldStarted=performance.now();const yieldScan=async(force=false)=>{if(performance.now()>=snapshotDeadline){scanState.budgetExceeded=true;reportTextureCaptureProgress('texture-snapshot:budget-exceeded',{scanBudgetMs,walkedObjects:scanState.walkedObjects,materialsScanned:scanState.materialsScanned.size,meshesScanned:scanState.meshesScanned,referenceRootsScanned:scanState.referenceRootsScanned});return;}if(!force&&scanState.walkedObjects%120!==0&&performance.now()-scanYieldStarted<8)return;const started=performance.now();await new Promise(resolve=>setTimeout(resolve,0));scanState.yieldCount++;scanState.yieldedMs+=performance.now()-started;scanYieldStarted=performance.now();if(performance.now()>=snapshotDeadline)scanState.budgetExceeded=true;};
+   const textures=new Set((scene.textures||[]).filter(t=>t&&!t.isDisposed?.())),usage=new Map(),visibleMaterials=new Set(),meshForMaterial=new Map(),scanState={errors:[],materialsScanned:new Set(),meshesScanned:0,referenceRootsScanned:0,walkedObjects:0,yieldCount:0,yieldedMs:0,budgetExceeded:false},scanBudgetMs=effectiveScanBudgetMs,snapshotDeadline=snapshotStartedAt+scanBudgetMs;let scanYieldStarted=performance.now();const yieldScan=async(force=false)=>{if(performance.now()>=snapshotDeadline){scanState.budgetExceeded=true;reportTextureCaptureProgress('texture-snapshot:budget-exceeded',{scanBudgetMs,walkedObjects:scanState.walkedObjects,materialsScanned:scanState.materialsScanned.size,meshesScanned:scanState.meshesScanned,referenceRootsScanned:scanState.referenceRootsScanned});return;}if(!force&&scanState.walkedObjects%120!==0&&performance.now()-scanYieldStarted<8)return;const started=performance.now();await new Promise(resolve=>setTimeout(resolve,0));scanState.yieldCount++;scanState.yieldedMs+=performance.now()-started;scanYieldStarted=performance.now();if(performance.now()>=snapshotDeadline)scanState.budgetExceeded=true;};
    const textureLike=v=>!!v&&typeof v.isReady==='function'&&typeof v.getSize==='function'&&(typeof v.getClassName==='function'||'url'in v||'_texture'in v);
    const add=(t,o,p)=>{if(!textureLike(t))return;textures.add(t);if(!usage.has(t))usage.set(t,[]);const a=usage.get(t);if(!a.some(r=>r.kind===o.kind&&r.name===o.name&&r.path===p))a.push({...o,path:p});};
    const walk=async(v,o,p,seen=new Set(),d=0)=>{if(scanState.budgetExceeded||v==null||v===scene||v===engine||v===activeCamera||v===camera||d>5)return;scanState.walkedObjects++;await yieldScan();if(scanState.budgetExceeded)return;if(textureLike(v)){add(v,o,p);return;}if(typeof v!=='object'||seen.has(v))return;if(Array.isArray(v)){seen.add(v);for(let i=0;i<v.length&&!scanState.budgetExceeded;i++)await walk(v[i],o,p+'['+i+']',seen,d+1);return;}let proto=null;try{proto=Object.getPrototypeOf(v);}catch(_){return;}if(proto!==Object.prototype&&proto!==null)return;seen.add(v);let inspected=0;for(const k in v){if(scanState.budgetExceeded)break;if(!Object.prototype.hasOwnProperty.call(v,k))continue;if(k==='_scene'||k==='scene'||k==='_engine'||k==='engine')continue;if(inspected++>=500)break;try{await walk(v[k],o,p+'.'+k,seen,d+1);}catch(e){scanState.errors.push({owner:o.name,path:p+'.'+k,error:String(e?.message||e)});}}};
@@ -15112,7 +15596,7 @@ function update(dt){
    reportTextureCaptureProgress('texture-snapshot:complete',{texturesScanned:inventory.length,meshesScanned:scanState.meshesScanned,materialsScanned:scanState.materialsScanned.size,budgetExceeded:scanState.budgetExceeded,scanBudgetMs,durationMs:Number((performance.now()-snapshotStartedAt).toFixed(1))});
    return {report:{scanScheduling:{walkedObjects:scanState.walkedObjects,yieldCount:scanState.yieldCount,yieldedMs:Number(scanState.yieldedMs.toFixed(1)),budgetExceeded:scanState.budgetExceeded,scanBudgetMs},camera:{name:activeCamera.name||'active-camera',position:{x:+activeCamera.position.x.toFixed(3),y:+activeCamera.position.y.toFixed(3),z:+activeCamera.position.z.toFixed(3)},target,frustumCheckAvailable,frustumMethod:frustumCheckAvailable?'Babylon Frustum + mesh.isInFrustum':'active mesh fallback'},counts:{sceneMeshes:meshes.length,sceneMaterials:scene.materials?.length||0,materialsScanned:scanState.materialsScanned.size,sceneTextures:inventory.length,pendingSceneTextures:pending.length,cameraRelevantPendingTextures:cameraPending.length,unattributedPendingTextures:unattributed.length,orphanPendingTextures:orphans.length,cameraVisibleMaterials:visibleMaterials.size},usageCoverage:coverage,pendingTextures:pending,cameraPendingTextures:cameraPending,unattributedPendingTextures:unattributed,orphanPendingTextures:orphans,rafMonitor:window.__ELSN_CAPTURE_RAF_MONITOR__||null,dynamicTextureUpdateInstrumentation:{...dynamicTextureUpdateInstrumentation}},visibleMaterials,meshForMaterial};
   }
-  async function prepareCaptureFrameForCamera({timeoutMs=20000,maxFrames=120}={}){
+  async function prepareCaptureFrameForCamera({timeoutMs=20000,maxFrames=120,scanBudgetMs=15000}={}){
    const started=performance.now(),budget=Math.max(1000,Math.min(120000,Number(timeoutMs)||20000)),frameLimit=Math.max(2,Math.min(600,Number(maxFrames)||120)),deadline=started+budget,sampleIntervalMs=200;let captureFrames=0,readyFrameStreak=0,converged=false,sceneReady=false,lastGameFrameCount=renderedFrames;const initialGameFrameCount=renderedFrames;
    scene.activeCamera=camera;reportTextureCaptureProgress('convergence:start',{budgetMs:budget,maxFrames:frameLimit,activeRenderLoops:Array.isArray(engine._activeRenderLoops)?engine._activeRenderLoops.length:0,gameFrameCount:renderedFrames,renderCpuMs:Number(lastRenderCpuMs.toFixed(1)),worldUpdateMs:Number(lastWorldUpdateMs.toFixed(1))});
    while(captureFrames<frameLimit&&performance.now()<deadline){
@@ -15131,7 +15615,7 @@ function update(dt){
    // gameplay gate falsely reported frozen gulls and would also hide real runtime motion.
    const renderLoopCountBeforeSnapshot=Array.isArray(engine._activeRenderLoops)?engine._activeRenderLoops.length:0;
    const renderLoopPausedForInventory=false;
-   const snapshotStarted=performance.now();reportTextureCaptureProgress('texture-snapshot:call-start',{captureFrames,gameFrameCount:renderedFrames,renderLoopPausedForInventory});const snapshot=await captureTextureReadinessSnapshot();const snapshotDurationMs=performance.now()-snapshotStarted;const diag=snapshot.report,pending=diag.pendingTextures||[],unattributed=pending.filter(t=>!t.orphan&&!t.references.length),cameraPending=diag.cameraPendingTextures||[],complete=diag.usageCoverage.complete&&unattributed.length===0,ready=converged&&sceneReady&&cameraPending.length===0&&complete,renderLoopCount=Array.isArray(engine._activeRenderLoops)?engine._activeRenderLoops.length:0,verdict=ready?'pass':(!complete?'inconclusive':(cameraPending.length||!converged||!sceneReady?'fail':'inconclusive'));
+   const snapshotStarted=performance.now();reportTextureCaptureProgress('texture-snapshot:call-start',{captureFrames,gameFrameCount:renderedFrames,renderLoopPausedForInventory});const snapshot=await captureTextureReadinessSnapshot({scanBudgetMs});const snapshotDurationMs=performance.now()-snapshotStarted;const diag=snapshot.report,pending=diag.pendingTextures||[],unattributed=pending.filter(t=>!t.orphan&&!t.references.length),cameraPending=diag.cameraPendingTextures||[],complete=diag.usageCoverage.complete&&unattributed.length===0,ready=converged&&sceneReady&&cameraPending.length===0&&complete,renderLoopCount=Array.isArray(engine._activeRenderLoops)?engine._activeRenderLoops.length:0,verdict=ready?'pass':(!complete?'inconclusive':(cameraPending.length||!converged||!sceneReady?'fail':'inconclusive'));
    reportTextureCaptureProgress('convergence:complete',{captureFrames,converged,sceneReady,verdict,snapshotDurationMs:Number(snapshotDurationMs.toFixed(1)),pendingTextures:pending.length,cameraPendingTextures:cameraPending.length});
    return {ready,verdict,converged,sceneReady,timeoutMs:budget,maxFrames:frameLimit,elapsedMs:Number((performance.now()-started).toFixed(1)),convergence:{pollSamples:captureFrames,gameRenderFrames:renderedFrames-initialGameFrameCount,barrierMethod:'render-loop-frame-counter-one-post-camera-frame',sampleIntervalMs,consecutiveReadySamples:readyFrameStreak,requiredConsecutiveReadySamples:1,maxFrames:frameLimit,deadlineMs:budget,converged,snapshotDurationMs:Number(snapshotDurationMs.toFixed(1))},frameBarrier:{pollSamples:captureFrames,gameRenderFrames:renderedFrames-initialGameFrameCount,renderLoopCountBeforeSnapshot,renderLoopCount,renderLoopKeptRunning:renderLoopCount>0,renderLoopPausedForInventory,sampleIntervalMs,rafMonitor:window.__ELSN_CAPTURE_RAF_MONITOR__?{...window.__ELSN_CAPTURE_RAF_MONITOR__}:null},textureDiagnostics:diag};
   }
@@ -15209,8 +15693,23 @@ function update(dt){
     scene.render();
     return {renderLoopStopped:true,manualFrameRendered:true,waterReflectionDisabled:reflectionWasEnabled,waterReflectionMeshes:nordicWaterMirror?.renderList?.length||0};
    },
-   prepareCaptureFrame:async({timeoutMs=20000,maxFrames=120}={})=>prepareCaptureFrameForCamera({timeoutMs,maxFrames}),
-   getTextureReadinessForCamera:async()=> (await captureTextureReadinessSnapshot()).report,
+   waitForRenderFrame:async({timeoutMs=60000}={})=>{
+    if(!testModeEnabled)throw new Error('Render-frame wait is available only in test mode.');
+    const started=performance.now(),budget=Math.max(1000,Math.min(120000,Number(timeoutMs)||60000));
+    const deadline=started+budget,initialFrame=renderedFrames;
+    while(renderedFrames<=initialFrame&&performance.now()<deadline){
+     await new Promise(resolve=>setTimeout(resolve,100));
+    }
+    const currentFrame=renderedFrames,framesDelta=currentFrame-initialFrame,elapsedMs=Number((performance.now()-started).toFixed(1));
+    return {ready:framesDelta>0,initialFrame,currentFrame,framesDelta,elapsedMs,
+      renderLoopCount:Array.isArray(engine._activeRenderLoops)?engine._activeRenderLoops.length:0,
+      method:'lightweight-render-loop-frame-counter'};
+   },
+   prepareCaptureFrame:async({timeoutMs=20000,maxFrames=120,scanBudgetMs=15000}={})=>prepareCaptureFrameForCamera({timeoutMs,maxFrames,scanBudgetMs}),
+   getTextureReadinessForCamera:async({scanBudgetMs=15000}={})=> (await captureTextureReadinessSnapshot({scanBudgetMs})).report,
+   prepareCoastalPbrTextures:(options)=>prepareCoastalPbrTextures(options),
+   setCoastalInspectionIsland:(index)=>setCoastalInspectionIsland(index),
+   prepareCoastalBeachState:(options)=>prepareCoastalBeachStateForInspection(options),
    setCamera:({x,y,z,targetX,targetY,targetZ})=>{if(!testModeEnabled)throw new Error('Camera override is available only in test mode.');captureCameraOverride={position:new B.Vector3(x,y,z),target:new B.Vector3(targetX,targetY,targetZ),setAtMs:Number(performance.now().toFixed(2))};scene.activeCamera=camera;camera.rotationQuaternion=null;camera.rotation.set(0,0,0);camera.position.copyFrom(captureCameraOverride.position);camera.setTarget(captureCameraOverride.target);camera.computeWorldMatrix?.(true);scene.updateTransformMatrix?.(true);if(skyDome)skyDome.position.copyFrom(camera.position);return {position:{x,y,z},target:{x:targetX,y:targetY,z:targetZ},locked:true};},
    setIslandShadowReceiving:(enabled)=>{const terrain=islandTerrainMeshes[0];if(!terrain)return false;terrain.receiveShadows=!!enabled;return terrain.receiveShadows===!!enabled;},
    setPackedTrailVisible:(enabled)=>{const trails=packedTrailMeshes;trails.forEach(mesh=>{mesh.isVisible=!!enabled;if(typeof mesh.setEnabled==='function')mesh.setEnabled(!!enabled);});return {count:trails.length,visible:trails.length>0&&trails.every(mesh=>mesh.isVisible===!!enabled),states:trails.map(mesh=>({name:mesh.name,isVisible:mesh.isVisible,isEnabled:typeof mesh.isEnabled==='function'?mesh.isEnabled():null,disposed:!!mesh.isDisposed?.()}))};},
@@ -15292,7 +15791,7 @@ function update(dt){
     const p=group.getAbsolutePosition?group.getAbsolutePosition():group.position;
     let nearestIsland=null,nearestDistance=Infinity,nearestIslandIndex=-1;
     land.forEach((island,islandIndex)=>{const distance=Math.hypot(p.x-island.x,p.z-island.z);if(distance<nearestDistance){nearestDistance=distance;nearestIsland=island;nearestIslandIndex=islandIndex;}});
-    const scale=Number(group.scaling?.x)||1,sampledTerrainY=renderedTerrainSurfaceAt(p.x,p.z),analyticTerrainY=terrainSurfaceAt(p.x,p.z),footingBottomY=p.y+.02*scale;
+    const enabled=typeof group.isEnabled==='function'?group.isEnabled():group.isVisible!==false,footingPlacement=group.__footingPlacement||null,scale=Number(group.scaling?.x)||1,sampledTerrainY=renderedTerrainSurfaceAt(p.x,p.z),analyticTerrainY=terrainSurfaceAt(p.x,p.z),footingBottomY=p.y+.02*scale;
     const footingCorners=[[-2.01,-2.64],[2.01,-2.64],[-2.01,2.64],[2.01,2.64]];
     const cornerOffsets=footingCorners.map(([dx,dz])=>[dx*scale,dz*scale]);
     const footingMeasurements=cornerOffsets.map(([dx,dz])=>{const x=p.x+dx,z=p.z+dz,terrainY=renderedTerrainSurfaceAt(x,z);return {x:Number(x.toFixed(2)),z:Number(z.toFixed(2)),terrainY:Number(terrainY.toFixed(3)),gapMeters:Number((footingBottomY-terrainY).toFixed(3))};});
@@ -15315,10 +15814,10 @@ function update(dt){
      footingMeshFootprintCorners=corners.map(([x,z])=>{const terrainY=renderedTerrainSurfaceAt(x,z);return {x:Number(x.toFixed(3)),z:Number(z.toFixed(3)),terrainY:Number(terrainY.toFixed(4)),baseGapMeters:Number((footingMeshBaseY-terrainY).toFixed(4))};});
      footingMeshBaseGapMeters=Math.max(...footingMeshFootprintCorners.map(point=>Math.abs(point.baseGapMeters)));
     }catch(_){}}
-    const maximumStructuralBaseGapMeters=Math.max(maximumFootingGapMeters,Number(footingMeshBaseGapMeters??Infinity));
+    const maximumStructuralBaseGapMeters=footingMeshBaseGapMeters===null?maximumFootingGapMeters:Math.max(maximumFootingGapMeters,footingMeshBaseGapMeters);
     const mergeSpace=group.__norseGeometryMergeSpace||null;
     const cause=visualCenterOffsetMeters!==null&&visualCenterOffsetMeters>.25&&mergeSpace!=='local-before-root-transform'?'root-transform-applied-twice-after-mesh-merge':(!measure.insideDryIslandFootprint?'parcel-outside-island':(Math.abs(measure.analyticVsRenderedMeters)>.02?'analytic-vs-rendered-mesh':(Math.abs(measure.terrainDeformationMeters)>.02?'beach-terrain-modification':(maximumStructuralBaseGapMeters>.02?'foundation-base-offset':(visualCenterOffsetMeters!==null&&visualCenterOffsetMeters>.25?'asymmetric-visual-bounds':'grounded')))));
-     return {village:village.name||String(village.index),buildingIndex,x:Number(p.x.toFixed(2)),z:Number(p.z.toFixed(2)),rootY:Number(p.y.toFixed(3)),scale,sampledTerrainY:Number(sampledTerrainY.toFixed(3)),analyticTerrainY:Number(analyticTerrainY.toFixed(3)),groundingErrorMeters:Number(Math.abs(footingBottomY-sampledTerrainY).toFixed(4)),analyticVsRenderedMeters:Number((analyticTerrainY-sampledTerrainY).toFixed(4)),groundClearanceMeters:Number((footingBottomY-sampledTerrainY).toFixed(3)),maximumFootingGapMeters:Number(maximumFootingGapMeters.toFixed(4)),dryLandFootprintMarginMeters:Number(dryLandFootprintMarginMeters.toFixed(3)),footingCorners:footingMeasurements,nearestIsland:nearestIsland?.name||null,nearestIslandIndex,distanceToIslandMeters:Number(nearestDistance.toFixed(2)),islandRadiusRatio:nearestIsland?Number((nearestDistance/nearestIsland.r).toFixed(3)):null,visualBatchCount:visualBatches.length,visualMeshLowestY,visualDecorationBelowFoundationMeters,footingMeshBaseY,footingMeshBaseGapMeters,maximumStructuralBaseGapMeters,footingMeshFootprintCorners,visualCenterOffsetX,visualCenterOffsetZ,visualCenterOffsetMeters,visualGeometryAligned:footingMeshBaseGapMeters!==null&&footingMeshBaseGapMeters<=.02&&visualCenterOffsetMeters<=.25,highTideDryMarginMeters:measure.highTideDryMarginMeters,highTideSafe:measure.highTideSafe,distanceToCoastMeters:measure.distanceToCoastMeters,terrainDeformationMeters:measure.terrainDeformationMeters,cause,measure};
+     return {village:village.name||String(village.index),buildingIndex,x:Number(p.x.toFixed(2)),z:Number(p.z.toFixed(2)),rootY:Number(p.y.toFixed(3)),scale,sampledTerrainY:Number(sampledTerrainY.toFixed(3)),analyticTerrainY:Number(analyticTerrainY.toFixed(3)),groundingErrorMeters:Number(Math.abs(footingBottomY-sampledTerrainY).toFixed(4)),analyticVsRenderedMeters:Number((analyticTerrainY-sampledTerrainY).toFixed(4)),groundClearanceMeters:Number((footingBottomY-sampledTerrainY).toFixed(3)),maximumFootingGapMeters:Number(maximumFootingGapMeters.toFixed(4)),dryLandFootprintMarginMeters:Number(dryLandFootprintMarginMeters.toFixed(3)),footingCorners:footingMeasurements,nearestIsland:nearestIsland?.name||null,nearestIslandIndex,distanceToIslandMeters:Number(nearestDistance.toFixed(2)),islandRadiusRatio:nearestIsland?Number((nearestDistance/nearestIsland.r).toFixed(3)):null,visualBatchCount:visualBatches.length,visualMeshLowestY,visualDecorationBelowFoundationMeters,footingMeshBaseY,footingMeshBaseGapMeters,maximumStructuralBaseGapMeters,footingMeshFootprintCorners,visualCenterOffsetX,visualCenterOffsetZ,visualCenterOffsetMeters,visualGeometryAligned:footingMeshBaseGapMeters!==null&&footingMeshBaseGapMeters<=.02&&visualCenterOffsetMeters<=.25,enabled,footingPlacementValid:footingPlacement?footingPlacement.valid===true:null,footingPlacementRequested:footingPlacement?.requested||null,footingPlacementActual:footingPlacement?.actual||null,lastAction:group.__habitableStructureAudit?.lastAction||null,highTideDryMarginMeters:measure.highTideDryMarginMeters,highTideSafe:measure.highTideSafe,distanceToCoastMeters:measure.distanceToCoastMeters,terrainDeformationMeters:measure.terrainDeformationMeters,cause,measure};
    })),
    settlementCampGrounding:()=>villages.filter(village=>!village.islandGarrison).flatMap(village=>{
     const island=land[village.index];
@@ -15351,15 +15850,72 @@ function update(dt){
     return {island:village.name,islandIndex:village.landIndex,outpostX:root?Number(root.x.toFixed(2)):null,outpostZ:root?Number(root.z.toFixed(2)):null,outpostErrorMeters:Number(outpostErrorMeters.toFixed(4)),guardErrorMeters:Number(guardErrorMeters.toFixed(4)),flagErrorMeters:Number(flagErrorMeters.toFixed(4)),maximumAnchorErrorMeters:Number(Math.max(outpostErrorMeters,guardErrorMeters,flagErrorMeters).toFixed(4))};
    }),
    sheetOpacityDepth:()=>getSheetOpacityDepthDiagnostics(),
-   setWaterState:({time,tide})=>{
+   setWaterState:({time,tide,freeze=false})=>{
+    testWaterCaptureFreeze=freeze===true;
     const tideOffset=tide==='natural'?null:(tide==='high'?.28:(tide==='low'?-.28:Number(tide)));
     if(tideOffset!==null&&!Number.isFinite(tideOffset))throw new Error('Marea no válida: '+String(tide));
     debugForcedTideOffset=tideOffset;oceanTime=Number(time)||0;
     waterAccumulator=waterVertexStep;waterNormalAccumulator=waterNormalStep;waterFarAccumulator=waterFarStep;tidalFoamAccumulator=TIDAL_FOAM_UPDATE_STEP;
     animateWater(0);
    },
+   captureSceneScreenshot:async({width,height}={})=>{
+    if(!testModeEnabled||!captureRenderTargetMode)throw new Error('La captura por textura temporal solo está disponible en el modo de inspección A/B.');
+    const capture=B.Tools?.CreateScreenshotUsingRenderTargetAsync;
+    if(typeof capture!=='function')throw new Error('Babylon.js no expone CreateScreenshotUsingRenderTargetAsync.');
+    const captureWidth=Math.max(1,Math.floor(Number(width)||engine.getRenderWidth()));
+    const captureHeight=Math.max(1,Math.floor(Number(height)||engine.getRenderHeight()));
+    const reportedSamples=Number(engine.getCaps?.()?.maxMSAASamples||1);
+    const samples=Math.max(1,Math.min(4,Number.isFinite(reportedSamples)?reportedSamples:1));
+    const tickOnly=()=>{},started=performance.now();
+    engine.runRenderLoop(tickOnly);
+    try{
+     const dataUrl=await capture(engine,camera,{width:captureWidth,height:captureHeight},'image/png',samples,false,undefined,true,true,true,undefined,texture=>{
+      texture.useCameraPostProcesses=true;
+     });
+     if(typeof dataUrl!=='string'||!dataUrl.startsWith('data:image/png;base64,'))throw new Error('Babylon.js no devolvió una imagen PNG válida desde la textura temporal.');
+     return {dataUrl,width:captureWidth,height:captureHeight,samples,elapsedMs:Number((performance.now()-started).toFixed(1)),method:'babylon-render-target-msaa'};
+    }finally{engine.stopRenderLoop(tickOnly);}
+   },
+   renderStaticCaptureFrame:async()=>{
+    if(!testModeEnabled)throw new Error('Static capture frame is available only in test mode.');
+    const readinessStarted=performance.now();
+    if(typeof scene.whenReadyAsync==='function'){
+     await scene.whenReadyAsync(true);
+    }else if(typeof scene.isReady!=='function'||!scene.isReady(true)){
+     throw new Error('Babylon no expone una comprobación completa de preparación de escena y reflejos.');
+    }
+    const sceneReady=typeof scene.isReady==='function'&&scene.isReady(true);
+    if(!sceneReady)throw new Error('La escena o sus texturas de reflejo todavía no están listas para capturar.');
+    const sceneReadyWaitMs=Number((performance.now()-readinessStarted).toFixed(2));
+    const renderLoopCountBefore=Array.isArray(engine._activeRenderLoops)?engine._activeRenderLoops.length:0;
+    if(renderLoopCountBefore>0)engine.stopRenderLoop();
+    const waterReflectionWasEnabled=!!(nordicWaterMirror&&M.water.reflectionTexture===nordicWaterMirror);
+    const waterReflectionMeshes=nordicWaterMirror?.renderList?.length||0;
+    if(!waterReflectionWasEnabled||waterReflectionMeshes<1){
+     throw new Error('La captura se ha detenido porque el espejo de agua no está activo o su lista de reflejos está vacía: '+JSON.stringify({waterReflectionWasEnabled,waterReflectionMeshes}));
+    }
+    const started=performance.now();
+    if(typeof engine.beginFrame!=='function'||typeof engine.endFrame!=='function'){
+      throw new Error('Babylon no expone beginFrame/endFrame para cerrar correctamente la captura estática.');
+    }
+    let frameStarted=false,frameEndSignalled=false;
+    try{
+     engine.beginFrame();
+     frameStarted=true;
+     scene.render();
+    }finally{
+     if(frameStarted){
+      engine.endFrame();
+      frameEndSignalled=true;
+     }
+    }
+    return {ready:true,sceneReady,sceneReadyWaitMs,renderLoopStopped:!Array.isArray(engine._activeRenderLoops)||engine._activeRenderLoops.length===0,
+      manualFrameRendered:true,frameEndSignalled,waterReflectionDisabled:false,waterReflectionWasEnabled,waterReflectionMeshes,
+      renderLoopCountBefore,renderMs:Number((performance.now()-started).toFixed(2)),method:'manual-static-scene-render'};
+   },
    render:()=>scene.render(),
    captureCanvas:()=>{const targetCanvas=document.getElementById('renderCanvas');if(!targetCanvas)throw new Error('Render canvas is missing');return targetCanvas.toDataURL('image/png');},
+   captureCanvasBlob:()=>new Promise((resolve,reject)=>{const targetCanvas=document.getElementById('renderCanvas');if(!targetCanvas){reject(new Error('Render canvas is missing'));return;}try{targetCanvas.toBlob(blob=>blob?resolve(blob):reject(new Error('WebGL canvas toBlob returned an empty Blob')),'image/png');}catch(error){reject(error);}}),
    snapshot:()=>window.__elSinNombreWaterDebugSnapshot?.()||null,
    retryViking:()=>loadHumanViking(),
    inspectScene:async({inventoryLimit=5000,offshoreLimit=500}={})=>{

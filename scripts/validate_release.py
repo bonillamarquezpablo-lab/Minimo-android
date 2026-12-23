@@ -699,9 +699,18 @@ def main() -> None:
     if ("manifest.wildlifeCache={status:'preloaded-before-entry'};" not in startup_smoke_source or
         "const preEntryCompletion=await page.evaluate" not in startup_smoke_source or
         "tasks?.fauna,'ready-before-entry'" not in startup_smoke_source or
-        "postEntryOptionalWork" not in startup_smoke_source or
-        "assert.deepEqual(postEntryOptionalWork,{calls:[],network:[],resources:[]}" not in startup_smoke_source):
-        fail("El smoke debe demostrar que NPC, fauna y gaviotas terminan antes de entrar y que ningún GLB se descarga/importa después del inicio.")
+        "preEntryCompletion.roster?.gameplayReady,true" not in startup_smoke_source or
+        "preEntryCompletion.npcVisuals?.gameplayActorsReady,true" not in startup_smoke_source or
+        "preEntryCompletion.fauna?.complete,true" not in startup_smoke_source or
+        "const postEntryFaunaWork={" not in startup_smoke_source or
+        "assert.deepEqual(postEntryFaunaWork,{calls:[],network:[],resources:[]}" not in startup_smoke_source or
+        "manifest.postEntryAudit.postEntryNpcVisualUpgradeWork=postEntryOptionalWork;" not in startup_smoke_source or
+        "assert.equal(npcUpgradeState,'ready-after-entry'" not in startup_smoke_source or
+        "postEntryNpcMountTimings.length>=2" not in startup_smoke_source or
+        "assert.equal(unexpectedPostEntry.calls.length,0" not in startup_smoke_source or
+        "assert.equal(unexpectedPostEntry.network.length,0" not in startup_smoke_source or
+        "assert.equal(unexpectedPostEntry.resources.length,0" not in startup_smoke_source):
+        fail("El smoke debe probar NPC jugables antes de entrar, fauna y gaviotas completas sin recargas posteriores, y mejoras GLB NPC asíncronas completadas sin bloquear la entrada.")
     if ("caches.open('el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root')" not in fauna_visual_source
             or "for(const species of ['Deer.glb','Stag.glb','Wolf.glb'])" not in fauna_visual_source):
         fail("La aceptación visual posterior debe inspeccionar la caché v4 de fauna y sus tres especies terrestres.")
@@ -765,7 +774,7 @@ def main() -> None:
         "renderPipeline.samples=Math.max(1,Math.min(qualityLabEnabled?qualityLabRequestedMsaa:(isTouchDevice?(highHeadroomQualityMobile?2:1):4),maxSamples))",
         "renderPipeline.sharpen.edgeAmount=.34",
         "style='grain',size=highHeadroomQualityMobile?1024:512",
-        "'sand',isPerformanceMode?(isConstrainedMobile?256:512):(highHeadroomQualityMobile?2048:1024),true)",
+        "const texCoastalSandFallback=makeLivingCoastalSandTexture()",
         "const size=isPerformanceMode?(isConstrainedMobile?512:768):(highHeadroomQualityMobile?2048:1024)",
         "const size=highHeadroomQualityMobile?512:256",
     )
@@ -965,30 +974,35 @@ def main() -> None:
         "syncActiveTidalFoamIsland();",
         "recordStartupTask('Costa de la isla inicial'",
         "syncNordicWaterReflectionIsland();",
-        "recordStartupTask('Lista inicial de reflejos nórdicos'",
         "const GLB_IDENTITY_COMPARE_CHUNK_BYTES=256*1024",
         "civilianWarmupPromise=civilianTotal&&!isMobilePeakMemorySensitive",
         "wildlifeBlobs.delete(kind)",
-        "let npcStartupPromise=coastalReferenceMode||isMobilePeakMemorySensitive?Promise.resolve(0):startNpcHumanModels();",
-        "await npcStartupPromise;",
-        "window.__ELSN_OPTIONAL_NPC_MODELS__={state:'ready-before-entry'",
+        "let npcStartupPromise=Promise.resolve(0);",
+        "window.__ELSN_OPTIONAL_NPC_MODELS__={state:'queued-after-entry'",
+        "scheduleOptionalNpcModels();",
         "preloadNearbyNpcVisualUpgradesBeforeEntry(timeoutMs=120000)",
         "window.__ELSN_PREENTRY_NPC_VISUALS__",
         "nearbyFallbackCount",
         "fauna:'loading-before-entry'",
         "await loadRiggedCoastalGulls();",
         "await loadWildlifeModels();",
-        "task.npc='ready-before-entry';task.fauna='ready-before-entry'",
+        "task.npc='queued-after-entry';task.fauna='ready-before-entry'",
         "wildlifeCompressedBytesReleased:startupWildlifeCompressedBytes",
         "browserHeap:startupHeapMemory",
         "startupMemoryEstimate:window.__elSinNombreStartupMemoryEstimate||null",
         "memoryPolicy:{mobilePeakMemorySensitive:isMobilePeakMemorySensitive",
         "identityStartupTriggered=false",
         "async function prepareAmbientSmokePuffs()",
-        "await prepareAmbientSmokePuffs();",
+        "window.__ELSN_STARTUP_DEFERRED_MAINTENANCE__={state:'building-during-loading'",
+        "structureAudit:'runtime-cadence'",
+        "waterReflection:'render-loop'",
+        "const smokeWarmupPromise=prepareAmbientSmokePuffs()",
+        "Promise.resolve(smokeWarmupPromise).then(",
+        "recordStartupTask('Piscinas de humo ambiental'",
+        "const reflectionWarmupPromise=syncNordicWaterReflectionIsland()",
+        "recordStartupTask('Lista inicial de reflejos nórdicos'",
+        "Promise.resolve(reflectionWarmupPromise).then(",
         "habitableAuditAccumulator=0",
-        "const initialHabitableAudit=auditHabitableStructures(true)",
-        "recordStartupTask('Auditoría inicial de asentamientos'",
         "if(!source.puffs)createAmbientSmokePuffs(source,si);",
         "continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:true})",
     )
@@ -1104,8 +1118,8 @@ def main() -> None:
         fail("Rendimiento debe omitir el pase de reflejos del agua; Calidad lo conserva.")
     if "const oceanWaveNormal=isPerformanceMode&&isConstrainedMobile?null:makeOceanWaveNormal()" not in index_html:
         fail("Los móviles de gama alta conservan el normal de oleaje; solo perfiles limitados mantienen la reserva.")
-    if "await Promise.all([playerHumanLoadPromise,npcStartupPromise])" not in index_html or "function startNpcHumanModels()" not in index_html or "const requiredWarriors=humanEnemyParts.filter(p=>p.root&&landIslandIndex(p.root.position.x,p.root.position.z)===initialTerrainIslandIndex&&/^VillageGuard/.test(String(p.name||''))).slice(0,initialNpcBudget);" not in index_html or "const requiredCivilians=humanCivilianParts.filter(p=>p.root&&landIslandIndex(p.root.position.x,p.root.position.z)===initialTerrainIslandIndex).slice(0,initialNpcBudget);" not in index_html or "window.__ELSN_DEFERRED_WARRIOR_PARTS__=deferredWarriors;" not in index_html or "if(!requiredReady)throw new Error('NPC iniciales incompletos antes de entrar" not in index_html:
-        fail("El grupo NPC de la isla inicial debe estar preparado; los demás guerreros se transmiten por proximidad.")
+    if "await playerHumanLoadPromise;" not in index_html or "function startNpcHumanModels()" not in index_html or "const requiredWarriors=humanEnemyParts.filter(p=>p.root&&landIslandIndex(p.root.position.x,p.root.position.z)===initialTerrainIslandIndex&&/^VillageGuard/.test(String(p.name||''))).slice(0,initialNpcBudget);" not in index_html or "const requiredCivilians=humanCivilianParts.filter(p=>p.root&&landIslandIndex(p.root.position.x,p.root.position.z)===initialTerrainIslandIndex).slice(0,initialNpcBudget);" not in index_html or "window.__ELSN_DEFERRED_WARRIOR_PARTS__=deferredWarriors;" not in index_html or "if(!gameplayReady)throw new Error('El roster de juego inicial no tiene cuerpos, IA y colisiones disponibles:" not in index_html or "window.__ELSN_OPTIONAL_NPC_MODELS__={state:'queued-after-entry'" not in index_html:
+        fail("El protagonista y los actores NPC funcionales deben estar listos antes de entrar; los GLB secundarios se mejoran después de la entrada y se transmiten por proximidad.")
     if "const WILDLIFE_ASSET_ROOT=new URL('./assets/models/wildlife/',document.baseURI).href;" not in index_html or "https://raw.githubusercontent.com/nishit47/Blender-Pre-vis-Pipeline" in index_html:
         fail("Los GLB de ciervo, ciervo macho y lobo deben servirse desde el paquete local, no desde GitHub Raw.")
     if "const wildlifeDownloads=await Promise.all(kinds.map(async kind=>" not in index_html or "for(const kind of kinds)await instantiateKind(kind);" not in index_html or "RECURSO OBLIGATORIO: fauna " not in index_html or "wildlifeBlobs.delete(kind);" not in index_html:
@@ -1136,22 +1150,23 @@ def main() -> None:
         fail("Los GLB y shaders deben terminar antes del coordinador de entrada; el audio y las costas remotas siguen fuera de la barrera.")
     if "await buildSpatialSelectionOctree()" not in blocking_gate_body:
         fail("El índice espacial validado debe completarse antes de mostrar la partida.")
-    if "startupResourceSnapshot.fauna.complete!==true" not in gate_body or "startupResourceSnapshot.npcVisuals.nearbyFallbackCount!==0" not in gate_body:
+    if "startupResourceSnapshot.fauna.complete!==true" not in gate_body or "startupResourceSnapshot.npcRoster.gameplayReady!==true" not in gate_body or "startupResourceSnapshot.npcVisuals.gameplayActorsReady!==true" not in gate_body:
         fail("La entrada debe exigir fauna completa y cero NPC provisionales en el radio inicial.")
-    pre_entry_fauna_start = index_html.find("fauna:'loading-before-entry'")
+    pre_entry_fauna_start = index_html.find("const preEntryContentStartedAt=performance.now();")
     pre_entry_fauna_end = index_html.find("setLoadingProgress(97,coastalReferenceMode?", pre_entry_fauna_start)
     pre_entry_fauna_body = index_html[pre_entry_fauna_start:pre_entry_fauna_end] if pre_entry_fauna_start >= 0 and pre_entry_fauna_end > pre_entry_fauna_start else ""
     if (pre_entry_fauna_start < 0 or pre_entry_fauna_end <= pre_entry_fauna_start or
-        "await preloadNearbyNpcVisualUpgradesBeforeEntry()" not in pre_entry_fauna_body or
+        "window.__elSinNombreStartupNpcRoster={state:'queued-after-entry',gameplayReady:true" not in pre_entry_fauna_body or
+        "window.__ELSN_PREENTRY_NPC_VISUALS__=Object.assign({state:'queued-after-entry',gameplayActorsReady,modelsReady:false},npcSnapshot)" not in pre_entry_fauna_body or
         "await loadRiggedCoastalGulls()" not in pre_entry_fauna_body or
         "await loadWildlifeModels()" not in pre_entry_fauna_body or
-        "task.npc='ready-before-entry';task.fauna='ready-before-entry'" not in pre_entry_fauna_body or
+        "task.npc='queued-after-entry';task.fauna='ready-before-entry'" not in pre_entry_fauna_body or
         "if(realGulls!==5)" not in pre_entry_fauna_body or
         "requestedWildlife!==3" not in pre_entry_fauna_body):
-        fail("El selector debe esperar los NPC visibles, las cinco gaviotas y los tres animales terrestres antes de abrir la partida.")
+        fail("La entrada debe exigir actores NPC funcionales, las cinco gaviotas y los tres animales terrestres; las mejoras visuales GLB de NPC secundarios se cargan después de entrar.")
     if "if(!coastalReferenceMode && window.__elSinNombreBackgroundModelTasks?.fauna!=='ready-before-entry')" not in index_html:
         fail("La ruta de recuperación no debe volver a iniciar descargas de fauna tras una precarga correcta.");
-    if ("if(window.__elSinNombreBackgroundModelTasks && window.__elSinNombreBackgroundModelTasks.fauna!=='ready-before-entry')" not in index_html or
+    if ("if(!coastalReferenceMode && window.__elSinNombreBackgroundModelTasks && window.__elSinNombreBackgroundModelTasks.fauna!=='ready-before-entry')" not in index_html or
         "faunaBackgroundLoad:window.__elSinNombreBackgroundModelTasks&&window.__elSinNombreBackgroundModelTasks.fauna||'not-started'" not in index_html):
         fail("La carga diferida no puede borrar el estado de fauna preparada antes de entrar; el informe debe mostrar el estado real.")
     if "ready-after-entry" not in index_html or "loading-after-entry" not in index_html:
@@ -1207,7 +1222,7 @@ def main() -> None:
         missing_audio_checks = [name for name, passed in audio_gate_checks.items() if not passed]
         fail("La precarga de audio debe continuar en segundo plano sin formar parte de la barrera inicial: " + ", ".join(missing_audio_checks))
 
-    if "RECURSO OBLIGATORIO: Vikingo protagonista" not in index_html or "await Promise.all([playerHumanLoadPromise,npcStartupPromise])" not in index_html:
+    if "RECURSO OBLIGATORIO: Vikingo protagonista" not in index_html or "await playerHumanLoadPromise;" not in index_html:
         fail("El GLB protagonista no puede sustituirse por un cuerpo provisional para entrar.")
     if "sceneWarmupStatus='completed-with-errors'" not in index_html or "blocking:true,warmupFrames:2" not in index_html:
         fail("Los errores de warm-up no esencial deben registrarse y no cancelar el arranque.")
@@ -1383,7 +1398,7 @@ def main() -> None:
         fail("La Fase A no conserva los valores por defecto actuales del suelo.")
     if "function createGroundPhaseAPanel()" not in index_html or "if(!groundDebugEnabled)return;" not in index_html or "RESTABLECER VALORES INICIALES" not in index_html:
         fail("Faltan los deslizadores en vivo y el restablecimiento de la Fase A.")
-    if "new B.DynamicTexture('NordicTerrainAlbedo',{width:size,height:size},scene,true)" not in index_html or "new B.DynamicTexture('LivingCoastalSandAlbedo',{width:size,height:size},scene,true)" not in index_html:
+    if "new B.DynamicTexture('NordicTerrainAlbedo',{width:size,height:size},scene,true)" not in index_html or "new B.DynamicTexture('LivingCoastalSandAlbedoV2',{width:size,height:size},scene,true)" not in index_html:
         fail("Las texturas procedurales principales del suelo deben generar mipmaps.")
     if "const packedTrailTexture=makePatternTexture('Packed Norse trail earth','#a18a63',['#d0b68a','#8c7450','#ddc79e','#a58b60'],'sand',512,true);" not in index_html:
         fail("La textura procedural de los caminos también debe generar mipmaps.")
@@ -1434,8 +1449,56 @@ def main() -> None:
         fail("El muestreo optimizado de hierba no conserva la pendiente del terreno deformable.")
     if "function updateHearthFlooding(dt)" not in index_html or "updateHearthFlooding(ambientDt)" not in index_html:
         fail("Las hogueras no reaccionan a la altura del oleaje.")
-    if "const texCoastalSand=makeLivingCoastalSandTexture();" not in index_html or "M.sand.bumpTexture=texCoastalSandNormalPbr;" not in index_html or "M.sand.bumpTexture.level=.72;" not in index_html or "sandRoughSampler" not in index_html:
-        fail("La arena debe utilizar el albedo procedural/CC0, el mapa normal PBR de alto relieve y la rugosidad fotogramétrica.")
+    coastal_pbr_required_markers = (
+        "const texCoastalSandFallback=makeLivingCoastalSandTexture();",
+        "makeCoastalSandNormalMap(texCoastalSandFallback)",
+        "makeCoastalSandRoughnessMap(texCoastalSandFallback)",
+        "function loadCoastalPbrTexture(url,name,gammaSpace)",
+        "source:'ambientCG Ground 060 2K JPG'",
+        "new B.Texture(url,scene,false,true,B.Texture.TRILINEAR_SAMPLINGMODE",
+        "size.width<1024||size.height<1024",
+        "const coastalPbrTexturesPromise=Promise.allSettled",
+        "coastalPbrTextureState.status='ready'",
+        "coastalPbrTextureState.status='error'",
+        "function bindCoastalPbrShaderTextures(material)",
+        "function applyCoastalPbrTexturesToScene()",
+        "coastalWorkState=()=>({pending:!!beachWorkLayer",
+        "resetCoastalWorkForInspection",
+        "processCoastalWorkChunkForInspection",
+        "return {update,reset,cancelBeachWorkForIsland:index=>",
+        "GroundDynamics.cancelBeachWorkForIsland(previousIndex)",
+        "workState=GroundDynamics.coastalWorkState()",
+        "while(workState.pending&&workState.islandIndex===islandIndex",
+        "GroundDynamics.processCoastalWorkChunkForInspection()",
+        "const coastalPbrRuntimeTargets={seabedMaterial:null,beachLayers:null}",
+        "coastalPbrRuntimeTargets.seabedMaterial=coastalSeabedMaterial",
+        "coastalPbrRuntimeTargets.beachLayers=livingBeachLayers",
+        "const seabed=coastalPbrRuntimeTargets.seabedMaterial",
+        "const layers=coastalPbrRuntimeTargets.beachLayers",
+        "M.sand.diffuseTexture=texCoastalSand",
+        "M.sand.bumpTexture=texCoastalSandNormalPbr;",
+        "M.sand.bumpTexture.level=.42;",
+        "coastalSeabedMaterial.albedoTexture=texCoastalSand",
+        "coastalSeabedMaterial.bumpTexture=texCoastalSandNormalPbr",
+        "bindCoastalPbrShaderTextures(layer.material)",
+        "textureMapsReady&&typeof material?.hasTexture==='function'",
+        "prepareCoastalPbrTextures:(options)=>prepareCoastalPbrTextures(options)",
+        "sandRoughSampler",
+    )
+    coastal_pbr_required_files = (
+        "./assets/textures/sand-color.jpg",
+        "./assets/textures/sand-normal-gl.jpg",
+        "./assets/textures/sand-roughness.jpg",
+    )
+    if (
+        "LivingCoastalSandAlbedoV2" not in index_html
+        or "ctx.fillStyle='#a4927b'" not in index_html
+        or "repeatingWaveBands:false" not in index_html
+        or "blendCc0CoastalSand" in index_html
+        or any(marker not in index_html for marker in coastal_pbr_required_markers)
+        or any(asset not in index_html for asset in coastal_pbr_required_files)
+    ):
+        fail("La arena V2 debe conservar el albedo mineral sin bandas y cargar, conectar y verificar los tres mapas PBR oficiales en la playa y el fondo costero.")
     if "function buildLivingBeachLayer(island,index)" not in index_html or "function updateBeach(dt,focusX,focusZ)" not in index_html:
         fail("Falta la capa de playa con humedad y espuma residual dinámica.")
     if "redmi8aHardwareMatch" not in index_html or "M2006C3L" not in index_html:
@@ -1718,7 +1781,7 @@ def main() -> None:
         fail("La aceptación de hierba debe comprobar pendiente y radios mediante distancias al cuadrado, sin raíces repetidas.")
     if "leavesPerClump=isPerformanceMode?8:12" not in index_html or "const show=batch.islandIndex===visibleGrassIslandIndex;" not in index_html or "const chunkSize=32,grassBatches=new Map();" not in index_html or "const centerX=island.x,centerZ=island.z" not in index_html or "const radius=safeLandRadius;" not in index_html or "const areaFraction=1;" not in index_html:
         fail("La hierba debe conservar 12 hojas por mata, lotes, densidad por superficie y cobertura de toda la zona segura en la isla activa.")
-    if "await createRealGrass(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ);" not in index_html or "recordStartupTask('Hierba 3D de isla inicial'" not in index_html or "await Promise.all([playerHumanLoadPromise,npcStartupPromise])" not in index_html:
+    if "await createRealGrass(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ);" not in index_html or "recordStartupTask('Hierba 3D de isla inicial'" not in index_html or "await playerHumanLoadPromise;" not in index_html:
         fail("El parche de hierba de la isla inicial y los GLB iniciales deben estar listos antes de entrar.")
     if "publishStartupAudioReadiness" not in index_html or "audioRequiredForEntry:false" not in index_html or "startupAudioPreload.then(async result=>" not in index_html or "startupMusicPreload.then(outcome=>" not in index_html:
         fail("Los efectos y bandas sonoras deben seguir precargándose en segundo plano, sin bloquear la entrada.")
@@ -1781,12 +1844,16 @@ def main() -> None:
         fail("Falta la importación GLB con esqueleto de ciervo, venado y lobo.")
     if "const animalCount=idx===0?3:0;" not in index_html:
         fail("Los tres animales terrestres deben estar presentes en ambos perfiles; Rendimiento debe conservar su cadencia y LOD.")
-    if "const performanceDensity=isConstrainedMobile?" not in index_html or "leavesPerClump=isPerformanceMode?8:12" not in index_html or "audioRequiredForEntry:false" not in index_html or "await Promise.all([playerHumanLoadPromise,npcStartupPromise])" not in index_html:
+    if "const performanceDensity=isConstrainedMobile?" not in index_html or "leavesPerClump=isPerformanceMode?8:12" not in index_html or "audioRequiredForEntry:false" not in index_html or "await playerHumanLoadPromise;" not in index_html:
         fail("El presupuesto de hierba de Rendimiento y la fauna completa deben conservarse; el audio se publica en segundo plano y no bloquea worldReady.")
     if "const civilianWarmupPromise=civilianTotal&&!isMobilePeakMemorySensitive?" not in index_html or "const warmed=await civilianWarmupPromise" not in index_html or "if(!civilianBlob){" not in index_html:
         fail("La preparación de aldeanos debe reutilizar la promesa compartida cuando hay margen y cargarla en serie en móviles sensibles a memoria.")
-    if "if(isMobilePeakMemorySensitive){" not in index_html or "await playerHumanLoadPromise;" not in index_html or "npcStartupPromise=startNpcHumanModels();" not in index_html or "await Promise.all([playerHumanLoadPromise,npcStartupPromise])" not in index_html:
-        fail("El arranque móvil debe secuenciar protagonista y NPC sin eliminar el camino paralelo en equipos con margen.")
+    if ("await playerHumanLoadPromise;" not in index_html or
+        "let npcStartupPromise=Promise.resolve(0);" not in index_html or
+        "window.__ELSN_OPTIONAL_NPC_MODELS__={state:'queued-after-entry'" not in index_html or
+        "if(window.__ELSN_OPTIONAL_NPC_MODELS__?.state==='queued-after-entry'&&typeof scheduleOptionalNpcModels==='function')scheduleOptionalNpcModels();" not in index_html or
+        "const civilianWarmupPromise=civilianTotal&&!isMobilePeakMemorySensitive?" not in index_html):
+        fail("El GLB del protagonista debe bloquear la entrada; las mejoras GLB NPC se programan después y la precarga paralela de aldeanos queda desactivada en móviles sensibles a memoria.")
     if "const useCpuSkinning=forceCpuSkinning||(!forceGpuSkinning&&softwareSkinningRenderer)" not in index_html or "skinningMode:useCpuSkinning?'cpu':'gpu'" not in index_html:
         fail("La fauna debe usar GPU skinning en hardware móvil y reservar CPU para diagnóstico explícito o renderizadores software.")
     wildlife_import_start = index_html.find("async function instantiateWildlifeAnimal(")

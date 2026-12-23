@@ -1,0 +1,127 @@
+name: Quick Captures — Inspector contracts
+
+on:
+  push:
+    branches: [feat/inspector-single-view-capture, feat/inspector-coastal-texture-ab-capture]
+    paths:
+      - '.github/workflows/quick-capture-contracts.yml'
+      - '.github/workflows/coastal-reference.yml'
+      - 'inspector/app.js'
+      - 'inspector/index.html'
+      - 'inspector/style.css'
+      - 'inspector/unified-workbench.js'
+      - 'inspector/unified-workbench.css'
+      - 'scripts/hrafn-before-after.mjs'
+      - 'scripts/create_hrafn_ab_report.py'
+      - 'scripts/sand_region_comparison.py'
+      - 'scripts/test_sand_region_comparison.py'
+      - 'scripts/run-unified-inspector.mjs'
+      - 'scripts/publish-inspector-status.mjs'
+      - 'scripts/test_hrafn_before_after_contract.cjs'
+      - 'scripts/test_capture_reliability_contract.cjs'
+      - 'scripts/test_inspector_capture_gallery_contract.cjs'
+      - 'scripts/test_inspector_workflows_contract.cjs'
+      - 'scripts/test_inspector_capture_skip_contract.cjs'
+      - 'scripts/test_inspector_status_publication_contract.cjs'
+      - 'scripts/test_session_report_diagnostics.cjs'
+      - 'scripts/test_inspector_dashboard_contract.cjs'
+      - 'scripts/test_inspector_workbench_contract.cjs'
+      - 'scripts/test_inspector_comparison_import.mjs'
+      - 'index.html'
+  pull_request:
+    branches: [feat/inspector-coastal-texture-ab-capture]
+    paths:
+      - '.github/workflows/quick-capture-contracts.yml'
+      - '.github/workflows/coastal-reference.yml'
+      - 'inspector/app.js'
+      - 'inspector/index.html'
+      - 'inspector/style.css'
+      - 'inspector/unified-workbench.js'
+      - 'inspector/unified-workbench.css'
+      - 'scripts/hrafn-before-after.mjs'
+      - 'scripts/create_hrafn_ab_report.py'
+      - 'scripts/sand_region_comparison.py'
+      - 'scripts/test_sand_region_comparison.py'
+      - 'scripts/run-unified-inspector.mjs'
+      - 'scripts/publish-inspector-status.mjs'
+      - 'scripts/test_hrafn_before_after_contract.cjs'
+      - 'scripts/test_capture_reliability_contract.cjs'
+      - 'scripts/test_inspector_capture_gallery_contract.cjs'
+      - 'scripts/test_inspector_workflows_contract.cjs'
+      - 'scripts/test_inspector_capture_skip_contract.cjs'
+      - 'scripts/test_inspector_status_publication_contract.cjs'
+      - 'scripts/test_session_report_diagnostics.cjs'
+      - 'scripts/test_inspector_dashboard_contract.cjs'
+      - 'scripts/test_inspector_workbench_contract.cjs'
+      - 'index.html'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quick-capture-contracts-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  capture-contracts:
+    name: Validate quick single-view capture
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout exact change
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install browser and image fixture dependencies
+        run: |
+          python -m pip install --disable-pip-version-check Pillow
+          npm install --no-save --no-package-lock playwright@1.58.2
+          npx playwright install chromium
+
+      - name: Check JavaScript and Python syntax
+        run: |
+          node --check scripts/hrafn-before-after.mjs
+          node --check scripts/run-unified-inspector.mjs
+          node --check scripts/publish-inspector-status.mjs
+          node --check inspector/app.js
+          python -m py_compile scripts/create_hrafn_ab_report.py
+          python -m py_compile scripts/sand_region_comparison.py scripts/test_sand_region_comparison.py
+
+      - name: Test sand-only image comparison
+        run: python scripts/test_sand_region_comparison.py
+
+      - name: Test fast single-view A/B capture
+        run: node scripts/test_hrafn_before_after_contract.cjs
+
+      - name: Test capture readiness and image integrity
+        run: node scripts/test_capture_reliability_contract.cjs
+
+      - name: Test Inspector capture controls and history gallery
+        run: node scripts/test_inspector_capture_gallery_contract.cjs
+
+      - name: Test comparison import, slider and automatic restore in Chromium
+        run: node scripts/test_inspector_comparison_import.mjs
+
+      - name: Test capture-only workflow routing and caches
+        run: node scripts/test_inspector_workflows_contract.cjs
+
+      - name: Test bounded Inspector capture execution
+        run: node scripts/test_inspector_capture_skip_contract.cjs
+
+      - name: Test protected capture publication
+        run: node scripts/test_inspector_status_publication_contract.cjs
+
+      - name: Test session report diagnostics
+        run: node scripts/test_session_report_diagnostics.cjs
+
+      - name: Test Inspector dashboard and workbench integration
+        run: node scripts/test_inspector_dashboard_contract.cjs && node scripts/test_inspector_workbench_contract.cjs

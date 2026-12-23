@@ -12,7 +12,8 @@ const ready = {
       scene: { initialViewReady: true, criticalMeshesReady: true, checkedMeshes: 146, notReadyCriticalMeshes: 0, stableReadySamples: 3, allMeshesReady: false, waitingItemsAfter: 27 },
       audioRequiredForEntry: false,
       fauna: { required: true, complete: true, state: 'ready-before-entry' },
-      npcVisuals: { ready: true, nearbyFallbackCount: 0 }
+      npcRoster: { gameplayReady: true, modelsReady: false, state: 'queued-after-entry' },
+      npcVisuals: { gameplayActorsReady: true, modelsReady: false, nearbyFallbackCount: 2 }
     }
   },
   recorder: { worldReady: true, consoleErrors: [], runtimeErrors: [], unhandledRejections: [] },
@@ -39,7 +40,7 @@ assert.equal(isCompletedStartupSnapshot(altered({ spatialIndex: { ready: false, 
 assert.equal(isCompletedStartupSnapshot(altered({ spatialIndex: { ready: true, deferred: true, state: 'ready' } })), false);
 assert.equal(isCompletedStartupSnapshot(altered({ fauna: { required: true, complete: false } })), false);
 assert.equal(isCompletedStartupSnapshot(altered({ fauna: { required: false, complete: false } })), false);
-assert.equal(isCompletedStartupSnapshot(altered({ npcVisuals: { ready: false, nearbyFallbackCount: 2 } })), false);
-assert.equal(isCompletedStartupSnapshot(altered({ npcVisuals: { ready: true, nearbyFallbackCount: 1 } })), false);
+assert.equal(isCompletedStartupSnapshot(altered({ npcRoster: { gameplayReady: false, modelsReady: false } })), false);
+assert.equal(isCompletedStartupSnapshot(altered({ npcVisuals: { gameplayActorsReady: false, modelsReady: false, nearbyFallbackCount: 2 } })), false);
 assert.equal(isCompletedStartupSnapshot(null), false);
 console.log('Startup readiness core: PASS');

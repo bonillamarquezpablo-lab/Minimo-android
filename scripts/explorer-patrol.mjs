@@ -462,21 +462,75 @@ function classifyAgents(global, islandRows, physicalRouteComplete = false) {
       const measuredValues = Object.entries(measurements)
         .filter(([key, value]) => key !== 'supportPointGaps' && typeof value === 'number');
       const islandIndex = finite(row.islandIndex ?? row.nearestIslandIndex);
+      const rowName = row.name || row.kind ||
+        (group.id === 'houses'
+          ? (row.village || 'Aldea') + ' · cabaña ' + (Number.isInteger(row.buildingIndex) ? row.buildingIndex + 1 : 'sin índice')
+          : row.village || 'Estructura');
       const base = {
         source: group.id,
         islandIndex,
-        name: row.name || row.kind || 'Estructura',
+        name: rowName,
         kind: row.kind || null,
+        village: row.village || null,
+        buildingIndex: Number.isInteger(row.buildingIndex) ? row.buildingIndex : null,
+        nearestIsland: row.nearestIsland || row.island || null,
+        nearestIslandIndex: finite(row.nearestIslandIndex ?? row.islandIndex),
         x: finite(row.x),
         z: finite(row.z),
+        safe: typeof row.safe === 'boolean' ? row.safe : null,
+        status: row.status || null,
+        reason: row.reason || null,
+        enabled: typeof row.enabled === 'boolean' ? row.enabled : null,
+        footingPlacementValid: typeof row.footingPlacementValid === 'boolean' ? row.footingPlacementValid : null,
+        footingPlacementRequested: row.footingPlacementRequested && typeof row.footingPlacementRequested === 'object' ? row.footingPlacementRequested : null,
+        footingPlacementActual: row.footingPlacementActual && typeof row.footingPlacementActual === 'object' ? row.footingPlacementActual : null,
+        lastAction: row.lastAction || null,
+        distanceToCameraMeters: finite(row.distanceToCameraMeters),
+        dryLandMarginMeters: finite(row.dryLandMarginMeters ?? row.dryLandFootprintMarginMeters),
+        cause: row.cause || null,
+        footingCorners: Array.isArray(row.footingCorners) ? row.footingCorners : [],
+        footingMeshBaseY: finite(row.footingMeshBaseY),
+        footingMeshBaseGapMeters: finite(row.footingMeshBaseGapMeters),
+        footingMeshFootprintCorners: Array.isArray(row.footingMeshFootprintCorners) ? row.footingMeshFootprintCorners : [],
+        visualCenterOffsetMeters: finite(row.visualCenterOffsetMeters),
         measurements
       };
+      const issueEvidence = {
+        source: group.id, name: rowName, islandIndex,
+        village: base.village, buildingIndex: base.buildingIndex,
+        nearestIsland: base.nearestIsland, x: base.x, z: base.z,
+        cause: base.cause, reason: base.reason, safe: base.safe,
+        enabled: base.enabled,
+        footingPlacementValid: base.footingPlacementValid,
+        footingPlacementRequested: base.footingPlacementRequested,
+        footingPlacementActual: base.footingPlacementActual,
+        lastAction: base.lastAction,
+        dryLandMarginMeters: base.dryLandMarginMeters,
+        footingCorners: base.footingCorners,
+        footingMeshBaseGapMeters: base.footingMeshBaseGapMeters,
+        footingMeshFootprintCorners: base.footingMeshFootprintCorners,
+        visualCenterOffsetMeters: base.visualCenterOffsetMeters,
+        measurements
+      };
+      if (group.id === 'houses' && row.footingPlacementValid === false && row.enabled !== true) {
+        ulfIssues.push({
+          severity: 'warning',
+          title: 'Cabaña sin emplazamiento seguro en prueba aislada',
+          detail: rowName + ' no encontró una huella de apoyo que cumpla la tolerancia de 2 cm y el margen de terreno seco. La cabaña aparece deshabilitada en esta escena de prueba. La medición no demuestra que sea visible al jugador ni sustituye la comprobación de la reparación automática en la partida normal.',
+          islandIndex,
+          evidence: issueEvidence
+        });
+      }
       if (group.id === 'habitable' && row.safe === false && row.enabled === true) {
         ulfIssues.push({
-          severity: 'critical',
-          title: 'Estructura insegura visible',
-          detail: (row.name || row.kind || 'Estructura') + ' continúa visible según la auditoría de cimentación.',
-          islandIndex
+          severity: 'warning',
+          title: 'Cimentación sin validar en prueba aislada',
+          detail: rowName + ' está marcada como insegura (' + (row.reason || row.status || 'motivo no disponible') +
+            '). La patrulla lee la auditoría sin aplicar reparaciones; enabled=' + String(row.enabled) +
+            ', última acción=' + String(row.lastAction || 'no indicada') +
+            '. Esto requiere revisar la reparación del juego normal antes de afirmar que la estructura aparece visible al jugador.',
+          islandIndex,
+          evidence: issueEvidence
         });
       }
       if (!measuredValues.length && measurements.maximumSupportPointGapMeters === undefined) continue;
@@ -484,13 +538,33 @@ function classifyAgents(global, islandRows, physicalRouteComplete = false) {
         ...measuredValues.map(([, value]) => Math.abs(value)),
         measurements.maximumSupportPointGapMeters || 0
       );
-      uLfMeasured.push({ ...base, gapMeters: gap });
+      const houseVisibilityNotConfirmed = group.id === 'houses' && row.enabled !== true;
+      uLfMeasured.push({
+        ...base,
+        gapMeters: gap,
+        validationState: houseVisibilityNotConfirmed
+          ? (row.enabled === false && row.footingPlacementValid === false
+              ? 'disabled-no-safe-footing-found-awaiting-runtime-repair-check'
+              : row.enabled === false ? 'hidden-in-isolated-test-awaiting-runtime-repair-check' : 'visibility-not-verified')
+          : 'measured'
+      });
+      if (houseVisibilityNotConfirmed) {
+        if (gap > 0.02) {
+          ulfMissing.push(row.enabled === false
+            ? rowName + ': la prueba aislada la encontró deshabilitada; la diferencia de ' + (gap * 100).toFixed(1) + ' cm no demuestra un defecto visible en la partida. Falta validar la reparación automática del juego normal.'
+            : rowName + ': no se pudo verificar si la estructura está visible al jugador; la diferencia de apoyo queda pendiente de confirmación.');
+        }
+        continue;
+      }
       if (gap > 0.02) {
+        const location = [base.village, Number.isInteger(base.buildingIndex) ? 'cabaña ' + (base.buildingIndex + 1) : null, base.nearestIsland].filter(Boolean).join(' · ');
         ulfIssues.push({
           severity: 'critical',
           title: 'Estructura fuera de tolerancia de 2 cm',
-          detail: (row.name || row.kind || 'Estructura') + ' presenta ' + (gap * 100).toFixed(1) + ' cm de diferencia en una medición explícita de apoyo.',
-          islandIndex
+          detail: rowName + (location ? ' (' + location + ')' : '') + ' presenta ' + (gap * 100).toFixed(1) +
+            ' cm de diferencia en una medición explícita de apoyo. Causa: ' + (base.cause || 'no clasificada') + '.',
+          islandIndex,
+          evidence: issueEvidence
         });
       }
     }
@@ -669,6 +743,8 @@ async function main() {
       report: OUT
     }));
   }
-  if (report.verdict === 'failed' || report.failures.length) process.exitCode = 1;
+  if (report.verdict === 'failed' || report.failures.length ||
+      report.world.observedIslands !== 13 || report.world.physicalRouteComplete !== true ||
+      report.world.physicalRoutes.length !== 13) process.exitCode = 1;
 }
 main();

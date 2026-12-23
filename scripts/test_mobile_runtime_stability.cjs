@@ -131,7 +131,13 @@ assert.ok(optionalNpcScheduler.includes("const initialNpcBudget=typeof getInitia
   !optionalNpcScheduler.includes("faunaReady") && !optionalNpcScheduler.includes("averageFps<") &&
   builder.includes("scheduleNearbyNpcVisualUpgrades()"),
   'The mobile NPC scheduler must start promptly, validate the same one-warrior/one-civilian budget as the loader, and hand off to nearby visual upgrades without an FPS or fauna dependency.');
-assert.ok(builder.includes('nearbyNpcPreEntryActive?150:2600') && builder.includes('distance>115') && builder.includes('nearbyNpcVisualSnapshot()') && builder.includes('startupResourceSnapshot.npcVisuals.nearbyFallbackCount!==0'), 'Every visible NPC within the initial area must be upgraded before the selector is unlocked.');
+assert.ok(builder.includes('distance>115') &&
+  builder.includes('nearbyNpcVisualSnapshot()') &&
+  builder.includes("state:'queued-after-entry',gameplayReady:true,modelsReady:false") &&
+  builder.includes("startupResourceSnapshot.npcVisuals") &&
+  builder.includes("scheduleOptionalNpcModels();") &&
+  !builder.includes("startupResourceSnapshot.npcVisuals.nearbyFallbackCount!==0"),
+  'The selector may open with functional procedural NPC bodies; GLB upgrades are queued after entry and the resource gate checks gameplayActorsReady rather than requiring zero visual fallbacks.');
 assert.ok(builder.includes('lastSliceCpuMs:Number(beachWorkLastSliceMs.toFixed(3))') && builder.includes('maxSliceCpuMs:Number(beachWorkMaxSliceMs.toFixed(3))') && builder.includes('progressPct:'), 'Coastal diagnostics must separate per-slice CPU cost from cumulative work and report progress.');
 assert.ok(builder.includes('grassRandomState=0x6d2b79f5') &&
   builder.includes('const grassRandom=()=>{') &&
@@ -173,7 +179,7 @@ assert.ok(builder.includes('player_import_start_marker') && builder.includes('le
 const activeIslandStreamingMarkers=['ensureIslandTerrain(index)','scheduleIslandContentStreaming(index)','islandTerrainMeshes[index]=mesh',"terrainStreamingMode:'active-island-plus-nearby-streaming'",'isFarLod?28:Math.min(360','ensureIslandFarTerrain(index)','syncActiveBeachIsland();','syncActiveTidalFoamIsland();'];
 assert.ok(activeIslandStreamingMarkers.every(marker=>builder.includes(marker)), 'The active island streaming contract is incomplete. Missing: '+activeIslandStreamingMarkers.filter(marker=>!builder.includes(marker)).join(', '));
 assert.ok(builder.includes('recordStartupTask(\'Geometría de costa de isla activa\''), 'Initial coastline construction must be measured as a loading task.');
-assert.ok(builder.includes('syncNordicWaterReflectionIsland();') && builder.includes('Lista inicial de reflejos nórdicos'), 'The first full-scene reflection-list scan must complete during loading, not the first gameplay frame.');
+assert.ok(html.includes('syncNordicWaterReflectionIsland();') && html.includes('await yieldWaterReflectionBuildFrame();') && html.includes('nordicWaterMirror.renderList=nextRenderList') && builder.includes("waterReflection:'render-loop'") && builder.includes("const reflectionWarmupPromise=syncNordicWaterReflectionIsland();") && builder.includes("Promise.resolve(reflectionWarmupPromise).then(") && builder.includes("recordStartupTask('Lista inicial de reflejos nórdicos'") && !builder.includes("await reflectionWarmupPromise"), 'Water reflections must start during loading but build progressively and asynchronously in the render loop, outside the blocking worldReady gate.');
 
 assert.ok(builder.includes('identity_start_guard_marker') && builder.includes('identityStartupTriggered=false'), 'The preflight identity gate must be idempotent.');
 assert.ok(builder.includes('fpsFrameSamples.fill(0);fpsFrameSampleCount=0;fpsFrameSampleCursor=0;') && builder.includes('gameplayAgeSeconds:startupTimeline.gameStartedAt?') && builder.includes('gameplaySamples:fpsFrameSampleCount') && builder.includes('gameplaySampleWarmup:fpsFrameSampleCount<90'), 'Gameplay FPS diagnostics must discard startup frames and report gameplay sample readiness.');
@@ -260,7 +266,15 @@ assert.ok(builder.includes("continueWithNameButton.addEventListener('pointerup',
 assert.ok(builder.includes('isMobilePeakMemorySensitive=!!(isIOSDevice||isTouchDevice)'), 'The memory policy must serialize large asset imports on every mobile device without switching the graphics profile.');
 assert.ok(builder.includes('civilianWarmupPromise=civilianTotal&&!isMobilePeakMemorySensitive'), 'iOS/Adreno 650 startup must not prefetch a second large NPC GLB concurrently.');
 assert.ok(builder.includes('wildlifeBlobs.delete(kind)') && builder.includes('startupWildlifeCompressedBytes'), 'Wildlife source GLBs must be released after their complete species batch is imported.');
-assert.ok(builder.includes('await playerHumanLoadPromise;') && builder.includes('npcStartupPromise=startNpcHumanModels();') && builder.includes('await npcStartupPromise;') && builder.includes('preloadNearbyNpcVisualUpgradesBeforeEntry(timeoutMs=120000)') && builder.includes("state:'ready-before-entry'") && builder.includes("fauna:'loading-before-entry'") && builder.includes('let npcStartupPromise=coastalReferenceMode||isMobilePeakMemorySensitive?Promise.resolve(0):startNpcHumanModels();'), 'Mobile startup must serialize protagonist and human NPC imports, then mount nearby actors before the fauna and scene handoff.');
+assert.ok(builder.includes('await playerHumanLoadPromise;') &&
+  builder.includes('let npcStartupPromise=Promise.resolve(0);') &&
+  builder.includes("state:'queued-after-entry',gameplayReady:true,modelsReady:false") &&
+  builder.includes("task.npc='queued-after-entry';task.fauna='ready-before-entry'") &&
+  builder.includes("scheduleOptionalNpcModels();") &&
+  builder.includes("fauna:'loading-before-entry'") &&
+  !builder.includes('await npcStartupPromise;') &&
+  !builder.includes('await preloadNearbyNpcVisualUpgradesBeforeEntry('),
+  'Mobile startup requires the protagonist and functional initial NPC actors before entry; secondary NPC GLBs upgrade after entry, while the fauna barrier remains complete before the menu.');
 assert.ok(optionalNpcScheduler.includes("const initialNpcBudget=typeof getInitialNpcVisualBudget==='function'?getInitialNpcVisualBudget():1;") &&
   optionalNpcScheduler.includes("const startupStable=samples.length>=12&&averageFps>=48&&Number.isFinite(p95)&&p95<=22;") &&
   optionalNpcScheduler.includes("const startupGraceMs=2500,spatialWaitMs=4500,startupFallbackMs=6500;") &&
@@ -271,10 +285,23 @@ assert.ok(optionalNpcScheduler.includes("const initialNpcBudget=typeof getInitia
   builder.includes('scheduleNearbyNpcVisualUpgrades()'),
   'The post-entry NPC upgrade must use the loader-matched initial mobile roster and a bounded spatial-index handoff without waiting for fauna or an FPS threshold.');
 assert.ok(html.includes('timer=setTimeout(()=>controller.abort(),120000)') && html.includes('Promise.race([readCivilianHumanCache(),new Promise(resolve=>setTimeout(()=>resolve(null),4000))])') && html.includes("LoadAssetContainerAsync('',objectUrl,scene,null,'.glb'),blob.size,120000)"), 'Deferred NPC downloads and imports must have bounded timeouts, and a slow Service Worker cache lookup must not stall civilian loading.');
-assert.ok(builder.includes('prepareAmbientSmokePuffs') && builder.includes("await prepareAmbientSmokePuffs();"), 'Smoke particle meshes and materials must be prepared during loading rather than the first ambient update.');
+assert.ok(builder.includes("state:'building-during-loading'") &&
+  builder.includes('const smokeWarmupPromise=prepareAmbientSmokePuffs();') &&
+  builder.includes('Promise.resolve(smokeWarmupPromise).then(') &&
+  builder.includes("recordStartupTask('Piscinas de humo ambiental'") &&
+  !builder.includes("await prepareAmbientSmokePuffs();"),
+  'Smoke particle meshes and materials must prewarm during loading in a time-sliced background task that never blocks worldReady.');
 assert.ok(builder.includes('habitableAuditAccumulator=0'), 'The periodic structure audit must not force a full repair scan on the first gameplay frame.');
-assert.ok(builder.includes("const initialHabitableAudit=auditHabitableStructures(true)"), 'The initial structure repair must complete while the loading screen is still active.');
-assert.ok(builder.includes("recordStartupTask('Auditoría inicial de asentamientos'"), 'The startup report must record the initial structure-integrity pass.');
+assert.ok(html.includes('habitableAuditAccumulator>=habitableAuditInterval') &&
+  html.includes('auditHabitableStructures(true)') &&
+  builder.includes("structureAudit:'runtime-cadence'") &&
+  !builder.includes("const initialHabitableAudit=auditHabitableStructures(true)"),
+  'Habitable structures must remain audited and repaired on the existing runtime cadence without blocking worldReady during a full-scene startup scan.');
+assert.ok(builder.includes("structureAudit:'runtime-cadence'") &&
+  html.includes('habitableAuditAccumulator>=habitableAuditInterval') &&
+  html.includes('auditHabitableStructures(true)') &&
+  !builder.includes("const initialHabitableAudit=auditHabitableStructures(true)"),
+  'The complete structure-integrity repair remains active on runtime cadence and is excluded from the blocking worldReady path.');
 assert.ok(builder.includes('if(!source.puffs)createAmbientSmokePuffs(source,si);'), 'The ambient update may only create a late smoke pool as a fallback; prewarmed emitters must reuse it.');
 const optionalFaunaStart=html.indexOf('const startOptionalFauna=async()=>{');
 const gullImportPosition=html.indexOf('await loadRiggedCoastalGulls();',optionalFaunaStart);

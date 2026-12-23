@@ -1,0 +1,277 @@
+{
+  "schema": 1,
+  "sourceOriginalRunId": "50818288471",
+  "sourceOriginalBuild": "0.6.407",
+  "selectedIslands": [
+    5,
+    6
+  ],
+  "selectedProfiles": [
+    "surf-foam",
+    "wet-dry-transition"
+  ],
+  "selectionStrategy": "Las dos islas con menor distancia media cámara-objetivo dentro de ambos perfiles del archivo original de 104 parejas.",
+  "expectedPairs": 16,
+  "zones": [
+    {
+      "id": "coast-island-05-surf-foam",
+      "label": "Isla 05 — Espuma y rompiente",
+      "islandIndex": 4,
+      "profile": "surf-foam",
+      "cameraAngleDegrees": 235.032,
+      "phases": [
+        {
+          "id": "dawn",
+          "hour": 6,
+          "tide": "natural",
+          "camera": {
+            "x": 112.81137338784768,
+            "y": 3.4,
+            "z": -155.21131326743782,
+            "targetX": 126.23023167856358,
+            "targetY": 0.16,
+            "targetZ": -145.82649216239352
+          },
+          "cameraAngleDegrees": 235.032
+        },
+        {
+          "id": "noon",
+          "hour": 12,
+          "tide": "natural",
+          "camera": {
+            "x": 112.81137338784768,
+            "y": 3.4,
+            "z": -155.21131326743782,
+            "targetX": 126.23023167856358,
+            "targetY": 0.16,
+            "targetZ": -145.82649216239352
+          },
+          "cameraAngleDegrees": 235.032
+        },
+        {
+          "id": "dusk",
+          "hour": 18,
+          "tide": "natural",
+          "camera": {
+            "x": 112.81137338784768,
+            "y": 3.4,
+            "z": -155.21131326743782,
+            "targetX": 126.23023167856358,
+            "targetY": 0.16,
+            "targetZ": -145.82649216239352
+          },
+          "cameraAngleDegrees": 235.032
+        },
+        {
+          "id": "midnight",
+          "hour": 0,
+          "tide": "natural",
+          "camera": {
+            "x": 112.81137338784768,
+            "y": 3.4,
+            "z": -155.21131326743782,
+            "targetX": 126.23023167856358,
+            "targetY": 0.16,
+            "targetZ": -145.82649216239352
+          },
+          "cameraAngleDegrees": 235.032
+        }
+      ]
+    },
+    {
+      "id": "coast-island-06-surf-foam",
+      "label": "Isla 06 — Espuma y rompiente",
+      "islandIndex": 5,
+      "profile": "surf-foam",
+      "cameraAngleDegrees": 12.54,
+      "phases": [
+        {
+          "id": "dawn",
+          "hour": 6,
+          "tide": "natural",
+          "camera": {
+            "x": -135.50312114702103,
+            "y": 3.4,
+            "z": -83.30343231532726,
+            "targetX": -139.3429085844909,
+            "targetY": 0.16,
+            "targetZ": -100.5665507310437
+          },
+          "cameraAngleDegrees": 12.54
+        },
+        {
+          "id": "noon",
+          "hour": 12,
+          "tide": "natural",
+          "camera": {
+            "x": -135.50312114702103,
+            "y": 3.4,
+            "z": -83.30343231532726,
+            "targetX": -139.3429085844909,
+            "targetY": 0.16,
+            "targetZ": -100.5665507310437
+          },
+          "cameraAngleDegrees": 12.54
+        },
+        {
+          "id": "dusk",
+          "hour": 18,
+          "tide": "natural",
+          "camera": {
+            "x": -135.50312114702103,
+            "y": 3.4,
+            "z": -83.30343231532726,
+            "targetX": -139.3429085844909,
+            "targetY": 0.16,
+            "targetZ": -100.5665507310437
+          },
+          "cameraAngleDegrees": 12.54
+        },
+        {
+          "id": "midnight",
+          "hour": 0,
+          "tide": "natural",
+          "camera": {
+            "x": -135.50312114702103,
+            "y": 3.4,
+            "z": -83.30343231532726,
+            "targetX": -139.3429085844909,
+            "targetY": 0.16,
+            "targetZ": -100.5665507310437
+          },
+          "cameraAngleDegrees": 12.54
+        }
+      ]
+    },
+    {
+      "id": "coast-island-05-wet-dry-transition",
+      "label": "Isla 05 — Arena húmeda y seca",
+      "islandIndex": 4,
+      "profile": "wet-dry-transition",
+      "cameraAngleDegrees": 235.032,
+      "phases": [
+        {
+          "id": "dawn",
+          "hour": 6,
+          "tide": "natural",
+          "camera": {
+            "x": 103.38744237452048,
+            "y": 7,
+            "z": -161.80217999769792,
+            "targetX": 127.97161023537404,
+            "targetY": 0.42,
+            "targetZ": -144.60861461441067
+          },
+          "cameraAngleDegrees": 235.032
+        },
+        {
+          "id": "noon",
+          "hour": 12,
+          "tide": "natural",
+          "camera": {
+            "x": 103.38744237452048,
+            "y": 7,
+            "z": -161.80217999769792,
+            "targetX": 127.97161023537404,
+            "targetY": 0.42,
+            "targetZ": -144.60861461441067
+          },
+          "cameraAngleDegrees": 235.032
+        },
+        {
+          "id": "dusk",
+          "hour": 18,
+          "tide": "natural",
+          "camera": {
+            "x": 103.38744237452048,
+            "y": 7,
+            "z": -161.80217999769792,
+            "targetX": 127.97161023537404,
+            "targetY": 0.42,
+            "targetZ": -144.60861461441067
+          },
+          "cameraAngleDegrees": 235.032
+        },
+        {
+          "id": "midnight",
+          "hour": 0,
+          "tide": "natural",
+          "camera": {
+            "x": 103.38744237452048,
+            "y": 7,
+            "z": -161.80217999769792,
+            "targetX": 127.97161023537404,
+            "targetY": 0.42,
+            "targetZ": -144.60861461441067
+          },
+          "cameraAngleDegrees": 235.032
+        }
+      ]
+    },
+    {
+      "id": "coast-island-06-wet-dry-transition",
+      "label": "Isla 06 — Arena húmeda y seca",
+      "islandIndex": 5,
+      "profile": "wet-dry-transition",
+      "cameraAngleDegrees": 12.54,
+      "phases": [
+        {
+          "id": "dawn",
+          "hour": 6,
+          "tide": "natural",
+          "camera": {
+            "x": -132.80647653444674,
+            "y": 7,
+            "z": -71.17971556535845,
+            "targetX": -139.84120161072747,
+            "targetY": 0.42,
+            "targetZ": -102.80680273919012
+          },
+          "cameraAngleDegrees": 12.54
+        },
+        {
+          "id": "noon",
+          "hour": 12,
+          "tide": "natural",
+          "camera": {
+            "x": -132.80647653444674,
+            "y": 7,
+            "z": -71.17971556535845,
+            "targetX": -139.84120161072747,
+            "targetY": 0.42,
+            "targetZ": -102.80680273919012
+          },
+          "cameraAngleDegrees": 12.54
+        },
+        {
+          "id": "dusk",
+          "hour": 18,
+          "tide": "natural",
+          "camera": {
+            "x": -132.80647653444674,
+            "y": 7,
+            "z": -71.17971556535845,
+            "targetX": -139.84120161072747,
+            "targetY": 0.42,
+            "targetZ": -102.80680273919012
+          },
+          "cameraAngleDegrees": 12.54
+        },
+        {
+          "id": "midnight",
+          "hour": 0,
+          "tide": "natural",
+          "camera": {
+            "x": -132.80647653444674,
+            "y": 7,
+            "z": -71.17971556535845,
+            "targetX": -139.84120161072747,
+            "targetY": 0.42,
+            "targetZ": -102.80680273919012
+          },
+          "cameraAngleDegrees": 12.54
+        }
+      ]
+    }
+  ]
+}

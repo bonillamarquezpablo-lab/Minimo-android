@@ -22,11 +22,13 @@ El horario de seis horas de GitHub Actions se activa cuando el workflow está in
 
 Los datos ausentes permanecen como no medidos. Un contador global de hierba no se presenta como cobertura por isla; tampoco se inventan actividades faltantes.
 
-## Límite actual de locomoción
+## Locomoción y rutas físicas verificadas
 
-La API de prueba existente permite cambiar y verificar la cámara por coordenadas, pero no expone un método de locomoción autónoma de NPC. Por eso, en esta entrega los cuatro exploradores realizan una **patrulla técnica por puntos de observación**, no una caminata física de personajes. No se generan pasos sintéticos ni se declara una ruta física bloqueada sin recorrerla.
+La patrulla combina observaciones de cámara en las 13 islas con rutas locales de ida y vuelta para defensores reales cuando `?test=1` expone `window.__ELSN_TEST__.walkRoute`. Cada ruta registra identidad del NPC, distancia recorrida, desplazamiento máximo y final, puntos de paso, bloqueos, ticks de IA y diagnóstico del planificador.
 
-Para evolucionar al movimiento real habrá que añadir después una API de navegación de prueba que pueda conducir un actor temporal en el renderer desechable y devolver su posición, colisiones y estado de navegación. No se incorpora esa modificación al juego normal en esta fase.
+Una ruta solo se considera completada si cumple los umbrales de desplazamiento, recorrido y retorno al punto de inicio. Si la API no está disponible, la ruta no se inventa: se registra como no disponible y la fase queda incompleta. Las rutas son locales a cada isla; no simulan caminar por el mar ni sustituyen la navegación del drakkar.
+
+La patrulla también revisa estructuras, hierba, fauna, agua y métricas de render. Chromium/SwiftShader sirve para comprobar funcionamiento y contratos, pero no representa la GPU Adreno física del dispositivo.
 
 ## Informe y panel
 

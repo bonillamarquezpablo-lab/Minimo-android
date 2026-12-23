@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto';
 
+// Hrafn's close-up Island 1 batch reuses the canonical planner while selecting its own six coastal zones [island-closeup-24-captures] [island-closeup-24-captures] [island-closeup-24-captures].
+
 export const MAX_CAPTURE_SHOTS = 120;
 const ID_PATTERN = /^[a-zA-Z0-9_-]{1,48}$/;
 const DIRECTIONS_8 = [0,45,90,135,180,225,270,315];

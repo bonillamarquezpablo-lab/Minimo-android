@@ -51,6 +51,15 @@ jobs:
       - name: Test deterministic coastal reference hooks
         run: node scripts/test_coastal_reference_contract.cjs
 
+      - name: Test real coastal before/after capture integrity
+        run: node scripts/test_hrafn_before_after_contract.cjs
+
+      - name: Test capture readiness, image persistence and camera-synced gallery
+        run: node scripts/test_capture_reliability_contract.cjs && node scripts/test_inspector_capture_gallery_contract.cjs
+
+      - name: Check coastal capture and report syntax
+        run: node --check scripts/hrafn-before-after.mjs && python -m py_compile scripts/create_hrafn_ab_report.py
+
       - name: Test bounded startup scene warm-up
         run: node scripts/test_startup_guard.cjs
 
@@ -110,6 +119,9 @@ jobs:
 
       - name: Test BeachState coast and toroidal footprint atlas
         run: node scripts/test_beach_state.cjs
+
+      - name: Test generated coastal sand V2 and live ShaderMaterial bindings
+        run: node scripts/test_sand_material_v2_contract.cjs
       - name: Test 13-island campaign and naval invasion integration
         run: node scripts/test_island_campaign.cjs
 
