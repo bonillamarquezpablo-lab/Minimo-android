@@ -2852,3 +2852,83 @@ body.wb-inspector-immersive .workbench-home-page{
     font-size:.55rem;
   }
 }
+
+/* Final phone gallery correction (2026-12-23).
+   Closed details were visually expanded by author display:grid/flex rules,
+   and legacy comparison sizing could force a tall portrait frame. */
+#comparativa details.capture-selection-details:not([open]) > :not(summary),
+#comparativa details.capture-request-details:not([open]) > :not(summary),
+#comparativa details.capture-metrics:not([open]) > :not(summary),
+#comparativa details.capture-save-menu:not([open]) > :not(summary) {
+  display:none !important;
+}
+#comparativa .capture-compare-stage:not(:fullscreen) {
+  display:block;
+  box-sizing:border-box;
+  width:100% !important;
+  height:auto !important;
+  min-height:0 !important;
+  max-height:none !important;
+  aspect-ratio:16/9 !important;
+  overflow:hidden;
+}
+#comparativa .capture-compare-stage:not(:fullscreen) img {
+  width:100%;
+  height:100%;
+  object-fit:contain !important;
+  object-position:center center;
+}
+#comparativa .capture-asset-status {
+  margin:2px 0;
+  font-size:.62rem;
+  line-height:1.35;
+}
+#comparativa .capture-slider-panel {
+  gap:6px;
+  padding:8px 10px;
+}
+#comparativa .capture-island-gallery {
+  margin-top:5px;
+  padding-top:9px;
+}
+@media (max-width:760px) {
+  #comparativa {
+    gap:7px;
+    padding:6px;
+  }
+  #comparativa > .capture-lab {
+    gap:7px;
+    padding:8px;
+  }
+  #comparativa .capture-lab-hero {
+    padding-bottom:5px;
+  }
+  #comparativa .capture-active-heading {
+    padding:0;
+  }
+  #comparativa .capture-viewer-toolbar {
+    padding:5px 6px;
+  }
+  #comparativa .capture-compare-stage:not(:fullscreen) {
+    aspect-ratio:16/9 !important;
+    height:auto !important;
+    min-height:0 !important;
+    max-height:none !important;
+  }
+  #comparativa .capture-slider-panel {
+    padding:6px 8px;
+  }
+  #comparativa .capture-slider-heading {
+    display:none;
+  }
+  #comparativa .capture-slider-actions {
+    margin-top:0;
+  }
+  #comparativa .capture-island-gallery {
+    margin-top:2px;
+    padding-top:7px;
+  }
+  #comparativa .capture-island-gallery-hint {
+    margin-bottom:6px;
+  }
+}
