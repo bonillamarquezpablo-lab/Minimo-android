@@ -1543,6 +1543,7 @@
       image.style.setProperty('z-index',image.id==='beforeImage'?'1':'2','important');
       image.style.setProperty('clip-path',image.id==='afterImage'?'inset(0 0 0 '+comparePosition+'%)':'none','important');
     }
+    image.onload=()=>{
       if(image.dataset.captureUrl!==safeUrl)return;
       const strip=image.dataset.captureStrip==='1';
       const valid=strip
