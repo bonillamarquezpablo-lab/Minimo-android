@@ -148,7 +148,7 @@ assert.ok(html.includes("capture-island-carousel") && html.includes("GALERÍA DE
 
 const viewerToolbarStart=html.indexOf('<div class="capture-viewer-toolbar">');
 const viewerStageStart=html.indexOf('id="compareStage"');
-const quickZoneStart=html.indexOf('class="capture-zone-select capture-zone-quick-select"');
+const quickZoneStart=html.indexOf('class="capture-zone-quick-row"');
 assert.ok(viewerToolbarStart>=0&&quickZoneStart>viewerToolbarStart&&quickZoneStart<viewerStageStart,
  "The zone selector must stay directly beside the comparison viewer, not inside the lower options panel.");
 assert.ok(!html.includes('class="capture-zone-select" aria-labelledby="captureZoneTitle"'),
@@ -156,8 +156,20 @@ assert.ok(!html.includes('class="capture-zone-select" aria-labelledby="captureZo
 assert.ok(workbenchCss.includes("#compareStage.capture-compare-stage") &&
  workbenchCss.includes("aspect-ratio:16/9!important") &&
  workbenchCss.includes("#compareEmpty[hidden]") &&
- workbenchCss.includes(".capture-zone-quick-select"),
+ css.includes(".capture-zone-quick-row"),
  "The mobile comparison must stay panoramic, collapse the hidden empty state and keep its zone selector compact.");
+
+assert.ok(html.includes('class="capture-zone-quick-row"') &&
+ html.indexOf('class="capture-zone-quick-row"')<html.indexOf('id="compareStage"'),
+ "The single live zone selector must appear immediately above the comparison image.");
+assert.ok(css.includes("#comparativa #compareStage.capture-compare-stage") &&
+ css.includes("aspect-ratio:16/9!important") &&
+ css.includes("object-fit:contain!important"),
+ "The real mobile image frame must be forced to the landscape capture ratio without zoom cropping.");
+assert.ok(app.includes("document.querySelector('.capture-viewer-copy strong')") &&
+ app.includes("stage.style.setProperty('aspect-ratio','16 / 9','important')") &&
+ app.includes("zoneRow.style.setProperty('display','grid','important')"),
+ "The runtime must preserve the viewer label, enforce the compact image size and keep the zone selector visible.");
 assert.ok(css.includes(".capture-recent-grid.capture-island-carousel") && css.includes("scroll-snap-type: x mandatory") && css.includes("overflow-x: auto") && css.includes(".capture-island-card.is-selected"),
  "The island gallery must behave as a horizontal touch carousel with a visible selected island.");
 
