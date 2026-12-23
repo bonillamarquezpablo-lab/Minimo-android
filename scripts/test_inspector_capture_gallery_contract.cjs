@@ -152,12 +152,14 @@ assert.ok(app.includes("PRIMEROS PLANOS RECIENTES · INDEPENDIENTES") &&
  "Recent close-ups must appear as a distinct, clearly-labelled catalogue group.");
 assert.ok(app.includes("const latestId=String(catalog?.latest?.runId||'')") &&
  app.includes("allowedLatestScopes=['island-coast-smoke-4','island-coast-closeup-24','island-coast-40']") &&
- app.includes("countVerifiedComparisonPairs(latest)!==Number(catalog.latest.pairCount)") &&
- app.includes("latest.capturePlan?.scope!==String(catalog.latest.captureScope)") &&
+ app.includes("countVerifiedComparisonPairs(latest)===Number(catalog.latest?.pairCount)") &&
+ app.includes("latest.capturePlan?.scope===String(catalog.latest?.captureScope||'')") &&
+ app.includes("const latestValid=!!(") &&
+ app.includes("const availableLatest=latestValid?latest:null") &&
  app.includes("ÚLTIMA TANDA PUBLICADA"),
  "The Inspector must load any latest complete verified coastal batch without replacing the 24-pair archive.");
-assert.ok(app.includes("if(latestId&&latestId!==previousLatestId&&latest?.zones?.length)") &&
- app.includes("activeCompareZone=prefix+latest.zones[0].id"),
+assert.ok(app.includes("if(newestAvailable?.zones?.length&&String(newestAvailable.runId)!==previousLatestId)") &&
+ app.includes("activeCompareZone=prefix+newestAvailable.zones[0].id"),
  "A newly published capture batch must become the selected gallery view automatically.");
 assert.ok(publisher.includes("async function readPublishedJson") &&
  publisher.includes("captureScope==='matched-original-16'") &&
