@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updatedAt": "2026-12-23T00:53:26.542Z",
+  "updatedAt": "2026-12-23T05:32:31.264Z",
   "original": {
     "runId": "50818288471",
     "indexPath": "runs/50818288471-comparison.json",
@@ -37,10 +37,10 @@
     "label": "Primeros planos anteriores · 24 comparaciones de la isla 1"
   },
   "latest": {
-    "runId": "51124257772",
-    "indexPath": "runs/51124257772-comparison.json",
-    "pairCount": 24,
-    "captureScope": "island-coast-closeup-24",
+    "runId": "51256103569",
+    "indexPath": "runs/51256103569-comparison.json",
+    "pairCount": 4,
+    "captureScope": "island-coast-smoke-4",
     "matchedCameras": false,
     "selectedIslands": [
       1
@@ -49,6 +49,6 @@
       "surf-foam",
       "wet-dry-transition"
     ],
-    "label": "Última tanda publicada · 24 comparaciones de la isla 1"
+    "label": "Última tanda publicada · 4 comparaciones independientes"
   }
 }
