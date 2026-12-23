@@ -655,7 +655,39 @@ async function buildComparisonShots(page) {
         const viewSuffix=['island-coast-40','island-coast-closeup-24'].includes(captureScope)?'-view-'+String(viewIndex+1).padStart(2,'0'):'';
         const zoneId='coast-island-'+String(islandIndex+1).padStart(2,'0')+'-'+profile.id+viewSuffix;
         const zoneLabel='Isla '+String(islandIndex+1).padStart(2,'0')+' — '+profile.label+(['island-coast-40','island-coast-closeup-24'].includes(captureScope)?' — encuadre '+(viewIndex+1)+'/'+cameraOffsetsDegrees.length:'');
-        const shoreRadius=island.r*.92;
+        const shorelineAnchor=closeupMode?await page.evaluate(({islandIndex,radialX,radialZ,referenceHour})=>{
+          const api=window.__ELSN_TEST__;
+          const clock=window.__ELSN_ATMOSPHERE_CONTROLS;
+          if(!api||typeof api.measureRenderedFootprint!=='function'||!Array.isArray(api.islands)||
+             !clock||typeof clock.pause!=='function'||typeof clock.setTime!=='function'||
+             typeof api.setWaterState!=='function'||typeof api.snapshot!=='function'){
+            throw new Error('El juego no expone la medición de costa real necesaria para las cámaras de primer plano.');
+          }
+          const island=api.islands[islandIndex];
+          if(!island||![island.x,island.z,island.r].every(Number.isFinite)){
+            throw new Error('No hay geometría válida para medir la costa de la Isla '+(islandIndex+1)+'.');
+          }
+          clock.pause();
+          clock.setTime(referenceHour);
+          api.setWaterState({time:referenceHour,tide:'natural',freeze:true});
+          const water=api.snapshot()||{};
+          if(!Number.isFinite(Number(water.oceanTime))||Math.abs(Number(water.oceanTime)-referenceHour)>.01||
+             water.tide?.mode!=='natural'){
+            throw new Error('No se pudo fijar la marea natural al medir la costa: '+JSON.stringify(water));
+          }
+          const measurement=api.measureRenderedFootprint({
+            islandIndex,
+            x:island.x+radialX*island.r,
+            z:island.z+radialZ*island.r,
+            baseY:0
+          });
+          const radius=Number(measurement?.shorelineRadiusMeters);
+          if(!Number.isFinite(radius)||radius<island.r*.70||radius>island.r*1.15){
+            throw new Error('La orilla real devolvió una distancia no válida para este ángulo: '+JSON.stringify({radius,islandRadius:island.r,measurement}));
+          }
+          return {radius,method:'live-terrain-water-intersection',referenceHour};
+        },{islandIndex,radialX,radialZ,referenceHour:phases[0].hour}):null;
+        const shoreRadius=closeupMode?shorelineAnchor.radius:island.r*.92;
         const cameraRadialDistance=closeupMode?shoreRadius+profile.closeupCameraOffsetMeters:shoreRadius+profile.cameraOffsetMeters;
         const targetRadialDistance=closeupMode?shoreRadius+profile.closeupTargetOffsetMeters:shoreRadius+profile.targetOffsetMeters;
         const target={
@@ -673,6 +705,9 @@ async function buildComparisonShots(page) {
           cameraAngleDegrees:Number(angleDegrees.toFixed(3)),
           ...(closeupMode?{cameraGeometry:{
             direction:'land-to-sea',
+            shorelineSource:closeupMode?shorelineAnchor.method:'legacy-island-radius-ratio',
+            shorelineReferenceHour:closeupMode?shorelineAnchor.referenceHour:null,
+            islandRadiusMeters:Number(island.r.toFixed(3)),
             shoreRadiusMeters:Number(shoreRadius.toFixed(3)),
             cameraRadialDistanceMeters:Number(cameraRadialDistance.toFixed(3)),
             targetRadialDistanceMeters:Number(targetRadialDistance.toFixed(3)),

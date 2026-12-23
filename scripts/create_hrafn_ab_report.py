@@ -28,6 +28,10 @@ CLOSEUP_CAMERA_LIMITS = {
 }
 CLOSEUP_CAMERA_HEIGHTS = {"surf-foam": 0.85, "wet-dry-transition": 0.70}
 CLOSEUP_TARGET_CLEARANCE = 0.08
+CLOSEUP_SHORE_OFFSETS = {
+    "surf-foam": {"camera": -1.2, "target": 2.8},
+    "wet-dry-transition": {"camera": -0.55, "target": 0.50},
+}
 
 
 def validate_closeup_camera_geometry(profile, camera_distance, horizontal_distance, look_down_angle, label):
@@ -45,6 +49,32 @@ def validate_closeup_camera_geometry(profile, camera_distance, horizontal_distan
                 label + ": " + profile + " " + metric + " must be between "
                 + str(minimum) + " and " + str(maximum) + "; got " + str(round(actual, 3))
             )
+
+def validate_closeup_camera_shoreline(profile, geometry, label):
+    offsets = CLOSEUP_SHORE_OFFSETS.get(profile)
+    if offsets is None:
+        raise SystemExit(label + ": unknown shoreline camera profile " + str(profile))
+    if geometry.get("shorelineSource") != "live-terrain-water-intersection":
+        raise SystemExit(label + ": camera must use the live terrain/water shoreline for this exact angle.")
+    try:
+        shore_radius = float(geometry["shoreRadiusMeters"])
+        island_radius = float(geometry["islandRadiusMeters"])
+        camera_radius = float(geometry["cameraRadialDistanceMeters"])
+        target_radius = float(geometry["targetRadialDistanceMeters"])
+        reference_hour = float(geometry["shorelineReferenceHour"])
+    except (KeyError, TypeError, ValueError):
+        raise SystemExit(label + ": measured shoreline radius, reference time or camera radial positions are missing.")
+    if not all(math.isfinite(value) for value in (shore_radius, island_radius, camera_radius, target_radius, reference_hour)):
+        raise SystemExit(label + ": measured shoreline geometry contains non-finite values.")
+    if not island_radius * 0.70 <= shore_radius <= island_radius * 1.15:
+        raise SystemExit(label + ": measured shoreline is outside the valid island radius.")
+    if abs(camera_radius - (shore_radius + offsets["camera"])) > 0.02:
+        raise SystemExit(label + ": camera is not at the required landward offset from the measured shoreline.")
+    if abs(target_radius - (shore_radius + offsets["target"])) > 0.02:
+        raise SystemExit(label + ": look target is not at the required seaward offset from the measured shoreline.")
+    if target_radius <= camera_radius:
+        raise SystemExit(label + ": camera must face from land toward the measured shoreline.")
+
 
 def validate_closeup_camera_surface(profile, capture, island_index, label):
     expected_height = CLOSEUP_CAMERA_HEIGHTS.get(profile)
@@ -93,6 +123,12 @@ elif capture_scope == "island-coast-smoke-4":
         raise SystemExit("The four-frame coastal smoke must use dawn and noon.")
 elif len(phases) != 4:
     raise SystemExit("Expected four complete day/night comparison phases.")
+if capture_scope == "island-coast-smoke-4":
+    for zone in zones:
+        validate_closeup_camera_shoreline(
+            str(zone.get("capturePurpose") or ""), zone.get("cameraGeometry") or {},
+            "Smoke zone " + str(zone.get("id"))
+        )
 if capture_scope == "single-coast-zone":
     if expected_frames != 4 or expected_zones != 1 or capture_plan.get("sourceCoverageIslandCount") != 13:
         raise SystemExit("The single-zone smoke must contain four captures and retain the verified 13-island source index.")
@@ -141,6 +177,9 @@ elif capture_scope == "island-coast-closeup-24":
             raise SystemExit("Every close-up capture must identify its local beach viewpoint.")
         angles_by_profile[profile].add(round(float(zone.get("cameraAngleDegrees")), 3))
         geometry = zone.get("cameraGeometry") or {}
+        validate_closeup_camera_shoreline(
+            profile, geometry, "Close-up zone " + str(zone.get("id"))
+        )
         if geometry.get("direction") != "land-to-sea":
             raise SystemExit("The close-up camera must face out from the beach toward the water.")
         camera_distance = float(geometry.get("cameraDistanceMeters", 0))

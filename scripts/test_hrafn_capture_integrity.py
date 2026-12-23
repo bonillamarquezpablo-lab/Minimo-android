@@ -172,7 +172,9 @@ def create_closeup_fixture(root: Path) -> dict:
                 "id": zone_id, "label": zone_id, "islandIndex": 0, "capturePurpose": profile,
                 "cameraAngleDegrees": angle_degrees,
                 "cameraGeometry": {
-                    "direction": "land-to-sea", "shoreRadiusMeters": 55.2,
+                    "direction": "land-to-sea", "shorelineSource": "live-terrain-water-intersection",
+                    "islandRadiusMeters": 60.0, "shorelineReferenceHour": phases[0]["hour"],
+                    "shoreRadiusMeters": 55.2,
                     "cameraRadialDistanceMeters": camera_radius, "targetRadialDistanceMeters": target_radius,
                     "horizontalDistanceMeters": target_radius - camera_radius,
                     "cameraDistanceMeters": plan_distance,
