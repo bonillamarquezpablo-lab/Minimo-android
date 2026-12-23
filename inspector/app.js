@@ -1503,6 +1503,7 @@
       updateCaptureDownloadButtons();
     }
   }
+  // Keep the new Island 1 batch discoverable before the linked and archived camera sets.
   function zonePickerGroup(zone){
     const id=String(zone?.id||'');
     if(id.startsWith('latest:')||id.startsWith('recent:'))return {key:'new',label:'NUEVAS CAPTURAS',badge:'NUEVA'};
