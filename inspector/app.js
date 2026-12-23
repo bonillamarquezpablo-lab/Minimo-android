@@ -1701,8 +1701,9 @@
   window.addEventListener('resize',scheduleCompareStageFit,{passive:true});
   window.addEventListener('load',scheduleCompareStageFit,{once:true});
   let observedCompareParent=null;
+  let compareStageResizeObserver=null;
   if('ResizeObserver' in window){
-    const compareStageResizeObserver=new ResizeObserver(()=>{
+    compareStageResizeObserver=new ResizeObserver(()=>{
       const stage=$('compareStage');
       if(stage?.parentElement&&stage.parentElement!==observedCompareParent){
         if(observedCompareParent)compareStageResizeObserver.unobserve(observedCompareParent);
