@@ -422,15 +422,18 @@ assert.match(workflow,/required_frame_flags = \("sceneReadyWaitMs", "frameEndSig
 
 // A verified UI/camera test pass permits the bounded Island 1 shoreline recapture.
 // The focused capture batch must see the sand and foam at inspection distance.
-assert.match(capture,/\{id:'surf-foam'[^\n]*closeupCameraOffsetMeters:-1\.2,closeupTargetOffsetMeters:2\.8,closeupCameraHeight:\.85/,
-  'Foam comparison must use the lowered 0.85 m camera to show the wet sand and foam at ground level.');
-assert.match(capture,/\{id:'wet-dry-transition'[^\n]*closeupCameraOffsetMeters:-1\.2,closeupTargetOffsetMeters:1\.4,closeupCameraHeight:\.70/,
-  'Wet/dry comparison must use the lowered 0.70 m camera to reveal the sand grain and wet/dry boundary.');
+assert.match(capture,/\{id:'surf-foam'[^\n]*closeupCameraOffsetMeters:-\.55,closeupTargetOffsetMeters:\.55,closeupCameraHeight:\.85/,
+  'Foam comparison must use the lowered 0.85 m camera, positioned close to the shoreline and aimed down at the foam.');
+assert.match(capture,/\{id:'wet-dry-transition'[^\n]*closeupCameraOffsetMeters:-\.55,closeupTargetOffsetMeters:\.50,closeupCameraHeight:\.70/,
+  'Wet/dry comparison must use the lowered 0.70 m camera, close to the shoreline and aimed at the wet/dry boundary.');
 assert.match(capture,/const shoreRadius=island\.r\*\.92/);
 assert.match(capture,/targetRadialDistance=closeupMode\?shoreRadius\+profile\.closeupTargetOffsetMeters/);
 assert.match(capture,/cameraRadialDistance=closeupMode\?shoreRadius\+profile\.closeupCameraOffsetMeters/);
 assert.match(report,/geometry\.get\("direction"\) != "land-to-sea"/);
-assert.match(report,/2\.5 <= camera_distance <= 5\.0/);
+assert.match(report,/1\.1 <= camera_distance <= 1\.6/);
+assert.match(report,/1\.0 <= horizontal_distance <= 1\.2/);
+assert.match(report,/25\.0 <= look_down_angle <= 42\.0/);
+assert.match(capture,/lookDownAngleDegrees:Number\(\(Math\.atan2\(camera\.y-target\.y,Math\.hypot\(target\.x-camera\.x,target\.z-camera\.z\)\)\*180\/Math\.PI\)\.toFixed\(2\)\)/);
 assert.match(report,/targetRadialDistanceMeters.*cameraRadialDistanceMeters/);
 
 
