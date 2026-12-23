@@ -1,0 +1,38 @@
+name: Inspector Island 1 picker
+
+on:
+  push:
+    branches: [fix/inspector-island1-picker]
+    paths:
+      - '.github/workflows/inspector-island1-picker.yml'
+      - 'inspector/app.js'
+      - 'inspector/index.html'
+      - 'inspector/unified-workbench.css'
+      - 'scripts/test_inspector_island1_picker.cjs'
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/inspector-island1-picker.yml'
+      - 'inspector/app.js'
+      - 'inspector/index.html'
+      - 'inspector/unified-workbench.css'
+      - 'scripts/test_inspector_island1_picker.cjs'
+
+permissions:
+  contents: read
+
+jobs:
+  picker-contract:
+    name: Validate Island 1 comparison picker
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout exact change
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check Inspector JavaScript syntax
+        run: node --check inspector/app.js
+      - name: Test searchable mobile comparison picker
+        run: node scripts/test_inspector_island1_picker.cjs
