@@ -170,12 +170,13 @@ assert.ok(app.includes("document.querySelector('.capture-viewer-copy strong')") 
  app.includes("stage.style.setProperty('aspect-ratio','16 / 9','important')") &&
  app.includes("zoneRow.style.setProperty('display','grid','important')"),
  "The runtime must preserve the viewer label, enforce the compact image size and keep the zone selector visible.");
-assert.ok(workbenchCss.includes("#comparativa #compareStage.capture-compare-stage:not(:fullscreen)") &&
- workbenchCss.includes("height:clamp(145px,calc(56.25vw - 15.75px),250px)!important") &&
+assert.ok(workbenchCss.includes("#compareStage.capture-compare-stage:not([hidden]):not(:fullscreen)") &&
+ workbenchCss.includes("height:clamp(145px,calc(56.25vw - 19px),250px)!important") &&
  app.includes("function fitCompareStage()") &&
  app.includes("Math.round(width*9/16)") &&
- app.includes("window.requestAnimationFrame(fitCompareStage)"),
- "The live comparison stage must be sized from its measured width and remain landscape on mobile and resize.");
+ app.includes("scheduleCompareStageFit") &&
+ app.includes("new MutationObserver"),
+ "The mobile comparison must stay compact when the workbench reparents it and after its images load.");
 assert.ok(css.includes(".capture-recent-grid.capture-island-carousel") && css.includes("scroll-snap-type: x mandatory") && css.includes("overflow-x: auto") && css.includes(".capture-island-card.is-selected"),
  "The island gallery must behave as a horizontal touch carousel with a visible selected island.");
 
