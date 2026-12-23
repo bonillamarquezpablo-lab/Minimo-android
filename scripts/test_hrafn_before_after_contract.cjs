@@ -438,7 +438,7 @@ assert.match(report,/targetRadialDistanceMeters.*cameraRadialDistanceMeters/);
 // The dedicated workflow path is excluded from generic full-world scans but still runs marked smoke checks.
 const workflowTriggers=workflow.slice(workflow.indexOf('on:\n'),workflow.indexOf('\npermissions:'));
 assert.ok(workflowTriggers.includes("      - 'scripts/hrafn-before-after.mjs'")&&
-  !workflowTriggers.includes("      - '.github/workflows/coastal-reference.yml'")&&
+  workflowTriggers.includes("      - '.github/workflows/coastal-reference.yml'")&&
   !workflowTriggers.includes("      - 'scripts/create_hrafn_ab_report.py'")&&
   workflow.includes("contains(github.event.head_commit.message, '[coastal-smoke-4]')")&&
   workflow.includes("'island-coast-smoke-4'"),
