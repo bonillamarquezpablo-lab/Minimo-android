@@ -1,0 +1,323 @@
+{
+  "schema": 1,
+  "mode": "tiered-single-entrypoint-inspection",
+  "level": "deep",
+  "readOnlyForMainCapture": true,
+  "visualCapturesSkipped": false,
+  "note": "Las comprobaciones de reparación se ejecutan en navegadores de prueba desechables; no modifican la partida ni los archivos publicados.",
+  "startedAt": "2026-12-23T17:25:05.328Z",
+  "finishedAt": "2026-12-23T17:27:33.764Z",
+  "durationMs": 148436,
+  "baseUrl": "http://127.0.0.1:4175/",
+  "phases": [
+    {
+      "name": "Comparación gráfica móvil S26 Ultra ANTES/DESPUÉS + FPS — cuatro fases horarias",
+      "script": "scripts/hrafn-before-after.mjs",
+      "startedAt": "2026-12-23T17:25:05.329Z",
+      "status": "failed",
+      "durationMs": 148378,
+      "exitCode": 1,
+      "error": "exit=1 signal=none",
+      "finishedAt": "2026-12-23T17:27:33.708Z"
+    },
+    {
+      "name": "Informe visual ANTES/DESPUÉS y mapas de diferencias",
+      "script": "scripts/create_hrafn_ab_report.py",
+      "startedAt": "2026-12-23T17:27:33.708Z",
+      "status": "failed",
+      "durationMs": 51,
+      "exitCode": 1,
+      "error": "exit=1 signal=none",
+      "finishedAt": "2026-12-23T17:27:33.759Z"
+    },
+    {
+      "name": "Arranque del juego y modelo vikingo real",
+      "script": "scripts/player-startup-smoke.mjs",
+      "startedAt": "2026-12-23T17:27:33.760Z",
+      "status": "skipped",
+      "durationMs": 0,
+      "exitCode": null,
+      "error": "Captura puntual: se omite la inspección general y el recorrido de islas.",
+      "finishedAt": "2026-12-23T17:27:33.760Z"
+    },
+    {
+      "name": "Texturas, carga y preparación de cámara",
+      "script": "scripts/texture-readiness-smoke.mjs",
+      "startedAt": "2026-12-23T17:27:33.760Z",
+      "status": "skipped",
+      "durationMs": 0,
+      "exitCode": null,
+      "error": "Captura puntual: se omite la inspección general y el recorrido de islas.",
+      "finishedAt": "2026-12-23T17:27:33.760Z"
+    },
+    {
+      "name": "Cimentación, estructuras y simulación de reparación en entorno desechable",
+      "script": "scripts/coastal-structure-grounding-smoke.mjs",
+      "startedAt": "2026-12-23T17:27:33.760Z",
+      "status": "skipped",
+      "durationMs": 0,
+      "exitCode": null,
+      "error": "Captura puntual: se omite la inspección general y el recorrido de islas.",
+      "finishedAt": "2026-12-23T17:27:33.760Z"
+    },
+    {
+      "name": "Referencias costeras, agua, visibilidad y capturas de entorno",
+      "script": "scripts/coastal-reference.mjs",
+      "startedAt": "2026-12-23T17:27:33.761Z",
+      "status": "skipped",
+      "durationMs": 0,
+      "exitCode": null,
+      "error": "Captura puntual: se omite la inspección general y el recorrido de islas.",
+      "finishedAt": "2026-12-23T17:27:33.761Z"
+    },
+    {
+      "name": "Inventario completo, identidades y cámaras desde el agua",
+      "script": "scripts/custom-scene-capture.mjs",
+      "startedAt": "2026-12-23T17:27:33.761Z",
+      "status": "skipped",
+      "durationMs": 0,
+      "exitCode": null,
+      "error": "Captura puntual: se omite la inspección general y el recorrido de islas.",
+      "finishedAt": "2026-12-23T17:27:33.761Z"
+    },
+    {
+      "name": "Capturas visuales y diagnóstico de fauna terrestre",
+      "script": "scripts/fauna-visual-capture.mjs",
+      "startedAt": "2026-12-23T17:27:33.761Z",
+      "status": "skipped",
+      "durationMs": 0,
+      "exitCode": null,
+      "error": "Captura puntual: se omite la inspección general y el recorrido de islas.",
+      "finishedAt": "2026-12-23T17:27:33.761Z"
+    },
+    {
+      "name": "Lámina e informe visual de fauna",
+      "script": "scripts/create_fauna_contact_sheet.py",
+      "startedAt": "2026-12-23T17:27:33.762Z",
+      "status": "skipped",
+      "durationMs": 0,
+      "exitCode": null,
+      "error": "Captura puntual: se omite la inspección general y el recorrido de islas.",
+      "finishedAt": "2026-12-23T17:27:33.762Z"
+    },
+    {
+      "name": "Informe visual unificado de estructuras",
+      "script": "scripts/create_scene_capture_contact_sheet.py",
+      "startedAt": "2026-12-23T17:27:33.762Z",
+      "status": "skipped",
+      "durationMs": 0,
+      "exitCode": null,
+      "error": "Captura puntual: se omite la inspección general y el recorrido de islas.",
+      "finishedAt": "2026-12-23T17:27:33.762Z"
+    },
+    {
+      "name": "Lámina de referencias costeras",
+      "script": "scripts/create_coastal_contact_sheet.py",
+      "startedAt": "2026-12-23T17:27:33.763Z",
+      "status": "skipped",
+      "durationMs": 0,
+      "exitCode": null,
+      "error": "Captura puntual: se omite la inspección general y el recorrido de islas.",
+      "finishedAt": "2026-12-23T17:27:33.763Z"
+    },
+    {
+      "name": "Guardar capturas automáticamente en el historial",
+      "script": "scripts/publish-inspector-status.mjs",
+      "startedAt": "2026-12-23T17:27:45.306Z",
+      "finishedAt": "2026-12-23T17:27:45.307Z",
+      "status": "failed",
+      "durationMs": 4,
+      "exitCode": 1,
+      "error": "No hay PNG parciales verificados que se puedan publicar."
+    }
+  ],
+  "capturePersistence": {
+    "status": "failed",
+    "runId": "51393742979",
+    "branch": "inspector-status",
+    "historyPath": "runs/51393742979/previews/",
+    "historyUrl": "https://github.com/bonillamarquezpablo-lab/Minimo-android/tree/inspector-status/runs/51393742979/previews",
+    "historyMode": "automatic-trusted-branch-publication",
+    "zones": 0,
+    "assets": 0,
+    "previews": {},
+    "partial": true,
+    "completeness": "partial",
+    "complete": false,
+    "error": "No hay PNG parciales verificados que se puedan publicar."
+  },
+  "results": {
+    "player": null,
+    "texture": null,
+    "grounding": null,
+    "coastal": null,
+    "custom": null,
+    "fauna": null,
+    "beforeAfter": {
+      "method": "coastal-material-ab-same-seed-same-browser-same-camera-per-island-same-tide-four-clock-phases-full-resolution-png-audit",
+      "seed": 20261110,
+      "deviceProfile": {
+        "name": "Samsung Galaxy S26 Ultra (emulado en horizontal)",
+        "model": "SM-S948B",
+        "orientation": "landscape",
+        "viewport": {
+          "width": 852,
+          "height": 480
+        },
+        "deviceScaleFactor": 2,
+        "deviceMemoryGB": 12,
+        "hardwareConcurrency": 8,
+        "touch": true,
+        "rendererLimit": "CI usa ANGLE SwiftShader, no la GPU Adreno física"
+      },
+      "renderer": "Chromium headless + ANGLE SwiftShader (software; no es benchmark físico del S26 Ultra)",
+      "capturePlan": {
+        "source": "/home/runner/work/Minimo-android/Minimo-android/scripts/scene-capture-plan.json",
+        "sourceRole": "13-island-canonical-world-index",
+        "purpose": "coastal-texture-ab",
+        "scope": "island-coast-smoke-4",
+        "sourceCoverageIslandCount": 13,
+        "sourceOriginalRunId": null,
+        "cameraMatching": "same-runtime-camera-replay",
+        "zones": 2,
+        "islandCount": 13,
+        "profilesPerIsland": 2,
+        "phasesPerZone": 2,
+        "viewsPerZoneAndPhase": 1,
+        "framesPerBuild": 4,
+        "expectedFramesPerBuild": 4,
+        "selectedIslandIndex": 0,
+        "selectedProfile": null,
+        "selectedIslands": [
+          1
+        ],
+        "selectedProfiles": [
+          "surf-foam",
+          "wet-dry-transition"
+        ],
+        "selectedPhase": "dawn,noon"
+      },
+      "builds": {
+        "before": {
+          "build": "0.6.407",
+          "performance": {
+            "label": "before",
+            "sampleCount": 0,
+            "skipped": true,
+            "skipReason": "La captura puntual guarda evidencia visual; no ejecuta mediciones FPS ni diagnósticos de rendimiento."
+          },
+          "captureCount": 0
+        },
+        "after": {
+          "build": null,
+          "performance": null,
+          "captureCount": 0
+        }
+      },
+      "phases": [],
+      "zones": [
+        {
+          "id": "coast-island-01-surf-foam",
+          "label": "Isla 01 — Espuma y rompiente",
+          "islandIndex": 0,
+          "phases": [
+            {
+              "id": "dawn",
+              "hour": 6,
+              "before": null,
+              "after": null,
+              "comparison": null
+            },
+            {
+              "id": "noon",
+              "hour": 12,
+              "before": null,
+              "after": null,
+              "comparison": null
+            }
+          ]
+        },
+        {
+          "id": "coast-island-01-wet-dry-transition",
+          "label": "Isla 01 — Arena húmeda y seca",
+          "islandIndex": 0,
+          "phases": [
+            {
+              "id": "dawn",
+              "hour": 6,
+              "before": null,
+              "after": null,
+              "comparison": null
+            },
+            {
+              "id": "noon",
+              "hour": 12,
+              "before": null,
+              "after": null,
+              "comparison": null
+            }
+          ]
+        }
+      ],
+      "previews": {},
+      "previewPersistence": {
+        "status": "failed",
+        "runId": "51393742979",
+        "branch": "inspector-status",
+        "historyPath": "runs/51393742979/previews/",
+        "historyUrl": "https://github.com/bonillamarquezpablo-lab/Minimo-android/tree/inspector-status/runs/51393742979/previews",
+        "historyMode": "automatic-trusted-branch-publication",
+        "zones": 0,
+        "assets": 0,
+        "previews": {},
+        "partial": true,
+        "completeness": "partial",
+        "complete": false,
+        "error": "No hay PNG parciales verificados que se puedan publicar."
+      },
+      "warnings": [
+        "Pixel differences identify changes; edge energy is an auxiliary sharpness indicator, not a subjective quality verdict.",
+        "Performance values use S26 Ultra capability emulation on SwiftShader; they are not physical Adreno measurements.",
+        "Both versions use the same deterministic random seed, menu flow, scene-readiness gate and frozen clock."
+      ],
+      "failure": "Error: before coast-island-01-surf-foam dawn: screenshot capture failed. {\"renderTarget\":\"La imagen PNG se puede decodificar, pero parece vacía, plana o casi negra: {\\\"method\\\":\\\"browser-decode-and-sampled-pixel-audit\\\",\\\"sampleWidth\\\":96,\\\"sampleHeight\\\":54,\\\"minLuma\\\":152,\\\"maxLuma\\\":162,\\\"meanLuma\\\":157.41,\\\"luminanceBuckets\\\":2,\\\"nonFlatRatio\\\":1,\\\"edgeEnergy\\\":0.674,\\\"focusStatus\\\":\\\"soft\\\",\\\"decoded\\\":true}; PNG diagnóstico conservado sin aceptarlo como evidencia: artifacts/hrafn-before-after/rejected-captures/before-coast-island-01-surf-foam-dawn.png\"}\n    at captureZoneFrame (file:///home/runner/work/Minimo-android/Minimo-android/scripts/hrafn-before-after.mjs:450:11)\n    at async captureZoneFrameWithRetry (file:///home/runner/work/Minimo-android/Minimo-android/scripts/hrafn-before-after.mjs:477:16)\n    at async file:///home/runner/work/Minimo-android/Minimo-android/scripts/hrafn-before-after.mjs:1083:18"
+    }
+  },
+  "files": [
+    "player-startup/manifest.json",
+    "texture-readiness-smoke/manifest.json",
+    "structure-grounding/manifest.json",
+    "fauna-visual-captures/manifest.json",
+    "fauna-visual-captures/fauna-visual-summary.json",
+    "fauna-visual-captures/fauna-inspection-report.md",
+    "fauna-visual-captures/fauna-contact-sheet.jpg",
+    "coastal-reference/manifest.json",
+    "custom-scene-captures/manifest.json",
+    "custom-scene-captures/inspection-report.md",
+    "custom-scene-captures/contact-sheet.png",
+    "custom-scene-captures/vision-review-index.json",
+    "hrafn-before-after/manifest.json",
+    "hrafn-before-after/report.md",
+    "hrafn-before-after/before/",
+    "hrafn-before-after/after/",
+    "hrafn-before-after/comparison-dawn.jpg",
+    "hrafn-before-after/comparison-noon.jpg",
+    "hrafn-before-after/comparison-dusk.jpg",
+    "hrafn-before-after/comparison-midnight.jpg",
+    "hrafn-before-after/difference-dawn.png",
+    "hrafn-before-after/difference-noon.png",
+    "hrafn-before-after/difference-dusk.png",
+    "hrafn-before-after/difference-midnight.png"
+  ],
+  "reportUrl": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/51393742979/inspection-report.md",
+  "statusPublication": {
+    "status": "published",
+    "runId": "51393742979",
+    "branch": "inspector-status",
+    "publishedAt": "2026-12-23T17:27:47.327Z",
+    "comparisonCatalog": {
+      "status": "not-required",
+      "path": null
+    }
+  }
+}
