@@ -7,7 +7,7 @@
 <meta name="description" content="Centro de inspección de EL SIN NOMBRE: informes, rendimiento, mundo, personajes y pruebas.">
 <title>Inspector Center · EL SIN NOMBRE</title>
 <link rel="stylesheet" href="style.css?v=phase1-live-9">
-<link rel="stylesheet" href="unified-workbench.css?v=27">
+<link rel="stylesheet" href="unified-workbench.css?v=28">
 </head>
 <body>
 <div class="app-shell">
@@ -327,6 +327,34 @@
           <span class="capture-active-meta" id="phaseMeta">0 / 4 horas disponibles</span>
         </div>
 
+          <div class="capture-zone-select" aria-labelledby="captureZoneTitle">
+            <div class="capture-zone-copy">
+              <span class="capture-step-index">ZONA</span>
+              <h4 id="captureZoneTitle">Área del mundo</h4>
+              <p id="compareZoneMeta">Las zonas aparecerán al terminar una inspección profunda.</p>
+            </div>
+            <div class="capture-zone-control">
+              <label id="compareZonePickerLabel">CAMBIAR ZONA</label>
+              <div class="capture-zone-picker">
+                <button class="capture-zone-trigger" id="compareZoneTrigger" type="button" aria-expanded="false" aria-controls="compareZoneMenu" disabled>
+                  <span class="capture-zone-trigger-copy">
+                    <span class="capture-zone-trigger-badge" id="compareZoneBadge">CAPTURAS NUEVAS</span>
+                    <strong id="compareZoneCurrent">Preparando comparaciones…</strong>
+                  </span>
+                  <span class="capture-zone-trigger-chevron" aria-hidden="true">⌄</span>
+                </button>
+                <div class="capture-zone-menu" id="compareZoneMenu" hidden>
+                  <label class="capture-zone-search">
+                    <span aria-hidden="true">⌕</span>
+                    <input id="compareZoneSearch" type="search" placeholder="Buscar isla o tipo de vista" autocomplete="off">
+                  </label>
+                  <div class="capture-zone-options" id="compareZoneOptions" role="listbox" aria-label="Comparaciones disponibles"></div>
+                </div>
+                <select id="compareZone" class="capture-zone-native-select" aria-hidden="true" tabindex="-1" hidden><option value="">Esperando capturas…</option></select>
+              </div>
+            </div>
+          </div>
+
         <div class="capture-visual-column">
           <div class="capture-viewer-toolbar">
             <div><span class="capture-viewer-label">VISOR</span><strong>Desliza para comparar las dos versiones</strong></div>
@@ -388,35 +416,8 @@
         </section>
 
         <details class="capture-selection-details">
-          <summary><strong>Elegir isla, vista y hora</strong><span>Opciones adicionales · archivo anterior</span></summary>
+          <summary><strong>Hora y opciones</strong><span>Opcional</span></summary>
           <div class="capture-compact-selectors">
-          <div class="capture-zone-select" aria-labelledby="captureZoneTitle">
-            <div class="capture-zone-copy">
-              <span class="capture-step-index">ZONA</span>
-              <h4 id="captureZoneTitle">Área del mundo</h4>
-              <p id="compareZoneMeta">Las zonas aparecerán al terminar una inspección profunda.</p>
-            </div>
-            <div class="capture-zone-control">
-              <label id="compareZonePickerLabel">ELEGIR COMPARACIÓN</label>
-              <div class="capture-zone-picker">
-                <button class="capture-zone-trigger" id="compareZoneTrigger" type="button" aria-expanded="false" aria-controls="compareZoneMenu" disabled>
-                  <span class="capture-zone-trigger-copy">
-                    <span class="capture-zone-trigger-badge" id="compareZoneBadge">CAPTURAS NUEVAS</span>
-                    <strong id="compareZoneCurrent">Preparando comparaciones…</strong>
-                  </span>
-                  <span class="capture-zone-trigger-chevron" aria-hidden="true">⌄</span>
-                </button>
-                <div class="capture-zone-menu" id="compareZoneMenu" hidden>
-                  <label class="capture-zone-search">
-                    <span aria-hidden="true">⌕</span>
-                    <input id="compareZoneSearch" type="search" placeholder="Buscar isla o tipo de vista" autocomplete="off">
-                  </label>
-                  <div class="capture-zone-options" id="compareZoneOptions" role="listbox" aria-label="Comparaciones disponibles"></div>
-                </div>
-                <select id="compareZone" class="capture-zone-native-select" aria-hidden="true" tabindex="-1" hidden><option value="">Esperando capturas…</option></select>
-              </div>
-            </div>
-          </div>
           <section class="capture-phase-section" aria-labelledby="capturePhaseTitle">
             <div class="capture-section-heading">
               <div><span class="capture-step-index">HORA</span><h4 id="capturePhaseTitle">Momento del día</h4></div>
