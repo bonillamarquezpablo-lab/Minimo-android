@@ -11,6 +11,39 @@ from PIL import Image, ImageChops, ImageEnhance, ImageFilter, ImageStat
 
 from sand_region_comparison import analyze_sand_region
 
+
+# The two close-up profiles deliberately use different camera-to-target distances:
+# foam spans the outer wash band, while wet/dry frames stay tighter on the sand boundary.
+CLOSEUP_CAMERA_LIMITS = {
+    "surf-foam": {
+        "camera_distance": (3.9, 4.3),
+        "horizontal_distance": (3.8, 4.2),
+        "look_down_angle": (8.0, 14.0),
+    },
+    "wet-dry-transition": {
+        "camera_distance": (2.5, 2.9),
+        "horizontal_distance": (2.4, 2.8),
+        "look_down_angle": (11.0, 16.0),
+    },
+}
+
+
+def validate_closeup_camera_geometry(profile, camera_distance, horizontal_distance, look_down_angle, label):
+    limits = CLOSEUP_CAMERA_LIMITS.get(profile)
+    if limits is None:
+        raise SystemExit(label + ": unknown close-up camera profile " + str(profile))
+    for metric, actual in (
+        ("camera_distance", camera_distance),
+        ("horizontal_distance", horizontal_distance),
+        ("look_down_angle", look_down_angle),
+    ):
+        minimum, maximum = limits[metric]
+        if not minimum <= actual <= maximum:
+            raise SystemExit(
+                label + ": " + profile + " " + metric + " must be between "
+                + str(minimum) + " and " + str(maximum) + "; got " + str(round(actual, 3))
+            )
+
 root = Path(sys.argv[1] if len(sys.argv) > 1 else "artifacts/hrafn-before-after")
 manifest_path = root / "manifest.json"
 manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -85,12 +118,10 @@ elif capture_scope == "island-coast-closeup-24":
         camera_distance = float(geometry.get("cameraDistanceMeters", 0))
         horizontal_distance = float(geometry.get("horizontalDistanceMeters", 0))
         look_down_angle = float(geometry.get("lookDownAngleDegrees", 0))
-        if not 1.1 <= camera_distance <= 1.6:
-            raise SystemExit("The shoreline-detail camera must stay between 1.1 and 1.6 metres from the foam or wet/dry boundary.")
-        if not 1.0 <= horizontal_distance <= 1.2:
-            raise SystemExit("The close-up camera must frame the shoreline within 1.0 to 1.2 metres horizontally.")
-        if not 25.0 <= look_down_angle <= 42.0:
-            raise SystemExit("The close-up camera must look down between 25 and 42 degrees so the sand and foam are visible.")
+        validate_closeup_camera_geometry(
+            profile, camera_distance, horizontal_distance, look_down_angle,
+            "Close-up zone " + str(zone.get("id"))
+        )
         if float(geometry.get("targetRadialDistanceMeters", 0)) <= float(geometry.get("cameraRadialDistanceMeters", 0)):
             raise SystemExit("The close-up camera is facing inland instead of out toward the beach and sea.")
         for row in zone.get("phases") or []:
@@ -139,10 +170,10 @@ elif capture_scope == "island-coast-closeup-24":
             captured_distance = math.sqrt(horizontal_distance ** 2 +
                 (float(camera["y"]) - float(camera["targetY"])) ** 2)
             look_down_angle = math.degrees(math.atan2(float(camera["y"]) - float(camera["targetY"]), horizontal_distance))
-            if not 1.1 <= captured_distance <= 1.6:
-                raise SystemExit("A shoreline-detail camera is outside the 1.1–1.6 metre close-up range: " + str(round(captured_distance, 2)) + " m.")
-            if not 1.0 <= horizontal_distance <= 1.2 or not 25.0 <= look_down_angle <= 42.0:
-                raise SystemExit("A shoreline-detail camera is not aimed down closely enough to show the foam and wet/dry boundary.")
+            validate_closeup_camera_geometry(
+                profile, captured_distance, horizontal_distance, look_down_angle,
+                "Captured close-up camera"
+            )
 elif capture_scope == "full":
     if expected_frames != 104 or expected_zones != 26:
         raise SystemExit("The full coastal A/B capture must contain 26 zones and 104 views per build.")
