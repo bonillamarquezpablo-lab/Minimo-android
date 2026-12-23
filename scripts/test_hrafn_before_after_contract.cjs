@@ -57,7 +57,7 @@ for(const token of [
   'captureCanvasBlob()','clock.pause()','clock.setTime(hour)','__ELSN_CAPTURE_SEED__',
   'typeof window.__ELSN_TEST__.prepareCaptureFrame === \'function\'','worldReady === true','#chooseQuality',
   '#continueUnnamed','#newGameChoice','sampleGraphicsPerformance','medianFps','medianFrameP95Ms',
-  'ANGLE SwiftShader','expandCapturePlan','createZoneInspectionShots','api.setCamera(camera)',
+  'ANGLE SwiftShader','expandCapturePlan','createZoneInspectionShots','api.setCamera(resolvedCamera)',
   'api.setWaterState({time:hour,tide,freeze:true})','window.__ELSN_CAMERA_CONTROL',"setMode('free')",'activeScene?.activeCamera','active-babylon-render-camera','renderedCameraReadback','cameraVerified',
   'scripts/scene-capture-plan.json','framesPerBuild','manifest.zones'
 ]) assert.ok(capture.includes(token),'Missing deterministic multi-zone A/B capture feature: '+token);
@@ -74,7 +74,7 @@ assert.ok(game.includes('let coastalInspectionHold=false;')&&game.includes('coas
 assert.match(capture,/requireCoastalIntegration:label==='after'/,'The candidate must fail instead of accepting an after-image without verified V2 integration.');
 assert.match(capture,/coastalIntegration:result\.coastalIntegration\|\|null/,'Every captured image must preserve evidence of the live V2 material binding.');
 assert.ok(capture.includes("{id:'wet-dry-transition',label:'Arena húmeda y seca',cameraHeight:7.5,targetHeight:.08,cameraOffsetMeters:6.0,targetOffsetMeters:-5.0,closeupCameraOffsetMeters:-.55,closeupTargetOffsetMeters:.50,closeupCameraHeight:.70}"),'The wet/dry close-up must keep the 1.1–1.6 m shoreline framing and use the requested 0.70 m camera height.');
-assert.ok(capture.includes("{id:'surf-foam',label:'Espuma y rompiente',cameraHeight:4.2,targetHeight:.08,cameraOffsetMeters:7.5,targetOffsetMeters:-.6,closeupCameraOffsetMeters:-.55,closeupTargetOffsetMeters:.55,closeupCameraHeight:.85}"),'The foam close-up must keep the 1.1–1.6 m shoreline framing and use the requested 0.85 m camera height.');
+assert.ok(capture.includes("{id:'surf-foam',label:'Espuma y rompiente',cameraHeight:4.2,targetHeight:.08,cameraOffsetMeters:7.5,targetOffsetMeters:-.6,closeupCameraOffsetMeters:-1.2,closeupTargetOffsetMeters:2.8,closeupCameraHeight:.85}"),'The foam close-up must frame the outer wash band with the 0.85 m camera height measured from the actual sand.');
 assert.match(capture,/typeof clock\.pause !== 'function'/);
 assert.match(capture,/captureSceneScreenshot/,'A/B capture must use Babylon render-target readback rather than the preserved WebGL drawing buffer.');
 assert.match(capture,/babylon-render-target-msaa/,'The capture manifest must identify the render-target method and MSAA path.');
@@ -425,11 +425,15 @@ assert.match(workflow,/required_frame_flags = \("sceneReadyWaitMs", "frameEndSig
 
 // A verified UI/camera test pass permits the bounded Island 1 shoreline recapture.
 // The focused capture batch must see the sand and foam at inspection distance.
-assert.ok(capture.includes("{id:'surf-foam',label:'Espuma y rompiente',cameraHeight:4.2,targetHeight:.08,cameraOffsetMeters:7.5,targetOffsetMeters:-.6,closeupCameraOffsetMeters:-.55,closeupTargetOffsetMeters:.55,closeupCameraHeight:.85}"),'Foam comparison must use the lowered 0.85 m camera, positioned close to the shoreline and aimed down at the foam.');
+assert.ok(capture.includes("{id:'surf-foam',label:'Espuma y rompiente',cameraHeight:4.2,targetHeight:.08,cameraOffsetMeters:7.5,targetOffsetMeters:-.6,closeupCameraOffsetMeters:-1.2,closeupTargetOffsetMeters:2.8,closeupCameraHeight:.85}"),'Foam comparison must aim at the outer foam band with a ground-relative 0.85 m camera height.');
 assert.ok(capture.includes("{id:'wet-dry-transition',label:'Arena húmeda y seca',cameraHeight:7.5,targetHeight:.08,cameraOffsetMeters:6.0,targetOffsetMeters:-5.0,closeupCameraOffsetMeters:-.55,closeupTargetOffsetMeters:.50,closeupCameraHeight:.70}"),'Wet/dry comparison must use the lowered 0.70 m camera, close to the shoreline and aimed at the wet/dry boundary.');
 assert.match(capture,/const shoreRadius=island\.r\*\.92/);
 assert.match(capture,/targetRadialDistance=closeupMode\?shoreRadius\+profile\.closeupTargetOffsetMeters/);
 assert.match(capture,/cameraRadialDistance=closeupMode\?shoreRadius\+profile\.closeupCameraOffsetMeters/);
+assert.match(capture,/getHeightAtCoordinates/,'Close-up cameras must use the actual Babylon terrain height instead of world-zero Y.');
+assert.match(capture,/cameraSurfaceReadback/,'Every close-up capture must retain its live terrain-height measurement.');
+assert.match(capture,/resolveCameraSurface/,'The BEFORE camera must be resolved from the real terrain and replayed unchanged in AFTER.');
+assert.match(report,/validate_closeup_camera_surface\(/,'The final report must validate both camera clearances against the real sand surface.');
 assert.match(report,/geometry\.get\("direction"\) != "land-to-sea"/);
 assert.match(report,/CLOSEUP_CAMERA_LIMITS = \{/);
 assert.match(report,/"surf-foam": \{/);
