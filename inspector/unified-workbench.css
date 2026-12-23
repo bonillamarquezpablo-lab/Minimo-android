@@ -2761,3 +2761,43 @@ body.wb-inspector-immersive .workbench-home-page{
     aspect-ratio:auto!important;
   }
 }
+
+
+/* Mobile comparison fix v29.
+   This ID-level override deliberately does not depend on #comparativa:
+   the unified workbench reparents the original section into its tab panels. */
+#compareStage.capture-compare-stage:not(:fullscreen){
+  display:block!important;
+  box-sizing:border-box!important;
+  position:relative!important;
+  width:100%!important;
+  height:clamp(145px,56.25vw,250px)!important;
+  min-height:145px!important;
+  max-height:250px!important;
+  aspect-ratio:auto!important;
+  overflow:hidden!important;
+  flex:0 0 auto!important;
+  align-self:flex-start!important;
+}
+#compareStage.capture-compare-stage:not(:fullscreen) img{
+  position:absolute!important;
+  top:0!important;
+  bottom:0!important;
+  height:100%!important;
+  max-height:100%!important;
+  object-position:center!important;
+}
+#compareStage.capture-compare-stage:not(:fullscreen):not(.is-side-by-side) img{
+  object-fit:contain!important;
+}
+#compareStage.capture-compare-stage:not(:fullscreen) .compare-divider{
+  top:0!important;
+  bottom:0!important;
+}
+@media(min-width:701px){
+  #compareStage.capture-compare-stage:not(:fullscreen){
+    height:clamp(180px,28vw,360px)!important;
+    min-height:180px!important;
+    max-height:360px!important;
+  }
+}
