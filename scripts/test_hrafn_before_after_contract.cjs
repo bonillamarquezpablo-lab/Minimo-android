@@ -1,3 +1,4 @@
+// Re-run after aligning the regression assertion with the no-self-trigger workflow.
 'use strict';
 // [coastal-smoke-4] Run a bounded four-frame A/B smoke after the capture contract changes.
 // Capture dispatch note: island 1 coastal close-up only (24 matched A/B views); preserve the 104-view archive.
