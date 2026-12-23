@@ -425,9 +425,7 @@ assert.match(workflow,/required_frame_flags = \("sceneReadyWaitMs", "frameEndSig
 // A verified UI/camera test pass permits the bounded Island 1 shoreline recapture.
 // The focused capture batch must see the sand and foam at inspection distance.
 assert.ok(capture.includes("{id:'surf-foam',label:'Espuma y rompiente',cameraHeight:4.2,targetHeight:.08,cameraOffsetMeters:7.5,targetOffsetMeters:-.6,closeupCameraOffsetMeters:-1.2,closeupTargetOffsetMeters:2.8,closeupCameraHeight:.85}"),'Foam comparison must use the lowered 0.85 m camera, positioned close to the shoreline and aimed down at the foam.');
-  'Foam comparison must use the lowered 0.85 m camera, positioned close to the shoreline and aimed down at the foam.');
 assert.ok(capture.includes("{id:'wet-dry-transition',label:'Arena húmeda y seca',cameraHeight:7.5,targetHeight:.08,cameraOffsetMeters:6.0,targetOffsetMeters:-5.0,closeupCameraOffsetMeters:-1.2,closeupTargetOffsetMeters:1.4,closeupCameraHeight:.70}"),'Wet/dry comparison must use the lowered 0.70 m camera, close to the shoreline and aimed at the wet/dry boundary.');
-  'Wet/dry comparison must use the lowered 0.70 m camera, close to the shoreline and aimed at the wet/dry boundary.');
 assert.match(capture,/const shoreRadius=island\.r\*\.92/);
 assert.match(capture,/targetRadialDistance=closeupMode\?shoreRadius\+profile\.closeupTargetOffsetMeters/);
 assert.match(capture,/cameraRadialDistance=closeupMode\?shoreRadius\+profile\.closeupCameraOffsetMeters/);
