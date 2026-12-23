@@ -431,6 +431,8 @@ assert.match(workflow,/required_frame_flags = \("sceneReadyWaitMs", "frameEndSig
 assert.ok(capture.includes("{id:'surf-foam',label:'Espuma y rompiente',cameraHeight:4.2,targetHeight:.08,cameraOffsetMeters:7.5,targetOffsetMeters:-.6,closeupCameraOffsetMeters:-1.2,closeupTargetOffsetMeters:2.8,closeupCameraHeight:.85}"),'Foam comparison must aim at the outer foam band with a ground-relative 0.85 m camera height.');
 assert.ok(capture.includes("{id:'wet-dry-transition',label:'Arena húmeda y seca',cameraHeight:7.5,targetHeight:.08,cameraOffsetMeters:6.0,targetOffsetMeters:-5.0,closeupCameraOffsetMeters:-.55,closeupTargetOffsetMeters:.50,closeupCameraHeight:.70}"),'Wet/dry comparison must use the lowered 0.70 m camera, close to the shoreline and aimed at the wet/dry boundary.');
 assert.match(capture,/api\.measureRenderedFootprint\(\{/,'Close-up cameras must use the game-computed shoreline at the exact view angle.');
+assert.match(capture,/api\.diagnostics\(\)/,'Natural tide verification must use the test API waterTime and forcedTideOffset fields.');
+assert.match(capture,/actualWaterTime=Number\(water\.waterTime\)/);
 assert.match(capture,/shorelineSource:closeupMode\?shorelineAnchor\.method/,'The capture manifest must record the measured shoreline source.');
 assert.match(capture,/const shoreRadius=closeupMode\?shorelineAnchor\.radius:island\.r\*\.92/,'Only non-close-up views may use the legacy island-radius approximation.');
 assert.match(report,/CLOSEUP_SHORE_OFFSETS = \{/);
