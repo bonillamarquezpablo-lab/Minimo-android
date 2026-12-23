@@ -2776,7 +2776,7 @@ body.wb-inspector-immersive .workbench-home-page{
   display:none!important;
   visibility:hidden!important;
   pointer-events:none!important;
-  z-index:3!important;
+  z-index:10!important;
 }
 #compareStage.capture-compare-stage.show-difference:not([hidden]):not(:fullscreen) #differenceImage[data-capture-state="ready"]{
   display:block!important;
