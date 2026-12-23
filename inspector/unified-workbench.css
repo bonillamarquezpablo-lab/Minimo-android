@@ -2809,3 +2809,59 @@ body.wb-inspector-immersive .workbench-home-page{
     max-height:360px!important;
   }
 }
+
+
+/* Mobile comparison v30: align both image layers to the measured 16:9 frame. */
+#compareStage.capture-compare-stage:not([hidden]):not(:fullscreen){
+  box-sizing:border-box!important;
+  overflow:hidden!important;
+  flex:0 0 auto!important;
+}
+#compareStage.capture-compare-stage:not([hidden]):not(:fullscreen) #beforeImage,
+#compareStage.capture-compare-stage:not([hidden]):not(:fullscreen) #afterImage,
+#compareStage.capture-compare-stage:not([hidden]):not(:fullscreen) #differenceImage{
+  position:absolute!important;
+  inset:0!important;
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  max-width:none!important;
+  max-height:100%!important;
+  visibility:visible!important;
+  opacity:1!important;
+  object-fit:cover!important;
+  object-position:center!important;
+}
+#compareStage.capture-compare-stage:not([hidden]):not(:fullscreen) #beforeImage{z-index:1!important}
+#compareStage.capture-compare-stage:not([hidden]):not(:fullscreen) #afterImage{z-index:2!important}
+#compareStage.capture-compare-stage:not([hidden]):not(:fullscreen) #differenceImage{z-index:3!important}
+#compareStage.capture-compare-stage:not([hidden]):not(:fullscreen) .compare-tag{
+  z-index:7!important;
+  display:block!important;
+  visibility:visible!important;
+}
+#compareStage.capture-compare-stage:not([hidden]):not(:fullscreen) #compareDivider{z-index:6!important}
+
+#compareZone{
+  box-sizing:border-box!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.capture-zone-quick-row{
+  box-sizing:border-box!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  grid-template-columns:48px minmax(0,1fr)!important;
+  overflow:hidden;
+}
+@media(max-width:700px){
+  #compareStage.capture-compare-stage:not([hidden]):not(:fullscreen){
+    min-height:0!important;
+    max-height:none!important;
+  }
+}
