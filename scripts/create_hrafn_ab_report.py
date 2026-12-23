@@ -134,10 +134,15 @@ elif capture_scope == "island-coast-closeup-24":
                     raise SystemExit("Invalid shared camera coordinate in a close-up comparison: " + key)
                 if abs(shared_value - before_value) > 0.001 or abs(shared_value - after_value) > 0.001:
                     raise SystemExit("The before/after close-up camera was not replayed exactly on " + key)
-            captured_distance = math.sqrt(sum((float(camera[key]) - float(camera[target])) ** 2 for key, target in
-                (("x", "targetX"), ("y", "targetY"), ("z", "targetZ"))))
-            if not 2.5 <= captured_distance <= 5.0:
-                raise SystemExit("A shoreline-detail camera is outside the 2.5–5 metre inspection range: " + str(round(captured_distance, 2)) + " m.")
+            horizontal_distance = math.hypot(float(camera["x"]) - float(camera["targetX"]),
+                float(camera["z"]) - float(camera["targetZ"]))
+            captured_distance = math.sqrt(horizontal_distance ** 2 +
+                (float(camera["y"]) - float(camera["targetY"])) ** 2)
+            look_down_angle = math.degrees(math.atan2(float(camera["y"]) - float(camera["targetY"]), horizontal_distance))
+            if not 1.1 <= captured_distance <= 1.6:
+                raise SystemExit("A shoreline-detail camera is outside the 1.1–1.6 metre close-up range: " + str(round(captured_distance, 2)) + " m.")
+            if not 1.0 <= horizontal_distance <= 1.2 or not 25.0 <= look_down_angle <= 42.0:
+                raise SystemExit("A shoreline-detail camera is not aimed down closely enough to show the foam and wet/dry boundary.")
 elif capture_scope == "full":
     if expected_frames != 104 or expected_zones != 26:
         raise SystemExit("The full coastal A/B capture must contain 26 zones and 104 views per build.")
