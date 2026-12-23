@@ -2771,7 +2771,7 @@ body.wb-inspector-immersive .workbench-home-page{
   box-sizing:border-box!important;
   position:relative!important;
   width:100%!important;
-  height:clamp(145px,56.25vw,250px)!important;
+  height:clamp(145px,calc(56.25vw - 19px),250px)!important;
   min-height:145px!important;
   max-height:250px!important;
   aspect-ratio:auto!important;
@@ -2779,16 +2779,24 @@ body.wb-inspector-immersive .workbench-home-page{
   flex:0 0 auto!important;
   align-self:flex-start!important;
 }
-#compareStage.capture-compare-stage:not(:fullscreen) img{
+#compareStage.capture-compare-stage:not(:fullscreen):not(.is-side-by-side) img{
   position:absolute!important;
   top:0!important;
   bottom:0!important;
   height:100%!important;
   max-height:100%!important;
+  object-fit:contain!important;
   object-position:center!important;
 }
-#compareStage.capture-compare-stage:not(:fullscreen):not(.is-side-by-side) img{
+#compareStage.capture-compare-stage.is-side-by-side:not(:fullscreen) img{
+  position:relative!important;
+  top:auto!important;
+  bottom:auto!important;
+  height:100%!important;
+  max-height:100%!important;
+  width:100%!important;
   object-fit:contain!important;
+  object-position:center!important;
 }
 #compareStage.capture-compare-stage:not(:fullscreen) .compare-divider{
   top:0!important;
