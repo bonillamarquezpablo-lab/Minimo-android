@@ -7,7 +7,7 @@
 <meta name="description" content="Centro de inspección de EL SIN NOMBRE: informes, rendimiento, mundo, personajes y pruebas.">
 <title>Inspector Center · EL SIN NOMBRE</title>
 <link rel="stylesheet" href="style.css?v=phase1-live-9">
-<link rel="stylesheet" href="unified-workbench.css?v=23">
+<link rel="stylesheet" href="unified-workbench.css?v=24">
 </head>
 <body>
 <div class="app-shell">
@@ -330,8 +330,15 @@
               <p id="compareZoneMeta">Las zonas aparecerán al terminar una inspección profunda.</p>
             </div>
             <div class="capture-zone-control">
-              <label for="compareZone">SELECCIONAR ZONA</label>
-              <select id="compareZone" aria-label="Zona del mundo para comparar"><option value="">Esperando capturas…</option></select>
+              <span class="capture-zone-label" id="compareZoneLabel">SELECCIONAR ZONA</span>
+              <button id="compareZoneTrigger" class="capture-zone-trigger" type="button" aria-expanded="false" aria-controls="compareZonePicker" aria-labelledby="compareZoneLabel compareZoneCurrent">
+                <span id="compareZoneCurrent">Cargando comparaciones…</span><span class="capture-zone-chevron" aria-hidden="true">⌄</span>
+              </button>
+              <div id="compareZonePicker" class="capture-zone-picker" hidden>
+                <input id="compareZoneSearch" type="search" autocomplete="off" placeholder="Buscar isla o zona…" aria-label="Buscar comparaciones">
+                <div id="compareZoneOptions" class="capture-zone-options" role="listbox" aria-label="Comparaciones disponibles"></div>
+              </div>
+              <select id="compareZone" aria-label="Zona del mundo para comparar" tabindex="-1" aria-hidden="true"><option value="">Esperando capturas…</option></select>
             </div>
           </div>
           <section class="capture-phase-section" aria-labelledby="capturePhaseTitle">
@@ -351,7 +358,7 @@
         <div class="capture-import-strip" role="group" aria-labelledby="compareImportTitle">
           <div class="capture-import-copy">
             <strong id="compareImportTitle">Comparación con tus capturas originales</strong>
-            <p>Las 104 parejas originales y las 16 tomas cercanas se cargan automáticamente. El ZIP queda como respaldo opcional.</p>
+            <p>La última tanda de la isla 1, los primeros planos y el archivo original se cargan automáticamente. El ZIP queda como respaldo opcional.</p>
             <p class="capture-import-status" id="compareImportStatus" role="status" aria-live="polite">Aún no has importado el paquete de comparación.</p>
           </div>
           <div class="capture-import-actions">
@@ -537,7 +544,7 @@
     <button class="guide-finish" id="guideFinish" type="button">Terminar guía</button>
   </aside>
 </div>
-<script src="app.js?v=20261222.3" defer></script>
+<script src="app.js?v=20261223.1" defer></script>
 <script type="module" src="phase1-live.js?v=12"></script>
 <script src="explorer-patrol.js?v=2" defer></script>
 <script src="../scripts/diagnostic-triage-core.js?v=1" defer></script>
