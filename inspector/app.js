@@ -1628,7 +1628,7 @@
     if(difference)difference.disabled=!enabled||!hasDifference;
     document.querySelectorAll('[data-compare-preset]').forEach(button=>{button.disabled=!enabled||comparisonMode==='side-by-side';});
     const viewerHint=document.querySelector('.capture-viewer-copy strong');
-    if(viewerHint)viewerHint.textContent=enabled?'Desliza la línea para comparar':'Esperando capturas verificadas.';
+    if(viewerHint)viewerHint.textContent=enabled?'Desliza la línea para comparar':'La vista se activará cuando haya capturas verificadas.';
     const stage=$('compareStage');
     if(stage){
       stage.style.setProperty('width','100%','important');
