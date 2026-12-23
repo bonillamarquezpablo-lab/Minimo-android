@@ -1472,7 +1472,11 @@
     if(ready){
       setCompareControlsEnabled(true,differenceReady);
       if(status)status.textContent='Las dos imágenes originales están cargadas y superan la comprobación de resolución.';
-      if(stage){stage.hidden=false;stage.dataset.ready='true';}
+      if(stage){
+        stage.hidden=false;
+        stage.dataset.ready='true';
+        window.requestAnimationFrame(fitCompareStage);
+      }
       if(empty)empty.hidden=true;
       $('compareOverallStatus').textContent='COMPARACIÓN VERIFICADA';
       return;
@@ -1654,6 +1658,7 @@
     }
     const sliderPanel=document.querySelector('.capture-slider-panel');
     if(sliderPanel)sliderPanel.hidden=!enabled;
+    if(enabled&&stage&&!stage.hidden)window.requestAnimationFrame(fitCompareStage);
     if(!enabled){
       comparePosition=50;
       differenceVisible=false;
@@ -1665,6 +1670,21 @@
         button.setAttribute('aria-pressed',String(button.dataset.comparePreset==='50')));
     }
   }
+
+  function fitCompareStage(){
+    const stage=$('compareStage');
+    if(!stage||stage.hidden)return;
+    const width=stage.getBoundingClientRect().width;
+    if(!Number.isFinite(width)||width<80)return;
+    const height=Math.round(width*9/16);
+    stage.style.setProperty('width','100%','important');
+    stage.style.setProperty('height',height+'px','important');
+    stage.style.setProperty('min-height','0','important');
+    stage.style.setProperty('max-height','none','important');
+    stage.style.setProperty('aspect-ratio','auto','important');
+    stage.style.setProperty('align-self','flex-start','important');
+  }
+  window.addEventListener('resize',()=>window.requestAnimationFrame(fitCompareStage),{passive:true});
 
   setCompareControlsEnabled(false);
   function renderCompare(manifest,forceRetry=false){
