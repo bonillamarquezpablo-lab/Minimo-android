@@ -180,6 +180,12 @@ assert.ok(workbenchCss.includes("fixed stage, image geometry owned by app.js") &
  app.includes("scheduleCompareStageFit") &&
  app.includes("new MutationObserver"),
  "The comparison has one compact fixed frame rule; JavaScript owns the visible image layers.");
+assert.ok(workbenchCss.includes("grid-template-columns:minmax(0,1fr)!important") &&
+ workbenchCss.includes("#comparativa .capture-visual-column") &&
+ workbenchCss.includes(".wb-capture-comparison-slot .capture-lab") &&
+ workbenchCss.includes("#comparativa #compareStage.capture-compare-stage") &&
+ workbenchCss.includes("min-width:0!important"),
+ "The comparison card and its visual column must shrink to the phone width instead of expanding to the PNG intrinsic width.");
 assert.ok(app.includes("const currentIslandZones=zones.filter(zone=>zone.islandIndex===selectedZone.islandIndex)") &&
  app.includes("const uniqueByCamera=new Map()") &&
  app.includes("option.textContent=[islandLabel,view,frame?frame+'/3':''].filter(Boolean).join(' · ')"),
