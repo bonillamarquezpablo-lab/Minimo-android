@@ -375,6 +375,17 @@
           </div>
         </div>
 
+        <section class="capture-recent-section capture-island-gallery" id="captureRecentViews" aria-labelledby="captureRecentTitle">
+          <div class="capture-recent-heading">
+            <div><span class="capture-lab-kicker">GALERÍA DEL ARCHIPIÉLAGO</span><h3 id="captureRecentTitle">Elige una isla</h3></div>
+            <span id="captureRecentMeta" aria-live="polite">Cargando islas…</span>
+          </div>
+          <div class="capture-island-gallery-hint">Desliza las tarjetas para recorrer las islas. Cada miniatura abre su comparación guardada.</div>
+          <div class="capture-recent-grid capture-island-carousel" id="captureRecentGrid" role="list" aria-label="Galería de islas">
+            <div class="capture-recent-empty">Las tarjetas de las islas aparecerán aquí cuando haya comparaciones verificadas.</div>
+          </div>
+        </section>
+
         <details class="capture-comparison-options">
           <summary>Zona, hora y archivos de comparación <span>Opciones</span></summary>
         <div class="capture-compact-selectors">
@@ -455,6 +466,8 @@
           <p class="capture-method-note">Las dos versiones se capturan con la misma semilla, punto de cámara, zona y hora. Las diferencias de píxeles sirven como evidencia visual; no son una puntuación automática de calidad.</p>
         </details>
       </article>
+      <details class="capture-request-details">
+        <summary><strong>Nueva captura rápida</strong><span>Opcional · guardar una vista puntual</span></summary>
       <article class="panel capture-request-panel" aria-labelledby="captureRequestTitle">
         <div class="capture-request-heading">
           <div><span class="capture-lab-kicker">CAPTURA RÁPIDA</span><h3 id="captureRequestTitle">Nueva captura</h3></div>
@@ -497,16 +510,8 @@
           <span id="captureRunStatus" role="status" aria-live="polite">Se guardan ANTES y DESPUÉS con la misma cámara.</span>
         </div>
       </article>
+      </details>
 
-      <section class="capture-recent-section" id="captureRecentViews" aria-labelledby="captureRecentTitle">
-        <div class="capture-recent-heading">
-          <div><span class="capture-lab-kicker">HISTORIAL RECIENTE</span><h3 id="captureRecentTitle">Vistas guardadas</h3></div>
-          <span id="captureRecentMeta" aria-live="polite">Esperando capturas verificadas</span>
-        </div>
-        <div class="capture-recent-grid" id="captureRecentGrid" aria-live="polite">
-          <div class="capture-recent-empty">Las vistas aparecerán aquí cuando se guarde una comparación verificada.</div>
-        </div>
-      </section>
     </section>
 
 
