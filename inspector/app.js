@@ -1525,7 +1525,24 @@
     image.dataset.captureUrl=safeUrl;
     image.dataset.captureState='loading';
     image.dataset.captureStrip=isStrip?'1':'0';
-    image.onload=()=>{
+    if(!isDifferenceImage){
+      image.hidden=false;
+      image.style.setProperty('display','block','important');
+      image.style.setProperty('visibility','visible','important');
+      image.style.setProperty('opacity','1','important');
+      image.style.setProperty('position','absolute','important');
+      image.style.setProperty('top','0','important');
+      image.style.setProperty('bottom','0','important');
+      image.style.setProperty('height','100%','important');
+      image.style.setProperty('max-height','100%','important');
+      image.style.setProperty('width',isStrip?'400%':'100%','important');
+      image.style.setProperty('left',isStrip?(-phaseIndex*100)+'%':'0','important');
+      image.style.setProperty('right','auto','important');
+      image.style.setProperty('object-fit',isStrip?'fill':'contain','important');
+      image.style.setProperty('object-position','center','important');
+      image.style.setProperty('z-index',image.id==='beforeImage'?'1':'2','important');
+      image.style.setProperty('clip-path',image.id==='afterImage'?'inset(0 0 0 '+comparePosition+'%)':'none','important');
+    }
       if(image.dataset.captureUrl!==safeUrl)return;
       const strip=image.dataset.captureStrip==='1';
       const valid=strip
@@ -1538,9 +1555,14 @@
       }
       image.dataset.captureState='ready';
       if(image.id==='differenceImage'){
+        image.hidden=!differenceVisible;
+        image.style.setProperty('display',differenceVisible?'block':'none','important');
+        image.style.setProperty('visibility',differenceVisible?'visible':'hidden','important');
+      }else{
         image.hidden=false;
         image.style.setProperty('display','block','important');
         image.style.setProperty('visibility','visible','important');
+        image.style.setProperty('opacity','1','important');
       }
       updateCaptureAssetStatus();
       if(image.id==='differenceImage')updateCompareOverlay();
@@ -1551,21 +1573,21 @@
       showCompareImageFailure(image.id);
     };
     if(isStrip){
-      image.style.width='400%';
-      image.style.height='100%';
-      image.style.left=(-phaseIndex*100)+'%';
-      image.style.right='auto';
-      image.style.top='0';
-      image.style.bottom='0';
-      image.style.objectFit='fill';
+      image.style.setProperty('width','400%','important');
+      image.style.setProperty('height','100%','important');
+      image.style.setProperty('left',(-phaseIndex*100)+'%','important');
+      image.style.setProperty('right','auto','important');
+      image.style.setProperty('top','0','important');
+      image.style.setProperty('bottom','0','important');
+      image.style.setProperty('object-fit','fill','important');
     }else{
-      image.style.width='100%';
-      image.style.height='100%';
-      image.style.left='0';
-      image.style.right='0';
-      image.style.top='0';
-      image.style.bottom='0';
-      image.style.objectFit='contain';
+      image.style.setProperty('width','100%','important');
+      image.style.setProperty('height','100%','important');
+      image.style.setProperty('left','0','important');
+      image.style.setProperty('right','auto','important');
+      image.style.setProperty('top','0','important');
+      image.style.setProperty('bottom','0','important');
+      image.style.setProperty('object-fit','contain','important');
     }
     const currentSrc=(image.getAttribute('src')||'').split(/[?#]/)[0];
     if(forceReload||currentSrc!==safeUrl){
@@ -1573,9 +1595,14 @@
     }else if(image.complete&&image.naturalWidth>0){
       image.dataset.captureState='ready';
       if(image.id==='differenceImage'){
+        image.hidden=!differenceVisible;
+        image.style.setProperty('display',differenceVisible?'block':'none','important');
+        image.style.setProperty('visibility',differenceVisible?'visible':'hidden','important');
+      }else{
         image.hidden=false;
         image.style.setProperty('display','block','important');
         image.style.setProperty('visibility','visible','important');
+        image.style.setProperty('opacity','1','important');
       }
       updateCaptureAssetStatus();
       if(image.id==='differenceImage')updateCompareOverlay();
@@ -1724,6 +1751,11 @@
     stage.style.setProperty('flex','0 0 auto','important');
     stage.style.setProperty('align-self','flex-start','important');
     [ $('beforeImage'), $('afterImage') ].filter(Boolean).forEach(image=>{
+      const ready=image.dataset.captureState==='ready';
+      image.hidden=!ready;
+      image.style.setProperty('display',ready?'block':'none','important');
+      image.style.setProperty('visibility',ready?'visible':'hidden','important');
+      image.style.setProperty('opacity','1','important');
       image.style.setProperty('height','100%','important');
       image.style.setProperty('max-height','100%','important');
       image.style.setProperty('object-position','center','important');
@@ -2055,7 +2087,27 @@
     const stage=$('compareStage'),sideBySide=comparisonMode==='side-by-side';
     if(!stage)return;
     stage.classList.toggle('is-side-by-side',sideBySide);
-    $('afterImage').style.clipPath=sideBySide?'none':'inset(0 0 0 '+comparePosition+'%)';
+    const beforeImage=$('beforeImage'),afterImage=$('afterImage');
+    [beforeImage,afterImage].filter(Boolean).forEach((image,index)=>{
+      const strip=image.dataset.captureStrip==='1';
+      const ready=image.dataset.captureState==='ready';
+      image.hidden=!ready;
+      image.style.setProperty('display',ready?'block':'none','important');
+      image.style.setProperty('visibility',ready?'visible':'hidden','important');
+      image.style.setProperty('opacity','1','important');
+      image.style.setProperty('height','100%','important');
+      image.style.setProperty('max-height','100%','important');
+      image.style.setProperty('position',sideBySide?'relative':'absolute','important');
+      image.style.setProperty('top',sideBySide?'auto':'0','important');
+      image.style.setProperty('bottom',sideBySide?'auto':'0','important');
+      image.style.setProperty('left',sideBySide?'auto':strip?(-activeDifferencePhaseIndex*100)+'%':'0','important');
+      image.style.setProperty('right','auto','important');
+      image.style.setProperty('width',sideBySide?'100%':strip?'400%':'100%','important');
+      image.style.setProperty('object-fit',sideBySide?'contain':strip?'fill':'contain','important');
+      image.style.setProperty('object-position','center','important');
+      image.style.setProperty('z-index',sideBySide?'1':String(index+1),'important');
+      image.style.setProperty('clip-path',sideBySide||index===0?'none':'inset(0 0 0 '+comparePosition+'%)','important');
+    });
     $('compareDivider').style.left=comparePosition+'%';
     $('compareDivider').hidden=sideBySide;
     $('compareRange').value=String(comparePosition);
