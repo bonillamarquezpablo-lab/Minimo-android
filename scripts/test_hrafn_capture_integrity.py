@@ -154,19 +154,19 @@ def create_closeup_fixture(root: Path) -> dict:
     before_captures, after_captures = [], []
     phases = list(PHASES)
     phase_profiles = [
-        ("surf-foam", 55.75, 0.85, 0.08),
-        ("wet-dry-transition", 55.70, 0.70, 0.08),
+        # profile, target radius, camera radius, camera ground Y, target ground Y, camera clearance, target clearance
+        ("surf-foam", 58.0, 54.0, 0.45, 0.12, 0.85, 0.08),
+        ("wet-dry-transition", 55.70, 54.65, 0.42, 0.33, 0.70, 0.08),
     ]
-    for profile, target_radius, camera_y, target_y in phase_profiles:
+    for profile, target_radius, camera_radius, camera_ground_y, target_ground_y, camera_clearance, target_clearance in phase_profiles:
         for view_index, angle_degrees in enumerate((23, 45, 67), start=1):
             angle = math.radians(angle_degrees)
-            camera_radius = 54.65
             radial_x, radial_z = math.sin(angle), math.cos(angle)
             camera = {
-                "x": camera_radius * radial_x, "y": camera_y, "z": camera_radius * radial_z,
-                "targetX": target_radius * radial_x, "targetY": target_y, "targetZ": target_radius * radial_z,
+                "x": camera_radius * radial_x, "y": camera_ground_y + camera_clearance, "z": camera_radius * radial_z,
+                "targetX": target_radius * radial_x, "targetY": target_ground_y + target_clearance, "targetZ": target_radius * radial_z,
             }
-            distance = math.sqrt(sum((camera[a] - camera[b]) ** 2 for a, b in (("x", "targetX"), ("y", "targetY"), ("z", "targetZ"))))
+            plan_distance = math.sqrt((target_radius-camera_radius) ** 2 + (camera_clearance-target_clearance) ** 2)
             zone_id = f"coast-island-01-{profile}-view-{view_index:02d}"
             zone = {
                 "id": zone_id, "label": zone_id, "islandIndex": 0, "capturePurpose": profile,
@@ -175,8 +175,8 @@ def create_closeup_fixture(root: Path) -> dict:
                     "direction": "land-to-sea", "shoreRadiusMeters": 55.2,
                     "cameraRadialDistanceMeters": camera_radius, "targetRadialDistanceMeters": target_radius,
                     "horizontalDistanceMeters": target_radius - camera_radius,
-                    "cameraDistanceMeters": distance,
-                    "lookDownAngleDegrees": math.degrees(math.atan2(camera_y - target_y, target_radius - camera_radius)),
+                    "cameraDistanceMeters": plan_distance,
+                    "lookDownAngleDegrees": math.degrees(math.atan2(camera_clearance - target_clearance, target_radius - camera_radius)),
                 },
                 "phases": [],
             }
@@ -192,6 +192,15 @@ def create_closeup_fixture(root: Path) -> dict:
                         "hour": phase["hour"], "tide": "natural",
                         "waterReadback": {"oceanTime": phase["hour"], "tide": {"mode": "natural"}},
                         "camera": dict(camera), "cameraVerified": True,
+                        "cameraSurfaceReadback": {
+                            "source": "active-babylon-island-heightfield",
+                            "meshName": "IslandHeightfield_0",
+                            "islandIndex": 0,
+                            "cameraGroundY": camera_ground_y,
+                            "targetGroundY": target_ground_y,
+                            "cameraHeightAboveSurface": camera_clearance,
+                            "targetClearanceAboveSurface": target_clearance,
+                        },
                         "cameraReadback": {
                             "source": "active-babylon-render-camera",
                             "camera": {"x": camera["x"], "y": camera["y"], "z": camera["z"]},
