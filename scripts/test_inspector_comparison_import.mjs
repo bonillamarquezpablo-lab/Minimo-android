@@ -170,7 +170,10 @@ try{
   assert.equal(await page.locator('#differenceToggle').isEnabled(),true,'Difference map control must be available.');
   await page.locator('#compareRange').evaluate(el=>{el.value='27';el.dispatchEvent(new Event('input',{bubbles:true}));});
   assert.match(await page.locator('#afterImage').evaluate(el=>el.style.clipPath),/27%/,'Slider must move the comparison boundary.');
-  await page.locator('#compareZone').selectOption({index:1});
+  await page.locator('.capture-selection-details').evaluate(el=>{el.open=true;});
+  await page.locator('#compareZoneTrigger').click();
+  await page.locator('#compareZoneMenu').waitFor({state:'visible',timeout:5000});
+  await page.locator('[data-compare-zone-option]').nth(1).click();
   await page.waitForFunction(()=>document.getElementById('compareStage')?.dataset.ready==='true',null,{timeout:30000});
   await page.reload({waitUntil:'domcontentloaded'});
   await page.locator('#wbTabButtonCapturas').click();
