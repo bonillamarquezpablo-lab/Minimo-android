@@ -2740,7 +2740,7 @@ body.wb-inspector-immersive .workbench-home-page{
 
 /* Final override: lock the comparison viewer to its real landscape frame.
    This stylesheet loads after style.css, so the rule belongs at the very end. */
-#comparativa #compareStage.capture-compare-stage:not(:fullscreen){
+#comparativa #compareStage.capture-compare-stage:not([hidden]):not(:fullscreen){
   width:100%!important;
   height:auto!important;
   min-height:0!important;
@@ -2749,12 +2749,12 @@ body.wb-inspector-immersive .workbench-home-page{
   align-self:flex-start!important;
   flex:0 0 auto!important;
 }
-#comparativa #compareStage.capture-compare-stage:not(:fullscreen) img{
+#comparativa #compareStage.capture-compare-stage:not([hidden]):not(:fullscreen) img{
   object-fit:contain!important;
   object-position:center!important;
 }
 @media(max-width:700px){
-  #comparativa #compareStage.capture-compare-stage:not(:fullscreen){
+  #comparativa #compareStage.capture-compare-stage:not([hidden]):not(:fullscreen){
     height:clamp(145px,calc(56.25vw - 15.75px),250px)!important;
     min-height:145px!important;
     max-height:250px!important;
@@ -2766,7 +2766,7 @@ body.wb-inspector-immersive .workbench-home-page{
 /* Mobile comparison fix v29.
    This ID-level override deliberately does not depend on #comparativa:
    the unified workbench reparents the original section into its tab panels. */
-#compareStage.capture-compare-stage:not(:fullscreen){
+#compareStage.capture-compare-stage:not([hidden]):not(:fullscreen){
   display:block!important;
   box-sizing:border-box!important;
   position:relative!important;
@@ -2779,7 +2779,7 @@ body.wb-inspector-immersive .workbench-home-page{
   flex:0 0 auto!important;
   align-self:flex-start!important;
 }
-#compareStage.capture-compare-stage:not(:fullscreen):not(.is-side-by-side) img{
+#compareStage.capture-compare-stage:not([hidden]):not(:fullscreen):not(.is-side-by-side) img{
   position:absolute!important;
   top:0!important;
   bottom:0!important;
@@ -2788,7 +2788,7 @@ body.wb-inspector-immersive .workbench-home-page{
   object-fit:contain!important;
   object-position:center!important;
 }
-#compareStage.capture-compare-stage.is-side-by-side:not(:fullscreen) img{
+#compareStage.capture-compare-stage.is-side-by-side:not([hidden]):not(:fullscreen) img{
   position:relative!important;
   top:auto!important;
   bottom:auto!important;
@@ -2798,12 +2798,12 @@ body.wb-inspector-immersive .workbench-home-page{
   object-fit:contain!important;
   object-position:center!important;
 }
-#compareStage.capture-compare-stage:not(:fullscreen) .compare-divider{
+#compareStage.capture-compare-stage:not([hidden]):not(:fullscreen) .compare-divider{
   top:0!important;
   bottom:0!important;
 }
 @media(min-width:701px){
-  #compareStage.capture-compare-stage:not(:fullscreen){
+  #compareStage.capture-compare-stage:not([hidden]):not(:fullscreen){
     height:clamp(180px,28vw,360px)!important;
     min-height:180px!important;
     max-height:360px!important;
