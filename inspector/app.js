@@ -1475,7 +1475,7 @@
       if(stage){
         stage.hidden=false;
         stage.dataset.ready='true';
-        window.requestAnimationFrame(fitCompareStage);
+        scheduleCompareStageFit();
       }
       if(empty)empty.hidden=true;
       $('compareOverallStatus').textContent='COMPARACIÓN VERIFICADA';
@@ -1658,7 +1658,7 @@
     }
     const sliderPanel=document.querySelector('.capture-slider-panel');
     if(sliderPanel)sliderPanel.hidden=!enabled;
-    if(enabled&&stage&&!stage.hidden)window.requestAnimationFrame(fitCompareStage);
+    if(enabled&&stage&&!stage.hidden)scheduleCompareStageFit();
     if(!enabled){
       comparePosition=50;
       differenceVisible=false;
@@ -1674,17 +1674,61 @@
   function fitCompareStage(){
     const stage=$('compareStage');
     if(!stage||stage.hidden)return;
-    const width=stage.getBoundingClientRect().width;
+    const parentWidth=stage.parentElement?.getBoundingClientRect().width||0;
+    const ownWidth=stage.getBoundingClientRect().width||0;
+    const viewportWidth=window.visualViewport?.width||window.innerWidth||0;
+    const width=Math.min(parentWidth||ownWidth||viewportWidth,viewportWidth||Infinity);
     if(!Number.isFinite(width)||width<80)return;
     const height=Math.round(width*9/16);
+    stage.style.setProperty('display','block','important');
     stage.style.setProperty('width','100%','important');
     stage.style.setProperty('height',height+'px','important');
     stage.style.setProperty('min-height','0','important');
-    stage.style.setProperty('max-height','none','important');
+    stage.style.setProperty('max-height',height+'px','important');
     stage.style.setProperty('aspect-ratio','auto','important');
+    stage.style.setProperty('overflow','hidden','important');
+    stage.style.setProperty('flex','0 0 auto','important');
     stage.style.setProperty('align-self','flex-start','important');
+    stage.querySelectorAll('img').forEach(image=>{
+      image.style.setProperty('height','100%','important');
+      image.style.setProperty('max-height','100%','important');
+      image.style.setProperty('object-position','center','important');
+    });
   }
-  window.addEventListener('resize',()=>window.requestAnimationFrame(fitCompareStage),{passive:true});
+  const scheduleCompareStageFit=()=>{
+    window.requestAnimationFrame(()=>window.requestAnimationFrame(fitCompareStage));
+  };
+  window.addEventListener('resize',scheduleCompareStageFit,{passive:true});
+  window.addEventListener('load',scheduleCompareStageFit,{once:true});
+  let observedCompareParent=null;
+  if('ResizeObserver' in window){
+    const compareStageResizeObserver=new ResizeObserver(()=>{
+      const stage=$('compareStage');
+      if(stage?.parentElement&&stage.parentElement!==observedCompareParent){
+        if(observedCompareParent)compareStageResizeObserver.unobserve(observedCompareParent);
+        observedCompareParent=stage.parentElement;
+        compareStageResizeObserver.observe(observedCompareParent);
+      }
+      scheduleCompareStageFit();
+    });
+    const stageForObserver=$('compareStage');
+    if(stageForObserver?.parentElement){
+      observedCompareParent=stageForObserver.parentElement;
+      compareStageResizeObserver.observe(observedCompareParent);
+    }
+  }
+  if('MutationObserver' in window){
+    const compareParentObserver=new MutationObserver(()=>{
+      const stage=$('compareStage');
+      if(stage?.parentElement&&stage.parentElement!==observedCompareParent&&'ResizeObserver' in window){
+        if(observedCompareParent)compareStageResizeObserver.unobserve(observedCompareParent);
+        observedCompareParent=stage.parentElement;
+        compareStageResizeObserver.observe(observedCompareParent);
+      }
+      scheduleCompareStageFit();
+    });
+    if(document.body)compareParentObserver.observe(document.body,{childList:true,subtree:true});
+  }
 
   setCompareControlsEnabled(false);
   function renderCompare(manifest,forceRetry=false){
@@ -1910,6 +1954,7 @@
       const changed=comparison?.changedPixelRatio;
       $('phaseMeta').textContent='Zona '+(zones.findIndex(zone=>zone.id===selectedZone.id)+1)+' / '+zones.length+' · '+(changed!=null?number(changed*100,1)+'% de píxeles distintos':availablePhases+' horas capturadas');
       updateCompareOverlay();
+      scheduleCompareStageFit();
       return;
     }
 
