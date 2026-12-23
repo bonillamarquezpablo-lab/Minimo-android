@@ -1,3 +1,4 @@
+// Re-run the four-pair camera-framing smoke after tightening the shoreline view.
 // Re-run after the final workflow-trigger assertions were aligned.
 'use strict';
 // [coastal-smoke-4] Run a bounded four-frame A/B smoke after the capture contract changes.
