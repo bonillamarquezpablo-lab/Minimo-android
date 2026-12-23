@@ -1456,7 +1456,8 @@
       }
       updateCaptureDownloadButtons();
       $('compareStage')?.classList.remove('show-difference');
-      setCaptureSaveStatus('La imagen de diferencias no está disponible. Las capturas ANTES y DESPUÉS se mantienen.');
+      setCaptureSaveStatus('Generando el mapa a partir de las capturas ANTES y DESPUÉS…');
+      if(differenceVisible)window.setTimeout(()=>generateDifferenceMap(),0);
       return;
     }
     $('compareOverallStatus').textContent='CAPTURA NO DISPONIBLE';
@@ -1517,6 +1518,7 @@
       return;
     }
     const isDifferenceImage=image.id==='differenceImage';
+    image.crossOrigin='anonymous';
     image.hidden=isDifferenceImage;
     image.style.setProperty('display',isDifferenceImage?'none':'block','important');
     image.style.setProperty('visibility',isDifferenceImage?'hidden':'visible','important');
@@ -1616,6 +1618,120 @@
     }
     updateCaptureDownloadButtons();
   }
+
+  let differenceBuildSequence=0;
+  async function generateDifferenceMap(){
+    const differenceImage=$('differenceImage');
+    const beforeImage=$('beforeImage');
+    const afterImage=$('afterImage');
+    if(!differenceImage||beforeImage?.dataset.captureState!=='ready'||afterImage?.dataset.captureState!=='ready'){
+      setCaptureSaveStatus('El mapa necesita las dos capturas originales verificadas.');
+      return false;
+    }
+    const sequence=++differenceBuildSequence;
+    const phaseAtStart=activePhase;
+    const zoneAtStart=activeCompareZone;
+    differenceImage.hidden=true;
+    differenceImage.style.setProperty('display','none','important');
+    differenceImage.style.setProperty('visibility','hidden','important');
+    differenceImage.dataset.captureState='generating';
+    differenceImage.dataset.captureGenerated='false';
+    setCaptureSaveStatus('Calculando el mapa de diferencias a partir de los píxeles de ambas capturas…');
+    try{
+      if(!beforeImage.complete||!afterImage.complete||!beforeImage.naturalWidth||!afterImage.naturalWidth){
+        throw new Error('Las dos imágenes todavía no están listas.');
+      }
+      const frameInfo=image=>{
+        const strip=image.dataset.captureStrip==='1';
+        if(strip&&image.naturalWidth%PHASES.length!==0)throw new Error('Una tira de cámaras tiene un ancho incorrecto.');
+        const width=strip?image.naturalWidth/PHASES.length:image.naturalWidth;
+        const height=image.naturalHeight;
+        const frameIndex=Math.max(0,PHASES.findIndex(phase=>phase.id===phaseAtStart));
+        return {sx:strip?frameIndex*width:0,sy:0,sw:width,sh:height};
+      };
+      const beforeFrame=frameInfo(beforeImage);
+      const afterFrame=frameInfo(afterImage);
+      const aspect=Math.min(beforeFrame.sw/beforeFrame.sh,afterFrame.sw/afterFrame.sh);
+      const outputWidth=Math.min(1024,Math.min(beforeFrame.sw,afterFrame.sw));
+      const outputHeight=Math.max(1,Math.round(outputWidth/aspect));
+      const beforeCanvas=document.createElement('canvas');
+      const afterCanvas=document.createElement('canvas');
+      const mapCanvas=document.createElement('canvas');
+      [beforeCanvas,afterCanvas,mapCanvas].forEach(canvas=>{canvas.width=outputWidth;canvas.height=outputHeight;});
+      const beforeContext=beforeCanvas.getContext('2d',{willReadFrequently:true});
+      const afterContext=afterCanvas.getContext('2d',{willReadFrequently:true});
+      const mapContext=mapCanvas.getContext('2d');
+      if(!beforeContext||!afterContext||!mapContext)throw new Error('El navegador no ha podido preparar el mapa.');
+      beforeContext.drawImage(beforeImage,beforeFrame.sx,beforeFrame.sy,beforeFrame.sw,beforeFrame.sh,0,0,outputWidth,outputHeight);
+      afterContext.drawImage(afterImage,afterFrame.sx,afterFrame.sy,afterFrame.sw,afterFrame.sh,0,0,outputWidth,outputHeight);
+      const beforePixels=beforeContext.getImageData(0,0,outputWidth,outputHeight).data;
+      const afterPixels=afterContext.getImageData(0,0,outputWidth,outputHeight).data;
+      const mapPixels=mapContext.createImageData(outputWidth,outputHeight);
+      let changed=0;
+      for(let i=0;i<beforePixels.length;i+=4){
+        const delta=(Math.abs(beforePixels[i]-afterPixels[i])+
+          Math.abs(beforePixels[i+1]-afterPixels[i+1])+
+          Math.abs(beforePixels[i+2]-afterPixels[i+2]))/3;
+        if(delta<12)continue;
+        changed++;
+        const strength=Math.min(1,(delta-12)/64);
+        mapPixels.data[i]=255;
+        mapPixels.data[i+1]=Math.round(190-145*strength);
+        mapPixels.data[i+2]=24;
+        mapPixels.data[i+3]=Math.round(55+165*strength);
+      }
+      mapContext.putImageData(mapPixels,0,0);
+      const dataUrl=mapCanvas.toDataURL('image/png');
+      if(sequence!==differenceBuildSequence||activePhase!==phaseAtStart||activeCompareZone!==zoneAtStart)return false;
+      differenceImage.onload=null;
+      differenceImage.onerror=null;
+      differenceImage.crossOrigin='';
+      differenceImage.src=dataUrl;
+      if(typeof differenceImage.decode==='function')await differenceImage.decode();
+      else await new Promise((resolve,reject)=>{differenceImage.onload=resolve;differenceImage.onerror=()=>reject(new Error('No se pudo mostrar el mapa generado.'));});
+      if(sequence!==differenceBuildSequence)return false;
+      differenceImage.dataset.captureUrl=dataUrl;
+      differenceImage.dataset.captureGenerated='true';
+      differenceImage.dataset.captureStrip='0';
+      differenceImage.dataset.captureState='ready';
+      differenceImage.alt='Mapa de diferencias generado a partir de ANTES y DESPUÉS';
+      differenceImage.hidden=false;
+      differenceImage.style.setProperty('position','absolute','important');
+      differenceImage.style.setProperty('inset','0','important');
+      differenceImage.style.setProperty('width','100%','important');
+      differenceImage.style.setProperty('height','100%','important');
+      differenceImage.style.setProperty('object-fit','fill','important');
+      differenceImage.style.setProperty('z-index','10','important');
+      differenceImage.style.setProperty('display','block','important');
+      differenceImage.style.setProperty('visibility','visible','important');
+      differenceImage.style.setProperty('opacity','1','important');
+      differenceImage.style.setProperty('pointer-events','none','important');
+      differenceVisible=true;
+      $('differenceToggle').checked=true;
+      updateCompareOverlay();
+      updateCaptureDownloadButtons();
+      setCaptureSaveStatus('Mapa generado · '+number(changed,0)+' píxeles con cambios destacados en naranja.');
+      beforeCanvas.width=beforeCanvas.height=0;
+      afterCanvas.width=afterCanvas.height=0;
+      mapCanvas.width=mapCanvas.height=0;
+      return true;
+    }catch(error){
+      if(sequence===differenceBuildSequence){
+        differenceVisible=false;
+        $('differenceToggle').checked=false;
+        differenceImage.hidden=true;
+        differenceImage.style.setProperty('display','none','important');
+        differenceImage.style.setProperty('visibility','hidden','important');
+        differenceImage.dataset.captureState='failed';
+        differenceImage.dataset.captureGenerated='false';
+        updateCompareOverlay();
+        updateCaptureDownloadButtons();
+        setCaptureSaveStatus('No se pudo generar el mapa: '+String(error?.message||error)+'. Las dos capturas originales siguen disponibles.');
+      }
+      return false;
+    }
+  }
+
   function syncDifferenceScopeButtons(){
     document.querySelectorAll('[data-difference-scope]').forEach(button=>{
       const mode=button.dataset.differenceScope==='sand'?'sand':'scene';
@@ -1626,7 +1742,9 @@
   async function downloadCurrentCapture(kind){
     const ids={before:'beforeImage',after:'afterImage',difference:'differenceImage'};
     const image=$(ids[kind]);
-    const url=safeComparisonUrl(image?.dataset.captureUrl);
+    const generated=image?.dataset.captureGenerated==='true';
+    const rawUrl=image?.dataset.captureUrl||'';
+    const url=generated&&rawUrl.startsWith('data:image/png;base64,')?rawUrl:safeComparisonUrl(rawUrl);
     if(!url||image.dataset.captureState!=='ready'){
       setCaptureSaveStatus('La imagen todavía no está lista para descargar.');
       return;
@@ -1634,13 +1752,22 @@
     const button=$(({before:'compareDownloadBefore',after:'compareDownloadAfter',difference:'compareDownloadDifference'})[kind]);
     if(button){button.disabled=true;button.textContent='Descargando…';}
     try{
-      const controller=new AbortController();
-      const timeout=window.setTimeout(()=>controller.abort(),20000);
-      let response;
-      try{response=await fetch(url,{method:'GET',mode:'cors',credentials:'omit',cache:'no-store',signal:controller.signal});}
-      finally{window.clearTimeout(timeout);}
-      if(!response.ok)throw new Error('El servidor respondió '+response.status+'.');
-      const sourceBlob=await response.blob();
+      let sourceBlob;
+      if(generated){
+        const encoded=url.slice('data:image/png;base64,'.length);
+        const binary=atob(encoded);
+        const bytes=new Uint8Array(binary.length);
+        for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+        sourceBlob=new Blob([bytes],{type:'image/png'});
+      }else{
+        const controller=new AbortController();
+        const timeout=window.setTimeout(()=>controller.abort(),20000);
+        let response;
+        try{response=await fetch(url,{method:'GET',mode:'cors',credentials:'omit',cache:'no-store',signal:controller.signal});}
+        finally{window.clearTimeout(timeout);}
+        if(!response.ok)throw new Error('El servidor respondió '+response.status+'.');
+        sourceBlob=await response.blob();
+      }
       const mime=(sourceBlob.type||'').toLowerCase();
       if(!sourceBlob.size||!['image/jpeg','image/png','image/webp'].includes(mime))throw new Error('El archivo recibido no es una imagen válida.');
       let downloadBlob=sourceBlob;
@@ -1696,7 +1823,10 @@
     if(range)range.disabled=!enabled||comparisonMode==='side-by-side';
     if(reset)reset.disabled=!enabled;
     if(fullscreen){fullscreen.disabled=!enabled;fullscreen.hidden=!enabled;}
-    if(difference)difference.disabled=!enabled||!hasDifference;
+    if(difference){
+      difference.disabled=!enabled;
+      difference.title=enabled?'Genera un mapa visual a partir de las capturas ANTES y DESPUÉS':'Primero deben verificarse las dos capturas.';
+    }
     document.querySelectorAll('[data-compare-preset]').forEach(button=>{button.disabled=!enabled||comparisonMode==='side-by-side';});
     const viewerHint=document.querySelector('.capture-viewer-copy strong');
     if(viewerHint)viewerHint.textContent=enabled?'Desliza la línea para comparar':'La vista se activará cuando haya capturas verificadas.';
@@ -2188,7 +2318,30 @@
   compareStagePointer?.addEventListener('lostpointercapture',event=>{
     if(comparePointerId===event.pointerId){comparePointerId=null;compareStagePointer.classList.remove('is-dragging');}
   });
-  $('differenceToggle').addEventListener('change',event=>{differenceVisible=event.target.checked;updateCompareOverlay();});
+  $('differenceToggle').addEventListener('change',async event=>{
+    differenceVisible=event.target.checked;
+    if(!differenceVisible){
+      updateCompareOverlay();
+      setCaptureSaveStatus('Mapa de diferencias oculto. Las capturas originales no han cambiado.');
+      return;
+    }
+    const differenceImage=$('differenceImage');
+    if(differenceImage?.dataset.captureState==='ready'){
+      updateCompareOverlay();
+      return;
+    }
+    if(differenceImage?.dataset.captureState==='loading'){
+      updateCompareOverlay();
+      setCaptureSaveStatus('Cargando el mapa guardado…');
+      return;
+    }
+    const generated=await generateDifferenceMap();
+    if(!generated){
+      differenceVisible=false;
+      event.target.checked=false;
+      updateCompareOverlay();
+    }
+  });
   document.querySelectorAll('[data-difference-scope]').forEach(button=>button.addEventListener('click',()=>{
     const requested=button.dataset.differenceScope==='sand'?'sand':'scene';
     if(requested==='sand'&&!activeDifferenceSandUrl)return;
