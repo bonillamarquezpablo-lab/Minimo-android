@@ -2738,88 +2738,23 @@ body.wb-inspector-immersive .workbench-home-page{
 }
 
 
-/* Final override: lock the comparison viewer to its real landscape frame.
-   This stylesheet loads after style.css, so the rule belongs at the very end. */
-#comparativa #compareStage.capture-compare-stage:not([hidden]):not(:fullscreen){
-  width:100%!important;
-  height:auto!important;
-  min-height:0!important;
-  max-height:none!important;
-  aspect-ratio:16/9!important;
-  align-self:flex-start!important;
-  flex:0 0 auto!important;
-}
-#comparativa #compareStage.capture-compare-stage:not([hidden]):not(:fullscreen) img{
-  object-fit:contain!important;
-  object-position:center!important;
-}
-@media(max-width:700px){
-  #comparativa #compareStage.capture-compare-stage:not([hidden]):not(:fullscreen){
-    height:clamp(145px,calc(56.25vw - 15.75px),250px)!important;
-    min-height:145px!important;
-    max-height:250px!important;
-    aspect-ratio:auto!important;
-  }
-}
 
-
-/* Mobile comparison fix v29.
-   This ID-level override deliberately does not depend on #comparativa:
-   the unified workbench reparents the original section into its tab panels. */
+/* Compact Inspector comparison — one authoritative responsive rule set. */
 #compareStage.capture-compare-stage:not([hidden]):not(:fullscreen){
   display:block!important;
-  box-sizing:border-box!important;
   position:relative!important;
+  box-sizing:border-box!important;
   width:100%!important;
-  height:clamp(145px,calc(56.25vw - 19px),250px)!important;
-  min-height:145px!important;
-  max-height:250px!important;
+  height:230px!important;
+  min-height:150px!important;
+  max-height:230px!important;
   aspect-ratio:auto!important;
   overflow:hidden!important;
   flex:0 0 auto!important;
   align-self:flex-start!important;
 }
-#compareStage.capture-compare-stage:not([hidden]):not(:fullscreen):not(.is-side-by-side) img{
-  position:absolute!important;
-  top:0!important;
-  bottom:0!important;
-  height:100%!important;
-  max-height:100%!important;
-  object-fit:contain!important;
-  object-position:center!important;
-}
-#compareStage.capture-compare-stage.is-side-by-side:not([hidden]):not(:fullscreen) img{
-  position:relative!important;
-  top:auto!important;
-  bottom:auto!important;
-  height:100%!important;
-  max-height:100%!important;
-  width:100%!important;
-  object-fit:contain!important;
-  object-position:center!important;
-}
-#compareStage.capture-compare-stage:not([hidden]):not(:fullscreen) .compare-divider{
-  top:0!important;
-  bottom:0!important;
-}
-@media(min-width:701px){
-  #compareStage.capture-compare-stage:not([hidden]):not(:fullscreen){
-    height:clamp(180px,28vw,360px)!important;
-    min-height:180px!important;
-    max-height:360px!important;
-  }
-}
-
-
-/* Mobile comparison v30: align both image layers to the measured 16:9 frame. */
-#compareStage.capture-compare-stage:not([hidden]):not(:fullscreen){
-  box-sizing:border-box!important;
-  overflow:hidden!important;
-  flex:0 0 auto!important;
-}
 #compareStage.capture-compare-stage:not([hidden]):not(:fullscreen) #beforeImage,
-#compareStage.capture-compare-stage:not([hidden]):not(:fullscreen) #afterImage,
-#compareStage.capture-compare-stage:not([hidden]):not(:fullscreen) #differenceImage{
+#compareStage.capture-compare-stage:not([hidden]):not(:fullscreen) #afterImage{
   position:absolute!important;
   inset:0!important;
   display:block!important;
@@ -2829,27 +2764,37 @@ body.wb-inspector-immersive .workbench-home-page{
   max-height:100%!important;
   visibility:visible!important;
   opacity:1!important;
-  object-fit:cover!important;
+  object-fit:contain!important;
   object-position:center!important;
 }
 #compareStage.capture-compare-stage:not([hidden]):not(:fullscreen) #beforeImage{z-index:1!important}
 #compareStage.capture-compare-stage:not([hidden]):not(:fullscreen) #afterImage{z-index:2!important}
-#compareStage.capture-compare-stage:not([hidden]):not(:fullscreen) #differenceImage{z-index:3!important}
+
+/* The optional difference PNG is hidden unless it has loaded and the user enables it. */
+#compareStage.capture-compare-stage:not([hidden]):not(:fullscreen) #differenceImage{
+  display:none!important;
+  visibility:hidden!important;
+  pointer-events:none!important;
+  z-index:3!important;
+}
+#compareStage.capture-compare-stage.show-difference:not([hidden]):not(:fullscreen) #differenceImage[data-capture-state="ready"]{
+  display:block!important;
+  visibility:visible!important;
+}
+#compareStage.capture-compare-stage:not([hidden]):not(:fullscreen) #compareDivider{z-index:6!important}
 #compareStage.capture-compare-stage:not([hidden]):not(:fullscreen) .compare-tag{
   z-index:7!important;
   display:block!important;
   visibility:visible!important;
 }
-#compareStage.capture-compare-stage:not([hidden]):not(:fullscreen) #compareDivider{z-index:6!important}
-
 #compareZone{
   box-sizing:border-box!important;
   width:100%!important;
   min-width:0!important;
   max-width:100%!important;
-  overflow:hidden;
-  text-overflow:ellipsis;
-  white-space:nowrap;
+  overflow:hidden!important;
+  text-overflow:ellipsis!important;
+  white-space:nowrap!important;
 }
 .capture-zone-quick-row{
   box-sizing:border-box!important;
@@ -2857,64 +2802,12 @@ body.wb-inspector-immersive .workbench-home-page{
   min-width:0!important;
   max-width:100%!important;
   grid-template-columns:48px minmax(0,1fr)!important;
-  overflow:hidden;
-}
-@media(max-width:700px){
-  #compareStage.capture-compare-stage:not([hidden]):not(:fullscreen){
-    min-height:0!important;
-    max-height:none!important;
-  }
-}
-
-
-/* Mobile final: hard cap the real viewer height; never inherit legacy portrait rules. */
-#compareStage.capture-compare-stage:not([hidden]):not(:fullscreen){
-  width:100%!important;
-  height:clamp(150px,56.25vw,230px)!important;
-  min-height:150px!important;
-  max-height:230px!important;
-  aspect-ratio:auto!important;
   overflow:hidden!important;
-  flex:0 0 auto!important;
 }
-#compareStage.capture-compare-stage:not([hidden]):not(:fullscreen) #differenceImage[data-capture-state="empty"],
-#compareStage.capture-compare-stage:not([hidden]):not(:fullscreen) #differenceImage[hidden]{
-  display:none!important;
-}
-#compareStage.capture-compare-stage:not([hidden]):not(:fullscreen):not(.is-side-by-side) #beforeImage,
-#compareStage.capture-compare-stage:not([hidden]):not(:fullscreen):not(.is-side-by-side) #afterImage{
-  position:absolute!important;
-  inset:0!important;
-  width:100%!important;
-  height:100%!important;
-  max-width:none!important;
-  max-height:100%!important;
-  display:block!important;
-  visibility:visible!important;
-  opacity:1!important;
-  object-position:center!important;
-}
-#compareStage.capture-compare-stage:not([hidden]):not(:fullscreen):not(.is-side-by-side) #beforeImage{z-index:1!important}
-#compareStage.capture-compare-stage:not([hidden]):not(:fullscreen):not(.is-side-by-side) #afterImage{z-index:2!important}
-#compareZone{max-width:100%!important;min-width:0!important;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
 @media(min-width:701px){
   #compareStage.capture-compare-stage:not([hidden]):not(:fullscreen){
-    height:clamp(220px,32vw,360px)!important;
+    height:360px!important;
     min-height:220px!important;
     max-height:360px!important;
   }
-}
-
-
-/* Final hard ceiling: the live script also caps its inline height at 230px. */
-#compareStage.capture-compare-stage:not([hidden]):not(:fullscreen){
-  height:230px!important;
-  min-height:150px!important;
-  max-height:230px!important;
-  aspect-ratio:auto!important;
-}
-#compareStage.capture-compare-stage:not([hidden]):not(:fullscreen) #differenceImage[hidden],
-#compareStage.capture-compare-stage:not([hidden]):not(:fullscreen) #differenceImage[data-capture-state="failed"]{
-  display:none!important;
-  visibility:hidden!important;
 }
