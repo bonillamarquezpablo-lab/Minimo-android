@@ -91,7 +91,7 @@ assert.ok(workbenchCss.includes(".capture-lab-hero") &&
  "The comparison workspace must have a distinct responsive visual-lab layout.");
 
 assert.ok(/phase1-live\.js\?v=12/.test(html) &&
- /app\.js\?v=20261223\.9/.test(html),
+ /app\.js\?v=20261223\.10/.test(html),
  "The live report and zone comparison scripts must use fresh cache keys.");
 assert.ok(app.includes("function getPhaseCaptureUrl") && app.includes("evidence-zone-grid") && app.includes("evidence-card-state"),"The gallery must group full-resolution pairs by island and hour.");
 
@@ -170,32 +170,35 @@ assert.ok(app.includes("document.querySelector('.capture-viewer-copy strong')") 
  app.includes("stage.style.setProperty('aspect-ratio','16 / 9','important')") &&
  app.includes("zoneRow.style.setProperty('display','grid','important')"),
  "The runtime must preserve the viewer label, enforce the compact image size and keep the zone selector visible.");
-assert.ok(workbenchCss.includes("#compareStage.capture-compare-stage:not([hidden]):not(:fullscreen)") &&
- workbenchCss.includes("height:clamp(150px,56.25vw,230px)!important") &&
+assert.ok(workbenchCss.includes("one authoritative responsive rule set") &&
+ workbenchCss.includes("height:230px!important") &&
+ workbenchCss.includes("max-height:230px!important") &&
  app.includes("function fitCompareStage()") &&
- app.includes("Math.round(width*9/16)") &&
+ app.includes("const mobile=window.matchMedia('(max-width:700px)').matches;") &&
+ app.includes("const maxHeight=mobile?230:360;") &&
  app.includes("scheduleCompareStageFit") &&
  app.includes("new MutationObserver"),
- "The mobile comparison must use a hard compact height and stay fitted after the workbench moves it.");
-assert.ok(app.includes("const width=stage.getBoundingClientRect().width;") &&
- !app.includes("const parentWidth=stage.parentElement") &&
- app.includes("const currentIslandZones=zones.filter(zone=>zone.islandIndex===selectedZone.islandIndex)") &&
+ "The comparison has one authoritative compact height rule and is refitted after the workbench moves it.");
+assert.ok(app.includes("const currentIslandZones=zones.filter(zone=>zone.islandIndex===selectedZone.islandIndex)") &&
  app.includes("const uniqueByCamera=new Map()") &&
  app.includes("option.textContent=[islandLabel,view,frame?frame+'/3':''].filter(Boolean).join(' · ')"),
- "The comparison height must use its own visible width and the selector must show unique views for the selected island only.");
-assert.ok(app.includes("image.hidden=true") &&
- app.includes("image.style.setProperty('display','none','important')") &&
- app.includes("image.hidden=false") &&
- workbenchCss.includes("#differenceImage[data-capture-state=\"empty\"]") &&
+ "The selector must show unique views for the selected island only.");
+assert.ok(app.includes("const isDifferenceImage=image.id==='differenceImage'") &&
+ app.includes("image.hidden=isDifferenceImage") &&
+ app.includes("image.hidden=true") &&
+ app.includes("image.dataset.captureState='failed'") &&
+ app.includes("if(image.id==='differenceImage')updateCompareOverlay()"),
+ "An optional difference image must stay hidden while loading and after failure, and only appear after successful validation.");
+assert.ok(!app.includes("stage.querySelectorAll('img').forEach(image=>") &&
+ workbenchCss.includes("#compareStage.capture-compare-stage:not([hidden]):not(:fullscreen) #differenceImage{") &&
+ workbenchCss.includes("#compareStage.capture-compare-stage.show-difference:not([hidden]):not(:fullscreen) #differenceImage[data-capture-state=\"ready\"]") &&
  workbenchCss.includes("#beforeImage{z-index:1!important}") &&
  workbenchCss.includes("#afterImage{z-index:2!important}"),
- "Unavailable difference files must be hidden; both verified comparison images must remain visible in the correct layer order.");
-assert.ok(app.includes("Math.max(150,Math.min(230,Math.round(width*9/16)))") &&
-  app.includes("imageId==='differenceImage'") &&
-  app.includes("image.dataset.captureState='failed'") &&
-  workbenchCss.includes("height:230px!important") &&
-  workbenchCss.includes("max-height:230px!important"),
-  "The comparison height must have a hard 230px ceiling and a failed difference image must be removed from view.");
+ "The controls must never force an unavailable difference image back onto the screen; the two required images retain their correct order.");
+assert.ok(app.includes("const height=Math.max(minHeight,Math.min(maxHeight,Math.round(width*9/16)));") &&
+ app.includes("const minHeight=mobile?150:220;") &&
+ app.includes("const maxHeight=mobile?230:360;"),
+ "The viewer height must be calculated from the rendered width and explicitly capped on phones.");
 assert.ok(app.includes("const frame=frameMatch?String(Number(frameMatch[1])):'';"),
  "Zone labels must remove leading zeros from camera frame numbers.");
 assert.ok(css.includes(".capture-recent-grid.capture-island-carousel") && css.includes("scroll-snap-type: x mandatory") && css.includes("overflow-x: auto") && css.includes(".capture-island-card.is-selected"),
