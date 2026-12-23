@@ -934,6 +934,95 @@
     }
     return '';
   }
+  function renderIslandGallery(data){
+    const grid=$('captureRecentGrid');
+    const meta=$('captureRecentMeta');
+    if(!grid)return;
+    const zones=Array.isArray(data?.zones)?data.zones:[];
+    const previews=data?.previews||{};
+    const beforeBuild=String(data?.builds?.before?.build||'ANTES');
+    const afterBuild=String(data?.builds?.after?.build||'DESPUÉS');
+    const groups=new Map();
+    const sourceRank=id=>id.startsWith('latest:')?5:id.startsWith('recent:')?4:id.startsWith('focus:')?3:1;
+    const sourceLabel=id=>{
+      if(id.startsWith('latest:'))return 'NUEVA';
+      if(id.startsWith('recent:')){
+        return String(comparisonCatalog?.latest?.runId||'')===String(comparisonCatalog?.recent?.runId||'')
+          ?'NUEVA':'RECIENTE';
+      }
+      return id.startsWith('focus:')?'ENLAZADA':'ARCHIVO';
+    };
+    const viewLabel=zone=>{
+      const profile=String(zone.cameraProfile||zone.id||'');
+      if(profile.includes('wet-dry-transition'))return 'Arena húmeda y seca';
+      if(profile.includes('surf-foam'))return 'Espuma y rompiente';
+      const label=String(zone.label||zone.id||'Vista de costa')
+        .replace(/^(?:NUEVAS · ISLA \\d+|RECIENTES · ENCUADRES INDEPENDIENTES|ÚLTIMA TANDA PUBLICADA|PRIMEROS PLANOS RECIENTES · INDEPENDIENTES|PRIMEROS PLANOS ENLAZADOS|COMPARACIONES ENLAZADAS|ARCHIVO HISTÓRICO|ARCHIVO ORIGINAL) · /,'')
+        .replace(/^Isla\\s+\\d+\\s*[—-]\\s*/i,'')
+        .replace(/\\s*[—-]\\s*encuadre\\s+\\d+(?:\\/\\d+)?$/i,'').trim();
+      return label||'Vista de costa';
+    };
+    for(const zone of zones){
+      if(!Number.isInteger(zone.islandIndex)||zone.islandIndex<0||zone.islandIndex>12)continue;
+      const zonePreviews=previews[zone.id]||zone.previews||{};
+      const rows=Array.isArray(zone.phases)?zone.phases:[];
+      const usable=row=>row?.before?.cameraVerified===true&&row?.after?.cameraVerified===true&&
+        getPhaseCaptureUrl(zonePreviews,'before',row.id)&&getPhaseCaptureUrl(zonePreviews,'after',row.id);
+      const row=rows.find(item=>item.id===activePhase&&usable(item))||
+        rows.find(item=>item.id==='dawn'&&usable(item))||rows.find(usable);
+      if(!row)continue;
+      const id=String(zone.id||'');
+      const source=sourceLabel(id);
+      const profile=String(zone.cameraProfile||zone.id||'');
+      const item={
+        zoneId:id,phaseId:row.id,islandIndex:zone.islandIndex,
+        view:viewLabel(zone),profile,source,
+        before:getPhaseCaptureUrl(zonePreviews,'before',row.id),
+        after:getPhaseCaptureUrl(zonePreviews,'after',row.id),
+        score:sourceRank(id)*100+(profile.includes('wet-dry-transition')?8:0)+(activeCompareZone===id?1000:0)
+      };
+      if(!groups.has(zone.islandIndex))groups.set(zone.islandIndex,{index:zone.islandIndex,views:[],preferred:null});
+      const group=groups.get(zone.islandIndex);
+      group.views.push(item);
+      if(!group.preferred||item.score>group.preferred.score)group.preferred=item;
+    }
+    const islands=[...groups.values()].sort((a,b)=>a.index-b.index);
+    if(meta)meta.textContent=islands.length
+      ?islands.length+' islas · '+islands.reduce((sum,item)=>sum+item.views.length,0)+' vistas guardadas'
+      :'Esperando capturas verificadas';
+    if(!islands.length){
+      grid.innerHTML='<div class="capture-recent-empty">Las islas aparecerán aquí cuando haya comparaciones verificadas.</div>';
+      return;
+    }
+    grid.innerHTML=islands.map(group=>{
+      const item=group.preferred;
+      const selected=group.views.some(view=>view.zoneId===activeCompareZone);
+      const counts={
+        fresh:group.views.filter(view=>view.source==='NUEVA').length,
+        recent:group.views.filter(view=>view.source==='RECIENTE').length,
+        linked:group.views.filter(view=>view.source==='ENLAZADA').length,
+        archive:group.views.filter(view=>view.source==='ARCHIVO').length
+      };
+      const summary=[
+        counts.fresh?counts.fresh+' nuevas':null,
+        counts.recent?counts.recent+' recientes':null,
+        counts.linked?counts.linked+' enlazadas':null,
+        counts.archive?counts.archive+' archivo':null
+      ].filter(Boolean).join(' · ');
+      return '<button class="capture-recent-card capture-island-card'+(selected?' is-selected':'')+'" type="button" data-recent-zone="'+esc(item.zoneId)+'" data-recent-phase="'+esc(item.phaseId)+'" data-island-index="'+group.index+'" aria-pressed="'+String(selected)+'" aria-label="Abrir Isla '+(group.index+1)+', '+esc(item.view)+'">'+
+        '<span class="capture-recent-image"><img src="'+esc(item.after)+'" alt="Miniatura de Isla '+(group.index+1)+' · '+esc(item.view)+'" loading="lazy" decoding="async"><span>DESPUÉS · v'+esc(afterBuild)+'</span></span>'+
+        '<span class="capture-recent-card-copy"><strong>Isla '+String(group.index+1).padStart(2,'0')+'</strong><small>'+esc(item.view)+'</small><small class="capture-island-source">'+esc(summary||'Vista guardada')+'</small><small class="capture-island-version">v'+esc(beforeBuild)+' → v'+esc(afterBuild)+'</small></span>'+
+      '</button>';
+    }).join('');
+    grid.querySelectorAll('[data-recent-zone]').forEach(button=>button.addEventListener('click',()=>{
+      activeCompareZone=button.dataset.recentZone||'';
+      activePhase=button.dataset.recentPhase||'dawn';
+      document.querySelectorAll('[data-phase]').forEach(item=>item.setAttribute('aria-pressed',String(item.dataset.phase===activePhase)));
+      renderCompare(progressData);
+      $('compareStage')?.scrollIntoView({behavior:'smooth',block:'center'});
+    }));
+  }
+
   function hasPublishedComparison(data){
     const zones=Array.isArray(data?.zones)?data.zones:[];
     if(!zones.length||data?.previewPersistence?.status!=='published')return false;
@@ -1641,6 +1730,7 @@
       if(comparisonCatalogWarning)automaticStatus.textContent+=' · '+comparisonCatalogWarning;
       }
     }
+    if(!zones.length)renderIslandGallery(data);
     const persistence=data?.previewPersistence||manifest?.capturePersistence;
     const historyLink=$('compareHistoryLink');
     if(historyLink){
@@ -1677,6 +1767,7 @@
         if(current&&current!==selectedZone.id)zoneSelect.value=selectedZone.id;
       }
       renderZonePicker(zones,selectedZone);
+      renderIslandGallery(data);
       const island=Number.isInteger(selectedZone.islandIndex)?' · Isla '+(selectedZone.islandIndex+1):'';
       $('compareZoneMeta').textContent=(selectedZone.label||selectedZone.id)+island+' · cámara y hora sincronizadas en ambos builds';
       const phaseRows=selectedZone.phases||selectedPreviews?.phases||[];
