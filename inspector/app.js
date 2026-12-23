@@ -1444,13 +1444,18 @@
     if(imageId==='differenceImage'){
       const image=$('differenceImage');
       if(image){
+        image.onload=null;
+        image.onerror=null;
         image.hidden=true;
         image.style.setProperty('display','none','important');
+        image.style.setProperty('visibility','hidden','important');
         image.removeAttribute('src');
         image.dataset.captureUrl='';
         image.dataset.captureState='failed';
+        image.alt='';
       }
       updateCaptureDownloadButtons();
+      $('compareStage')?.classList.remove('show-difference');
       setCaptureSaveStatus('La imagen de diferencias no está disponible. Las capturas ANTES y DESPUÉS se mantienen.');
       return;
     }
@@ -1511,10 +1516,12 @@
       updateCaptureAssetStatus();
       return;
     }
-    image.hidden=false;
-    image.style.setProperty('display','block','important');
-    image.style.setProperty('visibility','visible','important');
+    const isDifferenceImage=image.id==='differenceImage';
+    image.hidden=isDifferenceImage;
+    image.style.setProperty('display',isDifferenceImage?'none':'block','important');
+    image.style.setProperty('visibility',isDifferenceImage?'hidden':'visible','important');
     image.style.setProperty('opacity','1','important');
+    if(isDifferenceImage)image.alt='Mapa de diferencias';
     image.dataset.captureUrl=safeUrl;
     image.dataset.captureState='loading';
     image.dataset.captureStrip=isStrip?'1':'0';
@@ -1530,7 +1537,13 @@
         return;
       }
       image.dataset.captureState='ready';
+      if(image.id==='differenceImage'){
+        image.hidden=false;
+        image.style.setProperty('display','block','important');
+        image.style.setProperty('visibility','visible','important');
+      }
       updateCaptureAssetStatus();
+      if(image.id==='differenceImage')updateCompareOverlay();
     };
     image.onerror=()=>{
       if(image.dataset.captureUrl!==safeUrl)return;
@@ -1559,7 +1572,13 @@
       image.src=importedComparisonObjectUrls.has(safeUrl)?safeUrl:(safeUrl+(safeUrl.includes('?')?'&':'?')+'refresh='+Date.now());
     }else if(image.complete&&image.naturalWidth>0){
       image.dataset.captureState='ready';
+      if(image.id==='differenceImage'){
+        image.hidden=false;
+        image.style.setProperty('display','block','important');
+        image.style.setProperty('visibility','visible','important');
+      }
       updateCaptureAssetStatus();
+      if(image.id==='differenceImage')updateCompareOverlay();
     }else if(image.complete&&image.naturalWidth===0){
       image.dataset.captureState='failed';
       showCompareImageFailure(image.id);
@@ -1657,10 +1676,16 @@
       stage.style.setProperty('min-height','0','important');
       stage.style.setProperty('max-height','none','important');
       stage.style.setProperty('aspect-ratio','16 / 9','important');
-      stage.querySelectorAll('img').forEach(image=>{
+      [ $('beforeImage'), $('afterImage') ].filter(Boolean).forEach(image=>{
         image.style.setProperty('object-fit','contain','important');
         image.style.setProperty('object-position','center','important');
       });
+      const differenceImage=$('differenceImage');
+      if(differenceImage?.dataset.captureState!=='ready'&&differenceImage){
+        differenceImage.hidden=true;
+        differenceImage.style.setProperty('display','none','important');
+        differenceImage.style.setProperty('visibility','hidden','important');
+      }
     }
     const zoneRow=document.querySelector('.capture-zone-quick-row');
     if(zoneRow){
@@ -1690,29 +1715,34 @@
 
   function fitCompareStage(){
     const stage=$('compareStage');
-    if(!stage||stage.hidden)return;
-    // Measure the actual image frame, not the wider card around it.
-    // The parent includes padding and was making the frame too tall on mobile.
+    if(!stage||stage.hidden||document.fullscreenElement===stage)return;
     const width=stage.getBoundingClientRect().width;
     if(!Number.isFinite(width)||width<80)return;
-    const height=Math.max(150,Math.min(230,Math.round(width*9/16)));
+    const mobile=window.matchMedia('(max-width:700px)').matches;
+    const minHeight=mobile?150:220;
+    const maxHeight=mobile?230:360;
+    const height=Math.max(minHeight,Math.min(maxHeight,Math.round(width*9/16)));
     stage.style.setProperty('display','block','important');
+    stage.style.setProperty('box-sizing','border-box','important');
     stage.style.setProperty('width','100%','important');
     stage.style.setProperty('height',height+'px','important');
-    stage.style.setProperty('min-height','0','important');
-    stage.style.setProperty('max-height',height+'px','important');
+    stage.style.setProperty('min-height',minHeight+'px','important');
+    stage.style.setProperty('max-height',maxHeight+'px','important');
     stage.style.setProperty('aspect-ratio','auto','important');
     stage.style.setProperty('overflow','hidden','important');
     stage.style.setProperty('flex','0 0 auto','important');
     stage.style.setProperty('align-self','flex-start','important');
-    stage.querySelectorAll('img').forEach(image=>{
-      image.style.setProperty('display','block','important');
-      image.style.setProperty('visibility','visible','important');
-      image.style.setProperty('opacity','1','important');
+    [ $('beforeImage'), $('afterImage') ].filter(Boolean).forEach(image=>{
       image.style.setProperty('height','100%','important');
       image.style.setProperty('max-height','100%','important');
+      image.style.setProperty('object-fit','contain','important');
       image.style.setProperty('object-position','center','important');
     });
+    const differenceImage=$('differenceImage');
+    if(differenceImage?.dataset.captureState!=='ready'&&differenceImage){
+      differenceImage.style.setProperty('display','none','important');
+      differenceImage.style.setProperty('visibility','hidden','important');
+    }
   }
   const scheduleCompareStageFit=()=>{
     window.requestAnimationFrame(()=>window.requestAnimationFrame(fitCompareStage));
@@ -2043,7 +2073,20 @@
     document.querySelectorAll('[data-compare-preset]').forEach(button=>{button.disabled=sideBySide||!stage.dataset.ready;});
     const modeButton=$('compareSideBySide');
     if(modeButton){modeButton.setAttribute('aria-pressed',String(sideBySide));modeButton.textContent=sideBySide?'Volver al barrido':'Lado a lado';}
-    stage.classList.toggle('show-difference',differenceVisible&&!!$('differenceImage').getAttribute('src'));
+    const differenceImage=$('differenceImage');
+    const differenceReady=differenceImage?.dataset.captureState==='ready';
+    stage.classList.toggle('show-difference',differenceVisible&&differenceReady);
+    if(!differenceReady){
+      if(differenceImage){
+        differenceImage.hidden=true;
+        differenceImage.style.setProperty('display','none','important');
+        differenceImage.style.setProperty('visibility','hidden','important');
+      }
+    }else{
+      differenceImage.hidden=false;
+      differenceImage.style.setProperty('display',differenceVisible?'block':'none','important');
+      differenceImage.style.setProperty('visibility',differenceVisible?'visible':'hidden','important');
+    }
     $('differenceToggle').checked=differenceVisible;
   }
   document.querySelectorAll('[data-phase]').forEach(button=>button.addEventListener('click',()=>{activePhase=button.dataset.phase;document.querySelectorAll('[data-phase]').forEach(x=>x.setAttribute('aria-pressed',String(x===button)));renderCompare(progressData);}));
