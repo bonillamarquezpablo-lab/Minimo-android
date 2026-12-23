@@ -13,8 +13,23 @@ assert.ok(html.includes('id="compareZone" class="capture-zone-native-select"')&&
   'The legacy select may remain only as a hidden compatibility control.');
 assert.ok(!html.includes('<select id="compareZone" aria-label="Zona del mundo para comparar">'),
   'Do not expose Android’s full-screen native select dialog.');
-assert.ok(/app\.js\?v=20261223\.2/.test(html)&&/unified-workbench\.css\?v=25/.test(html),
+assert.ok(/app\.js\?v=20261223\.2/.test(html)&&/unified-workbench\.css\?v=26/.test(html),
   'The mobile browser must fetch the new scripts and styles instead of cached copies.');
+
+assert.ok(html.indexOf('id="compareStage"')<html.indexOf('id="captureRecentGrid"') &&
+ html.indexOf('id="captureRecentGrid"')<html.indexOf('class="capture-selection-details"'),
+ 'The mobile reading order must be viewer, island carousel, then folded secondary controls.');
+assert.ok(css.includes('#comparativa .capture-compare-stage') &&
+ css.includes('aspect-ratio:16/9') &&
+ css.includes('object-fit:contain !important') &&
+ css.includes('height:auto') &&
+ css.includes('min-height:0'),
+ 'The mobile viewer must show the entire landscape capture at its natural 16:9 ratio.');
+assert.ok(css.includes('position:static !important') &&
+ css.includes('overflow-x:clip') &&
+ css.includes('capture-selection-details'),
+ 'The mobile navigation must not stick over the content and the page must not overflow horizontally.');
+
 
 for(const marker of [
   'function zonePickerGroup(zone)',
