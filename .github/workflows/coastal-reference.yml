@@ -207,7 +207,8 @@ jobs:
           elif [ "$GITHUB_REF" = "refs/heads/feat/inspector-coastal-texture-ab-capture" ]; then
             # The coastal A/B baseline must be the exact clean pre-texture release,
             # not an older 0.6.407 ancestor from the feature branch's diverged history.
-            BASE_REF="release/elsn-0.6.407-final"
+            # Pin the verified 0.6.407 pre-texture commit. The release branch moved to 0.6.409 after the candidate was merged.
+            BASE_REF="32f64016d1fb00323c5a9208a4601baa72797411"
             git fetch --no-tags origin "$BASE_REF"
             BASE_SHA="$(git rev-parse FETCH_HEAD)"
           else
