@@ -282,7 +282,9 @@ try{
   };
   const catalog={schema:1,original:{runId:String(archiveRunId),pairCount:104,indexPath:'runs/'+archiveRunId+'-comparison.json'},
     focused:{runId:String(remoteRunId),sourceOriginalRunId:String(archiveRunId),pairCount:16,matchedCameras:true,indexPath:'runs/'+remoteRunId+'-comparison.json'},
-    recent:{runId:String(recentRunId),pairCount:24,matchedCameras:false,indexPath:'runs/'+recentRunId+'-comparison.json'}};
+    recent:{runId:String(recentRunId),pairCount:24,matchedCameras:false,indexPath:'runs/'+recentRunId+'-comparison.json'},
+    latest:{runId:String(recentRunId),pairCount:24,captureScope:'island-coast-closeup-24',matchedCameras:false,
+      selectedIslands:[1],selectedProfiles:['surf-foam','wet-dry-transition'],indexPath:'runs/'+recentRunId+'-comparison.json'}};
   await remotePage.route('https://raw.githubusercontent.com/**',route=>{
     const url=new URL(route.request().url());
     if(url.pathname.endsWith('/comparison-catalog.json')){
