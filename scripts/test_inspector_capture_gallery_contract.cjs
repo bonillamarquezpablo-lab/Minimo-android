@@ -91,7 +91,7 @@ assert.ok(workbenchCss.includes(".capture-lab-hero") &&
  "The comparison workspace must have a distinct responsive visual-lab layout.");
 
 assert.ok(/phase1-live\.js\?v=12/.test(html) &&
- /app\.js\?v=20261223\.11/.test(html),
+ /app\.js\?v=20261223\.12/.test(html),
  "The live report and zone comparison scripts must use fresh cache keys.");
 assert.ok(app.includes("function getPhaseCaptureUrl") && app.includes("evidence-zone-grid") && app.includes("evidence-card-state"),"The gallery must group full-resolution pairs by island and hour.");
 
@@ -204,9 +204,11 @@ assert.ok(workbenchCss.includes('#beforeImage[data-capture-strip="1"]') &&
   app.includes("image.style.left=(-phaseIndex*100)+'%'"),
   "The compact frame must preserve the native four-phase strip width and per-phase camera offset instead of stretching the full strip.");
 assert.ok(!app.includes("image.style.setProperty('object-fit','contain','important');") &&
+  !app.includes("stage.style.setProperty('height','auto','important');") &&
+  !app.includes("stage.style.setProperty('aspect-ratio','16 / 9','important');") &&
   app.includes("image.style.objectFit='fill'") &&
   app.includes("image.style.objectFit='contain'"),
-  "The responsive size helper must not overwrite the fill/contain mode chosen for each capture type.");
+  "Only the frame-fitting helper may own height; it must preserve the fill/contain mode and per-phase strip crop.");
 assert.ok(app.includes("const height=Math.max(minHeight,Math.min(maxHeight,Math.round(width*9/16)));") &&
  app.includes("const minHeight=mobile?150:220;") &&
  app.includes("const maxHeight=mobile?230:360;"),
