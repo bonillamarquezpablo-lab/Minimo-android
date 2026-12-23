@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updatedAt": "2026-12-22T17:58:02.106Z",
+  "updatedAt": "2026-12-23T00:53:26.542Z",
   "original": {
     "runId": "50818288471",
     "indexPath": "runs/50818288471-comparison.json",
@@ -23,8 +23,8 @@
     ]
   },
   "recent": {
-    "runId": "51124257772",
-    "indexPath": "runs/51124257772-comparison.json",
+    "runId": "51104242306",
+    "indexPath": "runs/51104242306-comparison.json",
     "pairCount": 24,
     "matchedCameras": false,
     "selectedIslands": [
@@ -34,7 +34,7 @@
       "surf-foam",
       "wet-dry-transition"
     ],
-    "label": "Primeros planos recientes · 24 comparaciones de la isla 1"
+    "label": "Primeros planos anteriores · 24 comparaciones de la isla 1"
   },
   "latest": {
     "runId": "51124257772",
