@@ -183,8 +183,9 @@ assert.ok(publisher.includes("captureScope==='island-coast-closeup-24'") &&
  publisher.includes("Number(existingCatalog.focused.pairCount)!==16"),
  "The publisher must preserve the 104-image archive and matched 16-camera catalogue when publishing recent close-ups.");
 assert.ok(app.includes("allowedLatestScopes=['island-coast-smoke-4','island-coast-closeup-24','island-coast-40','full','single-view','single-coast-zone','capture-batch']") &&
- publisher.includes("['full','single-view','single-coast-zone','capture-batch'].includes(captureScope)"),
- "Every supported single-view, single-zone, batch and full comparison must be added to the latest Inspector catalogue slot.");
+ publisher.includes("['island-coast-smoke-4','island-coast-closeup-24','island-coast-40','full','single-view','single-coast-zone','capture-batch'].includes(captureScope)") &&
+ publisher.includes("latestRunId:catalog.latest.runId,latestPairCount:catalog.latest.pairCount"),
+ "Every supported coastal, single-view, single-zone, batch and full comparison must be added to the latest Inspector catalogue slot.");
 assert.ok(workflow.includes("if: always() && github.event_name != 'pull_request' && (github.ref_name == 'main' || github.ref_name == 'feat/inspector-single-view-capture' || github.ref_name == 'feat/inspector-coastal-texture-ab-capture' || github.ref_name == 'feat/sand-v3-microdetail-review')") &&
  workflow.includes("run: node scripts/publish-inspector-status.mjs") &&
  workflow.includes("if: always() && steps.status_payload.outcome == 'success'"),
@@ -195,6 +196,9 @@ assert.ok(app.includes("comparison?.sandRegion?.changedPixelRatio")&&app.include
  "The Inspector must display the sand-only difference separately from the whole-frame pixel change.");
 assert.ok(app.includes("String(data.builds.before.revision).slice(0,12)"),
  "The visible build labels must show the exact abbreviated commit for each side.");
-assert.ok(app.includes('liveCapturePollBusy=true')&&app.includes('},4000);'),
- "The Inspector must poll the lightweight live-capture feed every four seconds without refreshing all Actions metadata.");
+assert.ok(app.includes("async function fetchLiveCaptureProgress(run,force=false)") &&
+ app.includes("const liveInterval=run.status==='in_progress'?3500:0;") &&
+ app.includes("refreshDashboard(false),liveInterval") &&
+ app.includes("liveCaptureProgressRunId===runId"),
+ "The Inspector must poll the lightweight live-capture feed every 3.5 seconds for the active run without accepting a mismatched run ID.");
 console.log("Original 104 + matched 16 + independent recent 24 catalogue contract: PASS");
