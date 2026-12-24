@@ -1874,6 +1874,12 @@
     }
     $('beforeBuild').textContent=data?.builds?.before?.build||'—';
     $('afterBuild').textContent=data?.builds?.after?.build||'—';
+    const beforeRevision=String(data?.builds?.before?.revision||'');
+    const afterRevision=String(data?.builds?.after?.revision||'');
+    const beforeRevisionLabel=$('beforeBuildRevision');
+    const afterRevisionLabel=$('afterBuildRevision');
+    if(beforeRevisionLabel){beforeRevisionLabel.textContent=beforeRevision?'commit '+String(data.builds.before.revision).slice(0,12):'commit no disponible';beforeRevisionLabel.title=beforeRevision;}
+    if(afterRevisionLabel){afterRevisionLabel.textContent=afterRevision?'commit '+String(data.builds.after.revision).slice(0,12):'commit no disponible';afterRevisionLabel.title=afterRevision;}
     const zoneSelect=$('compareZone');
     let selectedZone=null,selectedPreviews=null,selectedPhase=null,stripMode=false;
     if(zones.length){
