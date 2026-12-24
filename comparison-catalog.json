@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updatedAt": "2026-12-23T18:05:33.051Z",
+  "updatedAt": "2026-12-24T04:44:54.593Z",
   "original": {
     "runId": "50818288471",
     "indexPath": "runs/50818288471-comparison.json",
@@ -23,8 +23,8 @@
     ]
   },
   "recent": {
-    "runId": "51104242306",
-    "indexPath": "runs/51104242306-comparison.json",
+    "runId": "51509333388",
+    "indexPath": "runs/51509333388-comparison.json",
     "pairCount": 24,
     "matchedCameras": false,
     "selectedIslands": [
@@ -34,13 +34,13 @@
       "surf-foam",
       "wet-dry-transition"
     ],
-    "label": "Primeros planos anteriores · 24 comparaciones de la isla 1"
+    "label": "Primeros planos recientes · 24 comparaciones independientes"
   },
   "latest": {
-    "runId": "51400587736",
-    "indexPath": "runs/51400587736-comparison.json",
-    "pairCount": 4,
-    "captureScope": "island-coast-smoke-4",
+    "runId": "51509333388",
+    "indexPath": "runs/51509333388-comparison.json",
+    "pairCount": 24,
+    "captureScope": "island-coast-closeup-24",
     "matchedCameras": false,
     "selectedIslands": [
       1
@@ -49,6 +49,6 @@
       "surf-foam",
       "wet-dry-transition"
     ],
-    "label": "Última tanda publicada · 4 comparaciones independientes"
+    "label": "Última tanda publicada · 24 comparaciones independientes"
   }
 }
