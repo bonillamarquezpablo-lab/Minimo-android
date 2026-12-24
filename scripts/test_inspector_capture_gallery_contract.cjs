@@ -159,7 +159,7 @@ assert.ok(app.includes("const latestId=String(catalog?.latest?.runId||'')") &&
  app.includes("ÚLTIMA TANDA PUBLICADA"),
  "The Inspector must load any latest complete verified coastal batch without replacing the 24-pair archive.");
 assert.ok(app.includes("if(newestAvailable?.zones?.length&&String(newestAvailable.runId)!==previousLatestId)") &&
- app.includes("const defaultLatestZone=newestAvailable.zones.find(zone=>/wet-dry-transition/.test(String(zone.id||''))) || newestAvailable.zones[0]") && app.includes("activeCompareZone=prefix+defaultLatestZone.id;"),
+ app.includes("const defaultLatestZone=newestAvailable.zones.find(zone=>/wet-dry-transition/.test(String(zone.id||'')))||newestAvailable.zones[0]") && app.includes("activeCompareZone=prefix+defaultLatestZone.id;"),
  "A newly published capture batch must become the selected gallery view automatically.");
 assert.ok(publisher.includes("async function readPublishedJson") &&
  publisher.includes("captureScope==='matched-original-16'") &&
