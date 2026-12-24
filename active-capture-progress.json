@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "runId": "51509333388",
-  "status": "running",
+  "status": "completed",
   "startedAt": "2026-12-24T04:29:39.492Z",
-  "updatedAt": "2026-12-24T04:41:10.659Z",
+  "updatedAt": "2026-12-24T04:41:11.958Z",
   "capturePlan": {
     "scope": "island-coast-closeup-24",
     "framesPerBuild": 24,
@@ -16,7 +16,7 @@
     ]
   },
   "progress": {
-    "updatedAt": "2026-12-24T04:41:10.602Z",
+    "updatedAt": "2026-12-24T04:41:11.898Z",
     "stage": "validation",
     "beforeVerified": 24,
     "afterVerified": 24,
@@ -24,7 +24,7 @@
     "verifiedPairs": 24,
     "missingPairs": [],
     "percent": 100,
-    "elapsedMs": 691110,
+    "elapsedMs": 692406,
     "averageCaptureMs": 7400,
     "remainingFrames": 0,
     "estimatedRemainingMs": 0,
