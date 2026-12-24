@@ -55,7 +55,7 @@ assert.ok(workbench.includes("elsn-inspector-live-reports") &&
  workbench.includes("renderInspectorLiveReport"),
  "The session report generated from Partida must be saved and displayed in Informe.");
 
-for(const marker of ["expandCapturePlan","createZoneInspectionShots","api.setCamera(camera)","api.setWaterState({time:hour,tide,freeze:true})","window.__ELSN_CAMERA_CONTROL","active-babylon-render-camera","renderedCameraReadback","cameraVerified","manifest.zones","phaseId"])
+for(const marker of ["expandCapturePlan","createZoneInspectionShots","api.setCamera(camera)","api.setWaterState({time:hour,tide,freeze:true})","window.__ELSN_CAMERA_CONTROL","game-owned-capture-camera","activeCameraMatchesCapture","renderedCameraReadback","cameraVerified","manifest.zones","phaseId"])
  assert.ok(hrafn.includes(marker),"The visual comparison runner must capture deterministic world zones: "+marker);
 for(const marker of ["ImageChops.difference","zone_id","phasePreviews","save_full_resolution_preview","preview_dir","beforeEdgeEnergy","afterEdgeEnergy"])
  assert.ok(report.includes(marker),"The multi-zone before/after report is missing: "+marker);
