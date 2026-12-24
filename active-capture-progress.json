@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "runId": "51503915107",
-  "status": "running",
+  "status": "failed",
   "startedAt": "2026-12-24T03:51:53.219Z",
-  "updatedAt": "2026-12-24T03:55:04.466Z",
+  "updatedAt": "2026-12-24T03:59:08.397Z",
   "capturePlan": {
     "scope": "island-coast-smoke-4",
     "framesPerBuild": 4,
@@ -16,7 +16,7 @@
     ]
   },
   "progress": {
-    "updatedAt": "2026-12-24T03:55:04.460Z",
+    "updatedAt": "2026-12-24T03:59:08.391Z",
     "stage": "after",
     "beforeVerified": 4,
     "afterVerified": 0,
@@ -29,7 +29,7 @@
       "coast-island-01-wet-dry-transition/noon"
     ],
     "percent": 50,
-    "elapsedMs": 191241,
+    "elapsedMs": 435172,
     "averageCaptureMs": 15905,
     "remainingFrames": 4,
     "estimatedRemainingMs": 63620,
@@ -53,5 +53,5 @@
       "verified": 0
     }
   },
-  "failure": null
+  "failure": "Error: after startup did not reach worldReady after 240109 ms. Diagnostics: {\"readyState\":\"complete\",\"bodyClass\":\"booting boot-failed\",\"testApiAvailable\":false,\"testApiMethods\":[],\"introOpen\":false,\"startupSmoke\":{\"startedAt\":\"2026-12-24T03:55:06.104Z\",\"consoleErrors\":[{\"at\":\"2026-12-24T03:55:25.448Z\",\"message\":\"BJS - [03:55:25]: Error compiling effect\"},{\"at\":\"2026-12-24T03:55:25.449Z\",\"message\":\"BJS - [03:55:25]: Unable to compile effect:\"},{\"at\":\"2026-12-24T03:55:25.450Z\",\"message\":\"BJS - [03:55:25]: Uniforms: world worldViewProjection beachTime shoreFoamStrength drySandStrength wetSandStrength shorelineSmoothness cameraPos view vFogInfos vFogColor sandSampler sandRoughSampler sandNormalSampler sandDetailSampler beachStateSampler\"},{\"at\":\"2026-12-24T03:55:25.450Z\",\"message\":\"BJS - [03:55:25]: Attributes: position normal uv color\"},{\"at\":\"2026-12-24T03:55:25.450Z\",\"message\":\"BJS - [03:55:25]: Defines:\\n#define VERTEXCOLOR\\n#define NUM_BONE_INFLUENCERS 0\\n#define NUM_MORPH_INFLUENCERS 0\\n#define FOG\"},{\"at\":\"2026-12-24T03:55:25.451Z\",\"message\":\"BJS - [03:55:25]: Error: Error: FRAGMENT SHADER ERROR: 0:48: 'sandDetailSampler' : undeclared identifier\\nERROR: 0:48: 'texture' : no matc"
 }
