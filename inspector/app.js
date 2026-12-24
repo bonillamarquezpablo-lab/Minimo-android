@@ -2,8 +2,8 @@
   'use strict';
   // Trigger the final mobile selector and command-center integration checks.
   const OWNER='bonillamarquezpablo-lab', REPO='Minimo-android', WORKFLOW='coastal-reference.yml';
-  const CAPTURE_BRANCH='feat/inspector-coastal-texture-ab-capture';
-  const CAPTURE_BASELINE='release/elsn-0.6.407-final';
+  const CAPTURE_BRANCH='feat/sand-v3-microdetail-review';
+  const CAPTURE_BASELINE='c6fc592095ffd453dfbf7830421a5d7087391fc5';
   const STATUS_BRANCH='inspector-status';
   const API='https://api.github.com/repos/'+OWNER+'/'+REPO;
   const GITHUB_WORKFLOW='https://github.com/'+OWNER+'/'+REPO+'/actions/workflows/'+WORKFLOW;
@@ -26,6 +26,7 @@
   let importedComparison=null;
   const importedComparisonObjectUrls=new Set();
   let currentToken='',refreshTimer=null,fetchBusy=false,refreshQueued=false,launching=false,latestRuns=[],activeRuns=[],selectedRunId=null,lastError=null,lastRunsFetchAt=0,lastJobsFetchAt=0,jobsRunId=null,lastProgressFetchAt=0,progressRunId=null,progressRunStatus=null,usedCachedApiResponse=false;
+  let liveCaptureProgressData=null,liveCaptureProgressRunId=null,lastLiveCaptureLookupAt=0;
   let lastApiFailure='';
   const API_CACHE_PREFIX='elsn-inspector-public-api:';
   const apiResponseCache=new Map();
@@ -299,6 +300,27 @@
     finally{window.clearTimeout(timeout);}
     return null;
   }
+  async function fetchLiveCaptureProgress(run,force=false){
+    const runId=String(run?.id||'');
+    if(!/^\d+$/.test(runId))return null;
+    const now=Date.now();
+    if(!force&&liveCaptureProgressRunId===runId&&now-lastLiveCaptureLookupAt<5000)return liveCaptureProgressData;
+    lastLiveCaptureLookupAt=now;
+    const controller=new AbortController();
+    const timeout=window.setTimeout(()=>controller.abort(),4500);
+    try{
+      const response=await fetch(RAW+'/active-capture-progress.json?cache='+now,{
+        method:'GET',mode:'cors',credentials:'omit',cache:'no-store',signal:controller.signal
+      });
+      if(!response.ok)return null;
+      const snapshot=await response.json();
+      if(String(snapshot?.runId||'')!==runId)return null;
+      liveCaptureProgressData=snapshot;
+      liveCaptureProgressRunId=runId;
+      return snapshot;
+    }catch(_){return null;}
+    finally{window.clearTimeout(timeout);}
+  }
   async function fetchComparisonIndex(runId){
     const id=String(runId||'');
     if(!/^\d+$/.test(id))return null;
@@ -518,6 +540,7 @@
         renderRunShell(activeRun);
       }
       const run=activeRun;
+      const liveCapturePromise=run?.status==='in_progress'?fetchLiveCaptureProgress(run,force):Promise.resolve(null);
       const comparisonNeedsRefresh=!publishedComparisonData||
         (run?.status==='completed'&&String(publishedComparisonRun?.id)!==String(run.id))||
         Date.now()-lastPublishedComparisonLookupAt>120000;
@@ -571,6 +594,22 @@
       renderCompare(displayManifest);
       renderRadar(displayManifest);
       renderTelemetry(displayManifest);
+      const liveCapture=await liveCapturePromise;
+      if(liveCapture?.status==='running'&&liveCapture.progress){
+        const live=liveCapture.progress;
+        const percent=Math.max(0,Math.min(100,Number(live.percent)||0));
+        const before=Math.max(0,Number(live.beforeVerified)||0);
+        const after=Math.max(0,Number(live.afterVerified)||0);
+        const etaMs=Number(live.estimatedRemainingMs);
+        const eta=Number.isFinite(etaMs)&&etaMs>=0?' · quedan '+formatElapsed(etaMs):'';
+        const progressMessage='Capturas en curso: '+Math.round(percent)+'% · ANTES '+before+' · DESPUÉS '+after+eta;
+        setCaptureSaveStatus(progressMessage);
+        if($('captureCloseup24Status'))$('captureCloseup24Status').textContent=progressMessage;
+      }else if(liveCapture?.status==='completed'){
+        const completionMessage='Capturas completadas · '+Math.max(0,Number(liveCapture.progress?.verifiedPairs)||0)+' parejas verificadas.';
+        setCaptureSaveStatus(completionMessage);
+        if($('captureCloseup24Status'))$('captureCloseup24Status').textContent=completionMessage;
+      }
       const latest=jobs.jobs?.find(job=>job.status==='in_progress');
       const current=latest?.steps?.find(step=>step.status==='in_progress');
       if(!phases.length&&!allSteps.length&&run.status==='in_progress'){
@@ -713,6 +752,59 @@
     }
   }
   $('captureRunButton')?.addEventListener('click',launchSingleCapture);
+  async function launchIslandCloseup24Capture(){
+    if(captureLaunching)return;
+    const button=$('captureCloseup24Button');
+    const status=$('captureCloseup24Status');
+    if(!button||!status)return;
+    saveToken();
+    if(!currentToken){
+      const details=$('tokenDetails');
+      if(details)details.open=true;
+      status.textContent='Abre Conexión avanzada, introduce tu token de GitHub con permiso Actions: Read and write y vuelve a pulsar.';
+      $('githubToken')?.focus();
+      return;
+    }
+    captureLaunching=true;
+    button.disabled=true;
+    button.textContent='Preparando comparación…';
+    status.textContent='Comparando tu versión instalada 0.6.404 con la candidata 0.6.409. Se generarán 24 parejas en Isla 1.';
+    const existingIds=new Set(latestRuns.map(run=>run.id)),clickedAt=Date.now();
+    const inputs={
+      inspection_level:'deep',
+      capture_island_coast_closeup_24:true,
+      before_ref:CAPTURE_BASELINE
+    };
+    try{
+      const response=await fetch(API+'/actions/workflows/'+WORKFLOW+'/dispatches',{
+        method:'POST',
+        headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+currentToken,'X-GitHub-Api-Version':'2022-11-28','Content-Type':'application/json'},
+        body:JSON.stringify({ref:CAPTURE_BRANCH,inputs})
+      });
+      if(!response.ok){
+        const body=await response.text();
+        throw new Error('GitHub rechazó la comparación ('+response.status+'): '+body.slice(0,260));
+      }
+      status.textContent='Solicitud aceptada. Localizando la ejecución…';
+      const run=await findNewDispatch(existingIds,CAPTURE_BRANCH,clickedAt);
+      if(run){
+        selectedRunId=run.id;
+        activeRun=run;
+        status.textContent='Comparación en marcha · ejecución #'+(run.run_number||run.id)+'. El progreso aparecerá aquí y las imágenes se publicarán automáticamente.';
+        await refreshDashboard(true);
+      }else{
+        status.textContent='GitHub aceptó la comparación. El Centro actualizará el estado cuando aparezca la ejecución.';
+        await refreshDashboard(true);
+      }
+    }catch(error){
+      status.textContent='No se pudo iniciar la comparación: '+String(error?.message||error);
+    }finally{
+      captureLaunching=false;
+      button.disabled=false;
+      button.textContent='Comparar 24 parejas';
+    }
+  }
+  $('captureCloseup24Button')?.addEventListener('click',launchIslandCloseup24Capture);
 
   function metricDelta(before,after,direction){
     if(!Number.isFinite(Number(before))||!Number.isFinite(Number(after)))return {label:'Sin comparación',kind:'neutral'};
