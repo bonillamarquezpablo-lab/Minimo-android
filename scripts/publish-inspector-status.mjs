@@ -313,7 +313,7 @@ async function main(){
         originalRunId:catalog.original.runId,focusedRunId:catalog.focused.runId,
         recentRunId:catalog.recent?.runId||null,latestRunId:catalog.latest?.runId||null};
       console.log('[INSPECTOR_COMPARISON_CATALOG_PUBLISHED] '+JSON.stringify(comparisonCatalogStatus));
-    }else if(['island-coast-smoke-4','island-coast-closeup-24','island-coast-40'].includes(captureScope)){
+    }else if(['island-coast-smoke-4','island-coast-closeup-24','island-coast-40','full','single-view','single-coast-zone','capture-batch'].includes(captureScope)){
       const existingCatalog=await readPublishedJson('comparison-catalog.json');
       if(!existingCatalog?.original||Number(existingCatalog.original.pairCount)!==104||
          !existingCatalog?.focused||Number(existingCatalog.focused.pairCount)!==16||

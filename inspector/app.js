@@ -373,7 +373,7 @@
          Number(catalog?.original?.pairCount)!==104||Number(catalog?.focused?.pairCount)!==16)return false;
       if(catalog?.recent&&(!/^\d+$/.test(recentId)||Number(catalog.recent.pairCount)!==24||
          catalog.recent.matchedCameras!==false))return false;
-      const allowedLatestScopes=['island-coast-smoke-4','island-coast-closeup-24','island-coast-40'];
+      const allowedLatestScopes=['island-coast-smoke-4','island-coast-closeup-24','island-coast-40','full','single-view','single-coast-zone','capture-batch'];
       if(catalog?.latest&&(!/^\d+$/.test(latestId)||!Number.isInteger(Number(catalog.latest.pairCount))||
          Number(catalog.latest.pairCount)<1||!allowedLatestScopes.includes(String(catalog.latest.captureScope||''))||
          catalog.latest.matchedCameras!==false))return false;
@@ -412,7 +412,8 @@
       const newestAvailable=availableLatest||availableRecent;
       if(newestAvailable?.zones?.length&&String(newestAvailable.runId)!==previousLatestId){
         const prefix=availableLatest&&String(availableLatest.runId)!==String(availableRecent?.runId||'')?'latest:':'recent:';
-        activeCompareZone=prefix+newestAvailable.zones[0].id;
+        const defaultLatestZone=newestAvailable.zones.find(zone=>/wet-dry-transition/.test(String(zone.id||'')))||newestAvailable.zones[0];
+        activeCompareZone=prefix+defaultLatestZone.id;
       }
       publishedComparisonRun={id:newestAvailable?.runId||focusedId,status:'completed',
         name:newestAvailable?'Últimas capturas y archivo de comparaciones':'Archivo original y primeros planos enlazados'};

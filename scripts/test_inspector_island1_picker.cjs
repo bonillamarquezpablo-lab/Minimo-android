@@ -13,7 +13,7 @@ assert.ok(html.includes('id="compareZone" class="capture-zone-native-select"')&&
   'The legacy select may remain only as a hidden compatibility control.');
 assert.ok(!html.includes('<select id="compareZone" aria-label="Zona del mundo para comparar">'),
   'Do not expose Android’s full-screen native select dialog.');
-assert.ok(/app\.js\?v=20261223\.2/.test(html)&&/unified-workbench\.css\?v=28/.test(html),
+assert.ok(/app\.js\?v=20261224\.4/.test(html)&&/unified-workbench\.css\?v=28/.test(html),
   'The mobile browser must fetch the new scripts and styles instead of cached copies.');
 
 assert.ok(html.indexOf('id="compareStage"')<html.indexOf('id="captureRecentGrid"') &&
@@ -54,7 +54,7 @@ for(const marker of [
   "id.startsWith('recent:')",
   "const preferredZone=",
   "const newestAvailable=availableLatest||availableRecent",
-  "activeCompareZone=prefix+newestAvailable.zones[0].id",
+  "const defaultLatestZone=newestAvailable.zones.find(zone=>/wet-dry-transition/.test(String(zone.id||'')))",
   "compareZoneTrigger",
   "compareZoneSearch",
   "compareZoneOptions",

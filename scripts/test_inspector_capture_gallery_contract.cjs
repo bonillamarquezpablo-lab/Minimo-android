@@ -81,7 +81,7 @@ assert.ok(workbenchCss.includes(".capture-lab-hero") &&
  "The comparison workspace must have a distinct responsive visual-lab layout.");
 
 assert.ok(/phase1-live\.js\?v=12/.test(html) &&
- /app\.js\?v=20261223\.2/.test(html),
+ /app\.js\?v=20261224\.4/.test(html),
  "The live report and zone comparison scripts must use fresh cache keys.");
 assert.ok(app.includes("function getPhaseCaptureUrl") && app.includes("evidence-zone-grid") && app.includes("evidence-card-state"),"The gallery must group full-resolution pairs by island and hour.");
 
@@ -151,7 +151,7 @@ assert.ok(app.includes("PRIMEROS PLANOS RECIENTES · INDEPENDIENTES") &&
  app.includes("encuadre independiente; no emparejado con las cámaras antiguas"),
  "Recent close-ups must appear as a distinct, clearly-labelled catalogue group.");
 assert.ok(app.includes("const latestId=String(catalog?.latest?.runId||'')") &&
- app.includes("allowedLatestScopes=['island-coast-smoke-4','island-coast-closeup-24','island-coast-40']") &&
+ app.includes("allowedLatestScopes=['island-coast-smoke-4','island-coast-closeup-24','island-coast-40','full','single-view','single-coast-zone','capture-batch']") &&
  app.includes("countVerifiedComparisonPairs(latest)===Number(catalog.latest?.pairCount)") &&
  app.includes("latest.capturePlan?.scope===String(catalog.latest?.captureScope||'')") &&
  app.includes("const latestValid=!!(") &&
@@ -159,11 +159,11 @@ assert.ok(app.includes("const latestId=String(catalog?.latest?.runId||'')") &&
  app.includes("ÚLTIMA TANDA PUBLICADA"),
  "The Inspector must load any latest complete verified coastal batch without replacing the 24-pair archive.");
 assert.ok(app.includes("if(newestAvailable?.zones?.length&&String(newestAvailable.runId)!==previousLatestId)") &&
- app.includes("activeCompareZone=prefix+newestAvailable.zones[0].id"),
+ app.includes("const defaultLatestZone=newestAvailable.zones.find(zone=>/wet-dry-transition/.test(String(zone.id||'')))||newestAvailable.zones[0]") && app.includes("activeCompareZone=prefix+defaultLatestZone.id;"),
  "A newly published capture batch must become the selected gallery view automatically.");
 assert.ok(publisher.includes("async function readPublishedJson") &&
  publisher.includes("captureScope==='matched-original-16'") &&
- publisher.includes("['island-coast-smoke-4','island-coast-closeup-24','island-coast-40'].includes(captureScope)") &&
+ publisher.includes("['island-coast-smoke-4','island-coast-closeup-24','island-coast-40','full','single-view','single-coast-zone','capture-batch'].includes(captureScope)") &&
  publisher.includes("latestRunId:catalog.latest.runId"),
  "The publisher must preserve the catalogue and automatically register complete verified coastal batches.");
 assert.ok(css.includes("#comparativa .capture-compare-stage") &&
