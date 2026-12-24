@@ -1258,6 +1258,8 @@ body.boot-failed #loading .loadBottom{width:min(520px,calc(100% - 20px))!importa
 body.game-running #loading{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important}
 
 </style>
+<!-- Local-only, bounded runtime diagnostics; does not alter startup readiness. -->
+<script src="./scripts/operation-trace-core.js?v=1"></script>
 </head>
 <body class="preflight audio-gate">
 <svg id="norseIconLibrary" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">
@@ -2728,6 +2730,31 @@ async function removeStrayDebugGeometry(targetScene){
   image.src='./assets/textures/sand-color.jpg';
  }
  blendCc0CoastalSand(texCoastalSand);
+ // Blend the user's dry-sand photograph over the existing procedural/CC0 PBR base.
+ function blendReferenceCoastalDrySand(target){
+  const image=new Image();
+  image.onload=()=>{
+   try{
+    const size=target.getSize().width,ctx=target.getContext();
+    ctx.save();ctx.globalCompositeOperation='soft-light';ctx.globalAlpha=.74;
+    ctx.drawImage(image,0,0,size,size);ctx.restore();target.update(false);
+    console.info('Coastal dry-sand reference blended',{source:'user coastal texture',width:size,height:size});
+   }catch(error){console.warn('No se pudo mezclar la referencia de arena seca; se mantiene la base PBR.',error);}
+  };
+  image.onerror=()=>console.warn('No se pudo cargar la referencia de arena seca; se mantiene la base procedural.');
+  image.src='./assets/textures/coast-dry-sand.webp';
+ }
+ blendReferenceCoastalDrySand(texCoastalSand);
+ const texCoastalWetSandPhoto=new B.Texture('./assets/textures/coast-wet-sand.webp',scene,false,true,B.Texture.TRILINEAR_SAMPLINGMODE);
+ const texCoastalOceanPhoto=new B.Texture('./assets/textures/coast-ocean.webp',scene,false,true,B.Texture.TRILINEAR_SAMPLINGMODE);
+ const texCoastalFoamMask=new B.Texture('./assets/textures/coast-foam-mask.webp',scene,false,true,B.Texture.TRILINEAR_SAMPLINGMODE);
+ [texCoastalWetSandPhoto,texCoastalOceanPhoto,texCoastalFoamMask].forEach(texture=>{
+  texture.wrapU=B.Texture.WRAP_ADDRESSMODE;texture.wrapV=B.Texture.WRAP_ADDRESSMODE;
+  texture.anisotropicFilteringLevel=maxAnisotropy;
+ });
+ // White in the grayscale mask means foam; black opens the existing animated water sheet.
+ texCoastalFoamMask.getAlphaFromRGB=true;texCoastalFoamMask.level=.92;
+ texCoastalFoamMask.uScale=6;texCoastalFoamMask.vScale=6;
  const texCoastalSandNormalPbr=new B.Texture('./assets/textures/sand-normal-gl.jpg',scene,false,true,B.Texture.TRILINEAR_SAMPLINGMODE);
  const texCoastalSandRoughnessPbr=new B.Texture('./assets/textures/sand-roughness.jpg',scene,false,true,B.Texture.TRILINEAR_SAMPLINGMODE);
  [texCoastalSandNormalPbr,texCoastalSandRoughnessPbr].forEach(texture=>{
@@ -2753,6 +2780,8 @@ async function removeStrayDebugGeometry(targetScene){
   applyTexture(M.tunic,texCloth,2);applyTexture(M.red,texCloth,2);applyTexture(M.blueCloth,texCloth,2);
  applyTexture(M.greenCloth,texCloth,2);applyTexture(M.ochreCloth,texCloth,2);applyTexture(M.leather,texLeather,2);
  applyTexture(M.fur,texCloth,2);applyTexture(M.thatch,texThatched,2.4);applyTexture(M.water,texWater,17.5);
+ // Keep the existing water shader, waves and normal map; only replace its diffuse albedo.
+ M.water.diffuseTexture=texCoastalOceanPhoto;M.water.diffuseTexture.uScale=17.5;M.water.diffuseTexture.vScale=17.5;
   M.birch.diffuseTexture=texBark;M.birch.diffuseColor=new B.Color3(.86,.84,.76);M.birch.specularColor=new B.Color3(.035,.035,.03);
   [M.hutWoodAmber,M.hutWoodWeathered,M.hutWoodDeep].forEach(m=>applyTexture(m,texWood,2.25));[M.hutThatchGold,M.hutThatchShade].forEach(m=>applyTexture(m,texThatched,2.65));applyTexture(M.hutStone,texStone,2.1);applyTexture(M.hutMoss,texGrass,2.2);
  // Mapas normales ligeros: dan relieve fino a hierba, piedra, cuero, tela y madera.
@@ -3740,7 +3769,7 @@ M.water.diffuseTexture.uOffset=(oceanTime*.010)%1;M.water.diffuseTexture.vOffset
 
  const coastalSeabedMeshes=[];
  const coastalSeabedMaterial=new B.PBRMaterial('NordicSubmergedSandPBR',scene);
- coastalSeabedMaterial.albedoTexture=texCoastalSand;
+ coastalSeabedMaterial.albedoTexture=texCoastalWetSandPhoto;
  coastalSeabedMaterial.albedoColor=new B.Color3(1,1,1);
  coastalSeabedMaterial.bumpTexture=texCoastalSandNormalPbr;
  coastalSeabedMaterial.metallic=0;
@@ -3946,7 +3975,7 @@ varying vec2 vUV;varying vec3 vNormalW;varying vec3 vWorldPos;varying vec4 vColo
 void main(void){vec4 wp=world*vec4(position,1.0);vUV=uv;vWorldPos=wp.xyz;vNormalW=normalize((world*vec4(normal,0.0)).xyz);vColor=color;gl_Position=worldViewProjection*vec4(position,1.0);}`;
    B.Effect.ShadersStore.norseLivingBeachPixelShader=`precision highp float;
 varying vec2 vUV;varying vec3 vNormalW;varying vec3 vWorldPos;varying vec4 vColor;
-uniform sampler2D sandSampler;uniform sampler2D sandRoughSampler;uniform sampler2D sandNormalSampler;uniform sampler2D beachStateSampler;
+uniform sampler2D sandSampler;uniform sampler2D wetSandSampler;uniform sampler2D sandRoughSampler;uniform sampler2D sandNormalSampler;uniform sampler2D beachStateSampler;
 uniform float beachTime;uniform float shoreFoamStrength;uniform float drySandStrength;uniform float wetSandStrength;uniform float shorelineSmoothness;uniform vec3 cameraPos;
 vec2 rotateUv(vec2 p,float a){float c=cos(a),s=sin(a);return vec2(c*p.x-s*p.y,s*p.x+c*p.y);}
 float hash21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -3971,7 +4000,9 @@ void main(void){
  vec3 dryColor=sand.rgb*vec3(1.12,1.06,.96);
  float broadVariation=noise21(worldXZ*.23+vec2(8.2,2.6)),mediumGrain=noise21(worldXZ*2.15+vec2(5.3,11.2)),grainVariation=noise21(worldXZ*6.3+vec2(1.7,5.4)),microGrain=noise21(worldXZ*17.5+vec2(13.1,2.8));
   dryColor*=1.0+(broadVariation-.5)*.13*drySandStrength+(mediumGrain-.5)*.065*drySandStrength+(grainVariation-.5)*.052*drySandStrength+(microGrain-.5)*.022*drySandStrength;
- vec3 wetColor=dryColor*vec3(.84,.82,.76)+vec3(.010,.009,.006);
+ vec4 wetPhotoA=texture2D(wetSandSampler,sandUvA),wetPhotoB=texture2D(wetSandSampler,sandUvB),wetPhotoC=texture2D(wetSandSampler,sandUvC);
+ vec3 wetPhoto=mix(mix(wetPhotoA.rgb,wetPhotoB.rgb,.34),wetPhotoC.rgb,.18);
+ vec3 wetColor=mix(dryColor*vec3(.84,.82,.76)+vec3(.010,.009,.006),wetPhoto*vec3(.96,.98,1.02),.78);
  vec3 color=mix(dryColor,wetColor,humidity);
  // Wind ripples follow one world-space wind axis, not the island radius.
  float windWarp=noise21(rotateUv(worldXZ*.31,-.39)+vec2(2.4,7.1));
@@ -4015,8 +4046,8 @@ void main(void){
  gl_FragColor=vec4(color,clamp(vColor.a,0.0,1.0));
 }`;
   }
-  const material=new B.ShaderMaterial('LivingBeachSandMaterial_'+index,scene,'norseLivingBeach',{attributes:['position','normal','uv','color'],uniforms:['world','worldViewProjection','beachTime','shoreFoamStrength','drySandStrength','wetSandStrength','shorelineSmoothness','cameraPos'],samplers:['sandSampler','sandRoughSampler','sandNormalSampler','beachStateSampler']});
-  material.setTexture('sandSampler',texCoastalSand);material.setTexture('sandRoughSampler',texCoastalSandRoughnessPbr);material.setTexture('sandNormalSampler',texCoastalSandNormalPbr);material.setTexture('beachStateSampler',coastalStateTexture);
+  const material=new B.ShaderMaterial('LivingBeachSandMaterial_'+index,scene,'norseLivingBeach',{attributes:['position','normal','uv','color'],uniforms:['world','worldViewProjection','beachTime','shoreFoamStrength','drySandStrength','wetSandStrength','shorelineSmoothness','cameraPos'],samplers:['sandSampler','wetSandSampler','sandRoughSampler','sandNormalSampler','beachStateSampler']});
+  material.setTexture('sandSampler',texCoastalSand);material.setTexture('wetSandSampler',texCoastalWetSandPhoto);material.setTexture('sandRoughSampler',texCoastalSandRoughnessPbr);material.setTexture('sandNormalSampler',texCoastalSandNormalPbr);material.setTexture('beachStateSampler',coastalStateTexture);
   material.setFloat('beachTime',0);material.setFloat('shoreFoamStrength',.82);material.setFloat('drySandStrength',1);material.setFloat('wetSandStrength',1);material.setFloat('shorelineSmoothness',1);
   material.setVector3('cameraPos',scene.activeCamera&&scene.activeCamera.position?scene.activeCamera.position:v(0,6,0));
   material.backFaceCulling=false;material.alpha=1;material.transparencyMode=B.Material.MATERIAL_ALPHABLEND;material.disableDepthWrite=false;
@@ -4449,6 +4480,7 @@ void main(void){
   material.diffuseColor=new B.Color3(.98,.995,1);material.emissiveColor=new B.Color3(.12,.15,.16);
   material.specularColor=new B.Color3(.34,.38,.40);material.specularPower=56;
   material.bumpTexture=M.water.bumpTexture||albedoNormalWater;
+  material.opacityTexture=texCoastalFoamMask;
   material.useVertexColors=true;material.useVertexAlpha=true;material.backFaceCulling=false;
   material.alpha=.88;material.transparencyMode=B.Material.MATERIAL_ALPHABLEND;material.disableDepthWrite=true;
   mesh.material=material;mesh.isPickable=false;mesh.receiveShadows=false;mesh.castShadows=false;
@@ -4493,6 +4525,7 @@ void main(void){
   waveBodyMaterial.diffuseColor=new B.Color3(.30,.45,.49);waveBodyMaterial.emissiveColor=new B.Color3(.025,.045,.05);
   waveBodyMaterial.specularColor=new B.Color3(.68,.80,.84);waveBodyMaterial.specularPower=54;
   waveBodyMaterial.bumpTexture=M.water.bumpTexture||albedoNormalWater;
+  waveBodyMaterial.opacityTexture=texCoastalFoamMask;
   waveBodyMaterial.useVertexColors=true;waveBodyMaterial.useVertexAlpha=true;waveBodyMaterial.backFaceCulling=false;
   waveBodyMaterial.alpha=.68;waveBodyMaterial.transparencyMode=B.Material.MATERIAL_ALPHABLEND;waveBodyMaterial.disableDepthWrite=true;
   waveBodyMesh.material=waveBodyMaterial;waveBodyMesh.isPickable=false;waveBodyMesh.receiveShadows=false;waveBodyMesh.castShadows=false;waveBodyMesh.hasVertexAlpha=true;waveBodyMesh.renderingGroupId=0;
