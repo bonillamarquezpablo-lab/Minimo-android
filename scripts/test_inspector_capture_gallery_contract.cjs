@@ -160,12 +160,12 @@ assert.ok(css.includes(".capture-recent-grid.capture-island-carousel") && css.in
 assert.ok(app.includes("Number(catalog.recent.pairCount)!==24") &&
  app.includes("catalog.recent.matchedCameras!==false") &&
  app.includes("recent.capturePlan?.scope!=='island-coast-closeup-24'") &&
- app.includes("countVerifiedComparisonPairs(recent)!==24"),
+ app.includes("countVerifiedComparisonPairs(recent)===24"),
  "The Inspector must continue validating the 24-pair archive of independent close-ups.");
 assert.ok(app.includes("const latestId=String(catalog?.latest?.runId||'')") &&
  app.includes("allowedLatestScopes=['island-coast-smoke-4','island-coast-closeup-24','island-coast-40','full','single-view','single-coast-zone','capture-batch']") &&
- app.includes("countVerifiedComparisonPairs(latest)!==Number(catalog.latest.pairCount)") &&
- app.includes("latest.capturePlan?.scope!==String(catalog.latest.captureScope)") &&
+ app.includes("countVerifiedComparisonPairs(latest)===Number(catalog.latest?.pairCount)") &&
+ app.includes("latest.capturePlan?.scope===String(catalog.latest?.captureScope||'')") &&
  app.includes("NUEVAS · ISLA 01"),
  "The Inspector must automatically load the latest verified capture batch even when it contains fewer than 24 pairs.");
 assert.ok(app.includes("if(latestId&&latestId!==previousLatestId&&latest?.zones?.length)") &&
