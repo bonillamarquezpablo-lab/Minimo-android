@@ -21,7 +21,7 @@ const requiredScopes=[
 for(const scope of requiredScopes){
   assert.ok(uiScopes.includes(scope),'The Inspector must display the automatically published capture type: '+scope);
 }
-assert.ok(publisher.includes("['full','single-view','single-coast-zone','capture-batch'].includes(captureScope)"),
+assert.ok(publisher.includes("['island-coast-smoke-4','island-coast-closeup-24','island-coast-40','full','single-view','single-coast-zone','capture-batch'].includes(captureScope)"),
   'The publisher must continue adding full, single-view, single-zone and batch runs to the latest slot.');
 assert.ok(publisher.includes("runs/'+RUN_ID+'-comparison.json'")&&publisher.includes("'comparison-catalog.json'"),
   'The publisher must save the full-resolution comparison index and update the public catalogue.');
