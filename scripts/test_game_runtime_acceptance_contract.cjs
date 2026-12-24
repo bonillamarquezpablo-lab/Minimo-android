@@ -224,7 +224,7 @@ assert.match(httpsServer, /load_cert_chain/);
 for (const marker of [
   "#newGameChoice",
   "worldReady === true",
-  "npcRoster.ready === true",
+  "npcRoster.gameplayReady === true",
   "npcVisuals?.nearbyFallbackCount,0",
   "optionalNpcModels",
   "assert.equal(startupResources.worldPreparation?.status, 'ready'",
