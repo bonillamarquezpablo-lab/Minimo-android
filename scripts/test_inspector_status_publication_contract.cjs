@@ -85,7 +85,7 @@ assert.match(publisher,/sourceOriginalRunId:originalRunId/,
 assert.match(publisher,/referenceCameraVerified:phase\.before\?\.referenceCameraVerified===true/);
 assert.match(publisher,/referenceCameraVerified:phase\.after\?\.referenceCameraVerified===true/);
 assert.ok(publisher.includes("captureScope==='matched-original-16'") &&
-  publisher.includes("['island-coast-smoke-4','island-coast-closeup-24','island-coast-40'].includes(captureScope)") &&
+  publisher.includes("['island-coast-smoke-4','island-coast-closeup-24','island-coast-40','full','single-view','single-coast-zone','capture-batch'].includes(captureScope)") &&
   publisher.includes("['full','single-view','single-coast-zone','capture-batch'].includes(captureScope)"),
   'Verified matched, coastal, single-view, single-zone, batch and full capture modes may update the shared comparison catalog.');
 assert.ok(publisher.includes("latest={") && publisher.includes("captureScope,matchedCameras:false") &&

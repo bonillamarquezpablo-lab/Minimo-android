@@ -5155,7 +5155,8 @@ void main(void){
    if((foamSlices&3)===0)await new Promise(resolve=>setTimeout(resolve,0));
   }
   if(tidalFoamWorkPending)throw new Error('La espuma de la rompiente no terminó de prepararse en la isla '+(islandIndex+1)+'.');
-  for(let frame=0;frame<3;frame++)await new Promise(resolve=>requestAnimationFrame(resolve));
+  const waitForCoastalCaptureFrame=()=>new Promise(resolve=>{let settled=false,rafId=0,timerId=0;const finish=()=>{if(settled)return;settled=true;if(timerId)clearTimeout(timerId);resolve();};timerId=setTimeout(()=>{if(rafId&&typeof cancelAnimationFrame==='function')cancelAnimationFrame(rafId);finish();},50);try{if(typeof requestAnimationFrame==='function')rafId=requestAnimationFrame(finish);else finish();}catch(_){finish();}});
+  for(let frame=0;frame<3;frame++)await waitForCoastalCaptureFrame();
   const readyCellCount=countReadyCells(),totalCells=layer.coastalState.size;
   workState=GroundDynamics.coastalWorkState();
   const stateComplete=readyCellCount===totalCells&&!workState.pending&&layer.inspectionStatePrepared===true;
