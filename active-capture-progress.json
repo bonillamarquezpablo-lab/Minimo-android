@@ -1,12 +1,12 @@
 {
   "schema": 1,
-  "runId": "51505239663",
-  "status": "failed",
-  "startedAt": "2026-12-24T04:01:34.667Z",
-  "updatedAt": "2026-12-24T04:04:04.798Z",
+  "runId": "51507466362",
+  "status": "running",
+  "startedAt": "2026-12-24T04:16:28.144Z",
+  "updatedAt": "2026-12-24T04:17:38.226Z",
   "capturePlan": {
-    "scope": "island-coast-smoke-4",
-    "framesPerBuild": 4,
+    "scope": "island-coast-closeup-24",
+    "framesPerBuild": 24,
     "selectedIslands": [
       1
     ],
@@ -16,42 +16,56 @@
     ]
   },
   "progress": {
-    "updatedAt": "2026-12-24T04:04:04.784Z",
-    "stage": "after",
-    "beforeVerified": 4,
+    "updatedAt": "2026-12-24T04:17:38.226Z",
+    "stage": "before",
+    "beforeVerified": 0,
     "afterVerified": 0,
-    "expected": 4,
+    "expected": 24,
     "verifiedPairs": 0,
     "missingPairs": [
-      "coast-island-01-surf-foam/dawn",
-      "coast-island-01-surf-foam/noon",
-      "coast-island-01-wet-dry-transition/dawn",
-      "coast-island-01-wet-dry-transition/noon"
+      "coast-island-01-surf-foam-view-01/dawn",
+      "coast-island-01-surf-foam-view-01/noon",
+      "coast-island-01-surf-foam-view-01/dusk",
+      "coast-island-01-surf-foam-view-01/midnight",
+      "coast-island-01-wet-dry-transition-view-01/dawn",
+      "coast-island-01-wet-dry-transition-view-01/noon",
+      "coast-island-01-wet-dry-transition-view-01/dusk",
+      "coast-island-01-wet-dry-transition-view-01/midnight",
+      "coast-island-01-surf-foam-view-02/dawn",
+      "coast-island-01-surf-foam-view-02/noon",
+      "coast-island-01-surf-foam-view-02/dusk",
+      "coast-island-01-surf-foam-view-02/midnight",
+      "coast-island-01-wet-dry-transition-view-02/dawn",
+      "coast-island-01-wet-dry-transition-view-02/noon",
+      "coast-island-01-wet-dry-transition-view-02/dusk",
+      "coast-island-01-wet-dry-transition-view-02/midnight",
+      "coast-island-01-surf-foam-view-03/dawn",
+      "coast-island-01-surf-foam-view-03/noon",
+      "coast-island-01-surf-foam-view-03/dusk",
+      "coast-island-01-surf-foam-view-03/midnight",
+      "coast-island-01-wet-dry-transition-view-03/dawn",
+      "coast-island-01-wet-dry-transition-view-03/noon",
+      "coast-island-01-wet-dry-transition-view-03/dusk",
+      "coast-island-01-wet-dry-transition-view-03/midnight"
     ],
-    "percent": 50,
-    "elapsedMs": 150117,
-    "averageCaptureMs": 7913,
-    "remainingFrames": 4,
-    "estimatedRemainingMs": 31652,
-    "lastCapture": {
-      "build": "before",
-      "zoneId": "coast-island-01-wet-dry-transition",
-      "phase": "noon",
-      "file": "before/coast-island-01-wet-dry-transition/noon.png",
-      "captureMs": 4066
-    },
+    "percent": 0,
+    "elapsedMs": 70082,
+    "averageCaptureMs": null,
+    "remainingFrames": 48,
+    "estimatedRemainingMs": null,
+    "lastCapture": null,
     "focusReviewCount": 0
   },
   "livePairs": [],
   "builds": {
     "before": {
       "build": "0.6.409",
-      "verified": 4
+      "verified": 0
     },
     "after": {
-      "build": "0.6.409",
+      "build": null,
       "verified": 0
     }
   },
-  "failure": "Error: Comparación rechazada: antes y después apuntan al mismo build 0.6.409.\n    at file:///home/runner/work/Minimo-android/Minimo-android/scripts/hrafn-before-after.mjs:1155:11"
+  "failure": null
 }
