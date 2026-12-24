@@ -168,8 +168,9 @@ assert.ok(app.includes("const latestId=String(catalog?.latest?.runId||'')") &&
  app.includes("latest.capturePlan?.scope===String(catalog.latest?.captureScope||'')") &&
  app.includes("NUEVAS · ISLA 01"),
  "The Inspector must automatically load the latest verified capture batch even when it contains fewer than 24 pairs.");
-assert.ok(app.includes("if(latestId&&latestId!==previousLatestId&&latest?.zones?.length)") &&
- app.includes("const defaultLatestZone=latest.zones.find(zone=>/wet-dry-transition/.test(String(zone.id||'')))||latest.zones[0]") &&
+assert.ok(app.includes("const newestAvailable=availableLatest||availableRecent") &&
+ app.includes("if(newestAvailable?.zones?.length&&String(newestAvailable.runId)!==previousLatestId)") &&
+ app.includes("const defaultLatestZone=newestAvailable.zones.find(zone=>/wet-dry-transition/.test(String(zone.id||'')))||newestAvailable.zones[0]") &&
  app.includes("activeCompareZone=prefix+defaultLatestZone.id"),
  "A newly published batch must open on the latest Island 1 sand-transition view instead of leaving the user on an older image set.");
 assert.ok(app.includes("RECIENTES · ENCUADRES INDEPENDIENTES") &&
