@@ -1,12 +1,12 @@
 {
   "schema": 1,
-  "runId": "51593642500",
-  "status": "completed",
-  "startedAt": "2026-12-24T13:22:06.803Z",
-  "updatedAt": "2026-12-24T13:25:42.047Z",
+  "runId": "51599357754",
+  "status": "running",
+  "startedAt": "2026-12-24T13:57:25.059Z",
+  "updatedAt": "2026-12-24T13:58:27.811Z",
   "capturePlan": {
-    "scope": "island-coast-smoke-4",
-    "framesPerBuild": 4,
+    "scope": "island-coast-closeup-24",
+    "framesPerBuild": 24,
     "selectedIslands": [
       1
     ],
@@ -16,201 +16,55 @@
     ]
   },
   "progress": {
-    "updatedAt": "2026-12-24T13:25:42.037Z",
-    "stage": "validation",
-    "beforeVerified": 4,
-    "afterVerified": 4,
-    "expected": 4,
-    "verifiedPairs": 4,
-    "missingPairs": [],
-    "percent": 100,
-    "elapsedMs": 215234,
-    "averageCaptureMs": 9289,
-    "remainingFrames": 0,
-    "estimatedRemainingMs": 0,
-    "lastCapture": {
-      "build": "after",
-      "zoneId": "coast-island-01-wet-dry-transition",
-      "phase": "noon",
-      "file": "after/coast-island-01-wet-dry-transition/noon.png",
-      "captureMs": 4455
-    },
+    "updatedAt": "2026-12-24T13:58:27.810Z",
+    "stage": "before",
+    "beforeVerified": 0,
+    "afterVerified": 0,
+    "expected": 24,
+    "verifiedPairs": 0,
+    "missingPairs": [
+      "coast-island-01-surf-foam-view-01/dawn",
+      "coast-island-01-surf-foam-view-01/noon",
+      "coast-island-01-surf-foam-view-01/dusk",
+      "coast-island-01-surf-foam-view-01/midnight",
+      "coast-island-01-wet-dry-transition-view-01/dawn",
+      "coast-island-01-wet-dry-transition-view-01/noon",
+      "coast-island-01-wet-dry-transition-view-01/dusk",
+      "coast-island-01-wet-dry-transition-view-01/midnight",
+      "coast-island-01-surf-foam-view-02/dawn",
+      "coast-island-01-surf-foam-view-02/noon",
+      "coast-island-01-surf-foam-view-02/dusk",
+      "coast-island-01-surf-foam-view-02/midnight",
+      "coast-island-01-wet-dry-transition-view-02/dawn",
+      "coast-island-01-wet-dry-transition-view-02/noon",
+      "coast-island-01-wet-dry-transition-view-02/dusk",
+      "coast-island-01-wet-dry-transition-view-02/midnight",
+      "coast-island-01-surf-foam-view-03/dawn",
+      "coast-island-01-surf-foam-view-03/noon",
+      "coast-island-01-surf-foam-view-03/dusk",
+      "coast-island-01-surf-foam-view-03/midnight",
+      "coast-island-01-wet-dry-transition-view-03/dawn",
+      "coast-island-01-wet-dry-transition-view-03/noon",
+      "coast-island-01-wet-dry-transition-view-03/dusk",
+      "coast-island-01-wet-dry-transition-view-03/midnight"
+    ],
+    "percent": 0,
+    "elapsedMs": 62751,
+    "averageCaptureMs": null,
+    "remainingFrames": 48,
+    "estimatedRemainingMs": null,
+    "lastCapture": null,
     "focusReviewCount": 0
   },
-  "livePairs": [
-    {
-      "zoneId": "coast-island-01-surf-foam",
-      "phaseId": "dawn",
-      "islandIndex": 0,
-      "zoneLabel": "Isla 01 — Espuma y rompiente",
-      "hour": 6,
-      "cameraVerified": true,
-      "camera": {
-        "x": 38.18376618407356,
-        "y": 1.15,
-        "z": 38.18376618407357,
-        "targetX": 41.012193308819754,
-        "targetY": 0.08,
-        "targetZ": 41.01219330881976
-      },
-      "cameraFingerprint": "a7d3936c4093d9b9441107072e9de1e1d200f8fb38b731233b373a897bb3650f",
-      "plannedCameraFingerprint": "a7d3936c4093d9b9441107072e9de1e1d200f8fb38b731233b373a897bb3650f",
-      "cameraReadback": {
-        "source": "game-owned-capture-camera",
-        "sceneName": "game-scene",
-        "activeCameraName": "thirdPerson",
-        "activeCameraMatchesCapture": true,
-        "captureLocked": true,
-        "cameraMode": "free",
-        "camera": {
-          "x": 38.18377,
-          "y": 1.15,
-          "z": 38.18377
-        },
-        "target": {
-          "x": 41.01219,
-          "y": 0.08,
-          "z": 41.01219
-        },
-        "requestedAtMs": 64742.4,
-        "renderedFrames": 18
-      },
-      "beforeUrl": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/live/runs/51593642500/coast-island-01-surf-foam/dawn-before.jpg",
-      "afterUrl": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/live/runs/51593642500/coast-island-01-surf-foam/dawn-after.jpg",
-      "updatedAt": "2026-12-24T13:25:09.640Z"
-    },
-    {
-      "zoneId": "coast-island-01-surf-foam",
-      "phaseId": "noon",
-      "islandIndex": 0,
-      "zoneLabel": "Isla 01 — Espuma y rompiente",
-      "hour": 12,
-      "cameraVerified": true,
-      "camera": {
-        "x": 38.18376618407356,
-        "y": 1.15,
-        "z": 38.18376618407357,
-        "targetX": 41.012193308819754,
-        "targetY": 0.08,
-        "targetZ": 41.01219330881976
-      },
-      "cameraFingerprint": "a7d3936c4093d9b9441107072e9de1e1d200f8fb38b731233b373a897bb3650f",
-      "plannedCameraFingerprint": "a7d3936c4093d9b9441107072e9de1e1d200f8fb38b731233b373a897bb3650f",
-      "cameraReadback": {
-        "source": "game-owned-capture-camera",
-        "sceneName": "game-scene",
-        "activeCameraName": "thirdPerson",
-        "activeCameraMatchesCapture": true,
-        "captureLocked": true,
-        "cameraMode": "free",
-        "camera": {
-          "x": 38.18377,
-          "y": 1.15,
-          "z": 38.18377
-        },
-        "target": {
-          "x": 41.01219,
-          "y": 0.08,
-          "z": 41.01219
-        },
-        "requestedAtMs": 83031.2,
-        "renderedFrames": 18
-      },
-      "beforeUrl": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/live/runs/51593642500/coast-island-01-surf-foam/noon-before.jpg",
-      "afterUrl": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/live/runs/51593642500/coast-island-01-surf-foam/noon-after.jpg",
-      "updatedAt": "2026-12-24T13:25:19.040Z"
-    },
-    {
-      "zoneId": "coast-island-01-wet-dry-transition",
-      "phaseId": "dawn",
-      "islandIndex": 0,
-      "zoneLabel": "Isla 01 — Arena húmeda y seca",
-      "hour": 6,
-      "cameraVerified": true,
-      "camera": {
-        "x": 38.18376618407356,
-        "y": 0.95,
-        "z": 38.18376618407357,
-        "targetX": 40.02224381515859,
-        "targetY": 0.08,
-        "targetZ": 40.022243815158596
-      },
-      "cameraFingerprint": "4db66ab40c3b7f055c8681f4b019b16c74a2f150b28bff3c5254f1870543eb29",
-      "plannedCameraFingerprint": "4db66ab40c3b7f055c8681f4b019b16c74a2f150b28bff3c5254f1870543eb29",
-      "cameraReadback": {
-        "source": "game-owned-capture-camera",
-        "sceneName": "game-scene",
-        "activeCameraName": "thirdPerson",
-        "activeCameraMatchesCapture": true,
-        "captureLocked": true,
-        "cameraMode": "free",
-        "camera": {
-          "x": 38.18377,
-          "y": 0.95,
-          "z": 38.18377
-        },
-        "target": {
-          "x": 40.02224,
-          "y": 0.08,
-          "z": 40.02224
-        },
-        "requestedAtMs": 87705.4,
-        "renderedFrames": 18
-      },
-      "beforeUrl": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/live/runs/51593642500/coast-island-01-wet-dry-transition/dawn-before.jpg",
-      "afterUrl": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/live/runs/51593642500/coast-island-01-wet-dry-transition/dawn-after.jpg",
-      "updatedAt": "2026-12-24T13:25:31.065Z"
-    },
-    {
-      "zoneId": "coast-island-01-wet-dry-transition",
-      "phaseId": "noon",
-      "islandIndex": 0,
-      "zoneLabel": "Isla 01 — Arena húmeda y seca",
-      "hour": 12,
-      "cameraVerified": true,
-      "camera": {
-        "x": 38.18376618407356,
-        "y": 0.95,
-        "z": 38.18376618407357,
-        "targetX": 40.02224381515859,
-        "targetY": 0.08,
-        "targetZ": 40.022243815158596
-      },
-      "cameraFingerprint": "4db66ab40c3b7f055c8681f4b019b16c74a2f150b28bff3c5254f1870543eb29",
-      "plannedCameraFingerprint": "4db66ab40c3b7f055c8681f4b019b16c74a2f150b28bff3c5254f1870543eb29",
-      "cameraReadback": {
-        "source": "game-owned-capture-camera",
-        "sceneName": "game-scene",
-        "activeCameraName": "thirdPerson",
-        "activeCameraMatchesCapture": true,
-        "captureLocked": true,
-        "cameraMode": "free",
-        "camera": {
-          "x": 38.18377,
-          "y": 0.95,
-          "z": 38.18377
-        },
-        "target": {
-          "x": 40.02224,
-          "y": 0.08,
-          "z": 40.02224
-        },
-        "requestedAtMs": 93130.1,
-        "renderedFrames": 18
-      },
-      "beforeUrl": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/live/runs/51593642500/coast-island-01-wet-dry-transition/noon-before.jpg",
-      "afterUrl": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/live/runs/51593642500/coast-island-01-wet-dry-transition/noon-after.jpg",
-      "updatedAt": "2026-12-24T13:25:40.745Z"
-    }
-  ],
+  "livePairs": [],
   "builds": {
     "before": {
       "build": "0.6.409",
-      "verified": 4
+      "verified": 0
     },
     "after": {
-      "build": "0.6.409",
-      "verified": 4
+      "build": null,
+      "verified": 0
     }
   },
   "failure": null
