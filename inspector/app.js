@@ -26,6 +26,7 @@
   let importedComparison=null;
   const importedComparisonObjectUrls=new Set();
   let currentToken='',refreshTimer=null,fetchBusy=false,refreshQueued=false,launching=false,latestRuns=[],activeRuns=[],selectedRunId=null,lastError=null,lastRunsFetchAt=0,lastJobsFetchAt=0,jobsRunId=null,lastProgressFetchAt=0,progressRunId=null,progressRunStatus=null,usedCachedApiResponse=false;
+  let liveCaptureProgressData=null,liveCaptureProgressRunId=null,lastLiveCaptureLookupAt=0;
   let lastApiFailure='';
   const API_CACHE_PREFIX='elsn-inspector-public-api:';
   const apiResponseCache=new Map();
@@ -299,6 +300,27 @@
     finally{window.clearTimeout(timeout);}
     return null;
   }
+  async function fetchLiveCaptureProgress(run,force=false){
+    const runId=String(run?.id||'');
+    if(!/^\\d+$/.test(runId))return null;
+    const now=Date.now();
+    if(!force&&liveCaptureProgressRunId===runId&&now-lastLiveCaptureLookupAt<5000)return liveCaptureProgressData;
+    lastLiveCaptureLookupAt=now;
+    const controller=new AbortController();
+    const timeout=window.setTimeout(()=>controller.abort(),4500);
+    try{
+      const response=await fetch(RAW+'/active-capture-progress.json?cache='+now,{
+        method:'GET',mode:'cors',credentials:'omit',cache:'no-store',signal:controller.signal
+      });
+      if(!response.ok)return null;
+      const snapshot=await response.json();
+      if(String(snapshot?.runId||'')!==runId)return null;
+      liveCaptureProgressData=snapshot;
+      liveCaptureProgressRunId=runId;
+      return snapshot;
+    }catch(_){return null;}
+    finally{window.clearTimeout(timeout);}
+  }
   async function fetchComparisonIndex(runId){
     const id=String(runId||'');
     if(!/^\d+$/.test(id))return null;
@@ -518,6 +540,7 @@
         renderRunShell(activeRun);
       }
       const run=activeRun;
+      const liveCapturePromise=run?.status==='in_progress'?fetchLiveCaptureProgress(run,force):Promise.resolve(null);
       const comparisonNeedsRefresh=!publishedComparisonData||
         (run?.status==='completed'&&String(publishedComparisonRun?.id)!==String(run.id))||
         Date.now()-lastPublishedComparisonLookupAt>120000;
@@ -571,6 +594,18 @@
       renderCompare(displayManifest);
       renderRadar(displayManifest);
       renderTelemetry(displayManifest);
+      const liveCapture=await liveCapturePromise;
+      if(liveCapture?.status==='running'&&liveCapture.progress){
+        const live=liveCapture.progress;
+        const percent=Math.max(0,Math.min(100,Number(live.percent)||0));
+        const before=Math.max(0,Number(live.beforeVerified)||0);
+        const after=Math.max(0,Number(live.afterVerified)||0);
+        const etaMs=Number(live.estimatedRemainingMs);
+        const eta=Number.isFinite(etaMs)&&etaMs>=0?' · quedan '+formatElapsed(etaMs):'';
+        setCaptureSaveStatus('Capturas en curso: '+Math.round(percent)+'% · ANTES '+before+' · DESPUÉS '+after+eta);
+      }else if(liveCapture?.status==='completed'){
+        setCaptureSaveStatus('Capturas completadas · '+Math.max(0,Number(liveCapture.progress?.verifiedPairs)||0)+' parejas verificadas.');
+      }
       const latest=jobs.jobs?.find(job=>job.status==='in_progress');
       const current=latest?.steps?.find(step=>step.status==='in_progress');
       if(!phases.length&&!allSteps.length&&run.status==='in_progress'){
