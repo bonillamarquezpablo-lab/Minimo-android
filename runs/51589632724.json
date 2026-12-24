@@ -1,0 +1,1006 @@
+{
+  "schema": 1,
+  "startedAt": "2026-12-24T12:57:50.499Z",
+  "level": "complete",
+  "phases": [
+    {
+      "name": "Comparación gráfica móvil S26 Ultra ANTES/DESPUÉS + FPS — cuatro fases horarias",
+      "script": "scripts/hrafn-before-after.mjs",
+      "startedAt": "2026-12-24T12:57:50.500Z",
+      "status": "skipped",
+      "durationMs": 0,
+      "exitCode": null,
+      "error": "Not required by complete inspection level.",
+      "finishedAt": "2026-12-24T12:57:50.500Z"
+    },
+    {
+      "name": "Informe visual ANTES/DESPUÉS y mapas de diferencias",
+      "script": "scripts/create_hrafn_ab_report.py",
+      "startedAt": "2026-12-24T12:57:50.502Z",
+      "status": "skipped",
+      "durationMs": 0,
+      "exitCode": null,
+      "error": "Not required by complete inspection level.",
+      "finishedAt": "2026-12-24T12:57:50.502Z"
+    },
+    {
+      "name": "Arranque del juego y modelo vikingo real",
+      "script": "scripts/player-startup-smoke.mjs",
+      "startedAt": "2026-12-24T12:57:50.503Z",
+      "status": "failed",
+      "durationMs": 948629,
+      "exitCode": 1,
+      "error": "Error: El arranque no alcanzó worldReady. Diagnóstico de etapa, escena y fauna: {\"bodyClass\":\"booting\",\"bootFailed\":false,\"booting\":true,\"introOpen\":false,\"introVisible\":false,\"gameRunning\":false,\"loadingVisible\":true,\"loadingText\":\"Preparando la costa y los reflejos de la isla inicial…\",\"loadingHelp\":null,\"progress\":{\"percent\":\"97%\",\"stage\":\"GRÁFICOS\",\"action\":\"Preparando la costa y los reflejos de la isla inicial…\",\"elapsed\":\"608 s\",\"trackWidth\":null,\"help\":null},\"recorder\":{\"startedAt\":\"2026-12-24T12:57:51.314Z\",\"consoleErrors\":[],\"runtimeErrors\":[],\"unhandledRejections\":[],\"worldReady\":false,\"playerModelReady\":true,\"completedAt\":null,\"playerModelRef\":\"player.modelReady\"},\"modelPrefetch\":{\"status\":\"fetching-in-background\",\"startedAt\":\"2026-12-24T12:57:53.562Z\",\"startedAtPerformance\":2430.699999999997,\"items\":{\"caballero acorazado\":{\"status\":\"ready\",\"url\":\"http://127.0.0.1:4175/assets/models/armored-knight-rigged.glb\",\"bytes\":14617576,\"durationMs\":3802.7,\"readyAt\":\"2026-12-24T12:57:57.365Z\"},\"cinco gaviotas\":{\"status\":\"ready\",\"url\":\"http://127.0.0.1:4175/assets/models/Seagull.glb\",\"bytes\":3547104,\"durationMs\":3778.8,\"readyAt\":\"2026-12-24T12:57:57.365Z\"},\"fauna deer\":{\"status\":\"ready\",\"url\":\"http://127.0.0.1:4175/assets/models/wildlife/Deer.glb\",\"bytes\":709168,\"durationMs\":3778.3,\"readyAt\":\"2026-12-24T12:57:57.364Z\"},\"fauna stag\":{\"status\":\"ready\",\"url\":\"http://127.0.0.1:4175/assets/models/wildlife/Stag.glb\",\"bytes\":737560,\"durationMs\":3778.2,\"readyAt\":\"2026-12-24T12:57:57.364Z\"},\"fauna wolf\":{\"status\":\"ready\",\"url\":\"http://127.0.0.1:4175/assets/models/wildlife/Wolf.glb\",\"bytes\":652392,\"durationMs\":3777.8,\"readyAt\":\"2026-12-24T12:57:57.364Z\"},\"aldeano riggeado\":{\"status\":\"ready\",\"url\":\"http://127.0.0.1:4175/assets/models/man-base-character-rigged.glb\",\"bytes\":11354468,\"durationMs\":3740.8,\"readyAt\":\"2026-12-24T12:57:57.365Z\"},\"Gaviotas\":{\"status\":\"consumed\",\"consumedAt\":\"2026-12-24T13:02:56.741Z\"},\"Fauna stag\":{\"status\":\"consumed\",\"consumedAt\":\"2026-12-24T13:03:31.404Z\"},\"Fauna wolf\":{\"status\":\"consumed\",\"consumedAt\":\"2026-12-24T13:03:31.405Z\"},\"Fauna deer\":{\"status\":\"consumed\",\"consumedAt\":\"2026-12-24T13:03:35.019Z\"}}},\"npcStartupTrace\":{\"state\":\"idle\",\"stage\":\"not-started\",\"startedAt\":null,\"updatedAt\":null,\"history\":[]},\"startupHandoff\":null,\"worldStartupCoordinator\":{\"status\":\"idle\",\"startedAt\":null,\"finishedAt\":null,\"durationMs\":null,\"currentStep\":null,\"steps\":[],\"error\":null},\"spatialBuild\":{\"phase\":\"idle\",\"startedAt\":null,\"updatedAt\":2505.199999999997,\"meshCount\":0,\"initialDynamicCount\":0,\"initialDynamicProcessed\":0,\"classificationProcessed\":0,\"freezeProcessed\":0,\"freezeTotal\":0,\"yieldCount\":0,\"lastYieldMs\":null,\"nativeOctreeBuildMs\":null,\"buildMs\":null,\"error\":null},\"spatialSelection\":null,\"visualActors\":{\"playerClub\":{\"equipped\":\"club\",\"holderExists\":true,\"holderEnabled\":true,\"groupEnabled\":true,\"meshCount\":4,\"visibleMeshCount\":4,\"anchor\":\"club-local-player-anchor\",\"calibrated\":true,\"holderParentIsModelPivot\":true,\"holderHandDistance\":0.08202112428028709,\"holderPosition\":{\"x\":-47.39422607421875,\"y\":2.983506441116333,\"z\":8.244952201843262},\"handPosition\":{\"x\":-47.34068298339844,\"y\":3.0027308464050293,\"z\":8.304037094116211}},\"flightController\":{\"active\":true,\"frameTicks\":271,\"observerTicks\":271,\"renderLoopTicks\":271,\"renderLoopFallbackTicks\":0,\"registeredBirds\":5,\"registeredBirdIds\":[\"RealSeagullActor_0\",\"RealSeagullActor_1\",\"RealSeagullActor_2\",\"RealSeagullActor_3\",\"RealSeagullActor_4\"],\"updatedBirds\":5,\"updateErrors\":0,\"wingUpdateTicks\":271,\"wingUpdateErrors\":0,\"emptyFlockTicks\":0,\"stalledBirds\":0,\"stalledVisualBirds\":0,\"movingBirds\":5,\"worldMatrixRecoveries\":0,\"ancestorMatrixRecoveries\":0,\"visibilityRecoveries\":0,\"lastUpdateSource\":\"scene-observer\",\"lastSkipReason\":\"\",\"lastError\":null,\"lastWingError\":null},\"homeWarriors\":[{\"name\":\"VillageGuard0_0\",\"rootEnabled\":true,\"realHuman\":false,\"meshCount\":0,\"visibleMeshCount\":0,\"bodyEnabled\":false,\"modelRootEnabled\":false},{\"name\":\"VillageGuard0_1\",\"rootEnabled\":true,\"realHuman\":false,\"meshCount\":0,\"visibleMeshCount\":0,\"bodyEnabled\":false,\"modelRootEnabled\":false},{\"name\":\"VillageGuard0_2\",\"rootEnabled\":true,\"realHuman\":false,\"meshCount\":0,\"visibleMeshCount\":0,\"bodyEnabled\":false,\"modelRootEnabled\":false}],\"gulls\":[{\"name\":\"RealSeagullActor_0\",\"rootEnabled\":true,\"position\":{\"x\":-51.56439358710978,\"y\":11.02230837140353,\"z\":0.5168707554096177},\"actorWorldPosition\":{\"x\":-51.56439208984375,\"y\":11.022308349609375,\"z\":0.5168707370758057},\"visualRootPosition\":{\"x\":-51.584228515625,\"y\":10.906084060668945,\"z\":0.5371088981628418},\"renderedMeshPosition\":{\"x\":-51.584228515625,\"y\":10.906084060668945,\"z\":0.5371088981628418},\"visualPosition\":{\"x\":-51.584228515625,\"y\":10.906084060668945,\"z\":0.5371088981628418},\"phase\":0,\"radius\":18,\"flightElapsed\":580.2222,\"flightUpdateTicks\":174,\"flightLastStepMeters\":6.662512783540587,\"flightLastVisualStepMeters\":6.667480425747197,\"flightSpeedMetersPerSecond\":1.9379550360938973,\"flightMode\":\"flap\",\"flightHeadingRadians\":2.2646019101488553,\"flightPitchRadians\":0.026722642616089358,\"flightBankRadians\":-0.024586410750072514,\"actorParentName\":null,\"visualParentIsActor\":true,\"meshCount\":1,\"visibleMeshCount\":1,\"flightName\":\"Fly_Gull_0\",\"flightPlaying\":true,\"flightCurrentFrame\":16.463829094329412,\"hasFlightRig\":true,\"leftWingPose\":{\"kind\":\"q\",\"x\":0.1596905959573042,\"y\":-0.24679392664496413,\"z\":0.3773190395378977,\"w\":0.8781924492143927},\"rightWingPose\":{\"kind\":\"q\",\"x\":0.1596905959573042,\"y\":0.24679392664496413,\"z\":-0.3773190395378977,\"w\":0.8781924492143927},\"leftWingFallback\":false,\"rightWingFallback\":false},{\"name\":\"RealSeagullActor_1\",\"rootEnabled\":true,\"position\":{\"x\":-26.461947194323525,\"y\":11.72883998557982,\"z\":12.292385167417143},\"actorWorldPosition\":{\"x\":-26.461946487426758,\"y\":11.728839874267578,\"z\":12.29238510131836},\"visualRootPosition\":{\"x\":-26.411195755004883,\"y\":11.524346351623535,\"z\":12.247122764587402},\"renderedMeshPosition\":{\"x\":-26.411195755004883,\"y\":11.524346351623535,\"z\":12.247122764587402},\"visualPosition\":{\"x\":-26.411195755004883,\"y\":11.524346351623535,\"z\":12.247122764587402},\"phase\":1.25,\"radius\":20.5,\"flightElapsed\":580.2222,\"flightUpdateTicks\":174,\"flightLastStepMeters\":10.002901376569392,\"flightLastVisualStepMeters\":10.00542204329655,\"flightSpeedMetersPerSecond\":3.088282214999302,\"flightMode\":\"flap\",\"flightHeadingRadians\":-1.0010279871054848,\"flightPitchRadians\":0.06584914785903498,\"flightBankRadians\":-0.0514515433365088,\"actorParentName\":null,\"visualParentIsActor\":true,\"meshCount\":1,\"visibleMeshCount\":1,\"flightName\":\"Fly_Gull_1\",\"flightPlaying\":true,\"flightCurrentFrame\":1.8924909526213014,\"hasFlightRig\":true,\"leftWingPose\":{\"kind\":\"q\",\"x\":0.06800753403812762,\"y\":-0.3946527387435693,\"z\":0.22069623192959742,\"w\":0.8893353531557505},\"rightWingPose\":{\"kind\":\"q\",\"x\":0.06800753403812762,\"y\":0.3946527387435693,\"z\":-0.22069623192959742,\"w\":0.8893353531557505},\"leftWingFallback\":false,\"rightWingFallback\":false},{\"name\":\"RealSeagullActor_2\",\"rootEnabled\":true,\"position\":{\"x\":-68.10131015501013,\"y\":12.201847522355193,\"z\":0.2641503067832429},\"actorWorldPosition\":{\"x\":-68.10131072998047,\"y\":12.201847076416016,\"z\":0.26415032148361206},\"visualRootPosition\":{\"x\":-68.13591766357422,\"y\":11.99782943725586,\"z\":0.32432758808135986},\"renderedMeshPosition\":{\"x\":-68.13591766357422,\"y\":11.99782943725586,\"z\":0.32432758808135986},\"visualPosition\":{\"x\":-68.13591766357422,\"y\":11.99782943725586,\"z\":0.32432758808135986},\"phase\":2.5,\"radius\":23,\"flightElapsed\":580.2222,\"flightUpdateTicks\":174,\"flightLastStepMeters\":7.464359727164131,\"flightLastVisualStepMeters\":7.464042287504001,\"flightSpeedMetersPerSecond\":2.9374337398865,\"flightMode\":\"flap\",\"flightHeadingRadians\":2.450898237748744,\"flightPitchRadians\":0.07215056290298946,\"flightBankRadians\":-0.05588689124467404,\"actorParentName\":null,\"visualParentIsActor\":true,\"meshCount\":1,\"visibleMeshCount\":1,\"flightName\":\"Fly_Gull_2\",\"flightPlaying\":true,\"flightCurrentFrame\":17.749958633285132,\"hasFlightRig\":true,\"leftWingPose\":{\"kind\":\"q\",\"x\":0.13527624983884423,\"y\":-0.30774833116297334,\"z\":0.3229282021617029,\"w\":0.8847082494624756},\"rightWingPose\":{\"kind\":\"q\",\"x\":0.13527624983884423,\"y\":0.30774833116297334,\"z\":-0.3229282021617029,\"w\":0.8847082494624756},\"leftWingFallback\":false,\"rightWingFallback\":false},{\"name\":\"RealSeagullActor_3\",\"rootEnabled\":true,\"position\":{\"x\":-33.8678938794285,\"y\":9.44250694039753,\"z\":24.890207322796858},\"actorWorldPosition\":{\"x\":-33.86789321899414,\"y\":9.442506790161133,\"z\":24.890207290649414},\"visualRootPosition\":{\"x\":-33.83717727661133,\"y\":9.234755516052246,\"z\":24.84185028076172},\"renderedMeshPosition\":{\"x\":-33.83717727661133,\"y\":9.234755516052246,\"z\":24.84185028076172},\"visualPosition\":{\"x\":-33.83717727661133,\"y\":9.234755516052246,\"z\":24.84185028076172},\"phase\":3.75,\"radius\":25.5,\"flightElapsed\":580.2222,\"flightUpdateTicks\":174,\"flightLastStepMeters\":12.003728557327527,\"flightLastVisualStepMeters\":12.003927140022562,\"flightSpeedMetersPerSecond\":4.2830302491683385,\"flightMode\":\"glide\",\"flightHeadingRadians\":-0.8995191190505226,\"flightPitchRadians\":0.002783586830012585,\"flightBankRadians\":-0.0899946896320479,\"actorParentName\":null,\"visualParentIsActor\":true,\"meshCount\":1,\"visibleMeshCount\":1,\"flightName\":\"Fly_Gull_3\",\"flightPlaying\":true,\"flightCurrentFrame\":2.8593090453578043,\"hasFlightRig\":true,\"leftWingPose\":{\"kind\":\"q\",\"x\":0.038256591975654446,\"y\":-0.4240231678388434,\"z\":0.181142211694365,\"w\":0.8865259640869033},\"rightWingPose\":{\"kind\":\"q\",\"x\":0.038256591975654446,\"y\":0.4240231678388434,\"z\":-0.181142211694365,\"w\":0.8865259640869033},\"leftWingFallback\":false,\"rightWingFallback\":false},{\"name\":\"RealSeagullActor_4\",\"rootEnabled\":true,\"position\":{\"x\":-78.54962188832307,\"y\":11.158988127461571,\"z\":0.10985784561088296},\"actorWorldPosition\":{\"x\":-78.54962158203125,\"y\":11.158987998962402,\"z\":0.10985784232616425},\"visualRootPosition\":{\"x\":-78.54014587402344,\"y\":10.9476957321167,\"z\":0.15118372440338135},\"renderedMeshPosition\":{\"x\":-78.54014587402344,\"y\":10.9476957321167,\"z\":0.15118372440338135},\"visualPosition\":{\"x\":-78.54014587402344,\"y\":10.9476957321167,\"z\":0.15118372440338135},\"phase\":5,\"radius\":28,\"flightElapsed\":580.2222,\"flightUpdateTicks\":174,\"flightLastStepMeters\":11.505276438073833,\"flightLastVisualStepMeters\":11.504944517429834,\"flightSpeedMetersPerSecond\":4.350395382049958,\"flightMode\":\"flap\",\"flightHeadingRadians\":2.693160535188831,\"flightPitchRadians\":-0.09752305068606433,\"flightBankRadians\":-0.12706914145237996,\"actorParentName\":null,\"visualParentIsActor\":true,\"meshCount\":1,\"visibleMeshCount\":1,\"flightName\":\"Fly_Gull_4\",\"flightPlaying\":true,\"flightCurrentFrame\":2.9440283834228467,\"hasFlightRig\":true,\"leftWingPose\":{\"kind\":\"q\",\"x\":0.03584027808956418,\"y\":-0.4261057452011659,\"z\":0.17797786533883614,\"w\":0.8862692882377471},\"rightWingPose\":{\"kind\":\"q\",\"x\":0.03584027808956418,\"y\":0.4261057452011659,\"z\":-0.17797786533883614,\"w\":0.8862692882377471},\"leftWingFallback\":false,\"rightWingFallback\":false}],\"hostiles\":[{\"name\":\"VillageGuard0_0\",\"position\":{\"x\":28.061260796666208,\"y\":1,\"z\":-8.23230288601251},\"rootEnabled\":true,\"bodyEnabled\":true,\"visibleMeshCount\":104,\"meshCount\":104,\"hasRealHuman\":false,\"proceduralFallbackVisible\":false},{\"name\":\"VillageGuard0_1\",\"position\":{\"x\":14.283623920267658,\"y\":3.2625266180105466,\"z\":-6.5598724716500625},\"rootEnabled\":true,\"bodyEnabled\":true,\"visibleMeshCount\":100,\"meshCount\":100,\"hasRealHuman\":false,\"proceduralFallbackVisible\":false},{\"name\":\"VillageGuard0_2\",\"position\":{\"x\":19.795552629162696,\"y\":1.0622162848864305,\"z\":-19.297177653549433},\"rootEnabled\":true,\"bodyEnabled\":true,\"visibleMeshCount\":102,\"meshCount\":102,\"hasRealHuman\":false,\"proceduralFallbackVisible\":false},{\"name\":\"VillageGuard1_0\",\"position\":{\"x\":142.3684879520231,\"y\":1,\"z\":17.115346738469203},\"rootEnabled\":true,\"bodyEnabled\":true,\"visibleMeshCount\":100,\"meshCount\":100,\"hasRealHuman\":false,\"proceduralFallbackVisible\":false},{\"name\":\"VillageGuard1_1\",\"position\":{\"x\":128.59085107562453,\"y\":1,\"z\":18.78777715283165},\"rootEnabled\":true,\"bodyEnabled\":true",
+      "diagnostic": {
+        "manifest": "artifacts/player-startup/manifest.json",
+        "available": true,
+        "verdict": null,
+        "failure": "Error: El arranque no alcanzó worldReady. Diagnóstico de etapa, escena y fauna: {\"bodyClass\":\"booting\",\"bootFailed\":false,\"booting\":true,\"introOpen\":false,\"introVisible\":false,\"gameRunning\":false,\"loadingVisible\":true,\"loadingText\":\"Preparando la costa y los reflejos de la isla inicial…\",\"loadingHelp\":null,\"progress\":{\"percent\":\"97%\",\"stage\":\"GRÁFICOS\",\"action\":\"Preparando la costa y los reflejos de la isla inicial…\",\"elapsed\":\"608 s\",\"trackWidth\":null,\"help\":null},\"recorder\":{\"startedAt\":\"2026-12-24T12:57:51.314Z\",\"consoleErrors\":[],\"runtimeErrors\":[],\"unhandledRejections\":[],\"worldReady\":false,\"playerModelReady\":true,\"completedAt\":null,\"playerModelRef\":\"player.modelReady\"},\"modelPrefetch\":{\"status\":\"fetching-in-background\",\"startedAt\":\"2026-12-24T12:57:53.562Z\",\"startedAtPerformance\":2430.699999999997,\"items\":{\"caballero acorazado\":{\"status\":\"ready\",\"url\":\"http://127.0.0.1:4175/assets/models/armored-knight-rigged.glb\",\"bytes\":14617576,\"durationMs\":3802.7,\"readyAt\":\"2026-12-24T12:57:57.365Z\"},\"cinco gaviotas\":{\"status\":\"ready\",\"url\":\"http://127.0.0.1:4175/assets/models/Seagull.glb\",\"bytes\":3547104,\"durationMs\":3778.8,\"readyAt\":\"2026-12-24T12:57:57.365Z\"},\"fauna deer\":{\"status\":\"ready\",\"url\":\"http://127.0.0.1:4175/assets/models/wildlife/Deer.glb\",\"bytes\":709168,\"durationMs\":3778.3,\"readyAt\":\"2026-12-24T12:57:57.364Z\"},\"fauna stag\":{\"status\":\"ready\",\"url\":\"http://127.0.0.1:4175/assets/models/wildlife/Stag.glb\",\"bytes\":737560,\"durationMs\":3778.2,\"readyAt\":\"2026-12-24T12:57:57.364Z\"},\"fauna wolf\":{\"status\":\"ready\",\"url\":\"http://127.0.0.1:4175/assets/models/wildlife/Wolf.glb\",\"bytes\":652392,\"durationMs\":3777.8,\"readyAt\":\"2026-12-24T12:57:57.364Z\"},\"aldeano riggeado\":{\"status\":\"ready\",\"url\":\"http://127.0.0.1:4175/assets/models/man-base-character-rigged.glb\",\"bytes\":11354468,\"durationMs\":3740.8,\"readyAt\":\"2026-12-24T12:57:57.365Z\"},\"Gaviotas\":{\"status\":\"consumed\",\"consumedAt\":\"2026-12-24T13:02:56.741Z\"},\"Fauna stag\":{\"status\":\"consumed\",\"consumedAt\":\"2026-12-24T13:03:31.404Z\"},\"Fauna wolf\":{\"status\":\"consumed\",\"consumedAt\":\"2026-12-24T13:03:31.405Z\"},\"Fauna deer\":{\"status\":\"consumed\",\"consumedAt\":\"2026-12-24T13:03:35.019Z\"}}},\"npcStartupTrace\":{\"state\":\"idle\",\"stage\":\"not-started\",\"startedAt\":null,\"updatedAt\":null,\"history\":[]},\"startupHandoff\":null,\"worldStartupCoordinator\":{\"status\":\"idle\",\"startedAt\":null,\"finishedAt\":null,\"durationMs\":null,\"currentStep\":null,\"steps\":[],\"error\":null},\"spatialBuild\":{\"phase\":\"idle\",\"startedAt\":null,\"updatedAt\":2505.199999999997,\"meshCount\":0,\"initialDynamicCount\":0,\"initialDynamicProcessed\":0,\"classificationProcessed\":0,\"freezeProcessed\":0,\"freezeTotal\":0,\"yieldCount\":0,\"lastYieldMs\":null,\"nativeOctreeBuildMs\":null,\"buildMs\":null,\"error\":null},\"spatialSelection\":null,\"visualActors\":{\"playerClub\":{\"equipped\":\"club\",\"holderExists\":true,\"holderEnabled\":true,\"groupEnabled\":true,\"meshCount\":4,\"visibleMeshCount\":4,\"anchor\":\"club-local-player-anchor\",\"calibrated\":true,\"holderParentIsModelPivot\":true,\"holderHandDistance\":0.08202112428028709,\"holderPosition\":{\"x\":-47.39422607421875,\"y\":2.983506441116333,\"z\":8.244952201843262},\"handPosition\":{\"x\":-47.34068298339844,\"y\":3.0027308464050293,\"z\":8.304037094116211}},\"flightController\":{\"active\":true,\"frameTicks\":271,\"observerTicks\":271,\"renderLoopTicks\":271,\"renderLoopFallbackTicks\":0,\"registeredBirds\":5,\"registeredBirdIds\":[\"RealSeagullActor_0\",\"RealSeagullActor_1\",\"RealSeagullActor_2\",\"RealSeagullActor_3\",\"RealSeagullActor_4\"],\"updatedBirds\":5,\"updateErrors\":0,\"wingUpdateTicks\":271,\"wingUpdateErrors\":0,\"emptyFlockTicks\":0,\"stalledBirds\":0,\"stalledVisualBirds\":0,\"movingBirds\":5,\"worldMatrixRecoveries\":0,\"ancestorMatrixRecoveries\":0,\"visibilityRecoveries\":0,\"lastUpdateSource\":\"scene-observer\",\"lastSkipReason\":\"\",\"lastError\":null,\"lastWingError\":null},\"homeWarriors\":[{\"name\":\"VillageGuard0_0\",\"rootEnabled\":true,\"realHuman\":false,\"meshCount\":0,\"visibleMeshCount\":0,\"bodyEnabled\":false,\"modelRootEnabled\":false},{\"name\":\"VillageGuard0_1\",\"rootEnabled\":true,\"realHuman\":false,\"meshCount\":0,\"visibleMeshCount\":0,\"bodyEnabled\":false,\"modelRootEnabled\":false},{\"name\":\"VillageGuard0_2\",\"rootEnabled\":true,\"realHuman\":false,\"meshCount\":0,\"visibleMeshCount\":0,\"bodyEnabled\":false,\"modelRootEnabled\":false}],\"gulls\":[{\"name\":\"RealSeagullActor_0\",\"rootEnabled\":true,\"position\":{\"x\":-51.56439358710978,\"y\":11.02230837140353,\"z\":0.5168707554096177},\"actorWorldPosition\":{\"x\":-51.56439208984375,\"y\":11.022308349609375,\"z\":0.5168707370758057},\"visualRootPosition\":{\"x\":-51.584228515625,\"y\":10.906084060668945,\"z\":0.5371088981628418},\"renderedMeshPosition\":{\"x\":-51.584228515625,\"y\":10.906084060668945,\"z\":0.5371088981628418},\"visualPosition\":{\"x\":-51.584228515625,\"y\":10.906084060668945,\"z\":0.5371088981628418},\"phase\":0,\"radius\":18,\"flightElapsed\":580.2222,\"flightUpdateTicks\":174,\"flightLastStepMeters\":6.662512783540587,\"flightLastVisualStepMeters\":6.667480425747197,\"flightSpeedMetersPerSecond\":1.9379550360938973,\"flightMode\":\"flap\",\"flightHeadingRadians\":2.2646019101488553,\"flightPitchRadians\":0.026722642616089358,\"flightBankRadians\":-0.024586410750072514,\"actorParentName\":null,\"visualParentIsActor\":true,\"meshCount\":1,\"visibleMeshCount\":1,\"flightName\":\"Fly_Gull_0\",\"flightPlaying\":true,\"flightCurrentFrame\":16.463829094329412,\"hasFlightRig\":true,\"leftWingPose\":{\"kind\":\"q\",\"x\":0.1596905959573042,\"y\":-0.24679392664496413,\"z\":0.3773190395378977,\"w\":0.8781924492143927},\"rightWingPose\":{\"kind\":\"q\",\"x\":0.1596905959573042,\"y\":0.24679392664496413,\"z\":-0.3773190395378977,\"w\":0.8781924492143927},\"leftWingFallback\":false,\"rightWingFallback\":false},{\"name\":\"RealSeagullActor_1\",\"rootEnabled\":true,\"position\":{\"x\":-26.461947194323525,\"y\":11.72883998557982,\"z\":12.292385167417143},\"actorWorldPosition\":{\"x\":-26.461946487426758,\"y\":11.728839874267578,\"z\":12.29238510131836},\"visualRootPosition\":{\"x\":-26.411195755004883,\"y\":11.524346351623535,\"z\":12.247122764587402},\"renderedMeshPosition\":{\"x\":-26.411195755004883,\"y\":11.524346351623535,\"z\":12.247122764587402},\"visualPosition\":{\"x\":-26.411195755004883,\"y\":11.524346351623535,\"z\":12.247122764587402},\"phase\":1.25,\"radius\":20.5,\"flightElapsed\":580.2222,\"flightUpdateTicks\":174,\"flightLastStepMeters\":10.002901376569392,\"flightLastVisualStepMeters\":10.00542204329655,\"flightSpeedMetersPerSecond\":3.088282214999302,\"flightMode\":\"flap\",\"flightHeadingRadians\":-1.0010279871054848,\"flightPitchRadians\":0.06584914785903498,\"flightBankRadians\":-0.0514515433365088,\"actorParentName\":null,\"visualParentIsActor\":true,\"meshCount\":1,\"visibleMeshCount\":1,\"flightName\":\"Fly_Gull_1\",\"flightPlaying\":true,\"flightCurrentFrame\":1.8924909526213014,\"hasFlightRig\":true,\"leftWingPose\":{\"kind\":\"q\",\"x\":0.06800753403812762,\"y\":-0.3946527387435693,\"z\":0.22069623192959742,\"w\":0.8893353531557505},\"rightWingPose\":{\"kind\":\"q\",\"x\":0.06800753403812762,\"y\":0.3946527387435693,\"z\":-0.22069623192959742,\"w\":0.8893353531557505},\"leftWingFallback\":false,\"rightWingFallback\":false},{\"name\":\"RealSeagullActor_2\",\"rootEnabled\":true,\"position\":{\"x\":-68.10131015501013,\"y\":12.201847522355193,\"z\":0.2641503067832429},\"actorWorldPosition\":{\"x\":-68.10131072998047,\"y\":12.201847076416016,\"z\":0.26415032148361206},\"visualRootPosition\":{\"x\":-68.13591766357422,\"y\":11.99782943725586,\"z\":0.32432758808135986},\"renderedMeshPosition\":{\"x\":-68.13591766357422,\"y\":11.99782943725586,\"z\":0.32432758808135986},\"visualPosition\":{\"x\":-68.13591766357422,\"y\":11.99782943725586,\"z\":0.32432758808135986},\"phase\":2.5,\"radius\":23,\"flightElapsed\":580.2222,\"flightUpdateTicks\":174,\"flightLastStepMeters\":7.464359727164131,\"flightLastVisualStepMeters\":7.464042287504001,\"flightSpeedMetersPerSecond\":2.9374337398865,\"flightMode\":\"flap\",\"flightHeadingRadians\":2.450898237748744,\"flightPitchRadians\":0.07215056290298946,\"flightBankRadians\":-0.05588689124467404,\"actorParentName\":null,\"visualParentIsActor\":true,\"meshCount\":1,\"visibleMeshCount\":1,\"flightName\":\"Fly_Gull_2\",\"flightPlaying\":true,\"flightCurrentFrame\":17.749958633285132,\"hasFlightRig\":true,\"leftWingPose\":{\"kind\":\"q\",\"x\":0.13527624983884423,\"y\":-0.30774833116297334,\"z\":0.3229282021617029,\"w\":0.8847082494624756},\"rightWingPose\":{\"kind\":\"q\",\"x\":0.13527624983884423,\"y\":0.30774833116297334,\"z\":-0.3229282021617029,\"w\":0.8847082494624756},\"leftWingFallback\":false,\"rightWingFallback\":false},{\"name\":\"RealSeagullActor_3\",\"rootEnabled\":true,\"position\":{\"x\":-33.8678938794285,\"y\":9.44250694039753,\"z\":24.890207322796858},\"actorWorldPosition\":{\"x\":-33.86789321899414,\"y\":9.442506790161133,\"z\":24.890207290649414},\"visualRootPosition\":{\"x\":-33.83717727661133,\"y\":9.234755516052246,\"z\":24.84185028076172},\"renderedMeshPosition\":{\"x\":-33.83717727661133,\"y\":9.234755516052246,\"z\":24.84185028076172},\"visualPosition\":{\"x\":-33.83717727661133,\"y\":9.234755516052246,\"z\":24.84185028076172},\"phase\":3.75,\"radius\":25.5,\"flightElapsed\":580.2222,\"flightUpdateTicks\":174,\"flightLastStepMeters\":12.003728557327527,\"flightLastVisualStepMeters\":12.003927140022562,\"flightSpeedMetersPerSecond\":4.2830302491683385,\"flightMode\":\"glide\",\"flightHeadingRadians\":-0.8995191190505226,\"flightPitchRadians\":0.002783586830012585,\"flightBankRadians\":-0.0899946896320479,\"actorParentName\":null,\"visualParentIsActor\":true,\"meshCount\":1,\"visibleMeshCount\":1,\"flightName\":\"Fly_Gull_3\",\"flightPlaying\":true,\"flightCurrentFrame\":2.8593090453578043,\"hasFlightRig\":true,\"leftWingPose\":{\"kind\":\"q\",\"x\":0.038256591975654446,\"y\":-0.4240231678388434,\"z\":0.181142211694365,\"w\":0.8865259640869033},\"rightWingPose\":{\"kind\":\"q\",\"x\":0.038256591975654446,\"y\":0.4240231678388434,\"z\":-0.181142211694365,\"w\":0.8865259640869033},\"leftWingFallback\":false,\"rightWingFallback\":false},{\"name\":\"RealSeagullActor_4\",\"rootEnabled\":true,\"position\":{\"x\":-78.54962188832307,\"y\":11.158988127461571,\"z\":0.10985784561088296},\"actorWorldPosition\":{\"x\":-78.54962158203125,\"y\":11.158987998962402,\"z\":0.10985784232616425},\"visualRootPosition\":{\"x\":-78.54014587402344,\"y\":10.9476957321167,\"z\":0.15118372440338135},\"renderedMeshPosition\":{\"x\":-78.54014587402344,\"y\":10.9476957321167,\"z\":0.15118372440338135},\"visualPosition\":{\"x\":-78.54014587402344,\"y\":10.9476957321167,\"z\":0.15118372440338135},\"phase\":5,\"radius\":28,\"flightElapsed\":580.2222,\"flightUpdateTicks\":174,\"flightLastStepMeters\":11.505276438073833,\"flightLastVisualStepMeters\":11.504944517429834,\"flightSpeedMetersPerSecond\":4.350395382049958,\"flightMode\":\"flap\",\"flightHeadingRadians\":2.693160535188831,\"flightPitchRadians\":-0.09752305068606433,\"flightBankRadians\":-0.12706914145237996,\"actorParentName\":null,\"visualParentIsActor\":true,\"meshCount\":1,\"visibleMeshCount\":1,\"flightName\":\"Fly_Gull_4\",\"flightPlaying\":true,\"flightCurrentFrame\":2.9440283834228467,\"hasFlightRig\":true,\"leftWingPose\":{\"kind\":\"q\",\"x\":0.03584027808956418,\"y\":-0.4261057452011659,\"z\":0.17797786533883614,\"w\":0.8862692882377471},\"rightWingPose\":{\"kind\":\"q\",\"x\":0.03584027808956418,\"y\":0.4261057452011659,\"z\":-0.17797786533883614,\"w\":0.8862692882377471},\"leftWingFallback\":false,\"rightWingFallback\":false}],\"hostiles\":[{\"name\":\"VillageGuard0_0\",\"position\":{\"x\":28.061260796666208,\"y\":1,\"z\":-8.23230288601251},\"rootEnabled\":true,\"bodyEnabled\":true,\"visibleMeshCount\":104,\"meshCount\":104,\"hasRealHuman\":false,\"proceduralFallbackVisible\":false},{\"name\":\"VillageGuard0_1\",\"position\":{\"x\":14.283623920267658,\"y\":3.2625266180105466,\"z\":-6.5598724716500625},\"rootEnabled\":true,\"bodyEnabled\":true,\"visibleMeshCount\":100,\"meshCount\":100,\"hasRealHuman\":false,\"proceduralFallbackVisible\":false},{\"name\":\"VillageGuard0_2\",\"position\":{\"x\":19.795552629162696,\"y\":1.0622162848864305,\"z\":-19.297177653549433},\"rootEnabled\":true,\"bodyEnabled\":true,\"visibleMeshCount\":102,\"meshCount\":102,\"hasRealHuman\":false,\"proceduralFallbackVisible\":false},{\"name\":\"VillageGuard1_0\",\"position\":{\"x\":142.3684879520231,\"y\":1,\"z\":17.115346738469203},\"rootEnabled\":true,\"bodyEnabled\":true,\"visibleMeshCount\":100,\"meshCount\":100,\"hasRealHuman\":false,\"proceduralFallbackVisible\":false},{\"name\":\"VillageGuard1_1\",\"position\":{\"x\":128.59085107562453,\"y\":1,\"z\":18.78777715283165},\"rootEnabled\":true,\"bodyEnabled\":true",
+        "startup": {
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "totalMs": 948073.1,
+          "helperReadyMs": 3665.2,
+          "firstAttemptMs": 35.2,
+          "modelReady": true,
+          "realPlayerMeshCount": 1,
+          "finalState": {
+            "modelReady": true,
+            "realPlayerMeshCount": 1,
+            "fallbackVisible": false,
+            "loading": false
+          },
+          "startupTimeout": {
+            "bodyClass": "booting",
+            "bootFailed": false,
+            "booting": true,
+            "progress": {
+              "percent": "97%",
+              "stage": "GRÁFICOS",
+              "action": "Preparando la costa y los reflejos de la isla inicial…",
+              "elapsed": "608 s",
+              "trackWidth": null,
+              "help": null
+            },
+            "loadingText": "Preparando la costa y los reflejos de la isla inicial…",
+            "loadingHelp": null,
+            "recorder": {
+              "startedAt": "2026-12-24T12:57:51.314Z",
+              "consoleErrors": [],
+              "runtimeErrors": [],
+              "unhandledRejections": [],
+              "worldReady": false,
+              "playerModelReady": true,
+              "completedAt": null,
+              "playerModelRef": "player.modelReady"
+            },
+            "scene": {
+              "available": true,
+              "meshCount": 4587,
+              "transformNodeCount": 1454,
+              "materialCount": 148,
+              "textureCount": 86,
+              "pendingTextures": 0,
+              "animationGroupCount": 60,
+              "playingAnimationGroups": 8,
+              "waitingItems": 0,
+              "fps": 0.2981793170898493
+            },
+            "fauna": {
+              "readiness": {
+                "samples": 0,
+                "ticks": 0,
+                "lastMs": 0,
+                "p50Ms": null,
+                "p95Ms": null,
+                "p99Ms": null,
+                "maxMs": 0,
+                "aiDecisionTicks": 0,
+                "groundChecks": 0,
+                "collisionChecks": 0,
+                "playerCollisionChecks": 0,
+                "playerCollisionBlocks": 0,
+                "decisionsPerSecond": 0,
+                "requested": 3,
+                "loaded": 3,
+                "byKind": {
+                  "deer": 1,
+                  "stag": 1,
+                  "wolf": 1
+                },
+                "rigs": [
+                  {
+                    "id": "WildlifeActor_deer_0",
+                    "kind": "deer",
+                    "skinningMode": "cpu",
+                    "meshCount": 7,
+                    "skinnedVertices": 4276,
+                    "bones": 48,
+                    "activeAnimation": "idle",
+                    "playingGroups": 1,
+                    "position": {
+                      "x": -23.037,
+                      "y": 10.535,
+                      "z": -7.243
+                    },
+                    "bodyCenterOffset": {
+                      "x": 0.023,
+                      "z": 0.183
+                    },
+                    "collisionRadius": 1.28,
+                    "velocity": {
+                      "x": 0,
+                      "z": 0
+                    },
+                    "movementAccepted": false,
+                    "blockedReason": null
+                  },
+                  {
+                    "id": "WildlifeActor_stag_1",
+                    "kind": "stag",
+                    "skinningMode": "cpu",
+                    "meshCount": 6,
+                    "skinnedVertices": 7435,
+                    "bones": 40,
+                    "activeAnimation": "idle",
+                    "playingGroups": 1,
+                    "position": {
+                      "x": -30.598,
+                      "y": 9.004,
+                      "z": -11.525
+                    },
+                    "bodyCenterOffset": {
+                      "x": 0.014,
+                      "z": 0.203
+                    },
+                    "collisionRadius": 1.58,
+                    "velocity": {
+                      "x": 0,
+                      "z": 0
+                    },
+                    "movementAccepted": false,
+                    "blockedReason": null
+                  },
+                  {
+                    "id": "WildlifeActor_wolf_2",
+                    "kind": "wolf",
+                    "skinningMode": "cpu",
+                    "meshCount": 4,
+                    "skinnedVertices": 3994,
+                    "bones": 53,
+                    "activeAnimation": "idle",
+                    "playingGroups": 1,
+                    "position": {
+                      "x": -21.298,
+                      "y": 4.068,
+                      "z": 16.108
+                    },
+                    "bodyCenterOffset": {
+                      "x": 0,
+                      "z": -0.024
+                    },
+                    "collisionRadius": 0.92,
+                    "velocity": {
+                      "x": 0,
+                      "z": 0
+                    },
+                    "movementAccepted": false,
+                    "blockedReason": null
+                  }
+                ],
+                "readiness": [
+                  {
+                    "kind": "deer",
+                    "state": "ready",
+                    "island": 0,
+                    "meshes": 7,
+                    "skinnedVertices": 4276,
+                    "skinningMode": "cpu",
+                    "skinRoots": [
+                      {
+                        "skin": 0,
+                        "rootNode": 0,
+                        "rootName": "RootNode"
+                      }
+                    ],
+                    "bones": 48,
+                    "textures": 0,
+                    "textureWaitMs": 0.1
+                  },
+                  {
+                    "kind": "stag",
+                    "state": "ready",
+                    "island": 0,
+                    "meshes": 6,
+                    "skinnedVertices": 7435,
+                    "skinningMode": "cpu",
+                    "skinRoots": [
+                      {
+                        "skin": 0,
+                        "rootNode": 0,
+                        "rootName": "RootNode"
+                      }
+                    ],
+                    "bones": 40,
+                    "textures": 0,
+                    "textureWaitMs": 0
+                  },
+                  {
+                    "kind": "wolf",
+                    "state": "ready",
+                    "island": 0,
+                    "meshes": 4,
+                    "skinnedVertices": 3994,
+                    "skinningMode": "cpu",
+                    "skinRoots": [
+                      {
+                        "skin": 0,
+                        "rootNode": 0,
+                        "rootName": "RootNode"
+                      }
+                    ],
+                    "bones": 53,
+                    "textures": 0,
+                    "textureWaitMs": 0
+                  }
+                ],
+                "complete": true
+              },
+              "actorRoots": [
+                {
+                  "name": "RealSeagullActor_0",
+                  "enabled": true,
+                  "position": {
+                    "x": -51.56439358710978,
+                    "y": 11.02230837140353,
+                    "z": 0.5168707554096177
+                  },
+                  "meshCount": 2
+                },
+                {
+                  "name": "RealSeagullActor_1",
+                  "enabled": true,
+                  "position": {
+                    "x": -26.461947194323525,
+                    "y": 11.72883998557982,
+                    "z": 12.292385167417143
+                  },
+                  "meshCount": 2
+                },
+                {
+                  "name": "RealSeagullActor_2",
+                  "enabled": true,
+                  "position": {
+                    "x": -68.10131015501013,
+                    "y": 12.201847522355193,
+                    "z": 0.2641503067832429
+                  },
+                  "meshCount": 2
+                },
+                {
+                  "name": "RealSeagullActor_3",
+                  "enabled": true,
+                  "position": {
+                    "x": -33.8678938794285,
+                    "y": 9.44250694039753,
+                    "z": 24.890207322796858
+                  },
+                  "meshCount": 2
+                },
+                {
+                  "name": "RealSeagullActor_4",
+                  "enabled": true,
+                  "position": {
+                    "x": -78.54962188832307,
+                    "y": 11.158988127461571,
+                    "z": 0.10985784561088296
+                  },
+                  "meshCount": 2
+                },
+                {
+                  "name": "WildlifeActor_deer_0",
+                  "enabled": true,
+                  "position": {
+                    "x": -23.03734962732792,
+                    "y": 10.534793239745976,
+                    "z": -7.243076694587565
+                  },
+                  "meshCount": 8
+                },
+                {
+                  "name": "WildlifeActor_stag_1",
+                  "enabled": true,
+                  "position": {
+                    "x": -30.598330217543584,
+                    "y": 9.004391020984558,
+                    "z": -11.525245922836827
+                  },
+                  "meshCount": 7
+                },
+                {
+                  "name": "WildlifeActor_wolf_2",
+                  "enabled": true,
+                  "position": {
+                    "x": -21.298426574948405,
+                    "y": 4.068370691046707,
+                    "z": 16.107504145955247
+                  },
+                  "meshCount": 5
+                }
+              ],
+              "landInventory": {
+                "count": 3,
+                "returned": [
+                  {
+                    "name": "WildlifeActor_deer_0",
+                    "kind": "deer",
+                    "meshCount": 8,
+                    "visibleMeshCount": 8,
+                    "boneCount": 48,
+                    "animationGroups": [
+                      {
+                        "name": "AnimalArmature|Attack_Headbutt",
+                        "playing": false,
+                        "targetedAnimations": 22
+                      },
+                      {
+                        "name": "AnimalArmature|Attack_Kick",
+                        "playing": false,
+                        "targetedAnimations": 32
+                      },
+                      {
+                        "name": "AnimalArmature|Death",
+                        "playing": false,
+                        "targetedAnimations": 30
+                      },
+                      {
+                        "name": "AnimalArmature|Eating",
+                        "playing": false,
+                        "targetedAnimations": 23
+                      },
+                      {
+                        "name": "AnimalArmature|Gallop",
+                        "playing": false,
+                        "targetedAnimations": 39
+                      },
+                      {
+                        "name": "AnimalArmature|Gallop_Jump",
+                        "playing": false,
+                        "targetedAnimations": 41
+                      },
+                      {
+                        "name": "AnimalArmature|Idle",
+                        "playing": true,
+                        "targetedAnimations": 23
+                      },
+                      {
+                        "name": "AnimalArmature|Idle_2",
+                        "playing": false,
+                        "targetedAnimations": 23
+                      },
+                      {
+                        "name": "AnimalArmature|Idle_Headlow",
+                        "playing": false,
+                        "targetedAnimations": 23
+                      },
+                      {
+                        "name": "AnimalArmature|Idle_HitReact_Left",
+                        "playing": false,
+                        "targetedAnimations": 20
+                      },
+                      {
+                        "name": "AnimalArmature|Idle_HitReact_Right",
+                        "playing": false,
+                        "targetedAnimations": 21
+                      },
+                      {
+                        "name": "AnimalArmature|Jump_toIdle",
+                        "playing": false,
+                        "targetedAnimations": 41
+                      },
+                      {
+                        "name": "AnimalArmature|Walk",
+                        "playing": false,
+                        "targetedAnimations": 34
+                      }
+                    ],
+                    "textures": {
+                      "count": 0,
+                      "ready": null,
+                      "pending": null,
+                      "unknown": null,
+                      "waitedMs": 0.1,
+                      "complete": true,
+                      "items": []
+                    },
+                    "flightRig": null
+                  },
+                  {
+                    "name": "WildlifeActor_stag_1",
+                    "kind": "stag",
+                    "meshCount": 7,
+                    "visibleMeshCount": 7,
+                    "boneCount": 40,
+                    "animationGroups": [
+                      {
+                        "name": "AnimalArmature|Attack_Headbutt",
+                        "playing": false,
+                        "targetedAnimations": 22
+                      },
+                      {
+                        "name": "AnimalArmature|Attack_Kick",
+                        "playing": false,
+                        "targetedAnimations": 28
+                      },
+                      {
+                        "name": "AnimalArmature|Death",
+                        "playing": false,
+                        "targetedAnimations": 30
+                      },
+                      {
+                        "name": "AnimalArmature|Eating",
+                        "playing": false,
+                        "targetedAnimations": 19
+                      },
+                      {
+                        "name": "AnimalArmature|Gallop",
+                        "playing": false,
+                        "targetedAnimations": 32
+                      },
+                      {
+                        "name": "AnimalArmature|Gallop_Jump",
+                        "playing": false,
+                        "targetedAnimations": 35
+                      },
+                      {
+                        "name": "AnimalArmature|Idle",
+                        "playing": true,
+                        "targetedAnimations": 21
+                      },
+                      {
+                        "name": "AnimalArmature|Idle_2",
+                        "playing": false,
+                        "targetedAnimations": 21
+                      },
+                      {
+                        "name": "AnimalArmature|Idle_Headlow",
+                        "playing": false,
+                        "targetedAnimations": 23
+                      },
+                      {
+                        "name": "AnimalArmature|Idle_HitReact_Left",
+                        "playing": false,
+                        "targetedAnimations": 20
+                      },
+                      {
+                        "name": "AnimalArmature|Idle_HitReact_Right",
+                        "playing": false,
+                        "targetedAnimations": 21
+                      },
+                      {
+                        "name": "AnimalArmature|Jump_toIdle",
+                        "playing": false,
+                        "targetedAnimations": 35
+                      },
+                      {
+                        "name": "AnimalArmature|Walk",
+                        "playing": false,
+                        "targetedAnimations": 31
+                      }
+                    ],
+                    "textures": {
+                      "count": 0,
+                      "ready": null,
+                      "pending": null,
+                      "unknown": null,
+                      "waitedMs": 0,
+                      "complete": true,
+                      "items": []
+                    },
+                    "flightRig": null
+                  },
+                  {
+                    "name": "WildlifeActor_wolf_2",
+                    "kind": "wolf",
+                    "meshCount": 5,
+                    "visibleMeshCount": 5,
+                    "boneCount": 53,
+                    "animationGroups": [
+                      {
+                        "name": "AnimalArmature|Attack",
+                        "playing": false,
+                        "targetedAnimations": 33
+                      },
+                      {
+                        "name": "AnimalArmature|Death",
+                        "playing": false,
+                        "targetedAnimations": 41
+                      },
+                      {
+                        "name": "AnimalArmature|Eating",
+                        "playing": false,
+                        "targetedAnimations": 29
+                      },
+                      {
+                        "name": "AnimalArmature|Gallop",
+                        "playing": false,
+                        "targetedAnimations": 45
+                      },
+                      {
+                        "name": "AnimalArmature|Gallop_Jump",
+                        "playing": false,
+                        "targetedAnimations": 49
+                      },
+                      {
+                        "name": "AnimalArmature|Idle",
+                        "playing": true,
+                        "targetedAnimations": 25
+                      },
+                      {
+                        "name": "AnimalArmature|Idle_2",
+                        "playing": false,
+                        "targetedAnimations": 28
+                      },
+                      {
+                        "name": "AnimalArmature|Idle_2_HeadLow",
+                        "playing": false,
+                        "targetedAnimations": 27
+                      },
+                      {
+                        "name": "AnimalArmature|Idle_HitReact_Left",
+                        "playing": false,
+                        "targetedAnimations": 31
+                      },
+                      {
+                        "name": "AnimalArmature|Idle_HitReact_Right",
+                        "playing": false,
+                        "targetedAnimations": 32
+                      },
+                      {
+                        "name": "AnimalArmature|Jump_ToIdle",
+                        "playing": false,
+                        "targetedAnimations": 49
+                      },
+                      {
+                        "name": "AnimalArmature|Walk",
+                        "playing": false,
+                        "targetedAnimations": 41
+                      }
+                    ],
+                    "textures": {
+                      "count": 0,
+                      "ready": null,
+                      "pending": null,
+                      "unknown": null,
+                      "waitedMs": 0,
+                      "complete": true,
+                      "items": []
+                    },
+                    "flightRig": null
+                  }
+                ]
+              },
+              "birdInventory": {
+                "count": 5,
+                "returned": [
+                  {
+                    "name": "RealSeagullActor_0",
+                    "kind": "gull",
+                    "meshCount": 2,
+                    "visibleMeshCount": 2,
+                    "boneCount": 80,
+                    "animationGroups": [
+                      {
+                        "name": "Idle_Gull_0",
+                        "playing": false,
+                        "targetedAnimations": 160
+                      },
+                      {
+                        "name": "Walk_Gull_0",
+                        "playing": false,
+                        "targetedAnimations": 160
+                      },
+                      {
+                        "name": "Run_Gull_0",
+                        "playing": false,
+                        "targetedAnimations": 160
+                      },
+                      {
+                        "name": "Fly_Gull_0",
+                        "playing": true,
+                        "targetedAnimations": 160
+                      }
+                    ],
+                    "textures": {
+                      "count": null,
+                      "ready": null,
+                      "pending": null,
+                      "unknown": null,
+                      "waitedMs": null,
+                      "complete": null,
+                      "items": []
+                    },
+                    "flightRig": {
+                      "present": true,
+                      "parts": {
+                        "leftWing": true,
+                        "rightWing": true,
+                        "tail": true,
+                        "head": true,
+                        "neck": true,
+                        "leftHindUpLeg": true,
+                        "rightHindUpLeg": true,
+                        "leftHindLeg": true,
+                        "rightHindLeg": true
+                      },
+                      "partCount": 9,
+                      "expectedPartCount": 9,
+                      "complete": true,
+                      "animationGroupName": "Fly_Gull_0",
+                      "animationPlaying": true,
+                      "targetedAnimations": 160,
+                      "speedRatio": 0.898
+                    }
+                  },
+                  {
+                    "name": "RealSeagullActor_1",
+                    "kind": "gull",
+                    "meshCount": 2,
+                    "visibleMeshCount": 2,
+                    "boneCount": 80,
+                    "animationGroups": [
+                      {
+                        "name": "Idle_Gull_1",
+                        "playing": false,
+                        "targetedAnimations": 160
+                      },
+                      {
+                        "name": "Walk_Gull_1",
+                        "playing": false,
+                        "targetedAnimations": 160
+                      },
+                      {
+                        "name": "Run_Gull_1",
+                        "playing": false,
+                        "targetedAnimations": 160
+                      },
+                      {
+                        "name": "Fly_Gull_1",
+                        "playing": true,
+                        "targetedAnimations": 160
+                      }
+                    ],
+                    "textures": {
+                      "count": null,
+                      "ready": null,
+                      "pending": null,
+                      "unknown": null,
+                      "waitedMs": null,
+                      "complete": null,
+                      "items": []
+                    },
+                    "flightRig": {
+                      "present": true,
+                      "parts": {
+                        "leftWing": true,
+                        "rightWing": true,
+                        "tail": true,
+                        "head": true,
+                        "neck": true,
+                        "leftHindUpLeg": true,
+                        "rightHindUpLeg": true,
+                        "leftHindLeg": true,
+                        "rightHindLeg": true
+                      },
+                      "partCount": 9,
+                      "expectedPartCount": 9,
+                      "complete": true,
+                      "animationGroupName": "Fly_Gull_1",
+                      "animationPlaying": true,
+                      "targetedAnimations": 160,
+                      "speedRatio": 0.893
+                    }
+                  },
+                  {
+                    "name": "RealSeagullActor_2",
+                    "kind": "gull",
+                    "meshCount": 2,
+                    "visibleMeshCount": 2,
+                    "boneCount": 80,
+                    "animationGroups": [
+                      {
+                        "name": "Idle_Gull_2",
+                        "playing": false,
+                        "targetedAnimations": 160
+                      },
+                      {
+                        "name": "Walk_Gull_2",
+                        "playing": false,
+                        "targetedAnimations": 160
+                      },
+                      {
+                        "name": "Run_Gull_2",
+                        "playing": false,
+                        "targetedAnimations": 160
+                      },
+                      {
+                        "name": "Fly_Gull_2",
+                        "playing": true,
+                        "targetedAnimations": 160
+                      }
+                    ],
+                    "textures": {
+                      "count": null,
+                      "ready": null,
+                      "pending": null,
+                      "unknown": null,
+                      "waitedMs": null,
+                      "complete": null,
+                      "items": []
+                    },
+                    "flightRig": {
+                      "present": true,
+                      "parts": {
+                        "leftWing": true,
+                        "rightWing": true,
+                        "tail": true,
+                        "head": true,
+                        "neck": true,
+                        "leftHindUpLeg": true,
+                        "rightHindUpLeg": true,
+                        "leftHindLeg": true,
+                        "rightHindLeg": true
+                      },
+                      "partCount": 9,
+                      "expectedPartCount": 9,
+                      "complete": true,
+                      "animationGroupName": "Fly_Gull_2",
+                      "animationPlaying": true,
+                      "targetedAnimations": 160,
+                      "speedRatio": 0.98
+                    }
+                  },
+                  {
+                    "name": "RealSeagullActor_3",
+                    "kind": "gull",
+                    "meshCount": 2,
+                    "visibleMeshCount": 2,
+                    "boneCount": 80,
+                    "animationGroups": [
+                      {
+                        "name": "Idle_Gull_3",
+                        "playing": false,
+                        "targetedAnimations": 160
+                      },
+                      {
+                        "name": "Walk_Gull_3",
+                        "playing": false,
+                        "targetedAnimations": 160
+                      },
+                      {
+                        "name": "Run_Gull_3",
+                        "playing": false,
+                        "targetedAnimations": 160
+                      },
+                      {
+                        "name": "Fly_Gull_3",
+                        "playing": true,
+                        "targetedAnimations": 160
+                      }
+                    ],
+                    "textures": {
+                      "count": null,
+                      "ready": null,
+                      "pending": null,
+                      "unknown": null,
+                      "waitedMs": null,
+                      "complete": null,
+                      "items": []
+                    },
+                    "flightRig": {
+                      "present": true,
+                      "parts": {
+                        "leftWing": true,
+                        "rightWing": true,
+                        "tail": true,
+                        "head": true,
+                        "neck": true,
+                        "leftHindUpLeg": true,
+                        "rightHindUpLeg": true,
+                        "leftHindLeg": true,
+                        "rightHindLeg": true
+                      },
+                      "partCount": 9,
+                      "expectedPartCount": 9,
+                      "complete": true,
+                      "animationGroupName": "Fly_Gull_3",
+                      "animationPlaying": true,
+                      "targetedAnimations": 160,
+                      "speedRatio": 0.48
+                    }
+                  },
+                  {
+                    "name": "RealSeagullActor_4",
+                    "kind": "gull",
+                    "meshCount": 2,
+                    "visibleMeshCount": 2,
+                    "boneCount": 80,
+                    "animationGroups": [
+                      {
+                        "name": "Idle_Gull_4",
+                        "playing": false,
+                        "targetedAnimations": 160
+                      },
+                      {
+                        "name": "Walk_Gull_4",
+                        "playing": false,
+                        "targetedAnimations": 160
+                      },
+                      {
+                        "name": "Run_Gull_4",
+                        "playing": false,
+                        "targetedAnimations": 160
+                      },
+                      {
+                        "name": "Fly_Gull_4",
+                        "playing": true,
+                        "targetedAnimations": 160
+                      }
+                    ],
+                    "textures": {
+                      "count": null,
+                      "ready": null,
+                      "pending": null,
+                      "unknown": null,
+                      "waitedMs": null,
+                      "complete": null,
+                      "items": []
+                    },
+                    "flightRig": {
+                      "present": true,
+                      "parts": {
+                        "leftWing": true,
+                        "rightWing": true,
+                        "tail": true,
+                        "head": true,
+                        "neck": true,
+                        "leftHindUpLeg": true,
+                        "rightHindUpLeg": true,
+                        "leftHindLeg": true,
+                        "rightHindLeg": true
+                      },
+                      "partCount": 9,
+                      "expectedPartCount": 9,
+                      "complete": true,
+                      "animationGroupName": "Fly_Gull_4",
+                      "animationPlaying": true,
+                      "targetedAnimations": 160,
+                      "speedRatio": 0.991
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "startupPresentation": null,
+          "glbFailures": [],
+          "pageErrors": []
+        }
+      },
+      "finishedAt": "2026-12-24T13:13:39.132Z"
+    },
+    {
+      "name": "Texturas, carga y preparación de cámara",
+      "script": "scripts/texture-readiness-smoke.mjs",
+      "startedAt": "2026-12-24T13:13:39.134Z",
+      "status": "failed",
+      "durationMs": 68771,
+      "exitCode": 2,
+      "error": "page.evaluate: Error: No se pudo restaurar el bloqueo de la cámara del juego: {\"source\":\"game-owned-capture-camera\",\"sceneName\":\"game-scene\",\"activeCameraName\":\"thirdPerson\",\"activeCameraMatchesCapture\":true,\"captureLocked\":true,\"cameraMode\":\"follow\",\"camera\":{\"x\":28,\"y\":6,\"z\":236.3},\"target\":{\"x\":28,\"y\":2.2,\"z\":143},\"requestedAtMs\":50295.7,\"renderedFrames\":12}\n    at restoreCaptureCameraState (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.409.js:18169:11)\n    at Object.setCamera (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.409.js:18279:16)\n    at eval (eval at evaluate (:377:30), <anonymous>:1:382)\n    at UtilityScript.evaluate (<anonymous>:379:16)\n    at UtilityScript.<anonymous> (<anonymous>:1:47)\n    at /home/runner/work/Minimo-android/Minimo-android/scripts/texture-readiness-smoke.mjs:135:81\n    at runPhase (/home/runner/work/Minimo-android/Minimo-android/scripts/texture-readiness-smoke.mjs:40:317)\n    at main (/home/runner/work/Minimo-android/Minimo-android/scripts/texture-readiness-smoke.mjs:135:23)",
+      "diagnostic": {
+        "manifest": "artifacts/texture-readiness-smoke/manifest.json",
+        "available": true,
+        "verdict": "fail",
+        "failure": "page.evaluate: Error: No se pudo restaurar el bloqueo de la cámara del juego: {\"source\":\"game-owned-capture-camera\",\"sceneName\":\"game-scene\",\"activeCameraName\":\"thirdPerson\",\"activeCameraMatchesCapture\":true,\"captureLocked\":true,\"cameraMode\":\"follow\",\"camera\":{\"x\":28,\"y\":6,\"z\":236.3},\"target\":{\"x\":28,\"y\":2.2,\"z\":143},\"requestedAtMs\":50295.7,\"renderedFrames\":12}\n    at restoreCaptureCameraState (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.409.js:18169:11)\n    at Object.setCamera (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.409.js:18279:16)\n    at eval (eval at evaluate (:377:30), <anonymous>:1:382)\n    at UtilityScript.evaluate (<anonymous>:379:16)\n    at UtilityScript.<anonymous> (<anonymous>:1:47)\n    at /home/runner/work/Minimo-android/Minimo-android/scripts/texture-readiness-smoke.mjs:135:81\n    at runPhase (/home/runner/work/Minimo-android/Minimo-android/scripts/texture-readiness-smoke.mjs:40:317)\n    at main (/home/runner/work/Minimo-android/Minimo-android/scripts/texture-readiness-smoke.mjs:135:23)",
+        "texture": {
+          "counts": {
+            "sceneMeshes": 4536,
+            "sceneMaterials": 127,
+            "materialsScanned": 127,
+            "sceneTextures": 71,
+            "pendingSceneTextures": 1,
+            "cameraRelevantPendingTextures": 0,
+            "unattributedPendingTextures": 0,
+            "orphanPendingTextures": 0,
+            "cameraVisibleMaterials": 88
+          },
+          "scanScheduling": {
+            "walkedObjects": 240,
+            "yieldCount": 53,
+            "yieldedMs": 264.7,
+            "budgetExceeded": false,
+            "scanBudgetMs": 15000
+          },
+          "usageCoverage": {
+            "complete": true,
+            "budgetExceeded": false,
+            "scanBudgetMs": 15000,
+            "materialsScanned": 127,
+            "sceneMaterials": 127,
+            "meshesScanned": 4536,
+            "texturesScanned": 71,
+            "referenceRootsScanned": 10,
+            "referencedTextures": 49,
+            "orphanTextures": 22,
+            "materialScanErrors": []
+          },
+          "cameraVerification": null,
+          "pendingTextures": 1
+        }
+      },
+      "finishedAt": "2026-12-24T13:14:47.906Z"
+    },
+    {
+      "name": "Cimentación, estructuras y simulación de reparación en entorno desechable",
+      "script": "scripts/coastal-structure-grounding-smoke.mjs",
+      "startedAt": "2026-12-24T13:14:47.908Z",
+      "status": "passed",
+      "durationMs": 84282,
+      "exitCode": 0,
+      "error": null,
+      "finishedAt": "2026-12-24T13:16:12.191Z"
+    },
+    {
+      "name": "Referencias costeras, agua, visibilidad y capturas de entorno",
+      "script": "scripts/coastal-reference.mjs",
+      "startedAt": "2026-12-24T13:16:12.193Z",
+      "status": "failed",
+      "durationMs": 208782,
+      "exitCode": 1,
+      "error": "page.evaluate: Error: No se pudo restaurar el bloqueo de la cámara del juego: {\"source\":\"game-owned-capture-camera\",\"sceneName\":\"game-scene\",\"activeCameraName\":\"thirdPerson\",\"activeCameraMatchesCapture\":true,\"captureLocked\":true,\"cameraMode\":\"follow\",\"camera\":{\"x\":54.2,\"y\":4.8,\"z\":0.001},\"target\":{\"x\":65.2,\"y\":0.15,\"z\":0},\"requestedAtMs\":197584.7,\"renderedFrames\":51}\n    at restoreCaptureCameraState (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.409.js:18169:11)\n    at Object.setCamera (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.409.js:18279:16)\n    at eval (eval at evaluate (:377:30), <anonymous>:7:17)\n    at UtilityScript.evaluate (<anonymous>:379:16)\n    at UtilityScript.<anonymous> (<anonymous>:1:47)\n    at main (/home/runner/work/Minimo-android/Minimo-android/scripts/coastal-reference.mjs:474:37)",
+      "diagnostic": {
+        "manifest": "artifacts/coastal-reference/manifest.json",
+        "available": true,
+        "verdict": null,
+        "failure": "page.evaluate: Error: No se pudo restaurar el bloqueo de la cámara del juego: {\"source\":\"game-owned-capture-camera\",\"sceneName\":\"game-scene\",\"activeCameraName\":\"thirdPerson\",\"activeCameraMatchesCapture\":true,\"captureLocked\":true,\"cameraMode\":\"follow\",\"camera\":{\"x\":54.2,\"y\":4.8,\"z\":0.001},\"target\":{\"x\":65.2,\"y\":0.15,\"z\":0},\"requestedAtMs\":197584.7,\"renderedFrames\":51}\n    at restoreCaptureCameraState (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.409.js:18169:11)\n    at Object.setCamera (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.409.js:18279:16)\n    at eval (eval at evaluate (:377:30), <anonymous>:7:17)\n    at UtilityScript.evaluate (<anonymous>:379:16)\n    at UtilityScript.<anonymous> (<anonymous>:1:47)\n    at main (/home/runner/work/Minimo-android/Minimo-android/scripts/coastal-reference.mjs:474:37)",
+        "coastal": {
+          "captureCount": 0,
+          "atmosphereCaptureCount": 4
+        }
+      },
+      "finishedAt": "2026-12-24T13:19:40.976Z"
+    },
+    {
+      "name": "Inventario completo, identidades y cámaras desde el agua",
+      "script": "scripts/custom-scene-capture.mjs",
+      "startedAt": "2026-12-24T13:19:40.978Z",
+      "status": "running",
+      "durationMs": null,
+      "exitCode": null,
+      "error": null
+    }
+  ],
+  "finishedAt": null,
+  "capturePersistence": {
+    "status": "not-required",
+    "runId": "51589632724",
+    "branch": "inspector-status",
+    "historyPath": "runs/51589632724/previews/",
+    "historyUrl": "https://github.com/bonillamarquezpablo-lab/Minimo-android/tree/inspector-status/runs/51589632724/previews",
+    "zones": 0,
+    "assets": 0,
+    "previews": {},
+    "error": null,
+    "complete": true,
+    "completeness": "complete"
+  },
+  "statusPublication": {
+    "status": "published",
+    "runId": "51589632724",
+    "branch": "inspector-status",
+    "publishedAt": "2026-12-24T13:21:58.012Z",
+    "comparisonCatalog": {
+      "status": "not-required",
+      "path": null
+    }
+  }
+}
