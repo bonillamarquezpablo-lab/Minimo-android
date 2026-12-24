@@ -417,6 +417,17 @@
           </div>
         </div>
 
+        <section class="capture-live-preview" id="liveCapturePreview" aria-live="polite" hidden>
+          <header class="capture-live-preview-heading">
+            <div><span class="capture-lab-kicker">CAPTURA EN DIRECTO</span><strong id="liveCaptureLabel">Esperando la primera pareja verificada</strong></div>
+            <span>ANTES / DESPUÉS</span>
+          </header>
+          <div class="capture-live-preview-grid">
+            <figure><img id="liveBeforePreview" alt="Captura ANTES de la arena" loading="lazy" decoding="async"><figcaption>ANTES · 0.6.404</figcaption></figure>
+            <figure><img id="liveAfterPreview" alt="Captura DESPUÉS con Arena V4" loading="lazy" decoding="async"><figcaption>DESPUÉS · 0.6.409</figcaption></figure>
+          </div>
+          <div class="capture-live-progress"><progress id="liveCaptureProgressBar" max="100" value="0"></progress><span id="liveCaptureProgressText">Esperando las imágenes verificadas…</span></div>
+        </section>
         <section class="capture-recent-section capture-island-gallery" id="captureRecentViews" aria-labelledby="captureRecentTitle">
           <div class="capture-recent-heading">
             <div><span class="capture-lab-kicker">GALERÍA DEL ARCHIPIÉLAGO</span><h3 id="captureRecentTitle">Elige una isla</h3></div>
