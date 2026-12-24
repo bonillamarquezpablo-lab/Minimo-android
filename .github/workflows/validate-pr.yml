@@ -36,7 +36,10 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Test automatic latest-capture catalogue and sand-first gallery\n        run: node scripts/test_inspector_capture_catalog_contract.cjs\n\n      - name: Test offline navigation suite and four camera modes
+      - name: Test automatic latest-capture catalogue and sand-first gallery
+        run: node scripts/test_inspector_capture_catalog_contract.cjs
+
+      - name: Test offline navigation suite and four camera modes
         run: node scripts/test_navigation_suite_contract.cjs
 
       - name: Test bounded scene capture and animated frame integrity
