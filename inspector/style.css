@@ -757,7 +757,7 @@ h1{font-size:clamp(27px,3.4vw,42px);line-height:1.02;margin:7px 0 6px;letter-spa
   grid-template-rows:1fr;
   gap:10px;
   width:100%;
-  overflow-x:auto;
+  overflow-x: auto;
   overflow-y:hidden;
   overscroll-behavior-x:contain;
   scroll-snap-type: x mandatory;
