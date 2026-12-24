@@ -2872,10 +2872,51 @@ function makeCoastalSandRoughnessMap(source){
   tex.anisotropicFilteringLevel=maxAnisotropy;tex.wrapU=B.Texture.WRAP_ADDRESSMODE;tex.wrapV=B.Texture.WRAP_ADDRESSMODE;
   return tex;
 }
+function makeCoastalSandDetailMap(){
+ // [island-closeup-24-captures] Packed detail map: R=albedo, G/A=tangent normal, B=roughness.
+ // Keep the 512 px map, but let the 2.5–7.6 cm mineral bands dominate; sub-pixel grit alone was being mip-filtered away.
+ // [island-closeup-24-captures] Recheck the revised grain in all 24 fixed-camera before/after views.
+ const size=512,tex=new B.DynamicTexture('CoastalSandMicroDetailV4',{width:size,height:size},scene,true);
+ const ctx=tex.getContext(),image=ctx.createImageData(size,size),data=image.data;
+ let seed=918273;const random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+ const makeGrid=cells=>{const values=new Float32Array(cells*cells);for(let i=0;i<values.length;i++)values[i]=random();return {cells,values};};
+ const grids=[makeGrid(16),makeGrid(48),makeGrid(144),makeGrid(320),makeGrid(512)];
+ const fade=value=>value*value*(3-2*value),wrap=(value,limit)=>(value%limit+limit)%limit;
+ const sampleGrid=(grid,x,y)=>{
+  const gx=x/size*grid.cells,gy=y/size*grid.cells,x0=Math.floor(gx),y0=Math.floor(gy);
+  const u=fade(gx-x0),v=fade(gy-y0),at=(ix,iy)=>grid.values[wrap(iy,grid.cells)*grid.cells+wrap(ix,grid.cells)];
+  return (at(x0,y0)*(1-u)+at(x0+1,y0)*u)*(1-v)+(at(x0,y0+1)*(1-u)+at(x0+1,y0+1)*u)*v;
+ };
+ const heights=new Float32Array(size*size);
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+  const broad=sampleGrid(grids[0],x,y),medium=sampleGrid(grids[1],x,y),fine=sampleGrid(grids[2],x,y);
+  const grit=sampleGrid(grids[3],x,y),grain=sampleGrid(grids[4],x,y);
+  // Visible grain widths stay above a few screen pixels at the Island 1 close-up camera; fine grit remains underneath.
+  heights[y*size+x]=broad*.16+medium*.34+fine*.28+grit*.14+grain*.08;
+ }
+ const heightAt=(x,y)=>heights[wrap(y,size)*size+wrap(x,size)],clamp=value=>Math.max(0,Math.min(255,Math.round(value)));
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+  const index=(y*size+x)*4,height=heightAt(x,y);
+  const dx=(heightAt(x+1,y)-heightAt(x-1,y))*.5,dy=(heightAt(x,y+1)-heightAt(x,y-1))*.5;
+  // Stronger but bounded mineral relief; no extra meshes or per-frame CPU work.
+  const nx=Math.max(-.78,Math.min(.78,-dx*7.8)),ny=Math.max(-.78,Math.min(.78,-dy*7.8));
+  data[index]=clamp(128+(height-.5)*176);
+  data[index+1]=clamp(128+ny*127);
+  data[index+2]=clamp(198+(height-.5)*104);
+  data[index+3]=clamp(128+nx*127);
+ }
+ ctx.putImageData(image,0,0);tex.update(false);tex.updateSamplingMode(B.Texture.TRILINEAR_SAMPLINGMODE);
+ tex.gammaSpace=false;tex.uScale=18;tex.vScale=18;
+ tex.anisotropicFilteringLevel=maxAnisotropy;tex.wrapU=B.Texture.WRAP_ADDRESSMODE;tex.wrapV=B.Texture.WRAP_ADDRESSMODE;
+ tex.name='CoastalSandMicroDetailV4';
+ console.info('Coastal sand microdetail ready',{size,tileable:true,channels:['mineral grain albedo','high-frequency tangent normal','grain roughness'],grainBandsCm:[7.62,2.54,.85,.38,.24],gridCells:grids.map(grid=>grid.cells)});
+ return tex;
+}
 const coastalPbrRuntimeTargets={seabedMaterial:null,beachLayers:null};
 const texCoastalSandFallback=makeLivingCoastalSandTexture();
 const texCoastalSandNormalFallback=makeCoastalSandNormalMap(texCoastalSandFallback);
 const texCoastalSandRoughnessFallback=makeCoastalSandRoughnessMap(texCoastalSandFallback);
+const texCoastalSandDetail=makeCoastalSandDetailMap();
 [texCoastalSandNormalFallback,texCoastalSandRoughnessFallback].forEach(texture=>{
  texture.wrapU=B.Texture.WRAP_ADDRESSMODE;texture.wrapV=B.Texture.WRAP_ADDRESSMODE;
  texture.anisotropicFilteringLevel=maxAnisotropy;
@@ -3002,7 +3043,7 @@ const texBark=makePatternTexture('Rough tree bark','#59402d',['#8b6540','#382a22
   const texThatched=makePatternTexture('Layered thatch roofing','#766044',['#ad8a55','#4c3c2b','#c3a16b','#5d4a32'],'thatch',1024);
  applyTexture(M.grass,texGrass,3.2);applyTexture(M.grass2,texGrass,2.7);applyTexture(M.darkGrass,texGrass,2.7);
  applyTexture(M.sand,texCoastalSand,7.5);
- M.sand.specularColor=new B.Color3(.018,.016,.012);M.sand.roughness=.985;applyTexture(M.wood,texBark,2);applyTexture(M.woodDark,texWood,2);
+ M.sand.specularColor=new B.Color3(.018,.016,.012);M.sand.roughness=.985;M.sand.invertNormalMapY=true;applyTexture(M.wood,texBark,2);applyTexture(M.woodDark,texWood,2);
  applyTexture(M.woodLight,texWood,2);applyTexture(M.bark,texBark,2);
  applyTexture(M.leaf,texLeaf,2);applyTexture(M.leaf2,texLeaf,2);applyTexture(M.leafOak,texLeaf,2);
  applyTexture(M.leafSun,texLeaf,2);applyTexture(M.leafShadow,texLeaf,2);
@@ -4001,7 +4042,11 @@ M.water.diffuseTexture.uOffset=(oceanTime*.010)%1;M.water.diffuseTexture.vOffset
  coastalPbrRuntimeTargets.seabedMaterial=coastalSeabedMaterial;
  coastalSeabedMaterial.albedoTexture=texCoastalSand;
  coastalSeabedMaterial.albedoColor=new B.Color3(1,1,1);
- coastalSeabedMaterial.bumpTexture=texCoastalSandNormalPbr;
+ coastalSeabedMaterial.bumpTexture=texCoastalSandNormalPbr;coastalSeabedMaterial.bumpTexture.level=.56;
+ coastalSeabedMaterial.invertNormalMapY=true;coastalSeabedMaterial.forceIrradianceInFragment=true;
+ // The V4 detail map is sampled by the visible beach shader only; avoid a second
+ // PBR detail pass over the submerged seabed, which adds texture reads without
+ // improving the playable dry/wet shoreline close-up.
  coastalSeabedMaterial.metallic=0;
  coastalSeabedMaterial.roughness=.97;
  coastalSeabedMaterial.environmentIntensity=.18;
@@ -4157,11 +4202,13 @@ function bindCoastalPbrShaderTextures(material){
  const bindings=Object.freeze({
   sandSampler:texCoastalSand,
   sandRoughSampler:texCoastalSandRoughnessPbr,
-  sandNormalSampler:texCoastalSandNormalPbr
+  sandNormalSampler:texCoastalSandNormalPbr,
+  sandDetailSampler:texCoastalSandDetail
  });
  material.setTexture('sandSampler',bindings.sandSampler);
  material.setTexture('sandRoughSampler',bindings.sandRoughSampler);
  material.setTexture('sandNormalSampler',bindings.sandNormalSampler);
+ material.setTexture('sandDetailSampler',bindings.sandDetailSampler);
  material.__norseCoastalTextureBindings=bindings;
  return bindings;
 }
@@ -4175,6 +4222,9 @@ function applyCoastalPbrTexturesToScene(){
  M.sand.diffuseColor=new B.Color3(1,1,1);
  M.sand.bumpTexture=texCoastalSandNormalPbr;
  M.sand.bumpTexture.level=.42;
+ // Keep the high-frequency V4 grain on the visible living-beach shader. The
+ // buried shore foundation and underwater seabed retain their existing 2K PBR
+ // albedo/normal maps without an additional PBR detail-map pass.
  M.sand.roughness=.985;
  const seabed=coastalPbrRuntimeTargets.seabedMaterial;
  if(seabed){
@@ -4244,7 +4294,7 @@ varying vec2 vUV;varying vec3 vNormalW;varying vec3 vWorldPos;varying vec4 vColo
 void main(void){vec4 wp=world*vec4(position,1.0);vUV=uv;vWorldPos=wp.xyz;vNormalW=normalize((world*vec4(normal,0.0)).xyz);vColor=color;gl_Position=worldViewProjection*vec4(position,1.0);}`;
    B.Effect.ShadersStore.norseLivingBeachPixelShader=`precision highp float;
 varying vec2 vUV;varying vec3 vNormalW;varying vec3 vWorldPos;varying vec4 vColor;
-uniform sampler2D sandSampler;uniform sampler2D sandRoughSampler;uniform sampler2D sandNormalSampler;uniform sampler2D beachStateSampler;
+uniform sampler2D sandSampler;uniform sampler2D sandRoughSampler;uniform sampler2D sandNormalSampler;uniform sampler2D sandDetailSampler;uniform sampler2D beachStateSampler;
 uniform float beachTime;uniform float shoreFoamStrength;uniform float drySandStrength;uniform float wetSandStrength;uniform float shorelineSmoothness;uniform vec3 cameraPos;
 vec2 rotateUv(vec2 p,float a){float c=cos(a),s=sin(a);return vec2(c*p.x-s*p.y,s*p.x+c*p.y);}
 float hash21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -4252,6 +4302,8 @@ float noise21(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);float a=hash2
 void main(void){
  vec2 worldXZ=vWorldPos.xz;
  // World-space sampling prevents radial UVs from drawing concentric sand rings.
+  // V3 grain uses centimetre-scale mapping; a metre-scale 3.2x sample collapsed into sub-pixel noise.
+  // 0.55 world-scale sampling keeps the fine, medium and broad grain bands visible at beach distance.
  float warpX=texture2D(sandSampler,worldXZ*.115+vec2(.17,.31)).r-.5;
  float warpZ=texture2D(sandSampler,worldXZ*.115+vec2(.63,.79)).g-.5;
  vec2 warpedXZ=worldXZ+vec2(warpX,warpZ)*1.35;
@@ -4261,6 +4313,21 @@ void main(void){
  vec4 sandA=texture2D(sandSampler,sandUvA),sandB=texture2D(sandSampler,sandUvB),sandC=texture2D(sandSampler,sandUvC);
  vec4 sand=mix(sandA,sandB,.24+.36*blendAB);
  sand=mix(sand,sandC,.10+.18*smoothstep(.24,.80,texture2D(sandSampler,worldXZ*.137+vec2(.71,.17)).r));
+ float detailDistance=length(cameraPos-vWorldPos),sandDetailFade=1.0-smoothstep(16.0,54.0,detailDistance);
+ // Avoid even issuing the two microdetail texture reads once this beach fragment
+ // is beyond the 54 m detail range. The close camera keeps the full V4 grain,
+ // normal and roughness blend; only distant fragments skip work.
+ float sandDetailAlbedo=.5,sandDetailRoughness=.78;
+ vec2 sandDetailNormal=vec2(0.0);
+ if(detailDistance<54.0){
+  vec2 detailUvA=rotateUv(warpedXZ*.82,.37)+vec2(.31,.17),detailUvB=rotateUv(warpedXZ*.61,-.91)+vec2(.67,.23);
+  vec4 sandDetailA=texture2D(sandDetailSampler,detailUvA),sandDetailB=texture2D(sandDetailSampler,detailUvB);
+  sandDetailAlbedo=mix(sandDetailA.r,sandDetailB.r,.34);
+  sandDetailRoughness=mix(sandDetailA.b,sandDetailB.b,.34);
+  vec2 detailNormalA=vec2(sandDetailA.a*2.0-1.0,(1.0-sandDetailA.g)*2.0-1.0);
+  vec2 detailNormalB=vec2(sandDetailB.a*2.0-1.0,(1.0-sandDetailB.g)*2.0-1.0);
+  sandDetailNormal=mix(detailNormalA,detailNormalB,.34);
+ }
  vec4 state=texture2D(beachStateSampler,vUV);
  float wet=clamp(state.r,0.0,1.0),foam=clamp(state.g,0.0,1.0),water=clamp(state.b,0.0,1.0);
  float shoreNoise=(noise21(worldXZ*.46+vec2(3.1,7.7))-.5)*.14+(noise21(worldXZ*1.7)-.5)*.035;
@@ -4269,6 +4336,8 @@ void main(void){
  vec3 dryColor=sand.rgb*vec3(1.12,1.06,.96);
  float broadVariation=noise21(worldXZ*.23+vec2(8.2,2.6)),mediumGrain=noise21(worldXZ*2.15+vec2(5.3,11.2)),grainVariation=noise21(worldXZ*6.3+vec2(1.7,5.4)),microGrain=noise21(worldXZ*17.5+vec2(13.1,2.8));
   dryColor*=1.0+(broadVariation-.5)*.13*drySandStrength+(mediumGrain-.5)*.065*drySandStrength+(grainVariation-.5)*.052*drySandStrength+(microGrain-.5)*.022*drySandStrength;
+ float dryDetailFade=sandDetailFade*(1.0-.28*humidity);
+ dryColor*=1.0+(sandDetailAlbedo-.5)*.82*dryDetailFade;
  vec3 wetColor=dryColor*vec3(.84,.82,.76)+vec3(.010,.009,.006);
  vec3 color=mix(dryColor,wetColor,humidity);
  // Wind ripples follow one world-space wind axis, not the island radius.
@@ -4299,22 +4368,26 @@ void main(void){
  vec4 roughA=texture2D(sandRoughSampler,sandUvA),roughB=texture2D(sandRoughSampler,sandUvB);
  vec4 roughC=texture2D(sandRoughSampler,sandUvC);
   float sandRoughness=clamp(mix(mix(roughA.r,roughB.r,.34),roughC.r,.22),.16,1.0);
+ sandRoughness=mix(sandRoughness,sandDetailRoughness,.38*sandDetailFade);
  vec3 normalA=texture2D(sandNormalSampler,sandUvA).xyz*2.0-1.0,normalB=texture2D(sandNormalSampler,sandUvB).xyz*2.0-1.0,normalC=texture2D(sandNormalSampler,sandUvC).xyz*2.0-1.0;
+ normalA.y=-normalA.y;normalB.y=-normalB.y;normalC.y=-normalC.y;
  vec3 tangentNormal=normalize(normalA*.48+normalB*.34+normalC*.18),baseNormal=normalize(vNormalW);
+ 
+ tangentNormal.xy+=sandDetailNormal*1.05*dryDetailFade;
  vec3 referenceTangent=abs(baseNormal.x)<.88?vec3(1.0,0.0,0.0):vec3(0.0,0.0,1.0);
  vec3 tangent=normalize(referenceTangent-baseNormal*dot(referenceTangent,baseNormal)),bitangent=normalize(cross(baseNormal,tangent));
  tangentNormal.xy*=1.08;
  vec3 mappedNormal=normalize(tangent*tangentNormal.x+bitangent*tangentNormal.y+baseNormal*tangentNormal.z);
- vec3 n=normalize(mix(baseNormal,mappedNormal,mix(.68,.40,humidity)));
+ vec3 n=normalize(mix(baseNormal,mappedNormal,mix(.80,.54,humidity)*sandDetailFade));
  vec3 lightDir=normalize(vec3(-.36,.90,.25)),viewDir=normalize(cameraPos-vWorldPos),halfDir=normalize(lightDir+viewDir);
  float ndl=max(0.0,dot(n,lightDir)),roughness=mix(max(.70,sandRoughness),.31,humidity);
  float specular=pow(max(0.0,dot(n,halfDir)),mix(18.0,112.0,1.0-roughness))*mix(.012,.20,humidity);
  float fresnel=pow(1.0-max(0.0,dot(n,viewDir)),5.0);
- color*=.76+.24*ndl;color+=vec3(.48,.62,.64)*specular+vec3(.18,.29,.31)*fresnel*humidity*.075;
+ color*=.64+.36*ndl;color+=vec3(.48,.62,.64)*specular+vec3(.18,.29,.31)*fresnel*humidity*.075;
  gl_FragColor=vec4(color,clamp(vColor.a,0.0,1.0));
 }`;
   }
-  const material=new B.ShaderMaterial('LivingBeachSandMaterial_'+index,scene,'norseLivingBeach',{attributes:['position','normal','uv','color'],uniforms:['world','worldViewProjection','beachTime','shoreFoamStrength','drySandStrength','wetSandStrength','shorelineSmoothness','cameraPos'],samplers:['sandSampler','sandRoughSampler','sandNormalSampler','beachStateSampler']});
+  const material=new B.ShaderMaterial('LivingBeachSandMaterial_'+index,scene,'norseLivingBeach',{attributes:['position','normal','uv','color'],uniforms:['world','worldViewProjection','beachTime','shoreFoamStrength','drySandStrength','wetSandStrength','shorelineSmoothness','cameraPos'],samplers:['sandSampler','sandRoughSampler','sandNormalSampler','sandDetailSampler','beachStateSampler']});
   bindCoastalPbrShaderTextures(material);
   material.setTexture('beachStateSampler',coastalStateTexture);
   material.setFloat('beachTime',0);material.setFloat('shoreFoamStrength',.82);material.setFloat('drySandStrength',1);material.setFloat('wetSandStrength',1);material.setFloat('shorelineSmoothness',1);
@@ -5015,22 +5088,25 @@ void main(void){
   const albedo=textureBindings?.sandSampler||null;
   const normal=textureBindings?.sandNormalSampler||null;
   const roughness=textureBindings?.sandRoughSampler||null;
+  // Never approve a beach capture if the V4 texture exists but is not the sampler used by this live shader.
+  const detail=textureBindings?.sandDetailSampler||null;
+  const detailMapReady=detail===texCoastalSandDetail&&detail?.name==='CoastalSandMicroDetailV4';
   const textureMapsReady=coastalPbrTextureState.status==='ready'&&
    albedo?.name==='AmbientCG_Ground060_Color'&&normal?.name==='AmbientCG_Ground060_NormalGL'&&
    roughness?.name==='AmbientCG_Ground060_Roughness';
   // ShaderMaterial has no getTexture(name); hasTexture() is Babylon's public live-binding check.
   const bindingsValid=textureMapsReady&&typeof material?.hasTexture==='function'&&
-   albedo===texCoastalSand&&normal===texCoastalSandNormalPbr&&roughness===texCoastalSandRoughnessPbr&&
-   material.hasTexture(albedo)&&material.hasTexture(normal)&&material.hasTexture(roughness);
+   albedo===texCoastalSand&&normal===texCoastalSandNormalPbr&&roughness===texCoastalSandRoughnessPbr&&detailMapReady&&
+   material.hasTexture(albedo)&&material.hasTexture(normal)&&material.hasTexture(roughness)&&material.hasTexture(detail);
   const meshValid=!!mesh&&mesh.name==='LivingCoastalSand_'+index&&mesh.metadata?.livingBeachSurface===true&&mesh.getTotalVertices()>0&&mesh.material===material;
   const ready=!!layer&&!!material&&meshValid&&bindingsValid&&!!mesh.isVisible&&(!mesh.isEnabled||mesh.isEnabled());
   const result={ready,islandIndex:index,meshName:mesh?.name||null,meshVisible:!!mesh?.isVisible,
    materialName:material?.name||null,albedoTextureName:albedo?.name||null,
-   normalTextureName:normal?.name||null,roughnessTextureName:roughness?.name||null,
-   bindingsValid,textureMapsReady,textureMapSource:coastalPbrTextureState.source,
+   normalTextureName:normal?.name||null,roughnessTextureName:roughness?.name||null,detailTextureName:detail?.name||null,
+   detailMapReady,bindingsValid,textureMapsReady,textureMapSource:coastalPbrTextureState.source,
    textureMapFiles:{...coastalPbrTextureState.files},textureMapSizes:coastalPbrTextureState.sizes,
    vertexCount:mesh?.getTotalVertices?.()||0};
-  if(!ready)throw new Error('La arena V2 no está activa en la isla '+(index+1)+': '+JSON.stringify(result));
+  if(!ready)throw new Error('La arena V2/V3 no está integrada y activa en la isla '+(index+1)+': '+JSON.stringify(result));
   return result;
  }
  async function prepareCoastalBeachStateForInspection({islandIndex,timeoutMs=120000}={}){
@@ -15636,6 +15712,44 @@ function update(dt){
    const cause=!insideDryIslandFootprint?'parcel-outside-island':(Math.abs(analyticVsRenderedMeters)>.02?'analytic-vs-rendered-mesh':(Math.abs(terrainDeformationMeters)>.02?'beach-terrain-modification':(maxBaseGapMeters>.02?'base-not-seated-on-rendered-terrain':(!highTideSafe?'inside-high-tide-water':'grounded'))));
    return {island:island.name,islandIndex,x:Number(x.toFixed(3)),z:Number(z.toFixed(3)),baseY:Number(baseY.toFixed(4)),renderedTerrainY:Number(centerTerrainY.toFixed(4)),analyticTerrainY:Number(analyticCenterY.toFixed(4)),analyticVsRenderedMeters,terrainDeformationMeters,baseGapMeters:Number((baseY-centerTerrainY).toFixed(4)),maximumBaseGapMeters:Number(maxBaseGapMeters.toFixed(4)),minimumRenderedTerrainY:Number(minTerrainY.toFixed(4)),highWaterY:Number(highWaterY.toFixed(4)),highTideDryMarginMeters,highTideSafe,distanceToCoastMeters,shorelineRadiusMeters:Number.isFinite(shorelineRadius)?Number(shorelineRadius.toFixed(3)):null,insideDryIslandFootprint,baseWithinTwoCm,cause,samples};
   }
+  const readCaptureCameraState=()=>{
+   const p=camera.position;
+   const look=camera.getTarget?.()||captureCameraOverride?.target;
+   if(!p||!look)throw new Error('La cámara del juego no expone una posición y un punto de mira verificables.');
+   const round=value=>Number(Number(value).toFixed(5));
+   return {
+    source:'game-owned-capture-camera',
+    sceneName:String(scene.name||'game-scene'),
+    activeCameraName:String(scene.activeCamera?.name||'none'),
+    activeCameraMatchesCapture:scene.activeCamera===camera,
+    captureLocked:!!captureCameraOverride,
+    // In test captures the override bypasses follow/orbit updates, so the rendered camera is truly free. [island-closeup-24-captures]
+    cameraMode:testModeEnabled&&captureCameraOverride?'free':cameraMode,
+    camera:{x:round(p.x),y:round(p.y),z:round(p.z)},
+    target:{x:round(look.x),y:round(look.y),z:round(look.z)},
+    requestedAtMs:captureCameraOverride?.setAtMs??null,
+    renderedFrames
+   };
+  };
+  const restoreCaptureCameraState=()=>{
+   if(!testModeEnabled||!captureCameraOverride)throw new Error('No hay una cámara de captura bloqueada que se pueda restaurar.');
+   if(camera.isDisposed?.()||scene.isDisposed)throw new Error('La cámara o la escena se han destruido durante la captura.');
+   scene.activeCamera=camera;
+   camera.rotationQuaternion=null;
+   camera.rotation.set(0,0,0);
+   camera.position.copyFrom(captureCameraOverride.position);
+   camera.setTarget(captureCameraOverride.target);
+   camera.computeWorldMatrix?.(true);
+   camera.getViewMatrix?.(true);
+   camera.getProjectionMatrix?.(true);
+   scene.updateTransformMatrix?.(true);
+   if(skyDome)skyDome.position.copyFrom(camera.position);
+   const state=readCaptureCameraState();
+   if(!state.activeCameraMatchesCapture||!state.captureLocked||state.cameraMode!=='free'){
+    throw new Error('No se pudo restaurar el bloqueo de la cámara del juego: '+JSON.stringify(state));
+   }
+   return state;
+  };
   window.__ELSN_TEST__={
    build:document.querySelector('meta[name="el-sin-nombre-build"]')?.content||'unknown',
    walkRoute:(islandIndex)=>startNpcTestRoute(islandIndex),
@@ -15710,7 +15824,16 @@ function update(dt){
    prepareCoastalPbrTextures:(options)=>prepareCoastalPbrTextures(options),
    setCoastalInspectionIsland:(index)=>setCoastalInspectionIsland(index),
    prepareCoastalBeachState:(options)=>prepareCoastalBeachStateForInspection(options),
-   setCamera:({x,y,z,targetX,targetY,targetZ})=>{if(!testModeEnabled)throw new Error('Camera override is available only in test mode.');captureCameraOverride={position:new B.Vector3(x,y,z),target:new B.Vector3(targetX,targetY,targetZ),setAtMs:Number(performance.now().toFixed(2))};scene.activeCamera=camera;camera.rotationQuaternion=null;camera.rotation.set(0,0,0);camera.position.copyFrom(captureCameraOverride.position);camera.setTarget(captureCameraOverride.target);camera.computeWorldMatrix?.(true);scene.updateTransformMatrix?.(true);if(skyDome)skyDome.position.copyFrom(camera.position);return {position:{x,y,z},target:{x:targetX,y:targetY,z:targetZ},locked:true};},
+   getCaptureCameraReadback:()=>readCaptureCameraState(),
+   restoreCaptureCamera:()=>restoreCaptureCameraState(),
+   setCamera:({x,y,z,targetX,targetY,targetZ})=>{
+    if(!testModeEnabled)throw new Error('Camera override is available only in test mode.');
+    const values=[x,y,z,targetX,targetY,targetZ].map(Number);
+    if(!values.every(Number.isFinite))throw new Error('La cámara de captura requiere seis coordenadas finitas.');
+    const [cx,cy,cz,tx,ty,tz]=values;
+    captureCameraOverride={position:new B.Vector3(cx,cy,cz),target:new B.Vector3(tx,ty,tz),setAtMs:Number(performance.now().toFixed(2))};
+    return {...restoreCaptureCameraState(),locked:true};
+   },
    setIslandShadowReceiving:(enabled)=>{const terrain=islandTerrainMeshes[0];if(!terrain)return false;terrain.receiveShadows=!!enabled;return terrain.receiveShadows===!!enabled;},
    setPackedTrailVisible:(enabled)=>{const trails=packedTrailMeshes;trails.forEach(mesh=>{mesh.isVisible=!!enabled;if(typeof mesh.setEnabled==='function')mesh.setEnabled(!!enabled);});return {count:trails.length,visible:trails.length>0&&trails.every(mesh=>mesh.isVisible===!!enabled),states:trails.map(mesh=>({name:mesh.name,isVisible:mesh.isVisible,isEnabled:typeof mesh.isEnabled==='function'?mesh.isEnabled():null,disposed:!!mesh.isDisposed?.()}))};},
    setDiagnosticVariant:(kind,enabled)=>{
@@ -15889,10 +16012,23 @@ function update(dt){
     const sceneReadyWaitMs=Number((performance.now()-readinessStarted).toFixed(2));
     const renderLoopCountBefore=Array.isArray(engine._activeRenderLoops)?engine._activeRenderLoops.length:0;
     if(renderLoopCountBefore>0)engine.stopRenderLoop();
+    const cameraBeforeFrame=restoreCaptureCameraState();
     const waterReflectionWasEnabled=!!(nordicWaterMirror&&M.water.reflectionTexture===nordicWaterMirror);
     const waterReflectionMeshes=nordicWaterMirror?.renderList?.length||0;
     if(!waterReflectionWasEnabled||waterReflectionMeshes<1){
      throw new Error('La captura se ha detenido porque el espejo de agua no está activo o su lista de reflejos está vacía: '+JSON.stringify({waterReflectionWasEnabled,waterReflectionMeshes}));
+    }
+    const cameraReadbackMatchesRequest=(state)=>{
+     const position=state?.camera||{},target=state?.target||{},expected=captureCameraOverride;
+     const values=[[position.x,expected?.position?.x],[position.y,expected?.position?.y],[position.z,expected?.position?.z],
+      [target.x,expected?.target?.x],[target.y,expected?.target?.y],[target.z,expected?.target?.z]];
+     return state?.source==='game-owned-capture-camera'&&state.captureLocked===true&&
+      state.activeCameraMatchesCapture===true&&state.cameraMode==='free'&&
+      values.every(([actual,wanted])=>Number.isFinite(Number(actual))&&Number.isFinite(Number(wanted))&&
+       Math.abs(Number(actual)-Number(wanted))<=.01);
+    };
+    if(!cameraReadbackMatchesRequest(cameraBeforeFrame)){
+     throw new Error('La cámara no estaba bloqueada en el encuadre solicitado justo antes de dibujar: '+JSON.stringify({expected:captureCameraOverride,actual:cameraBeforeFrame}));
     }
     const started=performance.now();
     if(typeof engine.beginFrame!=='function'||typeof engine.endFrame!=='function'){
@@ -15909,9 +16045,21 @@ function update(dt){
       frameEndSignalled=true;
      }
     }
-    return {ready:true,sceneReady,sceneReadyWaitMs,renderLoopStopped:!Array.isArray(engine._activeRenderLoops)||engine._activeRenderLoops.length===0,
+    // Read the camera used by the completed frame BEFORE any corrective restore.
+    // A restore here would hide render-time drift and could bless a wrongly framed PNG.
+    const cameraAfterFrame=readCaptureCameraState();
+    if(!cameraReadbackMatchesRequest(cameraAfterFrame)){
+     let restoredCameraReadback=null,restoreError=null;
+     try{restoredCameraReadback=restoreCaptureCameraState();}
+     catch(error){restoreError=String(error?.message||error);}
+     throw new Error('La cámara se movió más de un centímetro durante scene.render; se rechaza este fotograma y se restaura antes del reintento: '+
+      JSON.stringify({expected:captureCameraOverride,actualAfterRender:cameraAfterFrame,restoredCameraReadback,restoreError}));
+    }
+    const renderLoopStopped=!Array.isArray(engine._activeRenderLoops)||engine._activeRenderLoops.length===0;
+    if(!renderLoopStopped)throw new Error('Babylon reactivó el render continuo durante la captura estática.');
+    return {ready:true,sceneReady,sceneReadyWaitMs,renderLoopStopped,
       manualFrameRendered:true,frameEndSignalled,waterReflectionDisabled:false,waterReflectionWasEnabled,waterReflectionMeshes,
-      renderLoopCountBefore,renderMs:Number((performance.now()-started).toFixed(2)),method:'manual-static-scene-render'};
+      cameraBeforeFrame,cameraAfterFrame,renderLoopCountBefore,renderMs:Number((performance.now()-started).toFixed(2)),method:'manual-static-scene-render'};
    },
    render:()=>scene.render(),
    captureCanvas:()=>{const targetCanvas=document.getElementById('renderCanvas');if(!targetCanvas)throw new Error('Render canvas is missing');return targetCanvas.toDataURL('image/png');},

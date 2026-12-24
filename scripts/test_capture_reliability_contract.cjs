@@ -59,8 +59,18 @@ async function main() {
   assert.match(runner,/manifest\.lastUpdatedAt/);
   assert.match(runner,/capture-index\.json/);
   assert.match(runner,/cameraReadback/);
+  assert.match(html,/cameraMode:testModeEnabled&&captureCameraOverride\?'free':cameraMode/,'The test-only camera override must be reported as free because it bypasses follow/orbit updates.');
+  assert.match(workflow,/cameraMode:testModeEnabled&&captureCameraOverride\?'free':cameraMode/,'The isolated baseline must report the same effective free-camera mode.');
   assert.match(runner,/if\(!cameraVerified\)/,'A capture must fail unless the live camera reaches its requested position and target.');
   assert.match(runner,/cameraVerified:prepared\.cameraVerified/,'The camera verification must be saved in the capture manifest.');
+  const staticFrameCapture=html.match(/renderStaticCaptureFrame:async\(\)=>\{[\s\S]*?\n   \},\n   render:/);
+  assert.ok(staticFrameCapture,'The game must expose its single-frame capture barrier.');
+  assert.equal((staticFrameCapture[0].match(/const cameraBeforeFrame=/g)||[]).length,1,'The static frame must use exactly one pre-render camera snapshot.');
+  assert.match(staticFrameCapture[0],/cameraReadbackMatchesRequest/,'The static frame must validate the exact requested camera before and after rendering.');
+  assert.match(staticFrameCapture[0],/const cameraAfterFrame=readCaptureCameraState\(\)/,'The post-render readback must observe the camera before any correction.');
+  assert.match(staticFrameCapture[0],/La cámara se movió más de un centímetro durante scene\.render/,'A camera drift during the actual render must reject the frame.');
+  assert.match(staticFrameCapture[0],/restoreCaptureCameraState\(\)/,'A rejected frame must restore the requested camera before retry.');
+  assert.doesNotMatch(staticFrameCapture[0],/const cameraAfterFrame=restoreCaptureCameraState\(\)/,'The final readback must never be overwritten by a corrective restore.');
   assert.match(runner,/createZoneInspectionShots/);
   assert.match(runner,/__ELSN_TEST__\.inspectScene\(\{inventoryLimit:5000,offshoreLimit:500\}\)/);
   assert.match(runner,/supervisorVisibility=await page\.evaluate/,'The unified scene capture must verify supervisor UI invisibility.');

@@ -947,87 +947,28 @@ h1{font-size:clamp(27px,3.4vw,42px);line-height:1.02;margin:7px 0 6px;letter-spa
   #comparativa .capture-request-details>summary span {font-size: .58rem}
 }
 
-
-/* Final compact A/B viewer override — must win over the legacy portrait rules. */
-#comparativa #compareStage.capture-compare-stage{
-  box-sizing:border-box!important;
-  width:100%!important;
-  height:auto!important;
-  min-height:0!important;
-  max-height:none!important;
-  aspect-ratio:16/9!important;
+/* Live, camera-verified before/after previews streamed during a capture run. */
+#comparativa .capture-live-preview{
+  margin:12px 0 14px;padding:12px;border:1px solid rgba(115,183,220,.30);
+  border-radius:14px;background:linear-gradient(145deg,rgba(17,42,55,.82),rgba(9,20,29,.92));
 }
-#comparativa #compareStage.capture-compare-stage img{
-  object-fit:contain!important;
-  object-position:center!important;
+#comparativa .capture-live-preview-header{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:9px;
 }
-#comparativa #compareStage.capture-compare-stage.is-side-by-side{
-  height:auto!important;
-  min-height:0!important;
-  max-height:none!important;
-  aspect-ratio:16/9!important;
-}
-#comparativa .capture-zone-quick-row{
-  display:grid!important;
-  grid-template-columns:58px minmax(0,1fr);
-  align-items:center;
-  gap:7px;
-  min-width:0;
-  width:100%;
-  margin:0 0 6px;
-  padding:6px 8px;
-  border:1px solid rgba(126,159,182,.3);
-  border-radius:8px;
-  background:rgba(8,15,21,.58);
-}
-#comparativa .capture-zone-quick-row>label{
-  margin:0;
-  color:#d5b879;
-  font-size:.58rem;
-  font-weight:850;
-  letter-spacing:.08em;
-}
-#comparativa .capture-zone-quick-row>#compareZone{
-  display:block!important;
-  width:100%!important;
-  min-width:0!important;
-  min-height:34px!important;
-  padding:4px 8px!important;
-  border:1px solid rgba(123,158,181,.35);
-  border-radius:7px;
-  background:#202f3a;
-  color:#e7eef3;
-  font-size:.65rem;
-}
-#comparativa .capture-zone-quick-row .capture-zone-meta-sr{
-  position:absolute!important;
-  width:1px!important;
-  height:1px!important;
-  padding:0!important;
-  margin:-1px!important;
-  overflow:hidden!important;
-  clip:rect(0,0,0,0)!important;
-  white-space:nowrap!important;
-  border:0!important;
-}
-@media(max-width:700px){
-  #comparativa #compareStage.capture-compare-stage,
-  #comparativa #compareStage.capture-compare-stage.is-side-by-side{
-    width:100%!important;
-    height:auto!important;
-    min-height:0!important;
-    max-height:none!important;
-    aspect-ratio:16/9!important;
-  }
-  #comparativa .capture-zone-quick-row{
-    grid-template-columns:48px minmax(0,1fr);
-    gap:6px;
-    margin-bottom:5px;
-    padding:5px 7px;
-  }
-  #comparativa .capture-zone-quick-row>label{font-size:.53rem}
-  #comparativa .capture-zone-quick-row>#compareZone{
-    min-height:32px!important;
-    font-size:.6rem;
-  }
+#comparativa .capture-live-preview-header>div{display:grid;gap:3px;min-width:0}
+#comparativa .capture-live-preview-header strong{font-size:.82rem;color:#f0f5f8;overflow-wrap:anywhere}
+#comparativa .capture-live-count{font-size:.68rem;color:#9ec8dd;font-variant-numeric:tabular-nums;white-space:nowrap}
+#comparativa .capture-live-progress{height:5px;border-radius:20px;background:#1a2e3b;overflow:hidden}
+#comparativa .capture-live-progress span{display:block;width:0;height:100%;border-radius:20px;background:linear-gradient(90deg,#4c9fbc,#80d4c0);transition:width .25s ease}
+#comparativa .capture-live-preview-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+#comparativa .capture-live-preview-grid figure{position:relative;min-width:0;margin:0;overflow:hidden;border:1px solid rgba(157,188,204,.18);border-radius:9px;background:#07101b}
+#comparativa .capture-live-preview-grid img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
+#comparativa .capture-live-preview-grid figcaption{padding:5px 8px;color:#c7d6de;font-size:.62rem;font-weight:850;letter-spacing:.08em}
+#comparativa #liveCaptureMessage{margin:8px 0 0;color:#aabdc8;font-size:.68rem;line-height:1.45}
+@media(max-width:720px){
+ #comparativa .capture-live-preview{padding:9px;margin:9px 0;border-radius:11px}
+ #comparativa .capture-live-preview-grid{gap:5px}
+ #comparativa .capture-live-preview-grid figcaption{padding:4px 6px;font-size:.58rem}
+ #comparativa .capture-live-preview-header strong{font-size:.74rem}
+ #comparativa #liveCaptureMessage{font-size:.62rem}
 }

@@ -15,6 +15,8 @@ assert.ok(abCaptureStart>=0&&abReportStart>abCaptureStart&&generalInspectionStar
   'The full coastal A/B capture and its image-integrity report must run before secondary inspection phases, so hours of other diagnostics cannot block the requested evidence.');
 assert.match(unifiedJob,/timeout-minutes:\s*360/,
   'The full hosted inspection needs a six-hour outer ceiling to cover the bounded baseline build and the serial phase budgets without cutting off evidence publication.');
+assert.ok(rs.includes("captureScope==='island-coast-smoke-4'?25*60*1000")&&rs.includes("captureScope==='island-coast-closeup-24'?60*60*1000"),
+  'Four-pair smoke and 24-pair close-up runs must have bounded, scope-specific deadlines.');
 assert.doesNotMatch(workflow,/^concurrency:/m,'A concurrency queue can prevent the cleanup step from starting and cancelling stale candidate runs.');
 assert.doesNotMatch(unifiedJob,/^\s+concurrency:/m,'The unified Inspector must start immediately and cancel stale runs itself; a per-job queue can leave the newest candidate pending forever.');
 const focusedCaptureGuard=workflow.split('      - name: Protect focused Island 1 capture from superseded general pushes')[1]?.split('      - name: Set up Python')[0]||'';
@@ -32,14 +34,16 @@ const mainTriggers=workflow.slice(workflow.indexOf('on:\n'),workflow.indexOf('\n
 const pushStart=mainTriggers.indexOf('  push:')+'  push:'.length;
 const pushEnd=mainTriggers.indexOf('  # Runs the complete cloud lab');
 const scopedPush=mainTriggers.slice(pushStart,pushEnd);
-assert.ok(scopedPush.includes('branches: [main, feat/inspector-coastal-texture-ab-capture]')&&scopedPush.includes('paths:'),'Push-triggered Inspector/capture audits must be limited to main and the explicit 0.6.408 texture candidate branch plus implementation paths.');
+assert.ok(scopedPush.includes('branches: [main, feat/inspector-coastal-texture-ab-capture, feat/sand-v3-microdetail-review]')&&scopedPush.includes('paths:'),'Push-triggered Inspector/capture audits must be limited to main and the explicit 0.6.408 texture candidate branch plus implementation paths.');
 for(const file of ['scripts/fauna-visual-capture.mjs','scripts/explorer-patrol.mjs','scripts/validate_explorer_patrol_report.mjs','scripts/test_explorer_patrol.mjs','scripts/test_explorer_patrol_report.mjs','scripts/test_npc_agent_core.cjs','scripts/test_npc_agent_dashboard_contract.cjs','scripts/create_fauna_contact_sheet.py','scripts/player-startup-smoke.mjs','scripts/startup-readiness-core.cjs','scripts/test_fauna_visual_capture_contract.cjs','scripts/publish-inspector-status.mjs','scripts/build_site.py','scripts/validate_release.py','scripts/test_glb_loading.cjs','scripts/test_release_contract.cjs','scripts/test_texture_readiness_contract.cjs','scripts/test_sand_material_v2_contract.cjs','scripts/texture-readiness-smoke.mjs','scripts/coastal-reference.mjs','scripts/coastal-structure-grounding-smoke.mjs','scripts/nordic/atmosphere-system.js','scripts/test_coastal_reference_contract.cjs','scripts/test_coastal_structure_grounding_contract.cjs','scripts/test_startup_guard.cjs','index.html']){
   assert.ok(scopedPush.includes(file),'Missing game-rendering audit path: '+file);
 }
-for(const file of ['scripts/run-unified-inspector.mjs','scripts/create_hrafn_ab_report.py','scripts/test_inspector_capture_skip_contract.cjs','scripts/test_inspector_workflows_contract.cjs','scripts/test_inspector_capture_gallery_contract.cjs','scripts/test_capture_reliability_contract.cjs','scripts/test_session_report_diagnostics.cjs','scripts/test_inspector_dashboard_contract.cjs','scripts/test_inspector_status_publication_contract.cjs','inspector/app.js','inspector/index.html','inspector/style.css','inspector/unified-workbench.css']){
+for(const file of ['scripts/run-unified-inspector.mjs','scripts/create_hrafn_ab_report.py','scripts/test_inspector_capture_skip_contract.cjs','scripts/test_inspector_workflows_contract.cjs','scripts/test_inspector_capture_gallery_contract.cjs','scripts/test_capture_reliability_contract.cjs','scripts/test_session_report_diagnostics.cjs','scripts/test_inspector_status_publication_contract.cjs','inspector/app.js','inspector/index.html','inspector/style.css','inspector/unified-workbench.css']){
   assert.ok(!scopedPush.includes(file),'Capture UI/orchestration changes must not launch the full-world audit: '+file);
 }
-assert.ok(scopedPush.includes('scripts/test_hrafn_before_after_contract.cjs'),'Only the bounded A/B batch contract may trigger the candidate capture workflow.');
+assert.ok(scopedPush.includes('scripts/test_inspector_dashboard_contract.cjs'),
+  'Dashboard cache-key validation must run as an Inspector test without triggering broad game audits.');
+assert.ok(scopedPush.includes('scripts/test_hrafn_before_after_contract.cjs'),'The bounded A/B batch contract must trigger the candidate capture workflow.');
 assert.ok(workflow.includes("contains(github.event.head_commit.message, '[quick-16-captures]')")&&workflow.includes("&& 'capture-batch'"),'The quick batch must require the explicit marker and use capture-batch scope.');
 assert.ok(workflow.includes("HRAFN_CAPTURE_ISLANDS:")&&workflow.includes("&& '1,2'")&&workflow.includes("HRAFN_CAPTURE_PROFILES:")&&workflow.includes("&& 'surf-foam,wet-dry-transition'"),'The quick batch must select exactly two islands and both coastal views.');
 assert.ok(!/^  pull_request:/m.test(mainTriggers),'Pull requests must not launch the full Inspector.');
@@ -60,13 +64,20 @@ assert.ok(workflow.includes("github.event_name == 'workflow_dispatch' && (inputs
 assert.ok(workflow.includes("github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0'"),'The scheduled Sunday Deep audit must resolve an A/B baseline.');
 assert.match(mainTriggers,/schedule:/,'The Inspector must run on its unattended schedule.');
 assert.match(workflow,/timezone: 'Europe\/Madrid'/,'Nightly runs must follow the Madrid time zone.');
-assert.ok(workflow.includes("INSPECTOR_LEVEL: ${{ (github.event_name == 'workflow_dispatch' && (inputs.capture_only == true || inputs.capture_matched_original_16 == true || inputs.capture_island_coast_40 == true || inputs.capture_island_coast_closeup_24 == true) && 'deep') || inputs.inspection_level || ((github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') && 'deep') || (github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' && 'deep') || (github.event_name == 'schedule' && 'complete') || (github.event_name == 'push' && 'complete') || 'quick' }}"),'Capture-only requests run the minimum Deep capture path, while normal manual runs stay Quick, candidate pushes and Sunday schedule run Deep, and ordinary pushes stay Complete.');
+assert.ok(workflow.includes("INSPECTOR_LEVEL: ${{ (github.event_name == 'workflow_dispatch' && (inputs.capture_only == true || inputs.capture_matched_original_16 == true || inputs.capture_island_coast_40 == true || inputs.capture_island_coast_closeup_24 == true) && 'deep') || inputs.inspection_level || ((github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') && 'deep') || (github.event_name == 'push' && (github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' || (github.ref == 'refs/heads/feat/sand-v3-microdetail-review' && (contains(github.event.head_commit.message, '[island-closeup-24-captures]') || contains(github.event.head_commit.message, '[coastal-smoke-4]')))) && 'deep') || (github.event_name == 'schedule' && 'complete') || (github.event_name == 'push' && 'complete') || 'quick' }}"),'Capture-only requests run the minimum Deep capture path, while normal manual runs stay Quick, candidate pushes and Sunday schedule run Deep, and ordinary pushes stay Complete.');
 assert.match(workflow,/git fetch --no-tags origin "\$BASE_REF"/);
 assert.match(workflow,/git rev-parse "\$GITHUB_SHA\^"/);
-assert.ok(workflow.includes('BASE_REF="release/elsn-0.6.407-final"'),'The 0.6.408 A/B candidate must use the exact clean 0.6.407 release as its pre-texture baseline.');
-assert.ok(workflow.includes("github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' && 'deep'"),'Every new texture-candidate push must run the Deep A/B capture.');
+assert.ok(workflow.includes('BASELINE_COMMIT_SHA="c6fc592095ffd453dfbf7830421a5d7087391fc5"')&&
+  workflow.includes('BASE_REF="0.6.404@$BASELINE_COMMIT_SHA"'),
+  'The 0.6.409 A/B candidate must use the exact installed 0.6.404 release as its baseline.');
+const v3DeepRouting=workflow.split('\n').find(line=>line.includes('INSPECTOR_LEVEL:')&&line.includes('feat/sand-v3-microdetail-review'));
+assert.ok(v3DeepRouting&&v3DeepRouting.includes("contains(github.event.head_commit.message, '[island-closeup-24-captures]')")&&v3DeepRouting.includes("contains(github.event.head_commit.message, '[coastal-smoke-4]')")&&v3DeepRouting.includes("&& 'deep'"),
+  'V3 smoke and 24-pair candidate captures must both select the Deep A/B workflow level.');
+const v3BeforeUrl=workflow.split('\n').find(line=>line.includes('HRAFN_BEFORE_URL:'));
+assert.ok(v3BeforeUrl&&v3BeforeUrl.includes("contains(github.event.head_commit.message, '[coastal-smoke-4]')")&&v3BeforeUrl.includes('127.0.0.1:4176/'),
+  'The V3 smoke mode must start the exact ANTES server rather than silently capturing only DESPUÉS.');
 assert.ok(workflow.includes("inputs.capture_island_coast_40 == true")&&workflow.includes("'[island-40-captures]'"),'The one-island request must resolve the baseline, use the Deep capture-only path and skip island patrol.');
-assert.ok(workflow.split("(github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture')").length-1>=3,"Candidate pushes must resolve/build and serve the pre-texture baseline for A/B capture.");
+assert.ok(workflow.split("refs/heads/feat/inspector-coastal-texture-ab-capture").length-1>=3,"The original texture candidate must retain its baseline resolution, build and server routes.");
 assert.match(workflow,/inputs\.run_specialist_agents == true/,'Specialists require explicit opt-in.');
 assert.match(workflow,/inputs\.publish_inspector_artifacts == true/,'Phase-6 artifact publication requires explicit opt-in.');
 assert.match(workflow,/for attempt in 1; do/,'The exact pre-texture release must be built once, without silently substituting older releases.');
@@ -120,16 +131,17 @@ assert.ok(rs.includes("if(/Arranque del juego y modelo vikingo real/.test(name))
 assert.ok(rs.includes("if(/Texturas, carga y preparación de cámara|Cimentación, estructuras|Referencias costeras|Inventario completo|Capturas visuales y diagnóstico de fauna|Lámina e informe visual de fauna|Informe visual unificado|Lámina de referencias/.test(name))return 2;"),'Complete must add the world, wildlife and graphics audit.');
 assert.ok(rs.includes("return 3;")&&rs.includes("Informe visual ANTES"),'Deep must add the before/after and performance comparison.');
 assert.ok(rs.includes("['ab-smoke','capture-only'].includes(INSPECTOR_CAPTURE_ONLY)")&&rs.includes('Captura puntual'),'Capture-only requests must bypass unrelated serial world inspections.');
-assert.ok(rs.includes("HRAFN_CAPTURE_SCOPE:process.env.HRAFN_CAPTURE_SCOPE||'full'"),'The unified inspector must pass bounded/full capture scope to the A/B worker.');
+assert.ok(rs.includes("const captureScope=process.env.HRAFN_CAPTURE_SCOPE||'full'")&&rs.includes("HRAFN_CAPTURE_SCOPE:captureScope"),'The unified inspector must resolve and pass bounded/full capture scope to the A/B worker.');
 assert.ok(workflow.includes("(inputs.capture_only == true || inputs.capture_matched_original_16 == true || inputs.capture_island_coast_40 == true || inputs.capture_island_coast_closeup_24 == true) && 'deep'")&&workflow.includes('el-sin-nombre-baseline-dist-')&&workflow.includes('el-sin-nombre-candidate-dist-'),'Capture-only runs must restore cached exact baseline and candidate builds when available.');
 assert.ok(workflow.includes("inputs.capture_only == true && 'single-view' || 'full'") && workflow.includes("&& 'capture-only' || ''"),'Manual single-view and marked quick batches must use capture-only orchestration.');
 assert.ok(workflow.includes("inputs.capture_only == true && 'single-view' || 'full'") && workflow.includes("inputs.capture_phase || 'dawn'"),'The visual A/B scope remains full by default, while the manual capture input defaults to a single dawn view.');
-assert.match(rs,/HRAFN_CAPTURE_SCOPE:process\.env\.HRAFN_CAPTURE_SCOPE\|\|'full'[\s\S]*?90\*60\*1000/,'The complete 13-island, four-phase A/B capture needs a 90-minute phase budget; the former 35-minute limit can stop it before all 208 images are saved.');
+assert.ok(rs.includes("captureScope==='island-coast-smoke-4'?25*60*1000")&&rs.includes("captureScope==='island-coast-closeup-24'?60*60*1000")&&rs.includes(":90*60*1000"),
+  'The four-pair smoke, 24-pair close-up and full 13-island capture must retain separate, bounded phase deadlines.');
 assert.ok(rs.includes("phaseLevel(name)>LEVEL_RANK[INSPECTOR_LEVEL]"),'The selected inspection level must skip higher-cost phases.');
 assert.ok(rs.includes("child.once('exit'"),'Inspector phases must settle on child exit rather than waiting for inherited stdio close.');
-assert.ok(workflow.includes("fetch-depth: ${{ github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' && 1 || 0 }}") &&
+assert.ok(workflow.includes("fetch-depth: ${{ (github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' || github.ref == 'refs/heads/feat/sand-v3-microdetail-review') && 1 || 0 }}") &&
   workflow.includes('git fetch --no-tags origin "$BASE_REF"'),
-  'Candidate close-up captures use a shallow checkout and fetch the exact older release baseline explicitly; full main/scheduled audits retain complete history.');
+  'Both texture candidate branches use a shallow checkout and fetch the exact older release baseline explicitly; full main/scheduled audits retain complete history.');
 
 console.log('Inspector workflow routing and baseline fallback contract: OK');
 

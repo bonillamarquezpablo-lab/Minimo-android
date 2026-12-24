@@ -3,6 +3,25 @@ import hashlib
 import math
 import json
 import re
+
+
+def camera_fingerprint(camera_or_readback):
+    """Match the runner's SHA-256 camera identity over six 4-decimal coordinates."""
+    if isinstance(camera_or_readback, dict) and isinstance(camera_or_readback.get("camera"), dict):
+        camera = camera_or_readback["camera"]
+        target = camera_or_readback.get("target") or {}
+        raw = {"x": camera.get("x"), "y": camera.get("y"), "z": camera.get("z"),
+               "targetX": target.get("x"), "targetY": target.get("y"), "targetZ": target.get("z")}
+    else:
+        raw = camera_or_readback or {}
+    fields = ("x", "y", "z", "targetX", "targetY", "targetZ")
+    values = []
+    for key in fields:
+        value = float(raw.get(key))
+        rounded = round(value, 4)
+        values.append(int(rounded) if rounded.is_integer() else rounded)
+    payload = json.dumps(values, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -19,6 +38,19 @@ zones = manifest.get("zones") or []
 capture_plan = manifest.get("capturePlan") or {}
 capture_scope = str(capture_plan.get("scope") or "full")
 expected_frames = int(capture_plan.get("expectedFramesPerBuild") or 0)
+if capture_scope == "island-coast-closeup-24":
+    def version_tuple(value):
+        match = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)", str(value or "").strip())
+        return tuple(map(int, match.groups())) if match else None
+
+    before_version = version_tuple((manifest.get("builds", {}).get("before") or {}).get("build"))
+    after_version = version_tuple((manifest.get("builds", {}).get("after") or {}).get("build"))
+    if before_version is None or after_version is None or before_version >= after_version:
+        raise SystemExit(
+            "The Island 1 close-up comparison must use an earlier BEFORE game version than AFTER; "
+            f"received {(manifest.get('builds', {}).get('before') or {}).get('build')} -> "
+            f"{(manifest.get('builds', {}).get('after') or {}).get('build')}."
+        )
 expected_zones = int(capture_plan.get("zones") or 0)
 if capture_scope == "single-view":
     if expected_frames not in (1, 4) or expected_zones != 1 or capture_plan.get("sourceCoverageIslandCount") != 13:
@@ -70,6 +102,8 @@ elif capture_scope == "island-coast-closeup-24":
         raise SystemExit("The close-up beach comparison must select only island 1 and both coastal viewpoints.")
     if actual_islands != [0] or actual_profiles != ["surf-foam", "wet-dry-transition"] or len(phases) != 4:
         raise SystemExit("The close-up beach comparison contains another island, a missing coastal viewpoint or an incomplete time cycle.")
+    if len({str(zone.get("cameraFingerprint") or "") for zone in zones}) != 6:
+        raise SystemExit("The Island 1 close-up batch must preserve six distinct, independently fingerprinted camera presets.")
     angles_by_profile = {"surf-foam": set(), "wet-dry-transition": set()}
     expected_phase_ids = {str(phase.get("id")) for phase in phases}
     for zone in zones:
@@ -98,17 +132,31 @@ elif capture_scope == "island-coast-closeup-24":
                 if capture.get("cameraControlMode") != "free":
                     raise SystemExit("A close-up capture camera is not locked in free mode.")
                 render_readback = capture.get("cameraReadback") or {}
-                if render_readback.get("source") != "active-babylon-render-camera" or render_readback.get("cameraMode") != "free":
+                if (render_readback.get("source") != "game-owned-capture-camera" or
+                    render_readback.get("cameraMode") != "free" or
+                    render_readback.get("captureLocked") is not True or
+                    render_readback.get("activeCameraMatchesCapture") is not True):
                     raise SystemExit("A close-up capture did not verify the actual Babylon render camera in free mode.")
                 render_camera = render_readback.get("camera") or {}
                 render_target = render_readback.get("target") or {}
                 requested = capture.get("camera") or {}
                 for requested_key, actual_key in (("x", "x"), ("y", "y"), ("z", "z")):
-                    if requested_key not in requested or actual_key not in render_camera or abs(float(requested[requested_key]) - float(render_camera[actual_key])) > 0.20:
-                        raise SystemExit("The Babylon render camera moved away from its requested position: " + requested_key)
+                    if requested_key not in requested or actual_key not in render_camera or abs(float(requested[requested_key]) - float(render_camera[actual_key])) > 0.01:
+                        raise SystemExit("The Babylon render camera moved more than one centimetre from its requested position: " + requested_key)
                 for requested_key, actual_key in (("targetX", "x"), ("targetY", "y"), ("targetZ", "z")):
-                    if requested_key not in requested or actual_key not in render_target or abs(float(requested[requested_key]) - float(render_target[actual_key])) > 0.20:
-                        raise SystemExit("The Babylon render camera moved away from its requested look target: " + requested_key)
+                    if requested_key not in requested or actual_key not in render_target or abs(float(requested[requested_key]) - float(render_target[actual_key])) > 0.01:
+                        raise SystemExit("The Babylon render camera moved more than one centimetre from its requested look target: " + requested_key)
+                try:
+                    actual_fingerprint = camera_fingerprint(render_readback)
+                    planned_fingerprint = camera_fingerprint(requested)
+                except (TypeError, ValueError, KeyError) as error:
+                    raise SystemExit("A close-up camera fingerprint could not be verified: " + str(error))
+                if capture.get("cameraFingerprint") != actual_fingerprint:
+                    raise SystemExit("A close-up capture does not match the SHA-256 fingerprint of its live Babylon camera readback.")
+                if capture.get("plannedCameraFingerprint") != planned_fingerprint:
+                    raise SystemExit("A close-up capture does not match its stored camera preset fingerprint.")
+                if zone.get("cameraFingerprint") != planned_fingerprint:
+                    raise SystemExit("A close-up zone does not preserve the fingerprint of its camera preset.")
                 if int(capture.get("width", 0)) != 1704 or int(capture.get("height", 0)) != 960:
                     raise SystemExit("Every close-up capture must retain the full 1704 × 960 image.")
             before_camera = before.get("camera") or {}
@@ -128,6 +176,8 @@ elif capture_scope == "island-coast-closeup-24":
                     raise SystemExit("Invalid shared camera coordinate in a close-up comparison: " + key)
                 if abs(shared_value - before_value) > 0.001 or abs(shared_value - after_value) > 0.001:
                     raise SystemExit("The before/after close-up camera was not replayed exactly on " + key)
+            if before.get("cameraFingerprint") != after.get("cameraFingerprint") or before.get("plannedCameraFingerprint") != after.get("plannedCameraFingerprint"):
+                raise SystemExit("The before/after close-up pair does not share the same live and planned camera fingerprints.")
             captured_distance = math.sqrt(sum((float(camera[key]) - float(camera[target])) ** 2 for key, target in
                 (("x", "targetX"), ("y", "targetY"), ("z", "targetZ"))))
             if not 2.5 <= captured_distance <= 5.0:
@@ -194,10 +244,10 @@ if capture_plan.get("framesPerBuild") != expected_frames:
 for build_name in ("before", "after"):
     build = manifest.get("builds", {}).get(build_name) or {}
     captures = build.get("captures") or []
-    if not build.get("build") or len(captures) != expected_frames:
-        raise SystemExit("Build " + build_name + " is missing its verified version or one of " + str(expected_frames) + " original PNGs.")
-if manifest["builds"]["before"]["build"] == manifest["builds"]["after"]["build"]:
-    raise SystemExit("ANTES and DESPUÉS must reference two distinct game builds.")
+    if not build.get("build") or not build.get("revision") or len(captures) != expected_frames:
+        raise SystemExit("Build " + build_name + " is missing its version, exact source revision or one of " + str(expected_frames) + " original PNGs.")
+if manifest["builds"]["before"]["revision"] == manifest["builds"]["after"]["revision"]:
+    raise SystemExit("ANTES and DESPUÉS must reference two distinct source commits; matching human-readable version labels are allowed.")
 if manifest.get("failures"):
     raise SystemExit("The A/B capture manifest contains failures; refusing to publish an incomplete gallery.")
 if not zones:
@@ -553,8 +603,8 @@ report_lines.extend([
     "",
     "## Builds comparadas",
     "",
-    "- Antes: " + str(manifest.get("beforeUrl")),
-    "- Después: " + str(manifest.get("afterUrl")),
+    "- Antes: " + str(manifest.get("builds", {}).get("before", {}).get("build")) + " · commit " + str(manifest.get("builds", {}).get("before", {}).get("revision", ""))[:12],
+    "- Después: " + str(manifest.get("builds", {}).get("after", {}).get("build")) + " · commit " + str(manifest.get("builds", {}).get("after", {}).get("revision", ""))[:12],
     "",
     "Los PNG originales de cada zona y hora se conservan en las carpetas before/ y after/."
 ])

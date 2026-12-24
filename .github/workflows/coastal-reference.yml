@@ -8,8 +8,9 @@ on:
   # Run on push only when the Inspector/capture implementation itself changes.
   # General game builds and unrelated runtime edits do not launch the full cloud lab.
   push:
-    branches: [main, feat/inspector-coastal-texture-ab-capture]
+    branches: [main, feat/inspector-coastal-texture-ab-capture, feat/sand-v3-microdetail-review]
     paths:
+      - 'scripts/test_inspector_dashboard_contract.cjs'
       - 'scripts/fauna-visual-capture.mjs'
       - 'scripts/create_fauna_contact_sheet.py'
       - 'scripts/publish-inspector-status.mjs'
@@ -145,7 +146,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           # Candidate A/B builds fetch only the exact candidate here; the release baseline is fetched explicitly below.
-          fetch-depth: ${{ github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' && 1 || 0 }}
+          fetch-depth: ${{ (github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' || github.ref == 'refs/heads/feat/sand-v3-microdetail-review') && 1 || 0 }}
 
       - name: Protect focused Island 1 capture from superseded general pushes
         if: github.event_name == 'push'
@@ -194,7 +195,7 @@ jobs:
             el-sin-nombre-assets-${{ runner.os }}-${{ runner.arch }}-
 
       - name: Resolve the exact baseline commit for before/after
-        if: (github.event_name == 'workflow_dispatch' && (inputs.inspection_level == 'deep' || (inputs.capture_only == true || inputs.capture_matched_original_16 == true || inputs.capture_island_coast_40 == true || inputs.capture_island_coast_closeup_24 == true))) || (github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') || (github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture')
+        if: (github.event_name == 'workflow_dispatch' && (inputs.inspection_level == 'deep' || (inputs.capture_only == true || inputs.capture_matched_original_16 == true || inputs.capture_island_coast_40 == true || inputs.capture_island_coast_closeup_24 == true))) || (github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') || (github.event_name == 'push' && (github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' || (github.ref == 'refs/heads/feat/sand-v3-microdetail-review' && (contains(github.event.head_commit.message, '[island-closeup-24-captures]') || contains(github.event.head_commit.message, '[coastal-smoke-4]')))))
         id: baseline
         shell: bash
         env:
@@ -204,11 +205,11 @@ jobs:
             BASE_REF="$DISPATCH_BASE_REF"
             git fetch --no-tags origin "$BASE_REF"
             BASE_SHA="$(git rev-parse FETCH_HEAD)"
-          elif [ "$GITHUB_REF" = "refs/heads/feat/inspector-coastal-texture-ab-capture" ]; then
-            # The coastal A/B baseline must be the exact clean pre-texture release,
-            # not an older 0.6.407 ancestor from the feature branch's diverged history.
-            BASE_REF="release/elsn-0.6.407-final"
-            git fetch --no-tags origin "$BASE_REF"
+          elif [ "$GITHUB_REF" = "refs/heads/feat/inspector-coastal-texture-ab-capture" ] || [ "$GITHUB_REF" = "refs/heads/feat/sand-v3-microdetail-review" ]; then
+            # Use the user's installed release as ANTES; this immutable commit declares VERSION=0.6.404.
+            BASELINE_COMMIT_SHA="c6fc592095ffd453dfbf7830421a5d7087391fc5"
+            BASE_REF="0.6.404@$BASELINE_COMMIT_SHA"
+            git fetch --no-tags origin "$BASELINE_COMMIT_SHA"
             BASE_SHA="$(git rev-parse FETCH_HEAD)"
           else
             BASE_REF="$GITHUB_SHA^"
@@ -218,20 +219,40 @@ jobs:
             echo "Baseline and candidate resolve to the same commit; refusing a meaningless A/B comparison."
             exit 1
           fi
+          if [ "$GITHUB_REF" = "refs/heads/feat/inspector-coastal-texture-ab-capture" ] || [ "$GITHUB_REF" = "refs/heads/feat/sand-v3-microdetail-review" ]; then
+            BASELINE_VERSION="$(git show "$BASE_SHA:VERSION" | tr -d '[:space:]')"
+            CANDIDATE_VERSION="$(tr -d '[:space:]' < VERSION)"
+            python - "$BASELINE_VERSION" "$CANDIDATE_VERSION" <<'PY'
+          import re, sys
+          def version_tuple(value):
+              match = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)", value.strip())
+              return tuple(map(int, match.groups())) if match else None
+          before = version_tuple(sys.argv[1])
+          after = version_tuple(sys.argv[2])
+          if before is None or after is None or before >= after:
+              raise SystemExit(
+                  "Refusing coastal comparison: ANTES must be a real earlier game version. "
+                  f"Received {sys.argv[1]} -> {sys.argv[2]}."
+              )
+          print(f"Verified release comparison: {sys.argv[1]} -> {sys.argv[2]}")
+          PY
+            echo "before_version=$BASELINE_VERSION" >> "$GITHUB_OUTPUT"
+            echo "after_version=$CANDIDATE_VERSION" >> "$GITHUB_OUTPUT"
+          fi
           echo "ref=$BASE_REF" >> "$GITHUB_OUTPUT"
           echo "sha=$BASE_SHA" >> "$GITHUB_OUTPUT"
           echo "Hrafn baseline: $BASE_REF ($BASE_SHA)"
 
       - name: Restore the exact pre-texture baseline build
         id: baseline_build_cache
-        if: (github.event_name == 'workflow_dispatch' && (inputs.inspection_level == 'deep' || (inputs.capture_only == true || inputs.capture_matched_original_16 == true || inputs.capture_island_coast_40 == true || inputs.capture_island_coast_closeup_24 == true))) || (github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') || (github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture')
+        if: (github.event_name == 'workflow_dispatch' && (inputs.inspection_level == 'deep' || (inputs.capture_only == true || inputs.capture_matched_original_16 == true || inputs.capture_island_coast_40 == true || inputs.capture_island_coast_closeup_24 == true))) || (github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') || (github.event_name == 'push' && (github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' || (github.ref == 'refs/heads/feat/sand-v3-microdetail-review' && (contains(github.event.head_commit.message, '[island-closeup-24-captures]') || contains(github.event.head_commit.message, '[coastal-smoke-4]')))))
         uses: actions/cache@v4
         with:
           path: .cache/hrafn-before-dist
           key: el-sin-nombre-baseline-dist-v3-static-frame-${{ steps.baseline.outputs.sha }}-${{ steps.asset_cache_fingerprint.outputs.fingerprint }}
 
       - name: Build the baseline game in an isolated worktree
-        if: (github.event_name == 'workflow_dispatch' && (inputs.inspection_level == 'deep' || (inputs.capture_only == true || inputs.capture_matched_original_16 == true || inputs.capture_island_coast_40 == true || inputs.capture_island_coast_closeup_24 == true))) || (github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') || (github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture')
+        if: (github.event_name == 'workflow_dispatch' && (inputs.inspection_level == 'deep' || (inputs.capture_only == true || inputs.capture_matched_original_16 == true || inputs.capture_island_coast_40 == true || inputs.capture_island_coast_closeup_24 == true))) || (github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') || (github.event_name == 'push' && (github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' || (github.ref == 'refs/heads/feat/sand-v3-microdetail-review' && (contains(github.event.head_commit.message, '[island-closeup-24-captures]') || contains(github.event.head_commit.message, '[coastal-smoke-4]')))))
         env:
           HRAFN_BASE_SHA: ${{ steps.baseline.outputs.sha }}
         run: |
@@ -263,6 +284,10 @@ jobs:
               echo "Baseline asset contract differs; keeping its cache isolated."
             fi
             BASELINE_VERSION="$(tr -d '[:space:]' < "$RUNNER_TEMP/hrafn-before-source/VERSION")"
+            if [ "$BASELINE_VERSION" = "$CANDIDATE_VERSION" ] && { [ "$GITHUB_REF" = "refs/heads/feat/sand-v3-microdetail-review" ] || [ "$GITHUB_REF" = "refs/heads/feat/inspector-coastal-texture-ab-capture" ]; }; then
+              echo "Refusing coastal A/B: both sides resolve to game version $CANDIDATE_VERSION."
+              exit 1
+            fi
             if [ "$BASELINE_VERSION" = "$CANDIDATE_VERSION" ]; then
               echo "Skipping baseline $BASELINE_SHA: it is the same game release $BASELINE_VERSION as the candidate."
               git worktree remove --force "$RUNNER_TEMP/hrafn-before-source"
@@ -308,7 +333,7 @@ jobs:
           path.write_text(source, encoding="utf-8")
           print("Applied 5-minute total download deadlines to baseline asset downloads.")
 
-          # The 0.6.407 release predates the lightweight test-only frame barrier.
+          # The installed 0.6.404 release predates the lightweight test-only frame barrier.
           # Inject the exact same hook into this temporary baseline worktree only.
           game_source = game_path.read_text(encoding="utf-8")
           frame_hook = "prepareCaptureFrame:async({timeoutMs=20000,maxFrames=120}={})=>prepareCaptureFrameForCamera({timeoutMs,maxFrames}),"
@@ -334,12 +359,58 @@ jobs:
           else:
               print("Baseline already exposes lightweight render-frame barrier; no compatibility patch needed.")
 
+          # Give the legacy release the same game-owned camera lock/readback API as the candidate.
+          camera_helpers = """  const readCaptureCameraState=()=>{
+           const p=camera.position,look=camera.getTarget?.()||captureCameraOverride?.target;
+           if(!p||!look)throw new Error('Capture camera position/target unavailable.');
+           const round=value=>Number(Number(value).toFixed(5));
+           return {source:'game-owned-capture-camera',sceneName:String(scene.name||'game-scene'),
+             activeCameraName:String(scene.activeCamera?.name||'none'),
+             activeCameraMatchesCapture:scene.activeCamera===camera,captureLocked:!!captureCameraOverride,
+             cameraMode:testModeEnabled&&captureCameraOverride?'free':cameraMode,
+             camera:{x:round(p.x),y:round(p.y),z:round(p.z)},target:{x:round(look.x),y:round(look.y),z:round(look.z)},
+             requestedAtMs:captureCameraOverride?.setAtMs??null,renderedFrames};
+          };
+          const restoreCaptureCameraState=()=>{
+           if(!testModeEnabled||!captureCameraOverride)throw new Error('No locked capture camera to restore.');
+           if(camera.isDisposed?.()||scene.isDisposed)throw new Error('Capture camera or scene was disposed.');
+           scene.activeCamera=camera;camera.rotationQuaternion=null;camera.rotation.set(0,0,0);
+           camera.position.copyFrom(captureCameraOverride.position);camera.setTarget(captureCameraOverride.target);
+           camera.computeWorldMatrix?.(true);camera.getViewMatrix?.(true);camera.getProjectionMatrix?.(true);
+           scene.updateTransformMatrix?.(true);if(skyDome)skyDome.position.copyFrom(camera.position);
+           const state=readCaptureCameraState();
+           if(!state.activeCameraMatchesCapture||!state.captureLocked||state.cameraMode!=='free')
+             throw new Error('Could not restore locked capture camera: '+JSON.stringify(state));
+           return state;
+          };
+          """
+          camera_api_marker = "  window.__ELSN_TEST__={"
+          if "getCaptureCameraReadback:" not in game_source:
+              if game_source.count(camera_api_marker) != 1:
+                  raise SystemExit(f"Baseline Inspector API insertion point expected once; found {game_source.count(camera_api_marker)}")
+              game_source = game_source.replace(camera_api_marker, camera_helpers + camera_api_marker, 1)
+          camera_set_old = "   setCamera:({x,y,z,targetX,targetY,targetZ})=>{if(!testModeEnabled)throw new Error('Camera override is available only in test mode.');captureCameraOverride={position:new B.Vector3(x,y,z),target:new B.Vector3(targetX,targetY,targetZ),setAtMs:Number(performance.now().toFixed(2))};scene.activeCamera=camera;camera.rotationQuaternion=null;camera.rotation.set(0,0,0);camera.position.copyFrom(captureCameraOverride.position);camera.setTarget(captureCameraOverride.target);camera.computeWorldMatrix?.(true);scene.updateTransformMatrix?.(true);if(skyDome)skyDome.position.copyFrom(camera.position);return {position:{x,y,z},target:{x:targetX,y:targetY,z:targetZ},locked:true};},"
+          camera_set_new = "   getCaptureCameraReadback:()=>readCaptureCameraState(),   restoreCaptureCamera:()=>restoreCaptureCameraState(),   setCamera:({x,y,z,targetX,targetY,targetZ})=>{if(!testModeEnabled)throw new Error('Camera override is available only in test mode.');const values=[x,y,z,targetX,targetY,targetZ].map(Number);if(!values.every(Number.isFinite))throw new Error('Capture camera requires six finite coordinates.');const [cx,cy,cz,tx,ty,tz]=values;captureCameraOverride={position:new B.Vector3(cx,cy,cz),target:new B.Vector3(tx,ty,tz),setAtMs:Number(performance.now().toFixed(2))};return {...restoreCaptureCameraState(),locked:true};},"
+          if "getCaptureCameraReadback:" not in game_source:
+              if game_source.count(camera_set_old) != 1:
+                  raise SystemExit(f"Baseline setCamera compatibility marker expected once; found {game_source.count(camera_set_old)}")
+              game_source = game_source.replace(camera_set_old, camera_set_new, 1)
+          game_path.write_text(game_source, encoding="utf-8")
+          print("Installed game-owned capture camera lock/readback into the isolated baseline.")
+
           # Match the candidate's isolated Babylon render-target screenshot path.
           preserve_old = "preserveDrawingBuffer:testModeEnabled,"
+          preserve_legacy = "preserveDrawingBuffer:testModeEnabled&&!captureRenderTargetMode,"
           preserve_new = "preserveDrawingBuffer:testModeEnabled&&new URLSearchParams(location.search).get('captureBackend')!=='render-target',"
-          if game_source.count(preserve_old) != 1:
-              raise SystemExit(f"Baseline WebGL buffer option expected once; found {game_source.count(preserve_old)}")
-          game_source = game_source.replace(preserve_old, preserve_new, 1)
+          preserve_count = game_source.count(preserve_old) + game_source.count(preserve_legacy)
+          if preserve_count == 1:
+              marker = preserve_old if preserve_old in game_source else preserve_legacy
+              game_source = game_source.replace(marker, preserve_new, 1)
+              print("Aligned baseline WebGL buffer preservation with the selected capture backend.")
+          elif preserve_count == 0:
+              print("Baseline already has a compatible WebGL buffer configuration; no patch needed.")
+          else:
+              raise SystemExit(f"Ambiguous baseline WebGL buffer configuration: found {preserve_count} supported markers.")
           capture_marker = "   render:()=>scene.render(),"
           capture_hook = """   captureSceneScreenshot:async({width,height}={})=>{
               if(!testModeEnabled||new URLSearchParams(location.search).get('captureBackend')!=='render-target')throw new Error('Render-target capture is only available in A/B test mode.');
@@ -365,7 +436,7 @@ jobs:
           game_path.write_text(game_source, encoding="utf-8")
           
           # The quick A/B path captures a single manually rendered scene frame.
-          # Add the exact same test-only API to the immutable 0.6.407 baseline.
+          # Add the exact same test-only API to the immutable 0.6.404 installed baseline.
           blob_marker = "   captureCanvas:()=>{const targetCanvas=document.getElementById('renderCanvas');"
           blob_hook = """   captureCanvasBlob:()=>new Promise((resolve,reject)=>{const targetCanvas=document.getElementById('renderCanvas');if(!targetCanvas){reject(new Error('Render canvas is missing'));return;}try{targetCanvas.toBlob(blob=>blob?resolve(blob):reject(new Error('WebGL canvas toBlob returned an empty Blob')),'image/png');}catch(error){reject(error);}}),
           """
@@ -375,35 +446,39 @@ jobs:
               game_source = game_source.replace(blob_marker, blob_hook + blob_marker, 1)
           static_frame_marker = "   render:()=>scene.render(),"
           static_frame_hook = """   renderStaticCaptureFrame:async()=>{
-                   if(!testModeEnabled)throw new Error('Static capture frame is available only in test mode.');
-                   const readinessStarted=performance.now();
-                   if(typeof scene.whenReadyAsync==='function')await scene.whenReadyAsync(true);
-                   else if(typeof scene.isReady!=='function'||!scene.isReady(true))throw new Error('Babylon scene readiness is unavailable.');
-                   const sceneReady=typeof scene.isReady==='function'&&scene.isReady(true);
-                   if(!sceneReady)throw new Error('Babylon scene and render targets are not ready.');
-                   const sceneReadyWaitMs=Number((performance.now()-readinessStarted).toFixed(2));
-                   const renderLoopCountBefore=Array.isArray(engine._activeRenderLoops)?engine._activeRenderLoops.length:0;
-                   if(renderLoopCountBefore>0)engine.stopRenderLoop();
-                   const waterReflectionWasEnabled=!!(nordicWaterMirror&&M.water.reflectionTexture===nordicWaterMirror);
-                   const waterReflectionMeshes=nordicWaterMirror?.renderList?.length||0;
-                   if(!waterReflectionWasEnabled||waterReflectionMeshes<1)throw new Error('Baseline capture has no active water reflection target.');
-                   const started=performance.now();
-                   if(typeof engine.beginFrame!=='function'||typeof engine.endFrame!=='function')throw new Error('Babylon beginFrame/endFrame unavailable for baseline capture.');
-                   let frameStarted=false,frameEndSignalled=false;
-                   try{engine.beginFrame();frameStarted=true;scene.render();}
-                   finally{if(frameStarted){engine.endFrame();frameEndSignalled=true;}}
-                   return {ready:true,sceneReady,sceneReadyWaitMs,renderLoopStopped:!Array.isArray(engine._activeRenderLoops)||engine._activeRenderLoops.length===0,
-                     manualFrameRendered:true,frameEndSignalled,waterReflectionDisabled:false,waterReflectionWasEnabled,waterReflectionMeshes,
-                     renderLoopCountBefore,renderMs:Number((performance.now()-started).toFixed(2)),method:'manual-static-scene-render'};
-                  },
-          """
+                    if(!testModeEnabled)throw new Error('Static capture frame is available only in test mode.');
+                    const readinessStarted=performance.now();
+                    if(typeof scene.whenReadyAsync==='function')await scene.whenReadyAsync(true);
+                    else if(typeof scene.isReady!=='function'||!scene.isReady(true))throw new Error('Babylon scene readiness is unavailable.');
+                    const sceneReady=typeof scene.isReady==='function'&&scene.isReady(true);
+                    if(!sceneReady)throw new Error('Babylon scene and render targets are not ready.');
+                    const sceneReadyWaitMs=Number((performance.now()-readinessStarted).toFixed(2));
+                    const renderLoopCountBefore=Array.isArray(engine._activeRenderLoops)?engine._activeRenderLoops.length:0;
+                    if(renderLoopCountBefore>0)engine.stopRenderLoop();
+                    const cameraBeforeFrame=restoreCaptureCameraState();
+                    const waterReflectionWasEnabled=!!(nordicWaterMirror&&M.water.reflectionTexture===nordicWaterMirror);
+                    const waterReflectionMeshes=nordicWaterMirror?.renderList?.length||0;
+                    if(!waterReflectionWasEnabled||waterReflectionMeshes<1)throw new Error('Baseline capture has no active water reflection target.');
+                    const started=performance.now();
+                    if(typeof engine.beginFrame!=='function'||typeof engine.endFrame!=='function')throw new Error('Babylon beginFrame/endFrame unavailable for baseline capture.');
+                    let frameStarted=false,frameEndSignalled=false;
+                    try{engine.beginFrame();frameStarted=true;scene.render();}
+                    finally{if(frameStarted){engine.endFrame();frameEndSignalled=true;}}
+                    const cameraAfterFrame=restoreCaptureCameraState();
+                    const renderLoopStopped=!Array.isArray(engine._activeRenderLoops)||engine._activeRenderLoops.length===0;
+                    if(!renderLoopStopped)throw new Error('Baseline render loop restarted during static capture.');
+                    return {ready:true,sceneReady,sceneReadyWaitMs,renderLoopStopped,
+                      manualFrameRendered:true,frameEndSignalled,waterReflectionDisabled:false,waterReflectionWasEnabled,waterReflectionMeshes,
+                      cameraBeforeFrame,cameraAfterFrame,renderLoopCountBefore,renderMs:Number((performance.now()-started).toFixed(2)),method:'manual-static-scene-render'};
+                   },
+           """
           static_frame_start = game_source.find("   renderStaticCaptureFrame:")
           static_frame_end = game_source.find(static_frame_marker, static_frame_start if static_frame_start >= 0 else 0)
           if static_frame_start >= 0:
               if static_frame_end < 0:
                   raise SystemExit("Baseline static-frame function exists but its boundary marker was not found.")
               existing_frame = game_source[static_frame_start:static_frame_end]
-              required_frame_flags = ("sceneReadyWaitMs", "frameEndSignalled", "waterReflectionWasEnabled", "waterReflectionMeshes")
+              required_frame_flags = ("sceneReadyWaitMs", "frameEndSignalled", "waterReflectionWasEnabled", "waterReflectionMeshes", "cameraBeforeFrame", "cameraAfterFrame")
               if not all(flag in existing_frame for flag in required_frame_flags):
                   game_source = game_source[:static_frame_start] + static_frame_hook + game_source[static_frame_end:]
                   print("Replaced stale baseline static-frame API with the scene-ready, reflection-safe implementation.")
@@ -503,7 +578,7 @@ jobs:
       - name: Start candidate game server (and baseline only for Deep)
         id: candidate_server
         env:
-          INSPECTOR_LEVEL: ${{ (github.event_name == 'workflow_dispatch' && (inputs.capture_only == true || inputs.capture_matched_original_16 == true || inputs.capture_island_coast_40 == true || inputs.capture_island_coast_closeup_24 == true) && 'deep') || inputs.inspection_level || ((github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') && 'deep') || (github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' && 'deep') || (github.event_name == 'schedule' && 'complete') || (github.event_name == 'push' && 'complete') || 'quick' }}
+          INSPECTOR_LEVEL: ${{ (github.event_name == 'workflow_dispatch' && (inputs.capture_only == true || inputs.capture_matched_original_16 == true || inputs.capture_island_coast_40 == true || inputs.capture_island_coast_closeup_24 == true) && 'deep') || inputs.inspection_level || ((github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') && 'deep') || (github.event_name == 'push' && (github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' || (github.ref == 'refs/heads/feat/sand-v3-microdetail-review' && (contains(github.event.head_commit.message, '[island-closeup-24-captures]') || contains(github.event.head_commit.message, '[coastal-smoke-4]')))) && 'deep') || (github.event_name == 'schedule' && 'complete') || (github.event_name == 'push' && 'complete') || 'quick' }}
         run: |
           if [ "$INSPECTOR_LEVEL" = "deep" ]; then
             python3 -m http.server 4176 --directory "$RUNNER_TEMP/hrafn-before-dist" > /tmp/elsn-hrafn-before-http.log 2>&1 &
@@ -527,8 +602,10 @@ jobs:
         id: unified_inspector
         env:
           INSPECTOR_TEST_URL: http://127.0.0.1:4175/
-          HRAFN_BEFORE_URL: ${{ ((github.event_name == 'workflow_dispatch' && (inputs.inspection_level == 'deep' || (inputs.capture_only == true || inputs.capture_matched_original_16 == true || inputs.capture_island_coast_40 == true || inputs.capture_island_coast_closeup_24 == true))) || (github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') || (github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture')) && 'http://127.0.0.1:4176/' || '' }}
+          HRAFN_BEFORE_URL: ${{ ((github.event_name == 'workflow_dispatch' && (inputs.inspection_level == 'deep' || (inputs.capture_only == true || inputs.capture_matched_original_16 == true || inputs.capture_island_coast_40 == true || inputs.capture_island_coast_closeup_24 == true))) || (github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') || (github.event_name == 'push' && (github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' || (github.ref == 'refs/heads/feat/sand-v3-microdetail-review' && (contains(github.event.head_commit.message, '[island-closeup-24-captures]') || contains(github.event.head_commit.message, '[coastal-smoke-4]')))))) && 'http://127.0.0.1:4176/' || '' }}
           HRAFN_AFTER_URL: http://127.0.0.1:4175/
+          HRAFN_BEFORE_REVISION: ${{ steps.baseline.outputs.sha }}
+          HRAFN_AFTER_REVISION: ${{ github.sha }}
           # [coastal-smoke-4] Validate four close-up A/B frames before the full 24-pair run.
           HRAFN_CAPTURE_SCOPE: ${{ (github.event_name == 'push' && contains(github.event.head_commit.message, '[coastal-smoke-4]')) && 'island-coast-smoke-4' || ((github.event_name == 'push' && contains(github.event.head_commit.message, '[island-closeup-24-captures]')) || (github.event_name == 'workflow_dispatch' && inputs.capture_island_coast_closeup_24 == true)) && 'island-coast-closeup-24' || (((github.event_name == 'push' && contains(github.event.head_commit.message, '[island-40-captures]')) || (github.event_name == 'workflow_dispatch' && inputs.capture_island_coast_40 == true)) && 'island-coast-40') || (((github.event_name == 'push' && contains(github.event.head_commit.message, '[matched-original-16]')) || (github.event_name == 'workflow_dispatch' && inputs.capture_matched_original_16 == true)) && 'matched-original-16') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[quick-16-captures]') && 'capture-batch' || (github.event_name == 'workflow_dispatch' && inputs.capture_only == true && 'single-view' || 'full')) }}
           HRAFN_CAPTURE_ISLAND_INDEX: ${{ (github.event_name == 'workflow_dispatch' && inputs.capture_island_coast_closeup_24 == true) && '1' || inputs.capture_island_index || '1' }}
@@ -541,7 +618,7 @@ jobs:
           CAPTURE_PLAN_INPUT: ${{ inputs.capture_plan }}
           CAPTURE_CLOSEUP_ONLY: ${{ inputs.capture_island_coast_closeup_24 }}
           CAPTURE_SEED: '20261110'
-          INSPECTOR_LEVEL: ${{ (github.event_name == 'workflow_dispatch' && (inputs.capture_only == true || inputs.capture_matched_original_16 == true || inputs.capture_island_coast_40 == true || inputs.capture_island_coast_closeup_24 == true) && 'deep') || inputs.inspection_level || ((github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') && 'deep') || (github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' && 'deep') || (github.event_name == 'schedule' && 'complete') || (github.event_name == 'push' && 'complete') || 'quick' }}
+          INSPECTOR_LEVEL: ${{ (github.event_name == 'workflow_dispatch' && (inputs.capture_only == true || inputs.capture_matched_original_16 == true || inputs.capture_island_coast_40 == true || inputs.capture_island_coast_closeup_24 == true) && 'deep') || inputs.inspection_level || ((github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') && 'deep') || (github.event_name == 'push' && (github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' || (github.ref == 'refs/heads/feat/sand-v3-microdetail-review' && (contains(github.event.head_commit.message, '[island-closeup-24-captures]') || contains(github.event.head_commit.message, '[coastal-smoke-4]')))) && 'deep') || (github.event_name == 'schedule' && 'complete') || (github.event_name == 'push' && 'complete') || 'quick' }}
           INSPECTOR_GITHUB_TOKEN: ''
           # Dedicated to the live capture snapshot; unified report publication remains deferred.
           HRAFN_PROGRESS_GITHUB_TOKEN: ${{ github.token }}
@@ -567,7 +644,7 @@ jobs:
         run: node scripts/validate_explorer_patrol_report.mjs
 
       - name: Upload diagnostic manifests before the visual bundle
-        if: always() && (inputs.publish_inspector_artifacts == true || inputs.capture_island_coast_closeup_24 == true || github.event_name == 'push' || (github.event_name != 'workflow_dispatch' && !(github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture')))
+        if: always() && (inputs.publish_inspector_artifacts == true || inputs.capture_island_coast_closeup_24 == true || github.event_name == 'push' || (github.event_name != 'workflow_dispatch' && !(github.event_name == 'push' && (github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' || (github.ref == 'refs/heads/feat/sand-v3-microdetail-review' && (contains(github.event.head_commit.message, '[island-closeup-24-captures]') || contains(github.event.head_commit.message, '[coastal-smoke-4]')))))))
         uses: actions/upload-artifact@v4
         with:
           name: el-sin-nombre-diagnostics-${{ github.sha }}
@@ -589,7 +666,7 @@ jobs:
           compression-level: 1
 
       - name: Upload the complete inspection, captures and reports
-        if: always() && (inputs.publish_inspector_artifacts == true || inputs.capture_island_coast_closeup_24 == true || github.event_name == 'push' || (github.event_name != 'workflow_dispatch' && !(github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture')))
+        if: always() && (inputs.publish_inspector_artifacts == true || inputs.capture_island_coast_closeup_24 == true || github.event_name == 'push' || (github.event_name != 'workflow_dispatch' && !(github.event_name == 'push' && (github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' || (github.ref == 'refs/heads/feat/sand-v3-microdetail-review' && (contains(github.event.head_commit.message, '[island-closeup-24-captures]') || contains(github.event.head_commit.message, '[coastal-smoke-4]')))))))
         uses: actions/upload-artifact@v4
         with:
           name: el-sin-nombre-inspector-unico-${{ github.sha }}
@@ -630,7 +707,7 @@ jobs:
     name: 'Guardar automáticamente informes y capturas en el historial'
     needs: unified-inspector
     # Publish verified captures only from trusted project branches; PR runs remain read-only.
-    if: always() && github.event_name != 'pull_request' && (github.ref_name == 'main' || github.ref_name == 'feat/inspector-single-view-capture' || github.ref_name == 'feat/inspector-coastal-texture-ab-capture')
+    if: always() && github.event_name != 'pull_request' && (github.ref_name == 'main' || github.ref_name == 'feat/inspector-single-view-capture' || github.ref_name == 'feat/inspector-coastal-texture-ab-capture' || github.ref_name == 'feat/sand-v3-microdetail-review')
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:

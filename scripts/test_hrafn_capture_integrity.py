@@ -45,6 +45,21 @@ def write_png(path: Path, variant: int, blank: bool = False, size=(640, 360)) ->
     }
 
 
+def camera_fingerprint(camera_or_readback: dict) -> str:
+    if isinstance(camera_or_readback.get("camera"), dict):
+        camera = camera_or_readback["camera"]
+        target = camera_or_readback.get("target") or {}
+        raw = {"x": camera.get("x"), "y": camera.get("y"), "z": camera.get("z"),
+               "targetX": target.get("x"), "targetY": target.get("y"), "targetZ": target.get("z")}
+    else:
+        raw = camera_or_readback
+    values = []
+    for key in ("x", "y", "z", "targetX", "targetY", "targetZ"):
+        value = round(float(raw[key]), 4)
+        values.append(int(value) if value.is_integer() else value)
+    return hashlib.sha256(json.dumps(values, separators=(",", ":")).encode()).hexdigest()
+
+
 def frame_barrier(method: str) -> dict:
     if method == "manual-static-scene-render":
         return {
@@ -138,8 +153,9 @@ def create_fixture(root: Path) -> dict:
             "selectedProfiles": ["wet-dry-transition"],
         },
         "builds": {
-            "before": {"build": "0.6.407", "captures": before_captures, "performance": {}},
-            "after": {"build": "0.6.409", "captures": after_captures, "performance": {}},
+            # Product VERSION labels may match even when the exact game source commits differ.
+            "before": {"build": "0.6.409", "revision": "a" * 40, "buildIdentity": "0.6.409@aaaaaaaaaaaa", "captures": before_captures, "performance": {}},
+            "after": {"build": "0.6.409", "revision": "b" * 40, "buildIdentity": "0.6.409@bbbbbbbbbbbb", "captures": after_captures, "performance": {}},
         },
         "beforeUrl": "http://127.0.0.1:4176/",
         "afterUrl": "http://127.0.0.1:4175/",
@@ -185,17 +201,25 @@ def create_closeup_fixture(root: Path) -> dict:
                 after = write_png(after_path, index + 1, size=(1704, 960))
                 before["file"] = before_path.relative_to(root).as_posix()
                 after["file"] = after_path.relative_to(root).as_posix()
+                camera_readback = {
+                    "source": "game-owned-capture-camera",
+                    "camera": {"x": camera["x"], "y": camera["y"], "z": camera["z"]},
+                    "target": {"x": camera["targetX"], "y": camera["targetY"], "z": camera["targetZ"]},
+                    "cameraMode": "free", "captureLocked": True,
+                    "activeCameraMatchesCapture": True,
+                }
+                planned_fingerprint = camera_fingerprint(camera)
+                live_fingerprint = camera_fingerprint(camera_readback)
+                zone["camera"] = dict(camera)
+                zone["cameraFingerprint"] = planned_fingerprint
                 for record, side in ((before, "before"), (after, "after")):
                     record.update({
                         "hour": phase["hour"], "tide": "natural",
                         "waterReadback": {"oceanTime": phase["hour"], "tide": {"mode": "natural"}},
                         "camera": dict(camera), "cameraVerified": True,
-                        "cameraReadback": {
-                            "source": "active-babylon-render-camera",
-                            "camera": {"x": camera["x"], "y": camera["y"], "z": camera["z"]},
-                            "target": {"x": camera["targetX"], "y": camera["targetY"], "z": camera["targetZ"]},
-                            "cameraMode": "free",
-                        },
+                        "cameraReadback": camera_readback,
+                        "cameraFingerprint": live_fingerprint,
+                        "plannedCameraFingerprint": planned_fingerprint,
                         "cameraControlMode": "free",
                         "frameBarrier": frame_barrier("manual-static-scene-render" if side == "before" else "paused-loop-babylon-render-target-msaa"),
                         "method": "webgl-canvas-toBlob-png" if side == "before" else "babylon-render-target-msaa",
@@ -220,8 +244,9 @@ def create_closeup_fixture(root: Path) -> dict:
             "cameraMatching": "same-runtime-camera-replay",
         },
         "builds": {
-            "before": {"build": "0.6.407", "captures": before_captures, "performance": {}},
-            "after": {"build": "0.6.409", "captures": after_captures, "performance": {}},
+            # This close-up fixture models the user's installed release-to-candidate comparison.
+            "before": {"build": "0.6.404", "revision": "a" * 40, "buildIdentity": "0.6.404@aaaaaaaaaaaa", "captures": before_captures, "performance": {}},
+            "after": {"build": "0.6.409", "revision": "b" * 40, "buildIdentity": "0.6.409@bbbbbbbbbbbb", "captures": after_captures, "performance": {}},
         },
         "beforeUrl": "http://127.0.0.1:4176/", "afterUrl": "http://127.0.0.1:4175/",
     }
@@ -259,6 +284,16 @@ def main() -> None:
         methods = validation.get("renderFrameBarrierMethods") or {}
         assert methods.get("manual-static-scene-render") == 4
         assert methods.get("paused-loop-babylon-render-target-msaa") == 4
+        assert saved["builds"]["before"]["build"] == saved["builds"]["after"]["build"]
+        assert saved["builds"]["before"]["revision"] != saved["builds"]["after"]["revision"]
+
+        # A/B must still reject two builds when both point to the exact same source commit.
+        manifest = create_fixture(root)
+        manifest["builds"]["after"]["revision"] = manifest["builds"]["before"]["revision"]
+        (root / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+        same_commit_result = run_report(root)
+        assert same_commit_result.returncode != 0, "An identical source commit must be rejected."
+        assert "two distinct source commits" in same_commit_result.stdout
 
         # A black frame must be rejected even when its SHA-256 is recomputed correctly.
         manifest = create_fixture(root)
@@ -348,12 +383,30 @@ def main() -> None:
         if closeup_result.returncode != 0:
             raise AssertionError("A valid 24-view Island 1 close-up bundle was rejected:\\n" + closeup_result.stdout)
         closeup_saved = json.loads((closeup_root / "manifest.json").read_text(encoding="utf-8"))
+        assert closeup_saved["builds"]["before"]["build"] == "0.6.404"
+        assert closeup_saved["builds"]["after"]["build"] == "0.6.409"
         closeup_validation = closeup_saved.get("captureValidation") or {}
         assert closeup_validation.get("status") == "passed"
         assert closeup_validation.get("verifiedPairs") == 24
         assert closeup_validation.get("verifiedImages") == 48
         assert closeup_validation.get("sha256VerifiedImages") == 48
         assert closeup_validation.get("renderFrameBarriersVerified") == 48
+
+        # The live Babylon camera readback and planned preset must have matching SHA-256 identities.
+        closeup_manifest = create_closeup_fixture(closeup_root)
+        closeup_manifest["zones"][0]["phases"][0]["before"]["cameraFingerprint"] = "0" * 64
+        (closeup_root / "manifest.json").write_text(json.dumps(closeup_manifest, indent=2), encoding="utf-8")
+        fingerprint_result = run_report(closeup_root)
+        assert fingerprint_result.returncode != 0, "A mismatched live camera fingerprint must be rejected."
+        assert "SHA-256 fingerprint of its live Babylon camera readback" in fingerprint_result.stdout
+
+        # All six Island 1 camera presets must be distinct, not six labels over a reused camera.
+        closeup_manifest = create_closeup_fixture(closeup_root)
+        closeup_manifest["zones"][1]["cameraFingerprint"] = closeup_manifest["zones"][0]["cameraFingerprint"]
+        (closeup_root / "manifest.json").write_text(json.dumps(closeup_manifest, indent=2), encoding="utf-8")
+        duplicate_camera_result = run_report(closeup_root)
+        assert duplicate_camera_result.returncode != 0, "A duplicated close-up camera preset must be rejected."
+        assert "six distinct, independently fingerprinted camera presets" in duplicate_camera_result.stdout
 
         # Reject the old failure mode: a camera-follow render must not pass as close-up evidence.
         bad_camera_manifest = create_closeup_fixture(closeup_root)
@@ -363,13 +416,14 @@ def main() -> None:
         assert bad_camera_result.returncode != 0, "A close-up image captured while follow mode is active must be rejected."
         assert "not locked in free mode" in bad_camera_result.stdout
 
-        # Both builds must use the same camera; a missing row-level reference is valid only when both captures carry it.
+        # Change only the requested DESPUÉS camera. Its live Babylon readback must expose the drift.
+        # This specifically exercises the first, game-render-camera guard rather than a later pair check.
         closeup_manifest = create_closeup_fixture(closeup_root)
         closeup_manifest["zones"][0]["phases"][0]["after"]["camera"]["x"] += 1
         (closeup_root / "manifest.json").write_text(json.dumps(closeup_manifest, indent=2), encoding="utf-8")
         closeup_camera_result = run_report(closeup_root)
         assert closeup_camera_result.returncode != 0, "A close-up pair with a different replayed camera must fail."
-        assert "The Babylon render camera moved away from its requested position" in closeup_camera_result.stdout
+        assert "The Babylon render camera moved more than one centimetre from its requested position" in closeup_camera_result.stdout
 
         # Close-up output must not require row.referenceCamera when the camera exists on both image records.
 

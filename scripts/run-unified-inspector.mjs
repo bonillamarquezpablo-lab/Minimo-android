@@ -310,13 +310,16 @@ async function main(){
   // Priorizar la evidencia que pide esta candidata: capturar ANTES/DESPUÉS
   // nada más arrancar el Inspector, antes de diagnósticos secundarios que pueden tardar horas.
   // La inspección general continúa después; no se elimina ninguna prueba ni se reduce calidad.
+  const captureScope=process.env.HRAFN_CAPTURE_SCOPE||'full';
+  const capturePhaseTimeoutMs=captureScope==='island-coast-smoke-4'?25*60*1000:
+    captureScope==='island-coast-closeup-24'?60*60*1000:90*60*1000;
   await runNodePhase('Comparación gráfica móvil S26 Ultra ANTES/DESPUÉS + FPS — cuatro fases horarias','scripts/hrafn-before-after.mjs',{
     HRAFN_BEFORE_URL,HRAFN_AFTER_URL,
     HRAFN_COMPARE_OUT:'artifacts/hrafn-before-after',
     HRAFN_CAPTURE_SEED:process.env.CAPTURE_SEED||'20261110',
-    HRAFN_CAPTURE_SCOPE:process.env.HRAFN_CAPTURE_SCOPE||'full',
+    HRAFN_CAPTURE_SCOPE:captureScope,
     HRAFN_CAPTURE_CAMERA_PLAN_FILE:process.env.HRAFN_CAPTURE_CAMERA_PLAN_FILE||''
-  },90*60*1000);
+  },capturePhaseTimeoutMs);
   await runPythonPhase('Informe visual ANTES/DESPUÉS y mapas de diferencias','scripts/create_hrafn_ab_report.py','artifacts/hrafn-before-after');
 
   await runNodePhase('Arranque del juego y modelo vikingo real','scripts/player-startup-smoke.mjs',common,20*60*1000);
@@ -360,7 +363,8 @@ async function main(){
   const beforeAfter=summaryFrom('artifacts/hrafn-before-after/manifest.json',m=>({
     method:m.method,seed:m.captureSeed,deviceProfile:m.deviceProfile,renderer:m.renderer,
     capturePlan:m.capturePlan||null,
-    builds:Object.fromEntries(['before','after'].map(label=>{const build=m.builds?.[label]||{};return [label,{build:build.build||null,performance:build.performance||null,captureCount:build.captures?.length||0}];})),
+    builds:Object.fromEntries(['before','after'].map(label=>{const build=m.builds?.[label]||{};return [label,{build:build.build||null,revision:build.revision||null,buildIdentity:build.buildIdentity||null,performance:build.performance||null,captureCount:build.captures?.length||0}];})),
+    buildIdentityCheck:m.buildIdentityCheck||null,
     phases:m.phases?.map(p=>({id:p.id,hour:p.hour,capturedZones:p.capturedZones||0})),
     zones:(m.zones||[]).map(zone=>({id:zone.id,label:zone.label,islandIndex:zone.islandIndex,phases:zone.phases||[]})),
     previews:comparisonPreviews,previewPersistence:comparisonPreviewPersistence,warnings:m.warnings,failure:m.failure
