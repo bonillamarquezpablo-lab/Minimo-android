@@ -9,6 +9,9 @@ on:
       - '.github/workflows/inspector-center-checks.yml'
       - '.github/workflows/coastal-reference.yml'
       - 'scripts/run-unified-inspector.mjs'
+      - 'scripts/runtime-telemetry.js'
+      - 'scripts/diagnostic-triage-core.js'
+      - 'scripts/test_runtime_telemetry_contract.cjs'
       - 'scripts/hrafn-before-after.mjs'
       - 'scripts/test_hrafn_before_after_contract.cjs'
       - 'scripts/test_inspector_*.cjs'
@@ -23,6 +26,9 @@ on:
       - '.github/workflows/inspector-center-checks.yml'
       - '.github/workflows/coastal-reference.yml'
       - 'scripts/run-unified-inspector.mjs'
+      - 'scripts/runtime-telemetry.js'
+      - 'scripts/diagnostic-triage-core.js'
+      - 'scripts/test_runtime_telemetry_contract.cjs'
       - 'scripts/hrafn-before-after.mjs'
       - 'scripts/test_hrafn_before_after_contract.cjs'
       - 'scripts/test_inspector_*.cjs'
@@ -55,6 +61,8 @@ jobs:
         run: node --check inspector/npc-agents.js && node scripts/test_npc_agent_dashboard_contract.cjs
       - name: Validate persistent screenshot gallery
         run: node --check inspector/phase1-live.js && node scripts/test_inspector_capture_gallery_contract.cjs
+      - name: Validate runtime telemetry collection and triage
+        run: node --check scripts/runtime-telemetry.js && node scripts/test_runtime_telemetry_contract.cjs
       - name: Validate the unified Inspector workspace
         run: node --check inspector/unified-workbench.js && node scripts/test_inspector_workbench_contract.cjs
       - name: Validate dashboard script and security contract

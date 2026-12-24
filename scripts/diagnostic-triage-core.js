@@ -10,7 +10,8 @@
     performance: Object.freeze({ id: "performance", name: "Eira" }),
     "water-coast": Object.freeze({ id: "water-coast", name: "Sól" }),
     "terrain-structures": Object.freeze({ id: "terrain-structures", name: "Ulf" }),
-    "materials-lighting": Object.freeze({ id: "materials-lighting", name: "Týr" })
+    "materials-lighting": Object.freeze({ id: "materials-lighting", name: "Týr" }),
+    "asset-loading": Object.freeze({ id: "asset-loading", name: "Eira" })
   });
   const PRIORITY_WEIGHT = Object.freeze({ P1: 300, P2: 200, P3: 100 });
 
@@ -81,7 +82,8 @@
       longTaskTotalMs: finite(sample && sample.longTasks && sample.longTasks.totalDurationMs),
       renderer: text(scene.gpuRenderer || (live && live.device && live.device.gpuRenderer), 140) || null,
       graphicsProfile: text(scene.graphicsProfile || (live && live.graphicsProfile), 40) || null,
-      profileDiagnosticsEnabled: scene.profileDiagnosticsEnabled === true || (live && live.profileDiagnosticsEnabled === true)
+      profileDiagnosticsEnabled: scene.profileDiagnosticsEnabled === true || (live && live.profileDiagnosticsEnabled === true),
+      runtimeTelemetry: sample && sample.runtimeTelemetry || (live && live.runtimeTelemetry) || null
     };
   }
 
@@ -362,6 +364,61 @@
         modelFailures.slice(0, 6),
         "Inspeccionar la ruta GLB, error de importación, estado final de cada actor y captura real del cuerpo renderizado.",
         ["Todos los modelos requeridos montados o error de carga explicado", "Captura del actor visible desde la cámara del juego", "Prueba de regresión de carga diferida"]
+      ));
+    }
+
+    // Runtime telemetry arrives incrementally from each Inspector sample.
+    const runtimeTelemetryEvents = [];
+    const seenRuntimeTelemetryEvents = new Set();
+    for (const sample of snapshots) {
+      const telemetry = sample.runtimeTelemetry || {};
+      for (const event of Array.isArray(telemetry.events) ? telemetry.events : []) {
+        if (!event || !event.type) continue;
+        const eventKey = text(telemetry.sessionId, 120) + "|" + text(event.sequence, 40) + "|" + text(event.type, 80);
+        if (seenRuntimeTelemetryEvents.has(eventKey)) continue;
+        seenRuntimeTelemetryEvents.add(eventKey);
+        runtimeTelemetryEvents.push(Object.assign({ capturedAt: sample.capturedAt || null }, event));
+      }
+    }
+
+    const duplicateReadEvents = runtimeTelemetryEvents.filter(event => event.type === "duplicate-read" || event.type === "repeated-read-candidate");
+    if (duplicateReadEvents.length) {
+      const categories = [...new Set(duplicateReadEvents.map(event => text(event.category, 60)).filter(Boolean))];
+      incidents.push(issue(
+        "duplicate-resource-reads", "asset-loading", "Se están repitiendo lecturas del mismo recurso",
+        "La instrumentación ha observado " + duplicateReadEvents.length + " posibles lecturas duplicadas o concurrentes. Es una señal para revisar la ruta; no demuestra por sí sola que todas sean defectos.",
+        duplicateReadEvents.length >= 3 ? "critical" : "warning", duplicateReadEvents.length >= 3 ? 0.82 : 0.70,
+        { count: duplicateReadEvents.length, categories },
+        duplicateReadEvents.slice(0, 8).map(event => ({ capturedAt: event.capturedAt || event.at || null, category: text(event.category, 60), key: text(event.key, 220), concurrentCount: finite(event.concurrentCount), countInWindow: finite(event.countInWindow) })),
+        "Seguir la clave del recurso desde Cache API/IndexedDB hasta fetch o XHR; comprobar si dos rutas solicitan el mismo modelo y reutilizar una única promesa/blob cuando sea seguro.",
+        ["La ruta del recurso queda trazada de principio a fin", "Las solicitudes concurrentes duplicadas desaparecen o quedan justificadas", "Prueba de regresión para la ruta móvil y reinicio offline"]
+      ));
+    }
+
+    const slowRuntimeEvents = runtimeTelemetryEvents.filter(event => event.type === "slow-operation" || event.type === "operation-still-pending" || event.type === "slow-resource");
+    if (slowRuntimeEvents.length) {
+      const pendingEvents = slowRuntimeEvents.filter(event => event.type === "operation-still-pending");
+      incidents.push(issue(
+        "slow-resource-operations", "asset-loading", "Hay operaciones de recursos demasiado lentas",
+        "Se registraron " + slowRuntimeEvents.length + " operaciones lentas; " + pendingEvents.length + " seguían pendientes al superar el umbral de observación. La medición no cancela ni modifica esas operaciones.",
+        pendingEvents.length ? "critical" : "warning", slowRuntimeEvents.length >= 3 ? 0.84 : 0.72,
+        { count: slowRuntimeEvents.length, stillPending: pendingEvents.length },
+        slowRuntimeEvents.slice(0, 8).map(event => ({ capturedAt: event.capturedAt || event.at || null, type: event.type, category: text(event.category, 60), key: text(event.key, 220), durationMs: finite(event.durationMs) ?? finite(event.ageMs), thresholdMs: finite(event.thresholdMs) })),
+        "Identificar la operación concreta, medir su cadena de dependencias y añadir un timeout/fallback acotado en el punto de llamada sin ocultar el error.",
+        ["Cada lectura esencial tiene límite de espera verificable", "Los fallbacks mantienen el recurso definitivo y su integridad", "Prueba de carga lenta, caché vacía y reinicio sin conexión"]
+      ));
+    }
+
+    const resourceErrors = runtimeTelemetryEvents.filter(event => event.type === "operation-error" && /^(fetch|xhr|cache-read|cache-write|cache-open|indexeddb-read|indexeddb-write|indexeddb-open)$/.test(String(event.category || "")));
+    if (resourceErrors.length) {
+      incidents.push(issue(
+        "resource-operation-errors", "asset-loading", "Han fallado operaciones de caché o recursos",
+        "La instrumentación ha capturado " + resourceErrors.length + " errores en operaciones de red, caché o IndexedDB.",
+        resourceErrors.length >= 3 ? "critical" : "warning", resourceErrors.length >= 2 ? 0.82 : 0.68,
+        { count: resourceErrors.length, categories: [...new Set(resourceErrors.map(event => text(event.category, 60)))] },
+        resourceErrors.slice(0, 8).map(event => ({ capturedAt: event.capturedAt || event.at || null, category: text(event.category, 60), key: text(event.key, 220), durationMs: finite(event.durationMs), error: text(event.error, 240) })),
+        "Revisar el error original, el recurso y el estado de caché; distinguir recurso ausente, corrupción, respuesta HTTP no válida y fallo de almacenamiento.",
+        ["Causa del error identificada con evidencia", "Reintento o recuperación validado sin bucles", "No se aceptan respuestas HTML/redirecciones como modelos válidos"]
       ));
     }
 
