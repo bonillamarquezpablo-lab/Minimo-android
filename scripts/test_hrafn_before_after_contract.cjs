@@ -68,6 +68,8 @@ assert.match(capture,/SM-S948B/);
 assert.match(capture,/deviceMemory/);
 assert.match(capture,/hardwareConcurrency/);
 assert.match(capture,/captureZoneFrame/);
+assert.match(capture,/async function bootGameBounded\(label, url\)/,'Both build startups must have a hard outer timeout so a frozen Chromium/WebGL page cannot stall the capture runner.');
+assert.ok(capture.includes("before = await bootGameBounded('before', beforeUrl)") && capture.includes("after = await bootGameBounded('after', afterUrl)") && capture.includes('const timeoutMs = 8 * 60 * 1000'), 'Baseline and candidate startup must both be bounded to eight minutes with a clear diagnostic.');
 assert.match(capture,/api\.setCoastalInspectionIsland\(islandIndex\)/,'Every after-image must activate the actual V2 beach mesh for its own island.');
 assert.ok(game.includes('let coastalInspectionHold=false;')&&game.includes('coastalInspectionHold||beachClock<(1/12)')&&game.includes('setCoastalInspectionHold'),
   'Coastal inspection must hold automatic background work while the capture verifies the selected beach, then drain the controlled queue.');

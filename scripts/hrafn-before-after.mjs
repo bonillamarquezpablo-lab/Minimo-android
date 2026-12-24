@@ -1100,6 +1100,21 @@ async function bootGame(label, url) {
   return { page, errors, consoleErrors };
 }
 
+async function bootGameBounded(label, url) {
+  // A stalled Chromium/WebGL page must not hold the focused capture run indefinitely.
+  // Eight minutes leaves room for the first world initialization while bounding a stuck baseline/candidate boot.
+  const timeoutMs = 8 * 60 * 1000;
+  try {
+    return await withTimeout(
+      bootGame(label, url),
+      timeoutMs,
+      label + ' game startup (navigation, intro and worldReady) did not settle'
+    );
+  } catch (error) {
+    throw new Error(label + ' game startup failed: ' + String(error?.message || error));
+  }
+}
+
 async function capture(page, label, phase) {
   const result = await capturePhaseFrame(page, phase.hour, label, phase.id);
   const clockState = result.clockState;
@@ -1126,7 +1141,7 @@ try {
 
   // One baseline camera per zone and hour is resolved from the actual island
   // coordinates. The exact same camera list is replayed on the candidate build.
-  before = await bootGame('before', beforeUrl);
+  before = await bootGameBounded('before', beforeUrl);
   const comparisonPlan = await buildComparisonShots(before.page);
   manifest.islands = comparisonPlan.islands;
   manifest.zones = comparisonPlan.zones;
@@ -1186,7 +1201,7 @@ try {
   await safeClosePage(before.page);
   before=null;
 
-  after = await bootGame('after', afterUrl);
+  after = await bootGameBounded('after', afterUrl);
   if(!manifest.builds.before.build||!manifest.builds.after.build){
     throw new Error('Comparación rechazada: ambos builds deben publicar un identificador de versión verificable.');
   }
