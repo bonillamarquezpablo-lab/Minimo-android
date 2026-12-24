@@ -746,3 +746,38 @@ h1{font-size:clamp(27px,3.4vw,42px);line-height:1.02;margin:7px 0 6px;letter-spa
     aspect-ratio:16/9;
   }
 }
+
+
+/* Primary stylesheet fallback for the Island carousel on the Capturas page. */
+#comparativa .capture-recent-grid.capture-island-carousel{
+  display:grid;
+  grid-auto-flow:column;
+  grid-auto-columns:minmax(148px,180px);
+  grid-template-columns:none;
+  grid-template-rows:1fr;
+  gap:10px;
+  width:100%;
+  overflow-x:auto;
+  overflow-y:hidden;
+  overscroll-behavior-x:contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline:2px;
+  -webkit-overflow-scrolling:touch;
+  scrollbar-width:thin;
+  padding:2px 2px 9px;
+}
+#comparativa .capture-island-card{
+  min-width:0;
+  display:grid;
+  grid-template-rows:auto 1fr;
+  align-content:start;
+  gap:7px;
+  padding:7px;
+  border:1px solid rgba(126,159,181,.28);
+  border-radius:12px;
+  scroll-snap-align:start;
+}
+#comparativa .capture-island-card.is-selected{
+  border-color:#d6b36f;
+  box-shadow:0 0 0 1px rgba(214,179,111,.42),0 5px 16px rgba(0,0,0,.24);
+}
