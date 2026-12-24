@@ -128,6 +128,26 @@ assert.match(html,/M\.sand\.diffuseTexture=texCoastalSand/);
 assert.match(html,/coastalSeabedMaterial\.albedoTexture=texCoastalSand/);
 assert.match(html,/bindCoastalPbrShaderTextures\(layer\.material\)/,
   'A map loaded after beach construction must update already-created shoreline shader materials.');
+const sandMicroStart=html.indexOf('function makeCoastalSandDetailMap()');
+const sandMicroEnd=html.indexOf('\n}',sandMicroStart)+2;
+const sandMicroSource=html.slice(sandMicroStart,sandMicroEnd);
+assert.ok(sandMicroStart>=0&&sandMicroEnd>sandMicroStart);
+assert.match(sandMicroSource,/const size=512/,'The grain improvement must keep the same compact packed texture size.');
+assert.match(sandMicroSource,/broad\*\.16\+medium\*\.34\+fine\*\.28\+grit\*\.14\+grain\*\.08/,
+  'Visible 2.5–7.6 cm mineral grain bands must dominate instead of sub-pixel grain noise.');
+assert.match(sandMicroSource,/height-\.5\)\*176/,'The mineral albedo must retain enough contrast to read in close-up captures.');
+assert.match(sandMicroSource,/dx\*7\.8/,'The packed tangent normal must preserve visible grain relief.');
+assert.match(html,/detailUvA=rotateUv\(warpedXZ\*\.82/);
+assert.match(html,/detailUvB=rotateUv\(warpedXZ\*\.61/);
+assert.match(html,/sandDetailAlbedo-\.5\)\*\.82\*dryDetailFade/,
+  'The close-up beach shader must expose the mineral albedo variation.');
+assert.match(html,/sandDetailRoughness,\.38\*sandDetailFade/,
+  'The mineral grains must modulate the visible roughness.');
+assert.match(html,/sandDetailNormal\*1\.05\*dryDetailFade/,
+  'The close-up beach shader must retain a visible micro-normal contribution.');
+assert.match(html,/if\(detailDistance<54\.0\)/,
+  'The higher-detail effect must stay distance-gated rather than adding global shader cost.');
+
 assert.match(html,/textureMapsReady&&typeof material\?\.hasTexture==='function'/,
   'The live island gate must reject procedural fallback textures and check all three live shader bindings.');
 assert.match(html,/prepareCoastalPbrTextures:\(options\)=>prepareCoastalPbrTextures\(options\)/,

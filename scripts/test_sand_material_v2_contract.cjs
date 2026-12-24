@@ -33,10 +33,12 @@ assert.match(maps,/makeCoastalSandRoughnessMap\(texCoastalSandFallback\)/,
 assert.match(maps,/wrapU=B\.Texture\.WRAP_ADDRESSMODE/);
 assert.match(maps,/wrapV=B\.Texture\.WRAP_ADDRESSMODE/);
 assert.match(game,/M\.sand\.bumpTexture=texCoastalSandNormalPbr/);
+assert.match(game,/M\.sand\.invertNormalMapY=true/);
 assert.match(game,/M\.sand\.bumpTexture\.level=\.42/);
 assert.match(game,/M\.sand\.roughness=\.985/);
 assert.match(game,/coastalSeabedMaterial\.albedoTexture=texCoastalSand/);
 assert.match(game,/coastalSeabedMaterial\.bumpTexture=texCoastalSandNormalPbr/);
+assert.match(game,/coastalSeabedMaterial\.invertNormalMapY=true/);
 assert.match(game,/function setCoastalInspectionIsland\(index\)/,'Captures must explicitly activate the V2 beach layer on each requested island.');
 assert.match(game,/captureCoastalIslandOverride=index/,'The requested coastal island must remain active while the capture camera moves independently.');
 assert.match(game,/function bindCoastalPbrShaderTextures\(material\)/,'Every shoreline shader must use the shared sampler binding helper.');
@@ -48,8 +50,9 @@ assert.match(game,/material\.setTexture\('sandSampler',bindings\.sandSampler\)/)
 assert.match(game,/material\.setTexture\('sandRoughSampler',bindings\.sandRoughSampler\)/);
 assert.match(game,/material\.setTexture\('sandNormalSampler',bindings\.sandNormalSampler\)/);
 assert.match(game,/typeof material\?\.hasTexture==='function'/,'Live ShaderMaterial bindings must be checked through Babylon public hasTexture().');
-assert.match(game,/material\.hasTexture\(albedo\)&&material\.hasTexture\(normal\)&&material\.hasTexture\(roughness\)/,'All three V2 PBR textures must still be attached to the live shader material.');
-assert.match(game,/albedo===texCoastalSand&&normal===texCoastalSandNormalPbr&&roughness===texCoastalSandRoughnessPbr/,'The beach shader must be bound to the exact V2 albedo, normal and roughness textures.');
+assert.match(game,/material\.hasTexture\(albedo\)&&material\.hasTexture\(normal\)&&material\.hasTexture\(roughness\)&&material\.hasTexture\(detail\)/,'The V2 PBR maps and generated V4 detail map must all be attached to the live shader material.');
+assert.match(game,/roughness===texCoastalSandRoughnessPbr&&detailMapReady/,'The beach shader must validate the exact V2 PBR maps and generated V4 detail map.');
+assert.match(game,/detailMapReady=detail===texCoastalSandDetail&&detail\?\.name==='CoastalSandMicroDetailV4'/,'The live V4 microdetail sampler must be the exact generated texture.');
 assert.doesNotMatch(game,/material\?\.getTexture\?\.\('sandSampler'\)/,'ShaderMaterial validation must not call the unavailable getTexture(name) method.');
 assert.match(game,/mesh\.metadata\?\.livingBeachSurface===true/,'The active beach mesh must be the real living beach surface.');
 assert.match(game,/sandRoughSampler[\s\S]*sandNormalSampler/);
@@ -78,10 +81,51 @@ assert.match(game,/textureMapsReady&&typeof material\?\.hasTexture==='function'/
 assert.match(game,/prepareCoastalPbrTextures:\(options\)=>prepareCoastalPbrTextures\(options\)/,
   'The capture runner must be able to await real PBR map readiness.');
 
+
+const microDetailStart=game.indexOf('function makeCoastalSandDetailMap(){');
+const microDetailEnd=game.indexOf('const coastalPbrRuntimeTargets=',microDetailStart);
+assert.ok(microDetailStart>=0&&microDetailEnd>microDetailStart,
+  'Arena V4 must generate a separate, inspectable microdetail map.');
+const microDetail=game.slice(microDetailStart,microDetailEnd);
+assert.match(microDetail,/CoastalSandMicroDetailV4/);
+assert.match(microDetail,/makeGrid\(16\),makeGrid\(48\),makeGrid\(144\),makeGrid\(320\),makeGrid\(512\)/,
+  'Microdetail must combine several deterministic, tileable grain scales.');
+assert.match(microDetail,/broad\*\.16\+medium\*\.34\+fine\*\.28\+grit\*\.14\+grain\*\.08/,
+  'The close-up sand map must prioritize visible centimetre-scale mineral grains over sub-pixel grit.');
+assert.match(microDetail,/height-\.5\)\*176/);
+assert.match(microDetail,/dx\*7\.8/);
+assert.match(game,/detailUvA=rotateUv\(warpedXZ\*\.82/);
+assert.match(game,/detailUvB=rotateUv\(warpedXZ\*\.61/);
+assert.match(microDetail,/tex\.gammaSpace=false/);
+assert.match(microDetail,/tex\.wrapU=B\.Texture\.WRAP_ADDRESSMODE/);
+assert.match(microDetail,/tex\.wrapV=B\.Texture\.WRAP_ADDRESSMODE/);
+assert.doesNotMatch(game,/M\.sand\.detailMap\.texture=texCoastalSandDetail/,
+  'The buried shore foundation must not pay for a second PBR detail-map pass.');
+assert.doesNotMatch(game,/coastalSeabedMaterial\.detailMap\.texture=texCoastalSandDetail/,
+  'The submerged seabed must not pay for a duplicate PBR detail-map pass.');
+assert.match(game,/sandDetailSampler:texCoastalSandDetail/);
+assert.match(game,/material\.setTexture\('sandDetailSampler',bindings\.sandDetailSampler\)/);
+assert.match(game,/samplers:\['sandSampler','sandRoughSampler','sandNormalSampler','sandDetailSampler','beachStateSampler'\]/);
+const guardedDetail=game.match(/if\(detailDistance<54\.0\)\{([\s\S]*?)\n \}/);
+assert.ok(guardedDetail,'The V4 shader must skip microdetail sampling outside the 54 m camera range.');
+assert.match(guardedDetail[1],/texture2D\(sandDetailSampler,detailUvA\)/);
+assert.match(guardedDetail[1],/texture2D\(sandDetailSampler,detailUvB\)/);
+assert.match(game,/float detailDistance=length\(cameraPos-vWorldPos\),sandDetailFade=1\.0-smoothstep\(16\.0,54\.0,detailDistance\)/);
+assert.match(game,/float sandDetailAlbedo=\.5,sandDetailRoughness=\.78/);
+assert.match(game,/uniform sampler2D sandDetailSampler;/,'The V4 detail sampler must be declared in GLSL as well as registered with Babylon ShaderMaterial.');
+assert.match(game,/dryColor\*=1\.0\+\(sandDetailAlbedo-\.5\)\*\.82\*dryDetailFade/);
+assert.match(game,/sandRoughness=mix\(sandRoughness,sandDetailRoughness,\.38\*sandDetailFade\)/);
+assert.match(game,/tangentNormal\.xy\+=sandDetailNormal\*1\.05\*dryDetailFade/);
+assert.match(game,/normalA\.y=-normalA\.y[\s\S]*normalB\.y=-normalB\.y[\s\S]*normalC\.y=-normalC\.y/);
+assert.match(game,/forceIrradianceInFragment=true/);
+assert.match(game,/sandDetailFade=1\.0-smoothstep\(16\.0,54\.0,detailDistance\)/);
+assert.match(game,/vec3 n=normalize\(mix\(baseNormal,mappedNormal,mix\(\.80,\.54,humidity\)\*sandDetailFade\)\)/);
+assert.match(game,/color\*=\.64\+\.36\*ndl/);
+
 assert.match(builder,/Ground060_2K-JPG\.zip/,'Build-time legacy package extraction may remain for compatibility.');
 assert.doesNotMatch(builder,/sand albedo|\x27sand\x27,isPerformanceMode\?\(isConstrainedMobile\?256:512\):1024,true/,
   'The build must not try to resize the deleted legacy texSand material.');
 assert.match(builder,/const size=isPerformanceMode\?\(isConstrainedMobile\?512:768\):1024;/,
   'The build must retain the active V2 procedural fallback size rule.');
 // Focused post-fix capture marker: keep the exact Island 1 close-up A/B rerun at 24 matched views.
-console.log('COASTAL SAND V2 SHIPPED PBR + LIVE BINDING CONTRACT OK');
+console.log('COASTAL SAND V4 MULTI-SCALE GRAIN + PBR LIVE-BINDING CONTRACT OK');

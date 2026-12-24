@@ -73,6 +73,20 @@ const phases=captureScope==='island-coast-smoke-4'
     ?allPhases.filter(phase=>phase.id===requestedPhase)
     :allPhases;
 
+function cameraFingerprint(readback,label='capture camera') {
+  const raw=readback?.camera?{
+    x:readback.camera.x,y:readback.camera.y,z:readback.camera.z,
+    targetX:readback.target?.x,targetY:readback.target?.y,targetZ:readback.target?.z
+  }:readback;
+  const fields=['x','y','z','targetX','targetY','targetZ'];
+  const values=fields.map(field=>{
+    const value=Number(raw?.[field]);
+    if(!Number.isFinite(value))throw new Error(label+': falta la coordenada '+field+'.');
+    return Number(value.toFixed(4));
+  });
+  return createHash('sha256').update(JSON.stringify(values)).digest('hex');
+}
+
 function inspectPng(buffer, label) {
   if (!Buffer.isBuffer(buffer) || buffer.length < 10000 ||
       buffer.subarray(0, 8).toString('hex') !== '89504e470d0a1a0a' || buffer.length < 24) {
@@ -92,8 +106,11 @@ function inspectPng(buffer, label) {
 
 function inspectCameraPair(before, after, label) {
   if(after?.coastalIntegration?.ready!==true||after.coastalIntegration.islandIndex!==after.islandIndex||
-     after.coastalIntegration.textureMapsReady!==true){
-    throw new Error(label+': la arena V2 no quedó confirmada con sus tres mapas PBR reales en la isla fotografiada.');
+     after.coastalIntegration.textureMapsReady!==true||
+     after.coastalIntegration.detailMapReady!==true||
+     after.coastalIntegration.detailTextureName!=='CoastalSandMicroDetailV4'||
+     after.coastalIntegration.bindingsValid!==true){
+    throw new Error(label+': se rechaza la imagen: la arena V4 no está activa en el material real de la isla fotografiada.');
   }
   const coastalMaps=after.coastalPbrTextures||after.coastalStatePrepared?.textureMaps;
   const expectedMapFiles={
@@ -131,6 +148,11 @@ function inspectCameraPair(before, after, label) {
     if (!Number.isFinite(a) || !Number.isFinite(b) || Math.abs(a - b) > 0.001) {
       throw new Error(label + ': cámara distinta entre builds en ' + field + ' (' + a + ' vs ' + b + ').');
     }
+  }
+  const beforeFingerprint=before.cameraFingerprint||cameraFingerprint(before.cameraReadback,label+' ANTES');
+  const afterFingerprint=after.cameraFingerprint||cameraFingerprint(after.cameraReadback,label+' DESPUÉS');
+  if(beforeFingerprint!==afterFingerprint||before.plannedCameraFingerprint!==after.plannedCameraFingerprint){
+    throw new Error(label+': huella de cámara distinta entre ANTES y DESPUÉS; se rechaza la pareja.');
   }
   if(before.referenceRunId||after.referenceRunId){
     if(before.referenceRunId!==after.referenceRunId||before.referenceZoneId!==after.referenceZoneId||
@@ -201,8 +223,9 @@ async function captureZoneFrame(page, shot, phase, label) {
       throw new Error('El candidato no permite activar y comprobar la arena V2 de la isla '+(islandIndex+1)+'.');
     }
     if(requireCoastalIntegration&&(coastalIntegration?.ready!==true||coastalIntegration.islandIndex!==islandIndex||
-      coastalIntegration.textureMapsReady!==true)){
-      throw new Error('La arena V2 no está integrada con sus tres mapas PBR reales en la isla '+(islandIndex+1)+'.');
+      coastalIntegration.textureMapsReady!==true||coastalIntegration.detailMapReady!==true||
+      coastalIntegration.detailTextureName!=='CoastalSandMicroDetailV4'||coastalIntegration.bindingsValid!==true)){
+      throw new Error('La arena V4 no está activa y enlazada al material fotografiado de la isla '+(islandIndex+1)+'.');
     }
     api.setCamera(camera);
     api.setWaterState({time:hour,tide,freeze:true});
@@ -226,34 +249,21 @@ async function captureZoneFrame(page, shot, phase, label) {
       coastalStatePrepared={...coastalStatePrepared,settleRetries:beachAttempts};
     }
     const readActiveRenderCamera=()=>{
-      const BABYLON=window.BABYLON;
-      const activeScene=BABYLON?.EngineStore?.LastCreatedScene||
-        (BABYLON?.Engine?.Instances||[]).flatMap(engine=>engine.scenes||[])
-          .find(candidate=>candidate&&!candidate.isDisposed&&candidate.activeCamera);
-      const activeCamera=activeScene?.activeCamera;
-      if(!activeCamera?.position)throw new Error('La escena no expone la cámara Babylon que está renderizando.');
-      const position=activeCamera.position;
-      let targetVector=null;
-      try{targetVector=activeCamera.getTarget?.()||null;}catch(_){}
-      if(!targetVector&&typeof activeCamera.getDirection==='function'){
-        const direction=activeCamera.getDirection(BABYLON.Axis.Z);
-        const lookDistance=Math.hypot(camera.targetX-camera.x,camera.targetY-camera.y,camera.targetZ-camera.z);
-        targetVector={x:position.x+direction.x*lookDistance,y:position.y+direction.y*lookDistance,z:position.z+direction.z*lookDistance};
+      if(typeof api.getCaptureCameraReadback!=='function'){
+        throw new Error('El juego no expone getCaptureCameraReadback(); no se aceptará una cámara global ambigua.');
       }
-      if(!targetVector)throw new Error('La cámara Babylon activa no permite verificar su punto de mira.');
-      return {
-        source:'active-babylon-render-camera',
-        camera:{x:Number(position.x.toFixed(3)),y:Number(position.y.toFixed(3)),z:Number(position.z.toFixed(3))},
-        target:{x:Number(targetVector.x.toFixed(3)),y:Number(targetVector.y.toFixed(3)),z:Number(targetVector.z.toFixed(3))},
-        cameraMode:cameraControl.getMode(),
-        activeCameraName:String(activeCamera.name||'camera')
-      };
+      const state=api.getCaptureCameraReadback();
+      if(!state?.camera||!state?.target)throw new Error('La cámara del juego devolvió una lectura incompleta: '+JSON.stringify(state));
+      return state;
     };
-    const near=(a,b)=>Number.isFinite(Number(a))&&Number.isFinite(Number(b))&&Math.abs(Number(a)-Number(b))<=.20;
-    const initialCameraReadback=readActiveRenderCamera();
+    const near=(a,b)=>Number.isFinite(Number(a))&&Number.isFinite(Number(b))&&Math.abs(Number(a)-Number(b))<=.01;
+    if(typeof api.restoreCaptureCamera!=='function')throw new Error('El juego no expone restoreCaptureCamera(); no se iniciará una captura sin bloqueo recuperable.');
+    const initialCameraReadback=api.restoreCaptureCamera();
     const initialPosition=initialCameraReadback.camera||{};
     const initialTarget=initialCameraReadback.target||{};
-    const initialCameraVerified=initialCameraReadback.cameraMode==='free'&&
+    const initialCameraVerified=initialCameraReadback.source==='game-owned-capture-camera'&&
+      initialCameraReadback.captureLocked===true&&initialCameraReadback.activeCameraMatchesCapture===true&&
+      initialCameraReadback.cameraMode==='free'&&
       near(initialPosition.x,camera.x)&&near(initialPosition.y,camera.y)&&near(initialPosition.z,camera.z)&&
       near(initialTarget.x,camera.targetX)&&near(initialTarget.y,camera.targetY)&&near(initialTarget.z,camera.targetZ);
     if(!initialCameraVerified){
@@ -305,15 +315,18 @@ async function captureZoneFrame(page, shot, phase, label) {
       api.stop();
       frameBarrier={ready:true,renderLoopStopped:true,method:'paused-loop-babylon-render-target-msaa'};
     }
-    const renderedCameraReadback=readActiveRenderCamera();
+    const renderedCameraReadback=usePresentedCanvas
+      ?(frameBarrier?.cameraAfterFrame||readActiveRenderCamera())
+      :readActiveRenderCamera();
     const renderedPosition=renderedCameraReadback.camera||{};
     const renderedTarget=renderedCameraReadback.target||{};
-    const cameraVerified=renderedCameraReadback.source==='active-babylon-render-camera'&&
+    const cameraVerified=renderedCameraReadback.source==='game-owned-capture-camera'&&
+      renderedCameraReadback.captureLocked===true&&renderedCameraReadback.activeCameraMatchesCapture===true&&
       renderedCameraReadback.cameraMode==='free'&&
       near(renderedPosition.x,camera.x)&&near(renderedPosition.y,camera.y)&&near(renderedPosition.z,camera.z)&&
       near(renderedTarget.x,camera.targetX)&&near(renderedTarget.y,camera.targetY)&&near(renderedTarget.z,camera.targetZ);
     if(!cameraVerified){
-      throw new Error('La cámara real de renderizado cambió antes de guardar la imagen: '+JSON.stringify({expected:camera,actual:renderedCameraReadback}));
+      throw new Error('La cámara del juego se desvió antes de guardar la imagen: '+JSON.stringify({expected:camera,actual:renderedCameraReadback}));
     }
     return {clockState:clockReadback||clockState,cameraReadback:renderedCameraReadback,cameraVerified,
       cameraControlMode:cameraControl.getMode(),waterReadback,frameBarrier,coastalIntegration,coastalPbrTextures,coastalStatePrepared,
@@ -331,7 +344,7 @@ async function captureZoneFrame(page, shot, phase, label) {
   }
 
   const captureErrors={renderTarget:null};
-  let captureResult=null,bytes=null,pngAudit=null;
+  let captureResult=null,bytes=null,pngAudit=null,sourceDataUrl='';
   try{
     if(usePresentedCanvas){
       // Read a single manually rendered, full-quality WebGL frame through PNG Blob.
@@ -385,6 +398,7 @@ async function captureZoneFrame(page, shot, phase, label) {
         return {dataUrl,blobBytes:blob.size,imageAudit};
       }),60000,label+' '+shot.zoneId+' '+phase.id+' async WebGL canvas Blob PNG');
       const dataUrl=blobPayload?.dataUrl||'';
+      sourceDataUrl=dataUrl;
       const prefix='data:image/png;base64,';
       if(!dataUrl.startsWith(prefix))throw new Error('The asynchronous WebGL canvas capture did not return a PNG data URL.');
       bytes=Buffer.from(dataUrl.slice(prefix.length),'base64');
@@ -405,6 +419,7 @@ async function captureZoneFrame(page, shot, phase, label) {
       },{width:canvasInfo.width,height:canvasInfo.height}),65000,
         label+' '+shot.zoneId+' '+phase.id+' Babylon render-target screenshot');
       const dataUrl=captureResult?.dataUrl||'';
+      sourceDataUrl=dataUrl;
       const prefix='data:image/png;base64,';
       if(!dataUrl.startsWith(prefix))throw new Error('Babylon render-target capture did not return a PNG data URL.');
       const encoded=dataUrl.slice(prefix.length);
@@ -419,9 +434,29 @@ async function captureZoneFrame(page, shot, phase, label) {
     captureErrors.renderTarget=String(error?.message||error);
     throw new Error(label+' '+shot.zoneId+' '+phase.id+': screenshot capture failed. '+JSON.stringify(captureErrors));
   }
+  if(!sourceDataUrl.startsWith('data:image/png;base64,'))throw new Error(label+' '+shot.zoneId+' '+phase.id+': no hay una imagen PNG de origen para el visor en directo.');
+  const previewDataUrl=await withTimeout(page.evaluate(async(dataUrl)=>{
+    const image=new Image();image.decoding='async';image.src=dataUrl;await image.decode();
+    const width=640,height=360,canvas=document.createElement('canvas');
+    canvas.width=width;canvas.height=height;
+    const context=canvas.getContext('2d',{alpha:false});
+    if(!context)throw new Error('No se pudo crear el lienzo de vista previa.');
+    context.fillStyle='#07101b';context.fillRect(0,0,width,height);
+    const scale=Math.min(width/image.naturalWidth,height/image.naturalHeight);
+    const drawWidth=image.naturalWidth*scale,drawHeight=image.naturalHeight*scale;
+    context.drawImage(image,(width-drawWidth)/2,(height-drawHeight)/2,drawWidth,drawHeight);
+    const blob=await new Promise((resolve,reject)=>canvas.toBlob(value=>value?resolve(value):reject(new Error('No se pudo codificar la vista previa JPEG.')),'image/jpeg',.78));
+    if(blob.size<3000)throw new Error('La vista previa JPEG está vacía o incompleta.');
+    const encoded=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(reader.error||new Error('No se pudo leer la vista previa.'));reader.readAsDataURL(blob);});
+    return {dataUrl:encoded,bytes:blob.size,width,height};
+  },sourceDataUrl),30000,label+' '+shot.zoneId+' '+phase.id+' live comparison preview');
+  const previewUrl=String(previewDataUrl?.dataUrl||'');
+  if(!previewUrl.startsWith('data:image/jpeg;base64,'))throw new Error(label+' '+shot.zoneId+' '+phase.id+': la vista previa no es JPEG.');
+  const previewBytes=Buffer.from(previewUrl.slice('data:image/jpeg;base64,'.length),'base64');
+  if(previewBytes.length!==Number(previewDataUrl.bytes)||previewBytes.length<3000)throw new Error(label+' '+shot.zoneId+' '+phase.id+': vista previa JPEG corrupta.');
   const method=captureResult.method||(usePresentedCanvas?'webgl-canvas-toBlob-png':'babylon-render-target-msaa');
   return {
-    buffer:bytes,method,...pngAudit,
+    buffer:bytes,previewBytes,previewWidth:previewDataUrl.width,previewHeight:previewDataUrl.height,method,...pngAudit,
     visualAudit:captureResult.imageAudit||{method:'Pillow report audit',pending:true},
     waterReadback:prepared.waterReadback,captureMs:Date.now()-captureStartedAt,captureErrors,
     frameBarrier:{...prepared.frameBarrier,screenshotElapsedMs:captureResult.elapsedMs,samples:captureResult.samples},
@@ -447,7 +482,7 @@ async function captureZoneFrameWithRetry(page,shot,phase,label){
     try{return await captureZoneFrame(page,shot,phase,label);}
     catch(error){
       const message=String(error?.message||error);
-      const retryable=/workPending|trabajo pendiente|timed? out|timeout|exceeded|canvas|Blob|render.*frame|frame.*render/i.test(message);
+      const retryable=/workPending|trabajo pendiente|timed? out|timeout|exceeded|canvas|Blob|render.*frame|frame.*render|camera|cámara|punto de mira|activeCamera/i.test(message);
       if(!retryable||attempt===maxAttempts)throw error;
       console.warn('[HRAFN_CAPTURE_RETRY] '+JSON.stringify({build:label,zone:shot.zoneId,phase:phase.id,attempt,nextAttempt:attempt+1,reason:message.slice(0,500)}));
       await new Promise(resolve=>setTimeout(resolve,2000*attempt));
@@ -602,7 +637,7 @@ async function buildComparisonShots(page) {
           z:island.z+radialZ*cameraRadialDistance,
           targetX:target.x,targetY:target.y,targetZ:target.z
         };
-        const zoneRecord={id:zoneId,label:zoneLabel,islandIndex,capturePurpose:profile.id,
+        const zoneRecord={id:zoneId,label:zoneLabel,islandIndex,capturePurpose:profile.id,camera:{...camera},cameraFingerprint:cameraFingerprint(camera),
           cameraAngleDegrees:Number(angleDegrees.toFixed(3)),
           ...(closeupMode?{cameraGeometry:{
             direction:'land-to-sea',
@@ -615,7 +650,7 @@ async function buildComparisonShots(page) {
         for(const phase of phases){
           const id=zoneId+'-'+phase.id;
           shots.push({
-            id,camera:{...camera},time:phase.hour,tide:'natural',zoneId,zoneLabel,
+            id,camera:{...camera},cameraFingerprint:cameraFingerprint(camera),time:phase.hour,tide:'natural',zoneId,zoneLabel,
             islandIndex,phaseId:phase.id,hour:phase.hour,
             inspectionFocus:'coast',
             inspectionPurpose:profile.id,
@@ -629,6 +664,14 @@ async function buildComparisonShots(page) {
     }
   }
   const expectedFramesPerBuild=shots.length;
+  if(captureScope==='island-coast-closeup-24'){
+    const distinctCameraPresets=new Set(zones.map(zone=>zone.cameraFingerprint));
+    const profileCounts=Object.fromEntries(viewProfiles.map(profile=>[profile.id,zones.filter(zone=>zone.capturePurpose===profile.id).length]));
+    if(zones.length!==6||shots.length!==24||distinctCameraPresets.size!==6||
+       profileCounts['surf-foam']!==3||profileCounts['wet-dry-transition']!==3){
+      throw new Error('El plan de 24 parejas debe conservar seis cámaras cercanas independientes: tres ángulos por cada vista costera. '+JSON.stringify({zones:zones.length,shots:shots.length,distinctCameras:distinctCameraPresets.size,profileCounts}));
+    }
+  }
   if(captureScope==='island-coast-smoke-4'&&shots.length!==4){
     throw new Error('El modo rápido debe generar exactamente cuatro encuadres por versión; se planificaron '+shots.length+'.');
   }
@@ -672,7 +715,7 @@ const manifest = {
   beforeUrl,
   afterUrl,
   builds: {},
-  phases: [],
+  phases: phases.map(phase=>({id:phase.id,hour:phase.hour,capturedZones:0})),
   warnings: [
     'Pixel differences identify changes; edge energy is an auxiliary sharpness indicator, not a subjective quality verdict.',
     'Performance values use S26 Ultra capability emulation on SwiftShader; they are not physical Adreno measurements.',
@@ -714,6 +757,61 @@ function saveManifest() {
 }
 
  
+async function publishLiveCaptureAsset(relativePath,bytes){
+  const token=process.env.HRAFN_PROGRESS_GITHUB_TOKEN||'';
+  const repository=process.env.GITHUB_REPOSITORY||'';
+  const branch=process.env.INSPECTOR_STATUS_BRANCH||'inspector-status';
+  if(!token||!repository)throw new Error('Falta el token o repositorio para publicar vistas en directo.');
+  const endpoint='https://api.github.com/repos/'+repository+'/contents/'+relativePath;
+  const headers={Accept:'application/vnd.github+json',Authorization:'Bearer '+token,
+    'X-GitHub-Api-Version':'2022-11-28','Content-Type':'application/json'};
+  const content=Buffer.from(bytes).toString('base64');
+  for(let attempt=1;attempt<=5;attempt++){
+    try{
+      const existing=await fetch(endpoint+'?ref='+encodeURIComponent(branch),{headers,cache:'no-store',signal:AbortSignal.timeout(10000)});
+      const body={message:'Publish verified live capture preview for run '+process.env.GITHUB_RUN_ID,content,branch};
+      if(existing.ok){const previous=await existing.json();if(previous.sha)body.sha=previous.sha;}
+      else if(existing.status!==404)throw new Error('No se pudo consultar la vista previa anterior: HTTP '+existing.status);
+      const response=await fetch(endpoint,{method:'PUT',headers,body:JSON.stringify(body),signal:AbortSignal.timeout(15000)});
+      if(response.ok){
+        const saved=await response.json();
+        if(!saved.content?.sha&&!saved.commit?.sha)throw new Error('GitHub no confirmó la vista previa.');
+        return 'https://raw.githubusercontent.com/'+repository+'/'+branch+'/'+relativePath;
+      }
+      const detail=(await response.text()).slice(0,400);
+      if([409,422,502,503,504].includes(response.status)&&attempt<5){
+        await new Promise(resolve=>setTimeout(resolve,300*attempt*attempt));continue;
+      }
+      throw new Error('No se pudo publicar la vista previa: HTTP '+response.status+' '+detail);
+    }catch(error){
+      if(attempt===5)throw error;
+      await new Promise(resolve=>setTimeout(resolve,300*attempt*attempt));
+    }
+  }
+  throw new Error('Se agotaron los reintentos de publicación de la vista previa.');
+}
+
+async function publishLiveComparisonPair(before,after,zoneId,phaseId){
+  if(before?.cameraVerified!==true||after?.cameraVerified!==true){
+    throw new Error('No se publican vistas en directo sin dos cámaras verificadas.');
+  }
+  const runId=String(process.env.GITHUB_RUN_ID||'');
+  if(!/^[0-9]+$/.test(runId))throw new Error('El identificador de ejecución no es válido.');
+  if(!before.previewFile||!after.previewFile)throw new Error('Falta la vista previa ANTES o DESPUÉS.');
+  const safe=value=>String(value||'').replace(/[^a-zA-Z0-9_-]/g,'-').slice(0,64);
+  const base='live/runs/'+runId+'/'+safe(zoneId)+'/'+safe(phaseId);
+  const beforeBytes=fs.readFileSync(path.resolve(output,before.previewFile));
+  const afterBytes=fs.readFileSync(path.resolve(output,after.previewFile));
+  const beforeUrl=await publishLiveCaptureAsset(base+'-before.jpg',beforeBytes);
+  const afterUrl=await publishLiveCaptureAsset(base+'-after.jpg',afterBytes);
+  const pair={zoneId,phaseId,islandIndex:before.islandIndex,zoneLabel:before.zoneLabel||zoneId,
+    hour:before.hour,cameraVerified:true,camera:before.camera,cameraFingerprint:before.cameraFingerprint,plannedCameraFingerprint:before.plannedCameraFingerprint,cameraReadback:before.cameraReadback,
+    beforeUrl,afterUrl,updatedAt:new Date().toISOString()};
+  const previous=Array.isArray(manifest.livePairs)?manifest.livePairs:[];
+  manifest.livePairs=[...previous.filter(item=>!(item.zoneId===zoneId&&item.phaseId===phaseId)),pair].slice(-24);
+  return pair;
+}
+
 async function publishLiveProgress(){
   const token=process.env.HRAFN_PROGRESS_GITHUB_TOKEN||'';
   const repository=process.env.GITHUB_REPOSITORY||'';
@@ -732,6 +830,7 @@ async function publishLiveProgress(){
       selectedIslands:manifest.capturePlan.selectedIslands,selectedProfiles:manifest.capturePlan.selectedProfiles
     }:null,
     progress:manifest.progress||null,
+    livePairs:(manifest.livePairs||[]).slice(-24),
     builds:{
       before:{build:manifest.builds?.before?.build||null,verified:(manifest.builds?.before?.captures||[]).filter(item=>item.cameraVerified===true).length},
       after:{build:manifest.builds?.after?.build||null,verified:(manifest.builds?.after?.captures||[]).filter(item=>item.cameraVerified===true).length}
@@ -741,16 +840,25 @@ async function publishLiveProgress(){
   const payloadContent=Buffer.from(JSON.stringify(snapshot,null,2)+'\n').toString('base64');
   for(let attempt=1;attempt<=4;attempt++){
     try{
-      const existing=await fetch(endpoint+'?ref='+encodeURIComponent(branch),{headers,cache:'no-store'});
+      const existing=await fetch(endpoint+'?ref='+encodeURIComponent(branch),{headers,cache:'no-store',signal:AbortSignal.timeout(10000)});
       let sha=null;
-      if(existing.ok){const previous=await existing.json();sha=previous.sha||null;}
+      if(existing.ok){
+        const previous=await existing.json();sha=previous.sha||null;
+        let previousSnapshot=null;
+        try{previousSnapshot=JSON.parse(Buffer.from(previous.content||'','base64').toString('utf8'));}catch(_){}
+        const previousRunId=Number(previousSnapshot?.runId);
+        if(Number.isFinite(previousRunId)&&previousRunId>Number(runId)){
+          console.log('[HRAFN_LIVE_PROGRESS_STALE_RUN] '+JSON.stringify({runId,latestRunId:String(previousSnapshot.runId)}));
+          return false;
+        }
+      }
       else if(existing.status!==404){
         if([409,502,503,504].includes(existing.status)&&attempt<4){await new Promise(resolve=>setTimeout(resolve,attempt*500));continue;}
         throw new Error('No se pudo leer el progreso anterior: HTTP '+existing.status);
       }
       const body={message:'Update live Inspector capture progress for run '+runId,content:payloadContent,branch};
       if(sha)body.sha=sha;
-      const response=await fetch(endpoint,{method:'PUT',headers,body:JSON.stringify(body)});
+      const response=await fetch(endpoint,{method:'PUT',headers,body:JSON.stringify(body),signal:AbortSignal.timeout(15000)});
       if(response.ok){
         const saved=await response.json();
         if(!saved.content?.sha&&!saved.commit?.sha)throw new Error('GitHub no confirmó el progreso.');
@@ -974,9 +1082,18 @@ async function bootGame(label, url) {
   const performance = ['single-coast-zone','single-view','capture-batch','matched-original-16','island-coast-40','island-coast-closeup-24','island-coast-smoke-4'].includes(captureScope)
     ? {label,sampleCount:0,skipped:true,skipReason:'La captura puntual guarda evidencia visual; no ejecuta mediciones FPS ni diagnósticos de rendimiento.'}
     : await sampleGraphicsPerformance(page, label, startupHeapTrace);
+  // A product VERSION can stay unchanged across two different commits. Keep that
+  // display label, but identify each built game by the exact Git revision used.
+  const sourceRevision=String((label==='before'?process.env.HRAFN_BEFORE_REVISION:process.env.HRAFN_AFTER_REVISION)||'').trim().toLowerCase();
+  if(!/^[a-f0-9]{40}$/.test(sourceRevision)){
+    throw new Error(label+': falta el SHA completo del commit usado para construir esta versión; no se aceptará una comparación ambigua.');
+  }
+  const buildIdentity=String(readiness.build||'unknown')+'@'+sourceRevision.slice(0,12);
   manifest.builds[label] = {
     url,
     build: readiness.build,
+    revision: sourceRevision,
+    buildIdentity,
     performance,
     worldReady: readiness.worldReady,
     gameRunning: readiness.gameRunning,
@@ -1029,6 +1146,8 @@ try {
     sourceCoverageIslandCount: comparisonPlan.sourceCoverageIslandCount,
     sourceOriginalRunId:comparisonPlan.sourceOriginalRunId||null,
     cameraMatching:comparisonPlan.sourceOriginalRunId?'exact-original-camera-readback':'same-runtime-camera-replay',
+    cameraReplayContract:'sha256-live-camera-readback-v1',cameraPositionToleranceMeters:0.01,
+    distinctCameraPresets:new Set(comparisonPlan.zones.map(zone=>zone.cameraFingerprint).filter(Boolean)).size,
     zones: comparisonPlan.zones.length,
     islandCount: comparisonPlan.islands.length,
     profilesPerIsland: comparisonPlan.profileCount,
@@ -1056,10 +1175,14 @@ try {
     fs.mkdirSync(path.dirname(target),{recursive:true});
     fs.writeFileSync(target,result.buffer);
     verifyPersistedCapture(target,result,'before '+shot.zoneId+'/'+phase.id);
+    const previewRelative=path.join('live-previews','before',shot.zoneId,shot.phaseId+'.jpg');
+    const previewTarget=path.join(output,previewRelative);
+    fs.mkdirSync(path.dirname(previewTarget),{recursive:true});
+    fs.writeFileSync(previewTarget,result.previewBytes);
     const capture={zoneId:shot.zoneId,zoneLabel:shot.zoneLabel,islandIndex:shot.islandIndex,phase:shot.phaseId,hour:phase.hour,
-      file:relative.replaceAll(path.sep,'/'),bytes:result.byteLength,width:result.width,height:result.height,sha256:result.sha256,
+      file:relative.replaceAll(path.sep,'/'),previewFile:previewRelative.replaceAll(path.sep,'/'),bytes:result.byteLength,width:result.width,height:result.height,sha256:result.sha256,
       method:result.method,cameraProfile:shot.inspectionPurpose,cameraAngleDegrees:shot.cameraAngleDegrees,
-      camera:shot.camera,cameraReadback:result.cameraReadback,cameraVerified:result.cameraVerified,cameraControlMode:result.cameraControlMode,
+      camera:shot.camera,cameraFingerprint:cameraFingerprint(result.cameraReadback),plannedCameraFingerprint:shot.cameraFingerprint||cameraFingerprint(shot.camera),cameraReadback:result.cameraReadback,cameraVerified:result.cameraVerified,cameraControlMode:result.cameraControlMode,
       coastalIntegration:result.coastalIntegration||null,coastalPbrTextures:result.coastalPbrTextures||null,coastalStatePrepared:result.coastalStatePrepared||null,
       referenceRunId:shot.sourceOriginalRunId||null,referenceZoneId:shot.sourceOriginalZoneId||null,
       referenceCamera:shot.referenceCamera||null,referenceCameraVerified,
@@ -1079,9 +1202,36 @@ try {
   if(!manifest.builds.before.build||!manifest.builds.after.build){
     throw new Error('Comparación rechazada: ambos builds deben publicar un identificador de versión verificable.');
   }
-  if(manifest.builds.before.build===manifest.builds.after.build){
-    throw new Error('Comparación rechazada: antes y después apuntan al mismo build '+manifest.builds.after.build+'.');
+  if(manifest.capturePlan?.scope==='island-coast-closeup-24'){
+    const parseGameVersion=value=>{
+      const match=/^(\d+)\.(\d+)\.(\d+)$/.exec(String(value||'').trim());
+      return match?match.slice(1).map(Number):null;
+    };
+    // Distinct commits are not enough: this Island 1 comparison must show a real release-to-release upgrade.
+    const beforeVersion=parseGameVersion(manifest.builds.before.build);
+    const afterVersion=parseGameVersion(manifest.builds.after.build);
+    const versionOrder=beforeVersion&&afterVersion
+      ?beforeVersion.reduce((order,part,index)=>order||part-afterVersion[index],0)
+      :null;
+    if(versionOrder===null||versionOrder>=0){
+      throw new Error('Comparación rechazada: ANTES debe ser una versión anterior a DESPUÉS (por ejemplo, 0.6.404 → 0.6.409).');
+    }
   }
+  const beforeRevision=manifest.builds.before.revision;
+  const afterRevision=manifest.builds.after.revision;
+  if(!/^[a-f0-9]{40}$/.test(beforeRevision||'')||!/^[a-f0-9]{40}$/.test(afterRevision||'')){
+    throw new Error('Comparación rechazada: falta el commit exacto de una de las dos compilaciones.');
+  }
+  if(beforeRevision===afterRevision){
+    throw new Error('Comparación rechazada: ANTES y DESPUÉS proceden del mismo commit '+afterRevision+'.');
+  }
+  manifest.buildIdentityCheck={
+    method:'exact-git-commit',
+    sameDisplayVersion:manifest.builds.before.build===manifest.builds.after.build,
+    sameSourceRevision:false,
+    before:{version:manifest.builds.before.build,revision:beforeRevision,identity:manifest.builds.before.buildIdentity},
+    after:{version:manifest.builds.after.build,revision:afterRevision,identity:manifest.builds.after.buildIdentity}
+  };
   manifest.builds.after.captures=[];
   for(const shot of comparisonPlan.shots){
     const phase=phases.find(item=>item.id===shot.phaseId);
@@ -1093,10 +1243,14 @@ try {
     fs.mkdirSync(path.dirname(target),{recursive:true});
     fs.writeFileSync(target,result.buffer);
     verifyPersistedCapture(target,result,'after '+shot.zoneId+'/'+phase.id);
+    const previewRelative=path.join('live-previews','after',shot.zoneId,shot.phaseId+'.jpg');
+    const previewTarget=path.join(output,previewRelative);
+    fs.mkdirSync(path.dirname(previewTarget),{recursive:true});
+    fs.writeFileSync(previewTarget,result.previewBytes);
     const capture={zoneId:shot.zoneId,zoneLabel:shot.zoneLabel,islandIndex:shot.islandIndex,phase:shot.phaseId,hour:phase.hour,
-      file:relative.replaceAll(path.sep,'/'),bytes:result.byteLength,width:result.width,height:result.height,sha256:result.sha256,
+      file:relative.replaceAll(path.sep,'/'),previewFile:previewRelative.replaceAll(path.sep,'/'),bytes:result.byteLength,width:result.width,height:result.height,sha256:result.sha256,
       method:result.method,cameraProfile:shot.inspectionPurpose,cameraAngleDegrees:shot.cameraAngleDegrees,
-      camera:shot.camera,cameraReadback:result.cameraReadback,cameraVerified:result.cameraVerified,cameraControlMode:result.cameraControlMode,
+      camera:shot.camera,cameraFingerprint:cameraFingerprint(result.cameraReadback),plannedCameraFingerprint:shot.cameraFingerprint||cameraFingerprint(shot.camera),cameraReadback:result.cameraReadback,cameraVerified:result.cameraVerified,cameraControlMode:result.cameraControlMode,
       coastalIntegration:result.coastalIntegration||null,coastalPbrTextures:result.coastalPbrTextures||null,coastalStatePrepared:result.coastalStatePrepared||null,
       referenceRunId:shot.sourceOriginalRunId||null,referenceZoneId:shot.sourceOriginalZoneId||null,
       referenceCamera:shot.referenceCamera||null,referenceCameraVerified,
@@ -1105,7 +1259,17 @@ try {
     const zone=manifest.zones.find(item=>item.id===shot.zoneId);
     const row=zone?.phases.find(item=>item.id===shot.phaseId);
     if(row)row.after=capture;
-    if(row?.before)inspectCameraPair(row.before,row.after,shot.zoneId+'/'+shot.phaseId);
+    if(row?.before){
+      inspectCameraPair(row.before,row.after,shot.zoneId+'/'+shot.phaseId);
+      saveManifest();
+      // Publish verified image counters first; a slow preview upload must not freeze progress.
+      await publishLiveProgress();
+      try{await publishLiveComparisonPair(row.before,row.after,shot.zoneId,shot.phaseId);}
+      catch(error){
+        manifest.warnings.push('Vista en directo no publicada para '+shot.zoneId+'/'+shot.phaseId+': '+String(error?.message||error));
+        console.warn('[HRAFN_LIVE_PREVIEW_PUBLISH_FAILED] '+JSON.stringify({zone:shot.zoneId,phase:shot.phaseId,error:String(error?.message||error)}));
+      }
+    }
     saveManifest();
     await publishLiveProgress();
     console.log('[HRAFN_ZONE_CAPTURE] after '+shot.zoneId+'/'+shot.phaseId+' '+result.byteLength+' bytes');
@@ -1148,3 +1312,15 @@ try {
 }
 
 // [coastal-smoke-4] Re-run the four-pair Island 1 A/B validation after fixing Inspector workflow test syntax.
+
+// [coastal-smoke-4] Exercise both baseline and candidate through the permanent game-owned camera lock, serial screenshot path and live Inspector pair publisher before any full 24-pair batch.
+// [coastal-smoke-4] Validate the refreshed live Inspector cache key before the full 24-pair run.
+// [coastal-smoke-4] Re-check the V3 workflow's deep baseline routing contract before producing any visual evidence.
+// [coastal-smoke-4] Verify the V3 workflow's deep baseline routing contract and live camera-pair publication gate.
+// [coastal-smoke-4] Re-test the permanent camera lock with bounded preview publication and capture deadlines.
+// [coastal-smoke-4] Run only the bounded four-pair baseline/candidate test with camera recovery and live-preview network deadlines enabled.
+// [coastal-smoke-4] Revalidate the paired capture after aligning the resolved capture-scope contract.
+// [coastal-smoke-4] Verify the 25-minute smoke, 60-minute close-up and 90-minute full audit deadlines.
+// [coastal-smoke-4] Verify the V3 sand detail sampler compiles before any visual comparison is accepted.
+// [coastal-smoke-4] Verify the V3 same-version/different-commit comparison and partial phase manifest before the 24-pair batch.
+// [coastal-smoke-4] Re-run paired A/B after aligning the close-up camera-fingerprint integrity assertion.

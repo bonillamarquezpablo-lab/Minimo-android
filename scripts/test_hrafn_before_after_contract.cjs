@@ -1,4 +1,6 @@
+// [coastal-smoke-4] One-time validation after tightening the live V4 sampler gate and correcting its contract assertion.
 'use strict';
+// [coastal-smoke-4] Trigger the focused four-pair V3 camera and build-identity check after the revision fix.
 // [coastal-smoke-4] Run a bounded four-frame A/B smoke after the capture contract changes.
 // Capture dispatch note: island 1 coastal close-up only (24 matched A/B views); preserve the 104-view archive.
 const assert=require('node:assert/strict');
@@ -11,6 +13,7 @@ const planner=fs.readFileSync('scripts/scene-capture-inspection.mjs','utf8');
 const inspector=fs.readFileSync('scripts/run-unified-inspector.mjs','utf8');
 const workflow=fs.readFileSync('.github/workflows/coastal-reference.yml','utf8');
 const skipContract=fs.readFileSync('scripts/test_inspector_capture_skip_contract.cjs','utf8');
+const galleryContract=fs.readFileSync('scripts/test_inspector_capture_gallery_contract.cjs','utf8');
 const workflowContract=fs.readFileSync('scripts/test_inspector_workflows_contract.cjs','utf8');
 const app=fs.readFileSync('inspector/app.js','utf8');
 const html=fs.readFileSync('inspector/index.html','utf8');
@@ -18,6 +21,21 @@ const game=fs.readFileSync('index.html','utf8');
 const focusedPlan=JSON.parse(fs.readFileSync('scripts/hrafn-focused-original-16.json','utf8'));
 const reliabilityContract=fs.readFileSync('scripts/test_capture_reliability_contract.cjs','utf8');
 assert.equal(focusedPlan.schema,1,'The focused camera plan must use the supported schema.');
+assert.ok(skipContract.includes('feat/sand-v3-microdetail-review')&&galleryContract.includes("github.ref_name == 'feat/sand-v3-microdetail-review'"),
+  'The V3 close-up run must be accepted by the audit routing and trusted Inspector publication contracts.');
+assert.ok(workflow.includes("      - 'scripts/test_inspector_dashboard_contract.cjs'")&&
+  skipContract.includes("assert.ok(pushBlock.includes('scripts/test_inspector_dashboard_contract.cjs')"),
+  'The dashboard cache regression must run in focused capture validation without enabling a full-world audit.');
+assert.ok(workflowContract.includes("BASELINE_COMMIT_SHA=\"c6fc592095ffd453dfbf7830421a5d7087391fc5\"")&&
+  workflowContract.includes("0.6.409 A/B candidate must use the exact installed 0.6.404 release"),
+  'The workflow suite must verify the exact installed 0.6.404 baseline for the 0.6.409 candidate.');
+assert.ok(workflowContract.includes("scopedPush.includes('scripts/test_inspector_dashboard_contract.cjs')")&&
+  workflowContract.includes("Dashboard cache-key validation must run as an Inspector test"),
+  'The dashboard cache regression must stay inside the focused Inspector trigger contract.');
+assert.ok(workflow.includes('preserve_legacy = "preserveDrawingBuffer:testModeEnabled&&!captureRenderTargetMode,"')&&
+  workflow.includes('preserve_count = game_source.count(preserve_old) + game_source.count(preserve_legacy)')&&
+  workflow.includes('Baseline already has a compatible WebGL buffer configuration; no patch needed.'),
+  'The pre-texture baseline patch must accept both known buffer options and leave already-compatible releases untouched.');
 assert.ok(workflowContract.includes('Protect focused Island 1 capture from superseded general pushes')&&
   workflowContract.includes('CURRENT_RUN_IS_FOCUSED_CAPTURE')&&
   !workflowContract.includes('Cancel superseded push inspections on this branch'),
@@ -35,10 +53,16 @@ assert.ok(closeupScopeLine.includes('capture_island_coast_closeup_24')&&closeupS
   'The dedicated capture must select only Island 1, all four hours and capture-only mode.');
 assert.ok(skipContract.includes('capture_island_coast_closeup_24') && skipContract.includes('[island-closeup-24-captures]'),'The patrol-skip contract must cover the dedicated island-1 24-pair mode.');
 assert.ok(closeupScopeLine.includes('[coastal-smoke-4]')&&closeupScopeLine.includes('island-coast-smoke-4')&&closeupOnlyLine.includes('[coastal-smoke-4]'),'The four-frame smoke marker must dispatch the close-up camera path and skip the world patrol.');
+assert.ok(workflow.includes('BASELINE_COMMIT_SHA="c6fc592095ffd453dfbf7830421a5d7087391fc5"') &&
+  workflow.includes('before_version=$BASELINE_VERSION') &&
+  workflow.includes('Verified release comparison:'),
+  'The V3 capture must pin the installed 0.6.404 release commit and verify it is older than the candidate.');
 const focusedCaptureProtection=workflow.split('      - name: Protect focused Island 1 capture from superseded general pushes')[1]?.split('      - name: Set up Python')[0]||'';
 assert.ok(focusedCaptureProtection.includes('CURRENT_RUN_IS_FOCUSED_CAPTURE')&&focusedCaptureProtection.includes('preserving any active focused Island 1 capture')&&focusedCaptureProtection.includes('exit 0'),
   'A newer general push must not cancel the dedicated 24-pair Island 1 capture.');
 assert.ok(workflowContract.includes('capture_island_coast_closeup_24') && workflowContract.includes('CAPTURE_CLOSEUP_ONLY') && workflowContract.includes('Patrol report validation only runs after a successful patrol and is skipped in capture-only mode.') && !workflow.includes("      - '.github/workflows/coastal-reference.yml'") && workflow.includes("      - 'scripts/hrafn-before-after.mjs'"),'The workflow regression contract must protect manual Island 1 close-up mode, its fixed plan, patrol exclusion and focused trigger isolation.');
+assert.ok(workflow.includes("      - 'scripts/test_inspector_dashboard_contract.cjs'"),
+  'Changes to the dashboard version/cache regression must rerun the Inspector validation workflow.');
 assert.equal(focusedPlan.sourceOriginalRunId,'50818288471','The 16 close-ups must remain linked to the preserved 104-capture archive.');
 assert.equal(focusedPlan.expectedPairs,16,'The focused run must produce exactly 16 before/after pairs.');
 assert.deepEqual(focusedPlan.selectedIslands,[5,6],'The focused run must retain the two original sand-island selections.');
@@ -46,6 +70,23 @@ assert.deepEqual(focusedPlan.selectedProfiles,['surf-foam','wet-dry-transition']
 assert.equal(focusedPlan.zones.length,4,'The focused run must contain four matched camera zones.');
 assert.ok(focusedPlan.zones.every(zone=>zone.phases?.length===4),'Every matched zone must contain all four original lighting phases.');
 const cameraFields=['x','y','z','targetX','targetY','targetZ'];
+const captureReliability=fs.readFileSync('scripts/test_capture_reliability_contract.cjs','utf8');
+assert.ok(captureReliability.includes('La cámara se movió más de un centímetro durante scene'),
+  'The capture regression test must assert the real post-render camera drift rejection message.');
+assert.ok(capture.includes('function cameraFingerprint(readback')&&
+  capture.includes("cameraPositionToleranceMeters:0.01")&&
+  capture.includes("cameraReplayContract:'sha256-live-camera-readback-v1'")&&
+  capture.includes("beforeFingerprint!==afterFingerprint")&&
+  capture.includes("distinctCameraPresets.size!==6")&&
+  capture.includes("profileCounts['surf-foam']!==3")&&
+  capture.includes("profileCounts['wet-dry-transition']!==3"),
+  'The 24-pair Island 1 plan must preserve six distinct close camera presets and reject any mismatched live camera fingerprint.');
+assert.ok(capture.includes("Math.abs(Number(a)-Number(b))<=.01")&&capture.includes("cameraFingerprint:cameraFingerprint(result.cameraReadback)"),
+  'Camera replay must be verified to within one centimetre and fingerprint the actual Babylon readback.');
+
+assert.ok(capture.includes("previousRunId>Number(runId)")&&capture.includes("HRAFN_LIVE_PROGRESS_STALE_RUN"),
+  'An older capture must never overwrite the live progress pointer of a newer run.');assert.ok(app.includes("const CAPTURE_BRANCH='feat/sand-v3-microdetail-review';"),
+  'The Inspector must start manual capture runs on the V3 branch that owns the current camera and sand candidate.');
 assert.ok(focusedPlan.zones.every(zone=>zone.phases.every(phase=>cameraFields.every(field=>Number.isFinite(phase.camera?.[field])))),
   'Every focused phase must carry the six original camera coordinates.');
 
@@ -55,7 +96,7 @@ for(const token of [
   'typeof window.__ELSN_TEST__.prepareCaptureFrame === \'function\'','worldReady === true','#chooseQuality',
   '#continueUnnamed','#newGameChoice','sampleGraphicsPerformance','medianFps','medianFrameP95Ms',
   'ANGLE SwiftShader','expandCapturePlan','createZoneInspectionShots','api.setCamera(camera)',
-  'api.setWaterState({time:hour,tide,freeze:true})','window.__ELSN_CAMERA_CONTROL',"setMode('free')",'activeScene?.activeCamera','active-babylon-render-camera','renderedCameraReadback','cameraVerified',
+  'api.setWaterState({time:hour,tide,freeze:true})','window.__ELSN_CAMERA_CONTROL',"setMode('free')",'api.getCaptureCameraReadback()','api.restoreCaptureCamera()','game-owned-capture-camera','renderedCameraReadback','cameraVerified',
   'scripts/scene-capture-plan.json','framesPerBuild','manifest.zones'
 ]) assert.ok(capture.includes(token),'Missing deterministic multi-zone A/B capture feature: '+token);
 assert.match(capture,/width: 852, height: 480/);
@@ -141,12 +182,33 @@ assert.match(capture,/renderLoopStopped:true/,'Each capture must record that the
 assert.doesNotMatch(capture,/api\.render\(\)/,'A/B must not manually redraw the preserved WebGL canvas before readback.');
 assert.match(capture,/if\(shots\.length>120\)/);
 assert.match(capture,/if\(!manifest\.builds\.before\.build\|\|!manifest\.builds\.after\.build\)/);
-assert.match(capture,/Comparación rechazada: antes y después apuntan al mismo build/);
+assert.match(capture,/HRAFN_BEFORE_REVISION/);
+assert.match(capture,/HRAFN_AFTER_REVISION/);
+assert.match(capture,/manifest\.builds\.before\.revision/);
+assert.match(capture,/manifest\.builds\.after\.revision/);
+assert.match(capture,/Comparación rechazada: ANTES y DESPUÉS proceden del mismo commit/);
+assert.match(capture,/if\(beforeRevision===afterRevision\)/,'An identical source commit must block the A/B comparison.');
+assert.match(capture,/if\(versionOrder===null\|\|versionOrder>=0\)/,'The Island 1 close-up comparison must reject equal or newer BEFORE game versions.');
+assert.match(report,/if capture_scope == "island-coast-closeup-24":/,'The published report must enforce the close-up release comparison rule.');
+assert.match(report,/before_version >= after_version/,'The published report must require a strictly older BEFORE release.');
+assert.match(capture,/buildIdentity/);
+assert.match(capture,/phases: phases\.map\(phase=>\(\{id:phase\.id,hour:phase\.hour,capturedZones:0\}\)\)/,'The selected phase list must be present in partial manifests before the first image is captured.');
+assert.match(report,/build\.get\("revision"\)/,'The report must require exact source revisions for both builds.');
+assert.match(report,/manifest\["builds"\]\["before"\]\["revision"\] == manifest\["builds"\]\["after"\]\["revision"\]/,'Only matching source commits should invalidate an A/B report.');
+
+assert.ok(workflow.includes('HRAFN_BEFORE_REVISION: ${{ steps.baseline.outputs.sha }}')&&workflow.includes('HRAFN_AFTER_REVISION: ${{ github.sha }}'),'The exact baseline and candidate commits must reach the capture runner.');
 assert.match(capture,/cameraReadback/);
 assert.match(capture,/cameraControl\.setMode\('free'\)/,'The A/B camera must be locked in free mode before a frame is rendered.');
-assert.match(capture,/activeScene\?\.activeCamera/,'The capture must inspect the real Babylon render camera, not only the player camera state.');
-assert.match(capture,/source:'active-babylon-render-camera'/,'Each image must record which Babylon camera actually produced it.');
+assert.match(game,/const readCaptureCameraState=/,'The game must expose a camera readback tied to its own scene and camera instance.');
+assert.match(game,/const restoreCaptureCameraState=/,'The game must be able to restore the requested capture camera after temporary render-target camera changes.');
+assert.match(game,/getCaptureCameraReadback:\(\)=>readCaptureCameraState\(\)/);
+assert.match(game,/restoreCaptureCamera:\(\)=>restoreCaptureCameraState\(\)/);
+assert.match(capture,/source==='game-owned-capture-camera'/,'Every saved image must be checked against the game-owned camera, not a global EngineStore camera.');
+assert.match(capture,/activeCameraMatchesCapture===true/,'The camera check must confirm the game scene points at the requested camera.');
+assert.match(capture,/captureLocked===true/,'The camera check must confirm the capture lock is still active.');
 assert.match(capture,/renderedCameraReadback\.cameraMode==='free'/,'The final frame must still use the locked free camera.');
+assert.doesNotMatch(capture,/EngineStore\?\.LastCreatedScene/,'The capture runner must not read the ambiguous last-created Babylon scene.');
+assert.match(capture,/punto de mira\|activeCamera/,'Camera drift must be classified for a controlled retry.');
 assert.match(capture,/cameraControlMode:result\.cameraControlMode/,'Both A/B records must persist the verified camera-control mode.');
 assert.match(capture,/cameraReadback:prepared\.cameraReadback,cameraVerified:prepared\.cameraVerified,\s*cameraControlMode:prepared\.cameraControlMode/,'The verified free-camera mode read back from Babylon must survive into each saved capture record.');
 
@@ -173,6 +235,21 @@ assert.match(game,/!waterReflectionWasEnabled\|\|waterReflectionMeshes<1/,'A cap
 assert.match(game,/engine\.beginFrame\(\)[\s\S]*scene\.render\(\)[\s\S]*engine\.endFrame\(\)/,
   'A paused manual Babylon capture must be wrapped in beginFrame/endFrame so the frame is actually presented.');
 assert.match(game,/frameEndSignalled/,'The game must report that the manual Babylon frame ended before the PNG is read.');
+assert.match(game,/cameraBeforeFrame/,'The game must record the camera state before the static frame.');
+assert.match(game,/cameraAfterFrame/,'The game must return the restored camera state after reflections have rendered.');
+assert.match(workflow,/camera_helpers =/,'The exact legacy baseline must receive the same authoritative camera readback helper.');
+assert.match(workflow,/getCaptureCameraReadback:\(\)=>readCaptureCameraState\(\)/,'The baseline test build must expose the same camera readback API.');
+assert.match(workflow,/restoreCaptureCamera:\(\)=>restoreCaptureCameraState\(\)/,'The baseline test build must expose the same camera restoration API.');
+assert.match(workflow,/cameraBeforeFrame/,'The baseline static capture must use the authoritative camera lock.');
+assert.match(capture,/publishLiveComparisonPair/,'Verified image pairs must be published to the live Inspector feed.');
+assert.match(capture,/AbortSignal\.timeout\(10000\)/,'Live preview downloads must have a hard deadline.');
+assert.match(capture,/AbortSignal\.timeout\(15000\)/,'Live preview uploads must have a hard deadline.');
+assert.ok(capture.indexOf('await publishLiveProgress();')<capture.indexOf('await publishLiveComparisonPair(row.before,row.after'),
+  'Verified pair counters must publish before preview uploads so a slow network cannot freeze the Inspector feed.');
+assert.match(capture,/livePairs:\(manifest\.livePairs\|\|\[\]\)/,'The live progress snapshot must carry verified image-pair URLs.');
+assert.match(capture,/640,height=360/,'Live previews must be compact 16:9 images, while original PNGs remain full resolution.');
+assert.match(capture,/before\?\.cameraVerified!==true\|\|after\?\.cameraVerified!==true/,'The live preview publisher must reject any pair without two verified cameras.');
+
 assert.match(game,/captureSceneScreenshot:async/,'The game must expose a deterministic render-target screenshot API for A/B capture.');
 assert.match(game,/preserveDrawingBuffer:testModeEnabled&&!captureRenderTargetMode/,'The A/B capture mode must avoid the costly preserved WebGL backbuffer.');
 assert.match(game,/CreateScreenshotUsingRenderTargetAsync/,'A/B screenshots must be rendered to a separate texture and read back from it.');
@@ -194,6 +271,10 @@ assert.match(report,/Internal tide mode mismatch/);
 assert.match(report,/def validate_capture_record/);
 assert.ok(report.includes('capture_scope == "single-view"')&&report.includes('expected_frames not in (1, 4)')&&report.includes('capture_scope == "single-coast-zone"')&&report.includes('expected_frames != 104')&&report.includes('capture_scope == "capture-batch"')&&report.includes('capture_scope == "matched-original-16"')&&report.includes('capture_scope == "island-coast-40"')&&report.includes('expected_frames != 40 or expected_zones != 10')&&report.includes('referenceCameraVerified')&&report.includes('expected_frames != 16'),'The A/B report builder must validate original-matched camera pairs.');
 assert.match(report,/def validate_camera_pair/);
+assert.match(report,/game-owned-capture-camera/,'The comparison report must require a game-owned camera readback.');
+assert.match(report,/captureLocked.*is not True/,'The comparison report must reject a frame when the camera lock was lost.');
+assert.match(report,/activeCameraMatchesCapture.*is not True/,'The comparison report must require the game scene to own the selected camera.');
+
 assert.match(report,/SHA-256 mismatch/);
 assert.match(report,/PNG header dimensions mismatch/);
 assert.match(report,/visually blank or nearly uniform/);
@@ -415,7 +496,7 @@ assert.match(workflow,/baseline-dist-v3-static-frame/,
   'A changed manual capture contract must invalidate the cached baseline build.');
 assert.match(workflow,/static_frame_start = game_source\.find\("   renderStaticCaptureFrame:"\)/,
   'The baseline builder must detect an existing capture API before inserting a replacement.');
-assert.match(workflow,/required_frame_flags = \("sceneReadyWaitMs", "frameEndSignalled", "waterReflectionWasEnabled", "waterReflectionMeshes"\)/,
+assert.match(workflow,/required_frame_flags = \("sceneReadyWaitMs", "frameEndSignalled", "waterReflectionWasEnabled", "waterReflectionMeshes", "cameraBeforeFrame", "cameraAfterFrame"\)/,
   'A stale baseline capture API must be replaced with the scene-ready reflection-safe implementation.');
 
 
@@ -466,9 +547,27 @@ assert.match(report,/after_camera = after\.get\("camera"\) or \{\}/);
 assert.match(report,/camera = row\.get\("referenceCamera"\) or before_camera/);
 assert.match(report,/The before\/after close-up camera was not replayed exactly/);
 assert.match(report,/1704 × 960 image/);
-assert.match(report,/render_readback\.get\("source"\) != "active-babylon-render-camera"/,'The comparison report must require a readback from the actual Babylon render camera.');
+assert.match(report,/render_readback\.get\("source"\) != "game-owned-capture-camera"/,'The comparison report must require a readback from the actual Babylon render camera.');
 assert.match(report,/render_readback\.get\("cameraMode"\) != "free"/,'The comparison report must reject captures that were not rendered with the verified free camera.');
 
 // The close-up batch verifies the live Babylon render camera in free mode after every frame.
 // [rerun-after-shebang-fix] Keep full A/B capture workflow on the candidate camera-lock revision.
 // [island-closeup-24-captures] Re-run Island 1 after the shipped PBR binding and tide-state fixes.
+
+
+assert.ok(capture.includes("after.coastalIntegration.detailMapReady!==true") &&
+  capture.includes("after.coastalIntegration.detailTextureName!=='CoastalSandMicroDetailV4'") &&
+  capture.includes("after.coastalIntegration.bindingsValid!==true"),
+  'Every accepted AFTER image must prove that the V4 detail texture is bound to the live photographed beach material.');
+assert.ok(capture.includes("coastalIntegration.detailMapReady!==true") &&
+  capture.includes("coastalIntegration.detailTextureName!=='CoastalSandMicroDetailV4'"),
+  'The candidate capture must stop before taking a photo when the actual V4 detail sampler is not active.');
+assert.ok(html.includes('id="captureCloseup24Button"') &&
+  html.includes('id="captureCloseup24Status"') &&
+  html.includes('24 imágenes ANTES y 24 DESPUÉS'),
+  'Inspector must expose the dedicated repeatable 24-pair Island 1 comparison control.');
+assert.ok(app.includes('async function launchIslandCloseup24Capture') &&
+  app.includes('capture_island_coast_closeup_24:true') &&
+  app.includes('before_ref:CAPTURE_BASELINE') &&
+  app.includes("JSON.stringify({ref:CAPTURE_BRANCH,inputs})"),
+  'The Inspector button must dispatch a baseline-pinned 24-pair run without requiring a source-code marker commit.');

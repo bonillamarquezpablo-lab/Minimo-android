@@ -3,6 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const runner=fs.readFileSync('scripts/run-unified-inspector.mjs','utf8');
 const workflow=fs.readFileSync('.github/workflows/coastal-reference.yml','utf8');
+const inspectorApp=fs.readFileSync('inspector/app.js','utf8');
 
 assert.match(runner,/INSPECTOR_SKIP_VISUAL_CAPTURES===['"]1['"]/);
 assert.match(runner,/function phaseSkipReason\(name\)/);
@@ -15,7 +16,7 @@ const pushStart=triggers.indexOf('  push:')+'  push:'.length;
 const pushEnd=triggers.indexOf('  # Runs the complete cloud lab');
 const pushBlock=triggers.slice(pushStart,pushEnd);
 assert.ok(
-  pushBlock.includes('branches: [main, feat/inspector-coastal-texture-ab-capture]')&&pushBlock.includes('paths:'),
+  pushBlock.includes('branches: [main, feat/inspector-coastal-texture-ab-capture, feat/sand-v3-microdetail-review]')&&pushBlock.includes('paths:'),
   'Automatic full audits must remain scoped to main and the explicit texture-candidate branch.'
 );
 
@@ -57,7 +58,6 @@ for(const file of [
   'scripts/test_inspector_capture_gallery_contract.cjs',
   'scripts/test_capture_reliability_contract.cjs',
   'scripts/test_session_report_diagnostics.cjs',
-  'scripts/test_inspector_dashboard_contract.cjs',
   'scripts/test_inspector_status_publication_contract.cjs',
   'inspector/app.js',
   'inspector/index.html',
@@ -66,9 +66,11 @@ for(const file of [
 ]){
   assert.ok(!pushBlock.includes(file),'Capture-only implementation must not launch the full-world audit: '+file);
 }
+assert.ok(pushBlock.includes('scripts/test_inspector_dashboard_contract.cjs'),
+  'The Inspector dashboard metrics and cache-key regression must run with focused capture validation.');
 assert.ok(pushBlock.includes('scripts/hrafn-before-after.mjs')&&workflow.includes("contains(github.event.head_commit.message, '[coastal-smoke-4]')")&&workflow.includes("'island-coast-smoke-4'"),'The capture runner must use the dedicated four-pair smoke marker, not the full-world audit.');
 assert.ok(!pushBlock.includes('.github/workflows/coastal-reference.yml'),'Workflow definition edits must not trigger their own full-world audit; capture-runner edits use the focused smoke path.');
-assert.ok(pushBlock.includes('scripts/test_hrafn_before_after_contract.cjs'),'The dedicated fast batch entry point must be the only A/B capture contract allowed to trigger this branch workflow.');
+assert.ok(pushBlock.includes('scripts/test_hrafn_before_after_contract.cjs'),'The dedicated fast batch entry point must remain in the focused capture workflow trigger.');
 assert.ok(pushBlock.includes('scripts/test_hrafn_capture_integrity.py'),'The recovered capture-integrity test must run for the explicit fast batch without treating the report generator as a game-world trigger.');
 assert.ok(workflow.includes("contains(github.event.head_commit.message, '[quick-16-captures]')")&&workflow.includes("&& 'capture-batch'"),'The A/B trigger must require the explicit quick-batch marker and route to capture-only mode.');
 assert.ok(workflow.includes("HRAFN_CAPTURE_ISLANDS:")&&workflow.includes("&& '1,2'" )&&workflow.includes("HRAFN_CAPTURE_PROFILES:")&&workflow.includes("&& 'surf-foam,wet-dry-transition'"),'The quick batch must be limited to two islands and both coastal views.');
@@ -80,7 +82,13 @@ assert.match(workflow,/Validate specialist patrol coverage and evidence/);
 assert.ok(workflow.includes('node scripts/explorer-patrol.mjs'));
 assert.ok(workflow.includes('artifacts/explorer-patrol/'));
 assert.ok(workflow.includes('inputs.publish_inspector_artifacts == true'));
-assert.ok(workflow.includes("github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' && 'deep'"));
+const deepRoutingLine=workflow.split('\n').find(line=>line.includes('INSPECTOR_LEVEL:')&&line.includes('feat/sand-v3-microdetail-review'))||'';
+assert.ok(deepRoutingLine.includes("github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture'")&&
+  deepRoutingLine.includes("github.ref == 'refs/heads/feat/sand-v3-microdetail-review'")&&
+  deepRoutingLine.includes("contains(github.event.head_commit.message, '[island-closeup-24-captures]')")&&
+  deepRoutingLine.includes("contains(github.event.head_commit.message, '[coastal-smoke-4]')")&&
+  deepRoutingLine.includes("&& 'deep'"),
+  'The original texture branch and explicitly marked V3 smoke/24-pair pushes must use the deep A/B capture path.');
 assert.ok(workflow.includes("inputs.capture_matched_original_16 == true)) && 'matched-original-16'"));
 assert.ok(workflow.includes("inputs.capture_island_coast_40 == true)) && 'island-coast-40'") && workflow.includes("!contains(github.event.head_commit.message, '[island-40-captures]')"));
 assert.ok(workflow.includes("&& 'capture-only' || ''"));
@@ -100,6 +108,9 @@ assert.match(workflow,/Run the single unified inspector/);
 assert.match(runner,/function phaseDiagnostic\(script\)/);
 
 assert.ok(workflow.includes("[coastal-smoke-4]") && workflow.includes("'island-coast-smoke-4'"), 'The four-frame close-up smoke must be routed through the capture-only workflow.');
+
+assert.ok(inspectorApp.includes("const CAPTURE_BRANCH='feat/sand-v3-microdetail-review';"),
+  'Inspector-launched captures must target the active V3 candidate branch, not the superseded capture branch.');
 
 console.log('Full-world audits remain separate from the single-view capture path.');
 

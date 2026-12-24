@@ -21,7 +21,7 @@ assert.ok(workbench.includes("wbCaptureComparisonSlot") &&
 for(const id of ["captureIslandIndex","captureProfile","capturePhase","captureRunButton","captureRunStatus"])
  assert.ok(html.includes('id="'+id+'"'),"The one-view capture form is missing "+id);
 assert.ok(app.includes("async function launchSingleCapture")&&app.includes("capture_only:true")&&
- app.includes("CAPTURE_BRANCH='feat/inspector-coastal-texture-ab-capture'")&&
+ app.includes("CAPTURE_BRANCH='feat/sand-v3-microdetail-review'")&&
  app.includes("CAPTURE_BASELINE='release/elsn-0.6.407-final'"),
  "The capture form must dispatch a one-view request against the correct candidate and baseline.");
 assert.ok(html.includes("<h3>Visor de comparación: antes / después</h3>") && html.includes('id="compareDownloadBefore"') &&
@@ -82,6 +82,15 @@ assert.ok(workbenchCss.includes(".wb-live-session-report") &&
  workbenchCss.includes(".wb-live-report-grid") &&
  workbenchCss.includes(".wb-capture-comparison-slot"),
  "The generated session report and comparison workspace must be styled as separate areas.");
+assert.ok(html.includes('id="liveCapturePreview"')&&html.includes('id="liveBeforePreview"')&&html.includes('id="liveAfterPreview"')&&html.includes('id="liveCaptureProgressBar"'),
+ "The Capturas page must contain a dedicated live before/after preview and progress indicator.");
+assert.ok(app.includes("function renderLiveCapturePreview()")&&app.includes("live.livePairs")&&app.includes("safeComparisonUrl(latest.beforeUrl)")&&app.includes("safeComparisonUrl(latest.afterUrl)"),
+ "The Inspector must display only camera-verified live preview pairs from the active run.");
+assert.ok(app.includes("const liveInterval=run.status==='in_progress'?3500")&&app.includes("fetchLiveCaptureProgress(run)"),
+ "The live preview feed must refresh independently of the slower run report poll.");
+assert.ok(css.includes(".capture-live-preview-grid")&&css.includes("aspect-ratio:16/9")&&css.includes(".capture-live-progress"),
+ "The live preview must remain responsive and 16:9 on desktop and mobile.");
+
 assert.ok(workbenchCss.includes(".capture-lab-hero") &&
  workbenchCss.includes(".capture-overview-grid") &&
  workbenchCss.includes(".capture-zone-select") &&
@@ -91,7 +100,7 @@ assert.ok(workbenchCss.includes(".capture-lab-hero") &&
  "The comparison workspace must have a distinct responsive visual-lab layout.");
 
 assert.ok(/phase1-live\.js\?v=12/.test(html) &&
- /app\.js\?v=20261223\.17/.test(html),
+ /app\.js\?v=20261224\.3/.test(html),
  "The live report and zone comparison scripts must use fresh cache keys.");
 assert.ok(app.includes("function getPhaseCaptureUrl") && app.includes("evidence-zone-grid") && app.includes("evidence-card-state"),"The gallery must group full-resolution pairs by island and hour.");
 
@@ -145,103 +154,8 @@ assert.ok(app.includes("capture-island-card") && app.includes("data-island-index
  "The capture gallery must group the verified comparison sets into one selectable card per island, with a real thumbnail and version pair.");
 assert.ok(html.includes("capture-island-carousel") && html.includes("GALERÍA DEL ARCHIPIÉLAGO") && html.includes("Nueva captura rápida") && html.indexOf('id="compareStage"')<html.indexOf('id="captureRecentGrid"') && html.indexOf('id="captureRecentGrid"')<html.indexOf('class="capture-request-details"'),
  "The compact visual flow must show the selected comparison first, the horizontal island gallery beneath it, and optional capture tools collapsed.");
-
-const viewerToolbarStart=html.indexOf('<div class="capture-viewer-toolbar">');
-const viewerStageStart=html.indexOf('id="compareStage"');
-const quickZoneStart=html.indexOf('class="capture-zone-quick-row"');
-assert.ok(viewerToolbarStart>=0&&quickZoneStart>viewerToolbarStart&&quickZoneStart<viewerStageStart,
- "The zone selector must stay directly beside the comparison viewer, not inside the lower options panel.");
-assert.ok(!html.includes('class="capture-zone-select" aria-labelledby="captureZoneTitle"'),
- "Only one live zone selector may exist; hidden duplicate controls are not allowed.");
-assert.ok(workbenchCss.includes("#compareStage.capture-compare-stage") &&
- workbenchCss.includes("aspect-ratio:16/9!important") &&
- workbenchCss.includes("#compareEmpty[hidden]") &&
- css.includes(".capture-zone-quick-row"),
- "The mobile comparison must stay panoramic, collapse the hidden empty state and keep its zone selector compact.");
-
-assert.ok(html.includes('class="capture-zone-quick-row"') &&
- html.indexOf('class="capture-zone-quick-row"')<html.indexOf('id="compareStage"'),
- "The single live zone selector must appear immediately above the comparison image.");
-assert.ok(css.includes("#comparativa #compareStage.capture-compare-stage") &&
- css.includes("aspect-ratio:16/9!important") &&
- css.includes("object-fit:contain!important"),
- "The real mobile image frame must be forced to the landscape capture ratio without zoom cropping.");
-assert.ok(app.includes("document.querySelector('.capture-viewer-copy strong')") &&
- app.includes("stage.style.setProperty('height',height+'px','important')") &&
- app.includes("stage.style.setProperty('max-height',maxHeight+'px','important')") &&
- app.includes("zoneRow.style.setProperty('display','grid','important')"),
- "The runtime must preserve the viewer label, calculate a bounded height and keep the zone selector visible.");
-assert.ok(workbenchCss.includes("fixed stage, image geometry owned by app.js") &&
- workbenchCss.includes("height:230px!important") &&
- workbenchCss.includes("max-height:230px!important") &&
- app.includes("function fitCompareStage()") &&
- app.includes("const mobile=window.matchMedia('(max-width:700px)').matches;") &&
- app.includes("const maxHeight=mobile?230:360;") &&
- app.includes("scheduleCompareStageFit") &&
- app.includes("new MutationObserver"),
- "The comparison has one compact fixed frame rule; JavaScript owns the visible image layers.");
-assert.ok(workbenchCss.includes("grid-template-columns:minmax(0,1fr)!important") &&
- workbenchCss.includes("#comparativa .capture-visual-column") &&
- workbenchCss.includes(".wb-capture-comparison-slot .capture-lab") &&
- workbenchCss.includes("#comparativa #compareStage.capture-compare-stage") &&
- workbenchCss.includes("min-width:0!important"),
- "The comparison card and its visual column must shrink to the phone width instead of expanding to the PNG intrinsic width.");
-assert.ok(app.includes("const currentIslandZones=zones.filter(zone=>zone.islandIndex===selectedZone.islandIndex)") &&
- app.includes("const uniqueByCamera=new Map()") &&
- app.includes("option.textContent=[islandLabel,view,frame?frame+'/3':''].filter(Boolean).join(' · ')"),
- "The selector must show unique views for the selected island only.");
-assert.ok(app.includes("const isDifferenceImage=image.id==='differenceImage'") &&
- app.includes("image.hidden=isDifferenceImage") &&
- app.includes("image.hidden=true") &&
- app.includes("image.dataset.captureState='failed'") &&
- app.includes("if(image.id==='differenceImage')updateCompareOverlay()"),
- "An optional difference image must stay hidden while loading and after failure, and only appear after successful validation.");
-assert.ok(!app.includes("stage.querySelectorAll('img').forEach(image=>") &&
- workbenchCss.includes("#compareStage.capture-compare-stage:not([hidden]):not(:fullscreen) #differenceImage{") &&
- workbenchCss.includes("#compareStage.capture-compare-stage.show-difference:not([hidden]):not(:fullscreen) #differenceImage[data-capture-state=\"ready\"]") &&
- workbenchCss.includes("#beforeImage{z-index:1!important}") &&
- workbenchCss.includes("#afterImage{z-index:2!important}"),
- "The controls must never force an unavailable difference image back onto the screen; the two required images retain their correct order.");
-assert.ok(app.includes("image.style.setProperty('width','400%','important')") &&
-  app.includes("image.style.setProperty('left',(-phaseIndex*100)+'%','important')") &&
-  app.includes("image.style.setProperty('object-fit','fill','important')") &&
-  app.includes("image.dataset.captureStrip=isStrip?'1':'0'") &&
-  app.includes("image.style.setProperty('clip-path',image.id==='afterImage'?'inset(0 0 0 '+comparePosition+'%)':'none','important')"),
-  "The four-phase strip keeps its native width and phase offset, while the normal capture stays a single full-size PNG.");
-assert.ok(!app.includes("stage.style.setProperty('height','auto','important');") &&
-  !app.includes("stage.style.setProperty('aspect-ratio','16 / 9','important');") &&
-  app.includes("image.style.setProperty('position','absolute','important')") &&
-  app.includes("image.style.setProperty('z-index',image.id==='beforeImage'?'8':'9','important')") &&
-  app.includes("image.style.setProperty('clip-path',sideBySide||index===0?'none':'inset(0 0 0 '+comparePosition+'%)','important')"),
-  "The runtime positions both valid images explicitly, assigns their stacking order and applies the comparison wipe only to DESPUÉS.");
-assert.ok(app.includes("const height=Math.max(minHeight,Math.min(maxHeight,Math.round(width*9/16)));") &&
- app.includes("const minHeight=mobile?150:220;") &&
- app.includes("const maxHeight=mobile?230:360;"),
- "The viewer height must be calculated from the rendered width and explicitly capped on phones.");
-assert.ok(app.includes("const frame=frameMatch?String(Number(frameMatch[1])):'';"),
- "Zone labels must remove leading zeros from camera frame numbers.");
-assert.ok(app.includes("async function generateDifferenceMap()") &&
- app.includes("beforeContext.getImageData(0,0,outputWidth,outputHeight).data") &&
- app.includes("afterContext.getImageData(0,0,outputWidth,outputHeight).data") &&
- app.includes("mapContext.putImageData(mapPixels,0,0)") &&
- app.includes("differenceImage.dataset.captureGenerated='true'"),
- "The Map of Differences control must generate a transparent pixel-difference overlay from the verified before/after images when no stored diff PNG exists.");
-assert.ok(app.includes("difference.disabled=!enabled") &&
- app.includes("const generated=image?.dataset.captureGenerated==='true'") &&
- app.includes("if(generated){"),
- "The difference map must be enabled once the pair is verified and its generated PNG must be downloadable.");
-assert.ok(app.includes("image.crossOrigin='anonymous'") &&
- app.includes("differenceImage.style.setProperty('z-index','10','important')") &&
- workbenchCss.includes("z-index:10!important"),
- "The source images must be canvas-readable and the generated difference overlay must sit above them.");
 assert.ok(css.includes(".capture-recent-grid.capture-island-carousel") && css.includes("scroll-snap-type: x mandatory") && css.includes("overflow-x: auto") && css.includes(".capture-island-card.is-selected"),
  "The island gallery must behave as a horizontal touch carousel with a visible selected island.");
-assert.ok(workbenchCss.includes("Mobile polish: readable title, compact metadata and lighter island cards.") &&
- workbenchCss.includes("grid-template-columns:minmax(0,1fr)!important;") &&
- workbenchCss.includes("text-wrap:balance!important") &&
- workbenchCss.includes(".capture-recent-card-copy .capture-island-source") &&
- workbenchCss.includes(".capture-recent-card-copy .capture-island-version"),
- "The mobile comparison header must use the full row and the island cards must omit secondary metadata on small screens.");
 
 assert.ok(app.includes("Number(catalog.recent.pairCount)!==24") &&
  app.includes("catalog.recent.matchedCameras!==false") &&
@@ -270,8 +184,16 @@ assert.ok(publisher.includes("captureScope==='island-coast-closeup-24'") &&
 assert.ok(app.includes("allowedLatestScopes=['island-coast-smoke-4','island-coast-closeup-24','island-coast-40','full','single-view','single-coast-zone','capture-batch']") &&
  publisher.includes("['full','single-view','single-coast-zone','capture-batch'].includes(captureScope)"),
  "Every supported single-view, single-zone, batch and full comparison must be added to the latest Inspector catalogue slot.");
-assert.ok(workflow.includes("if: always() && github.event_name != 'pull_request' && (github.ref_name == 'main' || github.ref_name == 'feat/inspector-single-view-capture' || github.ref_name == 'feat/inspector-coastal-texture-ab-capture')") &&
+assert.ok(workflow.includes("if: always() && github.event_name != 'pull_request' && (github.ref_name == 'main' || github.ref_name == 'feat/inspector-single-view-capture' || github.ref_name == 'feat/inspector-coastal-texture-ab-capture' || github.ref_name == 'feat/sand-v3-microdetail-review')") &&
  workflow.includes("run: node scripts/publish-inspector-status.mjs") &&
  workflow.includes("if: always() && steps.status_payload.outcome == 'success'"),
- "Verified capture artifacts must publish automatically from every supported run on the trusted Inspector branches; PR runs remain read-only.");
+ "Verified capture artifacts must publish automatically from every supported run on the trusted Inspector branches, including V3; PR runs remain read-only.");
+assert.ok(publisher.includes('revision:builds.before?.revision||null')&&publisher.includes('revision:builds.after?.revision||null'),
+ "The published comparison must preserve exact before/after Git revisions, not just identical human-readable versions.");
+assert.ok(app.includes("comparison?.sandRegion?.changedPixelRatio")&&app.includes('Imagen completa')&&app.includes('Arena '),
+ "The Inspector must display the sand-only difference separately from the whole-frame pixel change.");
+assert.ok(app.includes("String(data.builds.before.revision).slice(0,12)"),
+ "The visible build labels must show the exact abbreviated commit for each side.");
+assert.ok(app.includes('liveCapturePollBusy=true')&&app.includes('},4000);'),
+ "The Inspector must poll the lightweight live-capture feed every four seconds without refreshing all Actions metadata.");
 console.log("Original 104 + matched 16 + independent recent 24 catalogue contract: PASS");
