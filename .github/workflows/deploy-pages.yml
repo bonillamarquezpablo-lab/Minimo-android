@@ -21,8 +21,8 @@ permissions:
 # Publish only the validated main release; feature branches never deploy to production Pages.
 concurrency:
   group: github-pages-${{ github.ref }}-${{ github.event_name == 'pull_request' && 'pr-validation-v3' || 'production' }}
-  # Superseded PR validation runs may be cancelled; production main deployments remain protected.
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  # A newer run supersedes stale builds and any older pending Pages approval; the environment still gates the newest deploy.
+  cancel-in-progress: true
 
 jobs:
   # Detect whether this commit changes the game runtime or assets before scheduling expensive browser gates.

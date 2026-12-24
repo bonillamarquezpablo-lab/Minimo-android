@@ -1,0 +1,67 @@
+name: Inspector Island 1 picker
+
+on:
+  push:
+    branches: [fix/inspector-island1-picker]
+    paths:
+      - '.github/workflows/inspector-island1-picker.yml'
+      - 'inspector/app.js'
+      - 'inspector/index.html'
+      - 'inspector/unified-workbench.css'
+      - 'scripts/test_inspector_island1_picker.cjs'
+      - 'scripts/test_inspector_comparison_import.mjs'
+      - 'scripts/test_inspector_dashboard_contract.cjs'
+      - 'scripts/test_inspector_capture_gallery_contract.cjs'
+      - 'scripts/test_release_contract.cjs'
+      - 'scripts/test_session_report_diagnostics.cjs'
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/inspector-island1-picker.yml'
+      - 'inspector/app.js'
+      - 'inspector/index.html'
+      - 'inspector/unified-workbench.css'
+      - 'scripts/test_inspector_island1_picker.cjs'
+      - 'scripts/test_inspector_comparison_import.mjs'
+      - 'scripts/test_inspector_dashboard_contract.cjs'
+      - 'scripts/test_inspector_capture_gallery_contract.cjs'
+      - 'scripts/test_release_contract.cjs'
+      - 'scripts/test_session_report_diagnostics.cjs'
+
+permissions:
+  contents: read
+
+jobs:
+  picker-contract:
+    name: Validate Island 1 comparison picker
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout exact change
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Set up Python for image fixtures
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install mobile browser test dependencies
+        run: |
+          npm install --no-save --no-package-lock playwright
+          python -m pip install --disable-pip-version-check pillow
+          npx playwright install --with-deps chromium
+      - name: Check Inspector JavaScript syntax
+        run: node --check inspector/app.js
+      - name: Test searchable mobile comparison picker
+        run: node scripts/test_inspector_island1_picker.cjs
+      - name: Test Inspector dashboard integration
+        run: node scripts/test_inspector_dashboard_contract.cjs
+      - name: Test Inspector gallery integration
+        run: node scripts/test_inspector_capture_gallery_contract.cjs
+      - name: Test the actual mobile comparison viewer in Chromium
+        run: node scripts/test_inspector_comparison_import.mjs
+      - name: Test release and packaging contract
+        run: node scripts/test_release_contract.cjs
+      - name: Test session diagnostics cache contracts
+        run: node scripts/test_session_report_diagnostics.cjs

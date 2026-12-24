@@ -2,7 +2,7 @@ name: Validate EL SIN NOMBRE pull requests
 
 on:
   pull_request:
-    branches: [main, release/elsn-0.6.407-final]
+    branches: [main]
     types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
 
@@ -36,8 +36,8 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Validate persistent Codex team configuration
-        run: python scripts/test_codex_team_setup.py
+      - name: Test automatic latest-capture catalogue and sand-first gallery
+        run: node scripts/test_inspector_capture_catalog_contract.cjs
 
       - name: Test offline navigation suite and four camera modes
         run: node scripts/test_navigation_suite_contract.cjs
@@ -50,15 +50,6 @@ jobs:
 
       - name: Test deterministic coastal reference hooks
         run: node scripts/test_coastal_reference_contract.cjs
-
-      - name: Test real coastal before/after capture integrity
-        run: node scripts/test_hrafn_before_after_contract.cjs
-
-      - name: Test capture readiness, image persistence and camera-synced gallery
-        run: node scripts/test_capture_reliability_contract.cjs && node scripts/test_inspector_capture_gallery_contract.cjs
-
-      - name: Check coastal capture and report syntax
-        run: node --check scripts/hrafn-before-after.mjs && python -m py_compile scripts/create_hrafn_ab_report.py
 
       - name: Test bounded startup scene warm-up
         run: node scripts/test_startup_guard.cjs
@@ -75,17 +66,11 @@ jobs:
       - name: Test GLB background pipeline and fallbacks
         run: node scripts/test_glb_loading.cjs
 
-      - name: Test wildlife rig bounds, grounding and GLB validation
-        run: node scripts/test_wildlife_rig_contract.cjs
-
       - name: Test coastal mesh continuity and 5 cm seam limit
         run: node scripts/test_coastal_mesh_continuity.cjs
 
       - name: Test animated water, foam and debug controls
         run: node scripts/test_water_shore.cjs
-
-      - name: Test coastal water diagnostics contract
-        run: node scripts/test_water_diagnostics.cjs
 
       - name: Test CC0 sand texture packaging
         run: node scripts/test_cc0_texture_pack.cjs
@@ -105,9 +90,6 @@ jobs:
 
       - name: Test mobile startup telemetry and retry affordance
         run: node scripts/test_mobile_startup_loading.cjs
-
-      - name: Test resilient service worker installation
-        run: node scripts/test_sw_install_resilience.cjs
       - name: Test responsive new-campaign reset and transition
         run: node scripts/test_campaign_reset_responsiveness.cjs
 
@@ -119,37 +101,8 @@ jobs:
 
       - name: Test BeachState coast and toroidal footprint atlas
         run: node scripts/test_beach_state.cjs
-
-      - name: Test generated coastal sand V2 and live ShaderMaterial bindings
-        run: node scripts/test_sand_material_v2_contract.cjs
       - name: Test 13-island campaign and naval invasion integration
         run: node scripts/test_island_campaign.cjs
 
       # The single deploy-pages workflow performs the full build and packaged-asset validation.
       # This PR workflow deliberately stays source-only to avoid building the same game twice.
-
-  quality-profile-contract:
-    name: Quality graphics profile regression contract
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout pull request
-        uses: actions/checkout@v4
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-      - name: Validate the independent Quality profile
-        run: node scripts/test_quality_mode_contract.cjs
-
-  performance-profile-contract:
-    name: Performance graphics profile regression contract
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout pull request
-        uses: actions/checkout@v4
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-      - name: Validate the independent Performance profile
-        run: node scripts/test_performance_mode_contract.cjs

@@ -81,7 +81,7 @@ async function publishPartialComparisonPreviews(manifest,comparison){
       const zoneId=String(zone.id||'').replace(/[^a-zA-Z0-9_-]/g,'-').slice(0,48);
       if(!zoneId)continue;
       const rows=Array.isArray(zone.phases)?zone.phases:[];
-      const preview={label:zone.label||zoneId,islandIndex:zone.islandIndex??null,before:{},after:{},difference:{},sandDifference:{},sandMask:{}};
+      const preview={label:zone.label||zoneId,islandIndex:zone.islandIndex??null,before:{},after:{},difference:{}};
       for(const row of rows){
         const phaseId=String(row.id||'');
         if(!/^[a-zA-Z0-9_-]+$/.test(phaseId))continue;
@@ -153,13 +153,13 @@ async function publishComparisonPreviews(manifest){
       if(!zoneId)throw new Error('Se encontró una zona sin identificador.');
       const rows=Array.isArray(zone.phases)?zone.phases:[];
       const fullResolution=zone.phasePreviews||{};
-      previews[zoneId]={label:zone.label||zoneId,islandIndex:zone.islandIndex??null,before:{},after:{},difference:{},sandDifference:{},sandMask:{}};
+      previews[zoneId]={label:zone.label||zoneId,islandIndex:zone.islandIndex??null,before:{},after:{},difference:{}};
       for(const phase of phases){
         const phaseId=String(phase.id||'');
         if(!/^[a-zA-Z0-9_-]+$/.test(phaseId))throw new Error('Identificador de fase no válido.');
         const row=rows.find(item=>item.id===phaseId);
         if(!row?.before?.cameraVerified||!row?.after?.cameraVerified)throw new Error('Cámara no verificada en '+zoneId+'/'+phaseId+'.');
-        for(const kind of ['before','after','difference','sandDifference','sandMask']){
+        for(const kind of ['before','after','difference']){
           const filename=fullResolution[kind]?.[phaseId];
           if(typeof filename!=='string'||path.basename(filename)!==filename)throw new Error('Falta el nombre de la imagen de resolución completa: '+zoneId+'/'+phaseId+'/'+kind);
           const imagePath=path.join(root,filename);
@@ -180,7 +180,6 @@ async function publishComparisonPreviews(manifest){
     result.previews=previews;
     result.publishedAt=new Date().toISOString();
     result.assetMode='full-resolution-per-zone-per-hour';
-    result.assetKinds=['before','after','difference','sandDifference','sandMask'];
     result.complete=true;
     console.log('[INSPECTOR_PREVIEWS_PUBLISHED] '+JSON.stringify({runId:RUN_ID,zones:result.zones,assets:published,status:result.status}));
   }catch(error){
@@ -240,8 +239,8 @@ function buildPublishedComparisonIndex(comparison,persistence){
       framesPerBuild:comparison?.capturePlan?.framesPerBuild??null
     },
     builds:{
-      before:{build:builds.before?.build||null,revision:builds.before?.revision||null,buildIdentity:builds.before?.buildIdentity||null},
-      after:{build:builds.after?.build||null,revision:builds.after?.revision||null,buildIdentity:builds.after?.buildIdentity||null}
+      before:{build:builds.before?.build||null},
+      after:{build:builds.after?.build||null}
     },
     phases:(Array.isArray(comparison?.phases)?comparison.phases:[]).map(phase=>({
       id:phase.id,hour:phase.hour,capturedZones:phase.capturedZones??null
@@ -309,12 +308,12 @@ async function main(){
       if(existingCatalog?.recent)catalog.recent=existingCatalog.recent;
       if(existingCatalog?.latest)catalog.latest=existingCatalog.latest;
       await putFile('comparison-catalog.json',Buffer.from(JSON.stringify(catalog,null,2)+'\n'),
-        'Preserve original archive, matched close-ups and latest coastal capture');
+        'Preserve the previous archive and latest verified coastal capture batch');
       comparisonCatalogStatus={status:'published',path:'comparison-catalog.json',
-        originalRunId:catalog.original.runId,focusedRunId:catalog.focused.runId,recentRunId:catalog.recent?.runId||null,
-        latestRunId:catalog.latest?.runId||null};
+        originalRunId:catalog.original.runId,focusedRunId:catalog.focused.runId,
+        recentRunId:catalog.recent?.runId||null,latestRunId:catalog.latest?.runId||null};
       console.log('[INSPECTOR_COMPARISON_CATALOG_PUBLISHED] '+JSON.stringify(comparisonCatalogStatus));
-    }else if(['island-coast-smoke-4','island-coast-closeup-24','island-coast-40'].includes(captureScope)){
+    }else if(['island-coast-smoke-4','island-coast-closeup-24','island-coast-40','full','single-view','single-coast-zone','capture-batch'].includes(captureScope)){
       const existingCatalog=await readPublishedJson('comparison-catalog.json');
       if(!existingCatalog?.original||Number(existingCatalog.original.pairCount)!==104||
          !existingCatalog?.focused||Number(existingCatalog.focused.pairCount)!==16||
@@ -332,6 +331,9 @@ async function main(){
       if(captureScope==='island-coast-closeup-24'&&verifiedPairs!==24){
         throw new Error('Los primeros planos independientes no contienen las 24 parejas verificadas esperadas.');
       }
+      if(captureScope==='island-coast-40'&&verifiedPairs!==40){
+        throw new Error('La tanda costera completa no contiene las 40 parejas verificadas esperadas.');
+      }
       const latest={
         runId:RUN_ID,indexPath:indexPath,pairCount:verifiedPairs,captureScope,matchedCameras:false,
         selectedIslands:sourceComparison.capturePlan.selectedIslands||[1],
@@ -346,39 +348,12 @@ async function main(){
           label:'Primeros planos recientes · 24 comparaciones independientes'};
       }
       await putFile('comparison-catalog.json',Buffer.from(JSON.stringify(catalog,null,2)+'\n'),
-        'Preserve 104 original pairs, 16 matched close-ups and automatically add the latest verified coastal batch');
+        'Preserve 104 original pairs, 16 matched close-ups and publish latest verified coastal batch');
       comparisonCatalogStatus={status:'published',path:'comparison-catalog.json',
-        originalRunId:catalog.original.runId,focusedRunId:catalog.focused.runId,recentRunId:catalog.recent?.runId||null,
-        latestRunId:catalog.latest.runId,latestPairCount:catalog.latest.pairCount};
-      console.log('[INSPECTOR_COMPARISON_CATALOG_PUBLISHED] '+JSON.stringify(comparisonCatalogStatus));
-    }else if(['full','single-view','single-coast-zone','capture-batch'].includes(captureScope)){
-      // Generic capture modes must also become visible in the Inspector's latest-comparison slot.
-      const existingCatalog=await readPublishedJson('comparison-catalog.json');
-      if(!existingCatalog?.original||Number(existingCatalog.original.pairCount)!==104||
-         !existingCatalog?.focused||Number(existingCatalog.focused.pairCount)!==16||
-         existingCatalog.focused.matchedCameras!==true){
-        throw new Error('No se puede publicar una captura nueva sin conservar el archivo original de 104 y sus 16 cámaras emparejadas.');
-      }
-      const verifiedPairs=comparisonIndex.zones.reduce((sum,zone)=>sum+zone.phases.filter(phase=>
-        phase.before.cameraVerified&&phase.after.cameraVerified).length,0);
-      if(!Number.isInteger(verifiedPairs)||verifiedPairs<1){
-        throw new Error('La captura nueva no contiene parejas ANTES/DESPUÉS con ambas cámaras verificadas.');
-      }
-      const latest={
-        runId:RUN_ID,indexPath:indexPath,pairCount:verifiedPairs,captureScope,matchedCameras:false,
-        selectedIslands:Array.isArray(sourceComparison.capturePlan?.selectedIslands)?sourceComparison.capturePlan.selectedIslands:null,
-        selectedProfiles:Array.isArray(sourceComparison.capturePlan?.selectedProfiles)?sourceComparison.capturePlan.selectedProfiles:[],
-        label:'Última captura publicada · '+verifiedPairs+' comparaciones verificadas'
-      };
-      const catalog={...existingCatalog,schema:1,updatedAt:new Date().toISOString(),latest};
-      await putFile('comparison-catalog.json',Buffer.from(JSON.stringify(catalog,null,2)+'\n'),
-        'Automatically add the latest verified capture while preserving the original comparison archive');
-      comparisonCatalogStatus={status:'published',path:'comparison-catalog.json',
-        originalRunId:catalog.original.runId,focusedRunId:catalog.focused.runId,recentRunId:catalog.recent?.runId||null,
-        latestRunId:catalog.latest.runId,latestPairCount:catalog.latest.pairCount};
+        originalRunId:catalog.original.runId,focusedRunId:catalog.focused.runId,
+        recentRunId:catalog.recent?.runId||null,latestRunId:catalog.latest.runId,latestPairCount:catalog.latest.pairCount};
       console.log('[INSPECTOR_COMPARISON_CATALOG_PUBLISHED] '+JSON.stringify(comparisonCatalogStatus));
     }
-
   }
 
   if(manifest.level==='deep'&&manifest.visualCapturesSkipped!==true){

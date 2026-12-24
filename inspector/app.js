@@ -1,7 +1,8 @@
 (() => {
   'use strict';
+  // Trigger the final mobile selector and command-center integration checks.
   const OWNER='bonillamarquezpablo-lab', REPO='Minimo-android', WORKFLOW='coastal-reference.yml';
-  const CAPTURE_BRANCH='feat/sand-v3-microdetail-review';
+  const CAPTURE_BRANCH='feat/inspector-coastal-texture-ab-capture';
   const CAPTURE_BASELINE='release/elsn-0.6.407-final';
   const STATUS_BRANCH='inspector-status';
   const API='https://api.github.com/repos/'+OWNER+'/'+REPO;
@@ -19,10 +20,9 @@
   const niceDate=value=>value?new Date(value).toLocaleString('es-ES',{dateStyle:'medium',timeStyle:'short'}):'—';
   const number=(v,d=1)=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v))?Number(v).toLocaleString('es-ES',{maximumFractionDigits:d}):'—';
   const formatElapsed=ms=>{if(!Number.isFinite(ms)||ms<0)return '—';const s=Math.round(ms/1000);if(s<60)return s+' s';const m=Math.floor(s/60),r=s%60;return m+' min '+String(r).padStart(2,'0')+' s';};
-  let chosenLevel='quick',activeRun=null,progressData=null,liveCaptureProgress=null,liveCaptureRunId=null,lastLiveCaptureFetchAt=0,liveCapturePollBusy=false,jobsData=null,activePhase='dawn',activeCompareZone='',comparePosition=50,differenceVisible=false,comparisonMode='wipe',differenceScope='scene',radarData=null,selectedIsland=null,selectedStructure=null;
-  let activeDifferenceSceneUrl='',activeDifferenceSandUrl='',activeDifferencePhaseIndex=0,activeDifferenceStrip=false;
+  let chosenLevel='quick',activeRun=null,progressData=null,jobsData=null,activePhase='dawn',activeCompareZone='',comparePosition=50,differenceVisible=false,comparisonMode='wipe',radarData=null,selectedIsland=null,selectedStructure=null;
   let publishedComparisonData=null,publishedComparisonRun=null,lastPublishedComparisonLookupAt=0;
-  let originalComparisonData=null,focusedComparisonData=null,recentComparisonData=null,latestComparisonData=null,comparisonCatalog=null,lastCatalogLookupAt=0;
+  let originalComparisonData=null,focusedComparisonData=null,recentComparisonData=null,latestComparisonData=null,comparisonCatalog=null,lastCatalogLookupAt=0,comparisonCatalogWarning='';
   let importedComparison=null;
   const importedComparisonObjectUrls=new Set();
   let currentToken='',refreshTimer=null,fetchBusy=false,refreshQueued=false,launching=false,latestRuns=[],activeRuns=[],selectedRunId=null,lastError=null,lastRunsFetchAt=0,lastJobsFetchAt=0,jobsRunId=null,lastProgressFetchAt=0,progressRunId=null,progressRunStatus=null,usedCachedApiResponse=false;
@@ -299,21 +299,6 @@
     finally{window.clearTimeout(timeout);}
     return null;
   }
-  async function fetchLiveCaptureProgress(run){
-    if(!run?.id)return null;
-    const controller=new AbortController();
-    const timeout=window.setTimeout(()=>controller.abort(),6000);
-    try{
-      const response=await fetch(RAW+'/active-capture-progress.json?cache='+Date.now(),{
-        method:'GET',mode:'cors',credentials:'omit',cache:'no-store',signal:controller.signal
-      });
-      if(!response.ok)return null;
-      const snapshot=await response.json();
-      if(snapshot?.schema!==1||String(snapshot.runId)!==String(run.id))return null;
-      return snapshot;
-    }catch(_){return null;}
-    finally{window.clearTimeout(timeout);}
-  }
   async function fetchComparisonIndex(runId){
     const id=String(runId||'');
     if(!/^\d+$/.test(id))return null;
@@ -343,12 +328,10 @@
       return {zones,previews};
     };
     const latestIsSeparate=!!(latest&&String(latest.runId)!==String(recent?.runId||''));
-    const latestSet=latestIsSeparate?namespace(latest,'latest','NUEVAS · ISLA 01'):{zones:[],previews:{}};
-    const recentIsLatest=!!(recent&&latest&&String(recent.runId)===String(latest.runId));
-    const recentLabel=recentIsLatest?'NUEVAS · ISLA 01':'RECIENTES · ENCUADRES INDEPENDIENTES';
-    const recentSet=recent?namespace(recent,'recent',recentLabel):{zones:[],previews:{}};
-    const detail=namespace(focused,'focus','COMPARACIONES ENLAZADAS');
-    const archive=namespace(original,'original','ARCHIVO HISTÓRICO');
+    const latestSet=latestIsSeparate?namespace(latest,'latest','ÚLTIMA TANDA PUBLICADA'):{zones:[],previews:{}};
+    const recentSet=recent?namespace(recent,'recent','PRIMEROS PLANOS RECIENTES · INDEPENDIENTES'):{zones:[],previews:{}};
+    const detail=namespace(focused,'focus','PRIMEROS PLANOS ENLAZADOS');
+    const archive=namespace(original,'original','ARCHIVO ORIGINAL');
     const zones=[...latestSet.zones,...recentSet.zones,...detail.zones,...archive.zones];
     return {
       schema:1,runId:latest?.runId||recent?.runId||focused.runId,builds:latest?.builds||recent?.builds||focused.builds||original.builds,
@@ -357,7 +340,7 @@
         originalRunId:String(original.runId),originalPairCount:countVerifiedComparisonPairs(original),
         focusedRunId:String(focused.runId),focusedPairCount:countVerifiedComparisonPairs(focused),
         recentRunId:String(recent?.runId||''),recentPairCount:recent?countVerifiedComparisonPairs(recent):0,
-        latestRunId:String(latest?.runId||''),latestPairCount:latestIsSeparate?countVerifiedComparisonPairs(latest):0,
+        latestRunId:String(latestIsSeparate?latest?.runId||'':''),latestPairCount:latestIsSeparate?countVerifiedComparisonPairs(latest):0,
         latestIncluded:latestIsSeparate,recentIndependent:!!recent,matchedCameras:true
       },
       previewPersistence:{
@@ -385,13 +368,13 @@
       const focusedId=String(catalog?.focused?.runId||'');
       const recentId=String(catalog?.recent?.runId||'');
       const latestId=String(catalog?.latest?.runId||'');
-      if(catalog?.schema!==1||!/^[0-9]+$/.test(originalId)||!/^[0-9]+$/.test(focusedId)||
+      if(catalog?.schema!==1||!/^\d+$/.test(originalId)||!/^\d+$/.test(focusedId)||
          catalog?.focused?.matchedCameras!==true||String(catalog?.focused?.sourceOriginalRunId||'')!==originalId||
          Number(catalog?.original?.pairCount)!==104||Number(catalog?.focused?.pairCount)!==16)return false;
-      if(catalog?.recent&&(!/^[0-9]+$/.test(recentId)||Number(catalog.recent.pairCount)!==24||
+      if(catalog?.recent&&(!/^\d+$/.test(recentId)||Number(catalog.recent.pairCount)!==24||
          catalog.recent.matchedCameras!==false))return false;
       const allowedLatestScopes=['island-coast-smoke-4','island-coast-closeup-24','island-coast-40','full','single-view','single-coast-zone','capture-batch'];
-      if(catalog?.latest&&(!/^[0-9]+$/.test(latestId)||!Number.isInteger(Number(catalog.latest.pairCount))||
+      if(catalog?.latest&&(!/^\d+$/.test(latestId)||!Number.isInteger(Number(catalog.latest.pairCount))||
          Number(catalog.latest.pairCount)<1||!allowedLatestScopes.includes(String(catalog.latest.captureScope||''))||
          catalog.latest.matchedCameras!==false))return false;
       const [original,focused,recent,latest]=await Promise.all([
@@ -406,26 +389,34 @@
       const referencePairs=(focused.zones||[]).reduce((total,zone)=>total+
         (zone.phases||[]).filter(row=>row?.before?.referenceCameraVerified===true&&row?.after?.referenceCameraVerified===true).length,0);
       if(referencePairs!==16)return false;
-      if(recentId&&(!hasPublishedComparison(recent)||String(recent.runId)!==recentId||
-         recent.capturePlan?.scope!=='island-coast-closeup-24'||
-         recent.previewPersistence?.completeness!=='complete'||countVerifiedComparisonPairs(recent)!==24))return false;
-      if(latestId&&(!hasPublishedComparison(latest)||String(latest.runId)!==latestId||
-         latest.capturePlan?.scope!==String(catalog.latest.captureScope)||
-         latest.previewPersistence?.completeness!=='complete'||
-         countVerifiedComparisonPairs(latest)!==Number(catalog.latest.pairCount)))return false;
+      const recentValid=!!(recentId&&hasPublishedComparison(recent)&&String(recent.runId)===recentId&&
+         recent.capturePlan?.scope==='island-coast-closeup-24'&&
+         recent.previewPersistence?.completeness==='complete'&&countVerifiedComparisonPairs(recent)===24);
+      const latestValid=!!(latestId&&hasPublishedComparison(latest)&&String(latest.runId)===latestId&&
+         latest.capturePlan?.scope===String(catalog.latest?.captureScope||'')&&
+         latest.previewPersistence?.completeness==='complete'&&
+         countVerifiedComparisonPairs(latest)===Number(catalog.latest?.pairCount));
+      // A stale or briefly unavailable new index must not hide the original archive.
+      comparisonCatalogWarning=(recentId&&!recentValid)||(latestId&&!latestValid)
+        ?'La última tanda no se ha podido cargar por completo. El archivo y las comparaciones enlazadas siguen disponibles.'
+        :'';
       const previousLatestId=String(comparisonCatalog?.latest?.runId||'');
+      const availableRecent=recentValid?recent:null;
+      const availableLatest=latestValid?latest:null;
       comparisonCatalog=catalog;
       originalComparisonData=original;
       focusedComparisonData=focused;
-      recentComparisonData=recentId?recent:null;
-      latestComparisonData=latestId?latest:null;
-      publishedComparisonData=mergePublishedComparisonSets(original,focused,catalog,recentComparisonData,latestComparisonData);
-      if(latestId&&latestId!==previousLatestId&&latest?.zones?.length){
-        const prefix=recentId===latestId?'recent:':'latest:';
-        const defaultLatestZone=latest.zones.find(zone=>/wet-dry-transition/.test(String(zone.id||'')))||latest.zones[0];
+      recentComparisonData=availableRecent;
+      latestComparisonData=availableLatest;
+      publishedComparisonData=mergePublishedComparisonSets(original,focused,catalog,availableRecent,availableLatest);
+      const newestAvailable=availableLatest||availableRecent;
+      if(newestAvailable?.zones?.length&&String(newestAvailable.runId)!==previousLatestId){
+        const prefix=availableLatest&&String(availableLatest.runId)!==String(availableRecent?.runId||'')?'latest:':'recent:';
+        const defaultLatestZone=newestAvailable.zones.find(zone=>/wet-dry-transition/.test(String(zone.id||'')))||newestAvailable.zones[0];
         activeCompareZone=prefix+defaultLatestZone.id;
       }
-      publishedComparisonRun={id:latestId||recentId||focusedId,status:'completed',name:latestId?'Última tanda y archivo de comparaciones':recentId?'Archivo original y primeros planos recientes':'Comparación cercana enlazada al archivo original'};
+      publishedComparisonRun={id:newestAvailable?.runId||focusedId,status:'completed',
+        name:newestAvailable?'Últimas capturas y archivo de comparaciones':'Archivo original y primeros planos enlazados'};
       lastPublishedComparisonLookupAt=Date.now();
       return true;
     }catch(_){return false;}
@@ -443,37 +434,9 @@
     finally{window.clearTimeout(timeout);}
     return null;
   }
-  // Keep the newest published capture visible even if a historical archive is unavailable.
-  async function loadLatestCatalogComparison(){
-    const controller=new AbortController();
-    const timeout=window.setTimeout(()=>controller.abort(),9000);
-    try{
-      const response=await fetch(RAW+'/comparison-catalog.json?cache='+Date.now(),{
-        method:'GET',mode:'cors',credentials:'omit',cache:'no-store',signal:controller.signal
-      });
-      if(!response.ok)return null;
-      const catalog=await response.json(), latest=catalog?.latest;
-      const id=String(latest?.runId||'');
-      if(catalog?.schema!==1||!/^\d+$/.test(id))return null;
-      const record=await fetchComparisonIndex(id);
-      if(!hasPublishedComparison(record)||String(record.runId)!==id||
-         record.previewPersistence?.completeness!=='complete'||
-         record.capturePlan?.scope!==latest.captureScope||
-         countVerifiedComparisonPairs(record)!==Number(latest.pairCount))return null;
-      return record;
-    }catch(_){return null;}
-    finally{window.clearTimeout(timeout);}
-  }
   async function loadPublishedComparison(preferredRun=null,force=false){
     if(!force&&publishedComparisonData&&Date.now()-lastPublishedComparisonLookupAt<120000)return publishedComparisonData;
     if(await loadComparisonCatalog(force))return publishedComparisonData;
-    const catalogLatest=await loadLatestCatalogComparison();
-    if(catalogLatest){
-      publishedComparisonData=catalogLatest;
-      publishedComparisonRun={id:String(catalogLatest.runId),status:'completed',name:'Última tanda publicada'};
-      lastPublishedComparisonLookupAt=Date.now();
-      return catalogLatest;
-    }
     const candidates=[
       ...(preferredRun?.status==='completed'?[preferredRun]:[]),
       ...(latestRuns||[]).filter(run=>run.status==='completed'&&isInspectorRun(run)&&
@@ -576,16 +539,6 @@
         progressRunId=run.id;
         progressRunStatus=run.status;
       }
-      // Live camera pairs are tiny JPEGs and a compact JSON index; poll them separately
-      // from the heavier run manifest so the Inspector can update while a batch is running.
-      const liveInterval=run.status==='in_progress'?3500:run.status==='queued'?12000:60000;
-      const shouldRefreshLive=force||liveCaptureRunId!==run.id||now-lastLiveCaptureFetchAt>=liveInterval;
-      if(shouldRefreshLive){
-        lastLiveCaptureFetchAt=Date.now();
-        const liveSnapshot=await fetchLiveCaptureProgress(run);
-        if(liveSnapshot){liveCaptureProgress=liveSnapshot;liveCaptureRunId=run.id;}
-        else if(liveCaptureRunId!==run.id){liveCaptureProgress=null;liveCaptureRunId=run.id;}
-      }
       if(hasUsableReport(manifest)){lastGoodManifest=manifest;lastGoodRun=run;lastGoodLookupAt=Date.now();}
       else await loadLastGoodManifest(run.id,force&&!lastGoodManifest);
       const displayManifest=composeDisplayManifest(manifest,lastGoodManifest);
@@ -615,7 +568,6 @@
       const allSteps=(jobs.jobs||[]).flatMap(job=>(job.steps||[]).map(step=>({...step,jobName:job.name})));
       renderSteps(phases,allSteps);
       renderEvidence(displayManifest);
-      renderLiveCapturePreview();
       renderCompare(displayManifest);
       renderRadar(displayManifest);
       renderTelemetry(displayManifest);
@@ -761,74 +713,6 @@
     }
   }
   $('captureRunButton')?.addEventListener('click',launchSingleCapture);
-
-  async function launchIslandCloseup24Capture(){
-    if(captureLaunching)return;
-    const status=$('captureCloseup24Status');
-    const button=$('captureCloseup24Button');
-    saveToken();
-    if(!currentToken){
-      const details=$('tokenDetails');
-      if(details)details.open=true;
-      status.textContent='Abre Conexión avanzada, introduce tu token de GitHub con permiso Actions: Read and write y vuelve a pulsar.';
-      $('githubToken')?.focus();
-      return;
-    }
-    captureLaunching=true;
-    button.disabled=true;
-    button.textContent='Preparando las 24 parejas…';
-    status.textContent='Comparando la versión anterior con la arena V4 en la Isla 1.';
-    const existingIds=new Set(latestRuns.map(run=>run.id)),clickedAt=Date.now();
-    const inputs={
-      inspection_level:'deep',
-      capture_island_coast_closeup_24:true,
-      before_ref:CAPTURE_BASELINE
-    };
-    try{
-      const response=await fetch(API+'/actions/workflows/'+WORKFLOW+'/dispatches',{
-        method:'POST',
-        headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+currentToken,'X-GitHub-Api-Version':'2022-11-28','Content-Type':'application/json'},
-        body:JSON.stringify({ref:CAPTURE_BRANCH,inputs})
-      });
-      if(!response.ok){
-        const body=await response.text();
-        throw new Error('GitHub rechazó la comparación ('+response.status+'): '+body.slice(0,260));
-      }
-      status.textContent='Solicitud aceptada. Localizando la comparación…';
-      const run=await findNewDispatch(existingIds,CAPTURE_BRANCH,clickedAt);
-      if(run){
-        selectedRunId=run.id;
-        activeRun=run;
-        status.textContent='Comparación iniciada · ejecución #'+(run.run_number||run.id)+'. Las imágenes aparecerán aquí al verificarse.';
-        await refreshDashboard(true);
-      }else{
-        status.textContent='GitHub aceptó la comparación. El Centro actualizará el estado cuando aparezca la ejecución.';
-        await refreshDashboard(true);
-      }
-    }catch(error){
-      status.textContent='No se pudo iniciar la comparación: '+String(error?.message||error);
-    }finally{
-      captureLaunching=false;
-      button.disabled=false;
-      button.innerHTML='<span aria-hidden="true">▧</span> Comparar arena V4 · 24 parejas';
-    }
-  }
-  $('captureCloseup24Button')?.addEventListener('click',launchIslandCloseup24Capture);
-
-  const capturePhaseSelect=$('capturePhase');
-  function syncCapturePhaseChoices(){
-    const selected=capturePhaseSelect?.value||'dawn';
-    document.querySelectorAll('[data-capture-phase-choice]').forEach(button=>
-      button.setAttribute('aria-pressed',String(button.dataset.capturePhaseChoice===selected)));
-  }
-  document.querySelectorAll('[data-capture-phase-choice]').forEach(button=>button.addEventListener('click',()=>{
-    if(!capturePhaseSelect)return;
-    capturePhaseSelect.value=button.dataset.capturePhaseChoice||'dawn';
-    capturePhaseSelect.dispatchEvent(new Event('change',{bubbles:true}));
-    syncCapturePhaseChoices();
-  }));
-  capturePhaseSelect?.addEventListener('change',syncCapturePhaseChoices);
-  syncCapturePhaseChoices();
 
   function metricDelta(before,after,direction){
     if(!Number.isFinite(Number(before))||!Number.isFinite(Number(after)))return {label:'Sin comparación',kind:'neutral'};
@@ -1051,7 +935,7 @@
     }
     return '';
   }
-  function renderRecentCaptureViews(data){
+  function renderIslandGallery(data){
     const grid=$('captureRecentGrid');
     const meta=$('captureRecentMeta');
     if(!grid)return;
@@ -1059,71 +943,81 @@
     const previews=data?.previews||{};
     const beforeBuild=String(data?.builds?.before?.build||'ANTES');
     const afterBuild=String(data?.builds?.after?.build||'DESPUÉS');
-    const islands=new Map();
-    const sourceRank=id=>id.startsWith('latest:')?5:id.startsWith('recent:')?4:id.startsWith('focus:')?3:id.startsWith('original:')?1:2;
+    const groups=new Map();
+    const sourceRank=id=>id.startsWith('latest:')?5:id.startsWith('recent:')?4:id.startsWith('focus:')?3:1;
+    const sourceLabel=id=>{
+      if(id.startsWith('latest:'))return 'NUEVA';
+      if(id.startsWith('recent:')){
+        return String(comparisonCatalog?.latest?.runId||'')===String(comparisonCatalog?.recent?.runId||'')
+          ?'NUEVA':'RECIENTE';
+      }
+      return id.startsWith('focus:')?'ENLAZADA':'ARCHIVO';
+    };
     const viewLabel=zone=>{
       const profile=String(zone.cameraProfile||zone.id||'');
       if(profile.includes('wet-dry-transition'))return 'Arena húmeda y seca';
       if(profile.includes('surf-foam'))return 'Espuma y rompiente';
-      const label=String(zone.label||zone.id||'Vista de costa')
-        .replace(/^(?:NUEVAS · ISLA \\d+|RECIENTES · ENCUADRES INDEPENDIENTES|ÚLTIMA TANDA PUBLICADA|PRIMEROS PLANOS RECIENTES · INDEPENDIENTES|PRIMEROS PLANOS ENLAZADOS|COMPARACIONES ENLAZADAS|ARCHIVO HISTÓRICO|ARCHIVO ORIGINAL) · /,'')
-        .replace(/^Isla\s+\d+\s*[—-]\s*/i,'')
-        .replace(/\s*[—-]\s*encuadre\s+\d+(?:\/\d+)?$/i,'').trim();
-      return label||'Vista de costa';
+      let label=String(zone.label||zone.id||'Vista de costa');
+      const prefixes=[
+        'NUEVAS · ISLA 01 · ','NUEVAS · ISLA 1 · ','RECIENTES · ENCUADRES INDEPENDIENTES · ',
+        'ÚLTIMA TANDA PUBLICADA · ','PRIMEROS PLANOS RECIENTES · INDEPENDIENTES · ',
+        'PRIMEROS PLANOS ENLAZADOS · ','COMPARACIONES ENLAZADAS · ','ARCHIVO HISTÓRICO · ','ARCHIVO ORIGINAL · '
+      ];
+      for(const prefix of prefixes){if(label.startsWith(prefix)){label=label.slice(prefix.length);break;}}
+      const islandPrefix=label.match(/^Isla [0-9]+ [—-] /i);
+      if(islandPrefix)label=label.slice(islandPrefix[0].length);
+      return label.trim()||'Vista de costa';
     };
     for(const zone of zones){
       if(!Number.isInteger(zone.islandIndex)||zone.islandIndex<0||zone.islandIndex>12)continue;
       const zonePreviews=previews[zone.id]||zone.previews||{};
       const rows=Array.isArray(zone.phases)?zone.phases:[];
-      const row=rows.find(item=>item.id===activePhase&&item?.before?.cameraVerified===true&&item?.after?.cameraVerified===true&&
-        getPhaseCaptureUrl(zonePreviews,'before',item.id)&&getPhaseCaptureUrl(zonePreviews,'after',item.id))
-        ||rows.find(item=>item.id==='dawn'&&item?.before?.cameraVerified===true&&item?.after?.cameraVerified===true&&
-        getPhaseCaptureUrl(zonePreviews,'before',item.id)&&getPhaseCaptureUrl(zonePreviews,'after',item.id))
-        ||rows.find(item=>item?.before?.cameraVerified===true&&item?.after?.cameraVerified===true&&
-        getPhaseCaptureUrl(zonePreviews,'before',item.id)&&getPhaseCaptureUrl(zonePreviews,'after',item.id));
+      const usable=row=>row?.before?.cameraVerified===true&&row?.after?.cameraVerified===true&&
+        getPhaseCaptureUrl(zonePreviews,'before',row.id)&&getPhaseCaptureUrl(zonePreviews,'after',row.id);
+      const row=rows.find(item=>item.id===activePhase&&usable(item))||
+        rows.find(item=>item.id==='dawn'&&usable(item))||rows.find(usable);
       if(!row)continue;
-      const index=zone.islandIndex;
+      const id=String(zone.id||'');
+      const source=sourceLabel(id);
       const profile=String(zone.cameraProfile||zone.id||'');
-      const source=String(zone.id||'');
-      const candidate={
-        zoneId:String(zone.id),phaseId:row.id,islandIndex:index,
-        view:viewLabel(zone),profile,
+      const item={
+        zoneId:id,phaseId:row.id,islandIndex:zone.islandIndex,
+        view:viewLabel(zone),profile,source,
         before:getPhaseCaptureUrl(zonePreviews,'before',row.id),
         after:getPhaseCaptureUrl(zonePreviews,'after',row.id),
-        source:source.startsWith('latest:')?'NUEVA':
-          source.startsWith('recent:')?(index===0&&comparisonCatalog?.latest?.runId===comparisonCatalog?.recent?.runId?'NUEVA':'RECIENTE'):
-          source.startsWith('focus:')?'PRIMER PLANO':'ARCHIVO',
-        score:sourceRank(source)*100+(profile.includes('wet-dry-transition')?8:0)+(activeCompareZone===zone.id?1000:0)
+        score:sourceRank(id)*100+(profile.includes('wet-dry-transition')?8:0)+(activeCompareZone===id?1000:0)
       };
-      if(!islands.has(index))islands.set(index,{index,views:[],preferred:null});
-      const group=islands.get(index);
-      group.views.push(candidate);
-      if(!group.preferred||candidate.score>group.preferred.score)group.preferred=candidate;
+      if(!groups.has(zone.islandIndex))groups.set(zone.islandIndex,{index:zone.islandIndex,views:[],preferred:null});
+      const group=groups.get(zone.islandIndex);
+      group.views.push(item);
+      if(!group.preferred||item.score>group.preferred.score)group.preferred=item;
     }
-    const selected=[...islands.values()].sort((a,b)=>a.index-b.index);
-    if(meta)meta.textContent=selected.length?selected.length+' islas · '+selected.reduce((sum,item)=>sum+item.views.length,0)+' vistas guardadas':'Esperando capturas verificadas';
-    if(!selected.length){
-      grid.innerHTML='<div class="capture-recent-empty">Las tarjetas de las islas aparecerán aquí cuando haya comparaciones verificadas.</div>';
+    const islands=[...groups.values()].sort((a,b)=>a.index-b.index);
+    if(meta)meta.textContent=islands.length
+      ?islands.length+' islas · '+islands.reduce((sum,item)=>sum+item.views.length,0)+' vistas guardadas'
+      :'Esperando capturas verificadas';
+    if(!islands.length){
+      grid.innerHTML='<div class="capture-recent-empty">Las islas aparecerán aquí cuando haya comparaciones verificadas.</div>';
       return;
     }
-    grid.innerHTML=selected.map(group=>{
+    grid.innerHTML=islands.map(group=>{
       const item=group.preferred;
-      const isSelected=group.views.some(view=>view.zoneId===activeCompareZone);
+      const selected=group.views.some(view=>view.zoneId===activeCompareZone);
       const counts={
         fresh:group.views.filter(view=>view.source==='NUEVA').length,
         recent:group.views.filter(view=>view.source==='RECIENTE').length,
-        linked:group.views.filter(view=>view.source==='PRIMER PLANO').length,
+        linked:group.views.filter(view=>view.source==='ENLAZADA').length,
         archive:group.views.filter(view=>view.source==='ARCHIVO').length
       };
-      const viewSummary=[
+      const summary=[
         counts.fresh?counts.fresh+' nuevas':null,
         counts.recent?counts.recent+' recientes':null,
-        counts.linked?counts.linked+' primeros planos':null,
+        counts.linked?counts.linked+' enlazadas':null,
         counts.archive?counts.archive+' archivo':null
       ].filter(Boolean).join(' · ');
-      return '<button class="capture-recent-card capture-island-card'+(isSelected?' is-selected':'')+'" type="button" data-recent-zone="'+esc(item.zoneId)+'" data-recent-phase="'+esc(item.phaseId)+'" data-island-index="'+group.index+'" aria-pressed="'+String(isSelected)+'" aria-label="Abrir Isla '+(group.index+1)+', '+esc(item.view)+'">'+
+      return '<button class="capture-recent-card capture-island-card'+(selected?' is-selected':'')+'" type="button" data-recent-zone="'+esc(item.zoneId)+'" data-recent-phase="'+esc(item.phaseId)+'" data-island-index="'+group.index+'" aria-pressed="'+String(selected)+'" aria-label="Abrir Isla '+(group.index+1)+', '+esc(item.view)+'">'+
         '<span class="capture-recent-image"><img src="'+esc(item.after)+'" alt="Miniatura de Isla '+(group.index+1)+' · '+esc(item.view)+'" loading="lazy" decoding="async"><span>DESPUÉS · v'+esc(afterBuild)+'</span></span>'+
-        '<span class="capture-recent-card-copy"><strong>Isla '+String(group.index+1).padStart(2,'0')+'</strong><small>'+esc(item.view)+'</small><small class="capture-island-source">'+esc(item.source)+' · '+esc(viewSummary||'1 vista guardada')+'</small><small class="capture-island-version">v'+esc(beforeBuild)+' → v'+esc(afterBuild)+'</small></span>'+
+        '<span class="capture-recent-card-copy"><strong>Isla '+String(group.index+1).padStart(2,'0')+'</strong><small>'+esc(item.view)+'</small><small class="capture-island-source">'+esc(summary||'Vista guardada')+'</small><small class="capture-island-version">v'+esc(beforeBuild)+' → v'+esc(afterBuild)+'</small></span>'+
       '</button>';
     }).join('');
     grid.querySelectorAll('[data-recent-zone]').forEach(button=>button.addEventListener('click',()=>{
@@ -1637,13 +1531,6 @@
     }
     updateCaptureDownloadButtons();
   }
-  function syncDifferenceScopeButtons(){
-    document.querySelectorAll('[data-difference-scope]').forEach(button=>{
-      const mode=button.dataset.differenceScope==='sand'?'sand':'scene';
-      button.disabled=mode==='sand'&&!activeDifferenceSandUrl;
-      button.setAttribute('aria-pressed',String(mode===differenceScope));
-    });
-  }
   async function downloadCurrentCapture(kind){
     const ids={before:'beforeImage',after:'afterImage',difference:'differenceImage'};
     const image=$(ids[kind]);
@@ -1712,6 +1599,95 @@
       updateCaptureDownloadButtons();
     }
   }
+  // Keep the new Island 1 batch discoverable before the linked and archived camera sets.
+  // The searchable mobile chooser is built from the same verified public comparison catalogue.
+  function zonePickerGroup(zone){
+    const id=String(zone?.id||'');
+    if(id.startsWith('latest:')||id.startsWith('recent:'))return {key:'new',label:'NUEVAS CAPTURAS',badge:'NUEVA'};
+    if(id.startsWith('focus:'))return {key:'linked',label:'PRIMEROS PLANOS ENLAZADOS',badge:'ENLAZADA'};
+    return {key:'archive',label:'ARCHIVO ORIGINAL',badge:'ARCHIVO'};
+  }
+  function zonePickerTitle(zone){
+    return String(zone?.label||zone?.id||'Comparación')
+      .replace(/^(?:ÚLTIMA TANDA PUBLICADA|PRIMEROS PLANOS RECIENTES · INDEPENDIENTES|PRIMEROS PLANOS ENLAZADOS|ARCHIVO ORIGINAL)\s*[·:]\s*/i,'')
+      .replace(/^PRIMER PLANO\s*[·:]\s*/i,'');
+  }
+  function zonePickerProfile(zone){
+    const profile=String(zone?.cameraProfile||zone?.capturePurpose||'');
+    if(profile==='surf-foam')return 'Espuma y rompiente';
+    if(profile==='wet-dry-transition')return 'Arena húmeda y seca';
+    const title=zonePickerTitle(zone).replace(/^Isla\s+0*\d+\s*[—–-]\s*/i,'');
+    return title.replace(/\s*[—–-]\s*encuadre\s+\d+\/\d+$/i,'').trim()||'Vista costera';
+  }
+  function setZonePickerOpen(open){
+    const menu=$('compareZoneMenu'),trigger=$('compareZoneTrigger');
+    if(!menu||!trigger)return;
+    menu.hidden=!open;
+    trigger.setAttribute('aria-expanded',String(!!open));
+    trigger.classList.toggle('is-open',!!open);
+    if(open){filterZonePickerOptions();$('compareZoneSearch')?.focus();}
+  }
+  function filterZonePickerOptions(){
+    const search=$('compareZoneSearch'),list=$('compareZoneOptions');
+    if(!search||!list)return;
+    const query=search.value.trim().toLocaleLowerCase('es');
+    list.querySelectorAll('[data-compare-zone-option]').forEach(button=>{
+      button.hidden=!!query&&!button.textContent.toLocaleLowerCase('es').includes(query);
+    });
+    list.querySelectorAll('[data-zone-picker-group]').forEach(group=>{
+      group.hidden=!group.querySelector('[data-compare-zone-option]:not([hidden])');
+    });
+  }
+  function renderZonePicker(zones,selectedZone){
+    const trigger=$('compareZoneTrigger'),menu=$('compareZoneMenu'),list=$('compareZoneOptions');
+    const native=$('compareZone'),title=$('compareZoneCurrent'),badge=$('compareZoneBadge');
+    if(!trigger||!menu||!list||!native)return;
+    if(!Array.isArray(zones)||!zones.length||!selectedZone){
+      trigger.disabled=true;
+      if(title)title.textContent='Esperando nuevas capturas…';
+      if(badge)badge.textContent='SIN CAPTURAS';
+      list.replaceChildren();native.disabled=true;return;
+    }
+    trigger.disabled=false;
+    const group=zonePickerGroup(selectedZone);
+    const island=Number.isInteger(selectedZone.islandIndex)?selectedZone.islandIndex+1:null;
+    if(badge)badge.textContent=group.key==='new'?(island?'NUEVA · ISLA '+String(island).padStart(2,'0'):'NUEVA TANDA'):group.badge;
+    const view=zonePickerTitle(selectedZone).match(/encuadre\s+\d+\/\d+/i);
+    if(title)title.textContent=zonePickerProfile(selectedZone)+(view?' · '+view[0]:'');
+    const signature=zones.map(zone=>String(zone.id)+':'+String(zone.label||'')).join('|');
+    if(native.dataset.signature!==signature){
+      native.replaceChildren();
+      zones.forEach(zone=>{const option=document.createElement('option');option.value=zone.id;option.textContent=zone.label||zone.id;native.appendChild(option);});
+      native.dataset.signature=signature;
+    }
+    native.disabled=false;native.value=selectedZone.id;
+    list.replaceChildren();
+    [
+      {key:'new',label:'NUEVAS CAPTURAS'},
+      {key:'linked',label:'PRIMEROS PLANOS ENLAZADOS'},
+      {key:'archive',label:'ARCHIVO ORIGINAL'}
+    ].forEach(definition=>{
+      const items=zones.filter(zone=>zonePickerGroup(zone).key===definition.key);
+      if(!items.length)return;
+      const section=document.createElement('section');
+      section.className='capture-zone-option-group';section.dataset.zonePickerGroup=definition.key;
+      const heading=document.createElement('h5');heading.className='capture-zone-option-heading';
+      heading.textContent=definition.label+(definition.key==='new'?' · '+items.length+' vistas':' · '+items.length+' zonas');
+      section.appendChild(heading);
+      items.forEach(zone=>{
+        const button=document.createElement('button');
+        button.type='button';button.className='capture-zone-option';button.dataset.compareZoneOption=zone.id;
+        button.setAttribute('role','option');button.setAttribute('aria-selected',String(zone.id===selectedZone.id));
+        const number=Number.isInteger(zone.islandIndex)?String(zone.islandIndex+1).padStart(2,'0'):'—';
+        const zoneView=zonePickerTitle(zone).match(/encuadre\s+(\d+\/\d+)/i);
+        button.innerHTML='<span class="capture-zone-option-copy"><small>ISLA '+number+(zoneView?' · VISTA '+esc(zoneView[1]):'')+'</small><strong>'+esc(zonePickerProfile(zone))+'</strong></span><span class="capture-zone-option-mark" aria-hidden="true">'+(zone.id===selectedZone.id?'✓':'›')+'</span>';
+        section.appendChild(button);
+      });
+      list.appendChild(section);
+    });
+    filterZonePickerOptions();
+  }
+
   function setCompareControlsEnabled(enabled,hasDifference=false){
     const range=$('compareRange'),reset=$('compareReset'),fullscreen=$('compareFullscreen'),difference=$('differenceToggle');
     if(range)range.disabled=!enabled||comparisonMode==='side-by-side';
@@ -1736,43 +1712,7 @@
   }
 
   setCompareControlsEnabled(false);
-  function renderLiveCapturePreview(){
-    const panel=$('liveCapturePreview');
-    if(!panel)return;
-    const live=liveCaptureProgress&&String(liveCaptureProgress.runId)===String(activeRun?.id)?liveCaptureProgress:null;
-    const progress=live?.progress||null;
-    if(!live||!progress||!['running','completed'].includes(live.status)||String(publishedComparisonRun?.id)===String(activeRun?.id)&&hasPublishedComparison(publishedComparisonData)){
-      panel.hidden=true;return;
-    }
-    panel.hidden=false;
-    const percent=Math.max(0,Math.min(100,Number(progress.percent)||0));
-    const expected=Number(progress.expected)||0;
-    const before=Number(progress.beforeVerified)||0,after=Number(progress.afterVerified)||0;
-    $('liveCaptureCount').textContent=number(progress.verifiedPairs,0)+' / '+number(expected,0)+' parejas';
-    $('liveCaptureProgressBar').style.width=percent+'%';
-    const stage=progress.stage==='before'?'Fotografiando ANTES':progress.stage==='after'?'Fotografiando DESPUÉS':progress.stage==='validation'?'Verificando comparaciones':'Preparando captura';
-    const latest=Array.isArray(live.livePairs)?live.livePairs.filter(item=>item.cameraVerified===true).slice(-1)[0]:null;
-    const latestLabel=latest?(latest.zoneLabel||latest.zoneId)+' · '+(PHASES.find(phase=>phase.id===latest.phaseId)?.label||latest.phaseId):'';
-    $('liveCaptureTitle').textContent=latestLabel||'Isla 1 · preparando primeros planos';
-    $('liveCaptureMessage').textContent=stage+' · '+number(percent,0)+'% completado · ANTES '+before+'/'+expected+' · DESPUÉS '+after+'/'+expected+
-      (latest?' · Última pareja verificada: '+latestLabel+'.':' · Las imágenes se mostrarán al verificar la primera pareja.');
-    const pairPanel=$('liveCapturePreviewPair');
-    const beforeUrl=latest?safeComparisonUrl(latest.beforeUrl):'';
-    const afterUrl=latest?safeComparisonUrl(latest.afterUrl):'';
-    if(!beforeUrl||!afterUrl){pairPanel.hidden=true;return;}
-    pairPanel.hidden=false;
-    const cache='?live='+encodeURIComponent(live.updatedAt||progress.updatedAt||'');
-    const beforeImage=$('liveBeforePreview'),afterImage=$('liveAfterPreview');
-    if(beforeImage.dataset.liveUrl!==beforeUrl){
-      beforeImage.dataset.liveUrl=beforeUrl;beforeImage.src=beforeUrl+cache;
-    }
-    if(afterImage.dataset.liveUrl!==afterUrl){
-      afterImage.dataset.liveUrl=afterUrl;afterImage.src=afterUrl+cache;
-    }
-  }
-
   function renderCompare(manifest,forceRetry=false){
-    renderLiveCapturePreview();
     const reportComparison=manifest?.results?.beforeAfter;
     const publishedData=hasPublishedComparison(publishedComparisonData)?publishedComparisonData:reportComparison;
     const publishedReady=hasPublishedComparison(publishedData)&&publishedData?.previewPersistence?.completeness==='complete';
@@ -1780,13 +1720,12 @@
     // backward-compatible fallback. A local ZIP is only used when neither exists.
     const data=publishedReady?publishedData:(importedComparison||publishedData);
     const previews=data?.previews||{},zones=Array.isArray(data?.zones)?data.zones:[];
-    renderRecentCaptureViews(data);
     const automaticStatus=$('compareImportStatus');
     if(automaticStatus&&publishedReady){
       const verifiedPairs=countVerifiedComparisonPairs(publishedData);
       if(publishedData.sourceSets){
         const recentSummary=publishedData.sourceSets.recentPairCount
-          ?' · Primeros planos recientes: '+publishedData.sourceSets.recentPairCount+' parejas (encuadre independiente; no emparejado con las cámaras antiguas)'
+          ?' · Nuevos primeros planos: '+publishedData.sourceSets.recentPairCount+' parejas (encuadre independiente; no emparejado con las cámaras antiguas)'
           :'';
         const latestSummary=publishedData.sourceSets.latestPairCount
           ?' · Última tanda automática: '+publishedData.sourceSets.latestPairCount+' parejas'
@@ -1794,13 +1733,10 @@
         automaticStatus.textContent='Archivo original: '+publishedData.sourceSets.originalPairCount+' parejas · Primeros planos enlazados: '+publishedData.sourceSets.focusedPairCount+' parejas'+recentSummary+latestSummary+' · '+zones.length+' zonas cargadas · '+(publishedData.builds?.before?.build||'ANTES')+' → '+(publishedData.builds?.after?.build||'DESPUÉS')+'. Todo listo; no hace falta importar ningún ZIP.';
       }else{
         automaticStatus.textContent='Comparación cargada automáticamente · '+zones.length+' zonas · '+verifiedPairs+' parejas verificadas · '+(publishedData.builds?.before?.build||'ANTES')+' → '+(publishedData.builds?.after?.build||'DESPUÉS')+'. No hace falta importar el ZIP.';
+      if(comparisonCatalogWarning)automaticStatus.textContent+=' · '+comparisonCatalogWarning;
       }
     }
-    const liveProgressForRun=liveCaptureProgress&&String(liveCaptureProgress.runId)===String(activeRun?.id)?liveCaptureProgress.progress:null;
-    if(automaticStatus&&liveProgressForRun&&activeRun?.status==='in_progress'){
-      const liveSummary='Nueva tanda en marcha: '+number(liveProgressForRun.percent,0)+'% · '+number(liveProgressForRun.verifiedPairs,0)+' parejas listas · '+formatElapsed(liveProgressForRun.estimatedRemainingMs)+' restantes.';
-      automaticStatus.textContent=publishedReady?automaticStatus.textContent+' · '+liveSummary:liveSummary;
-    }
+    if(!zones.length)renderIslandGallery(data);
     const persistence=data?.previewPersistence||manifest?.capturePersistence;
     const historyLink=$('compareHistoryLink');
     if(historyLink){
@@ -1810,12 +1746,14 @@
       historyLink.href=url||'#';
       historyLink.hidden=!url;
     }
-    $('beforeBuild').textContent=(data?.builds?.before?.build||'—')+(data?.builds?.before?.revision?' · '+String(data.builds.before.revision).slice(0,12):'');
-    $('afterBuild').textContent=(data?.builds?.after?.build||'—')+(data?.builds?.after?.revision?' · '+String(data.builds.after.revision).slice(0,12):'');
+    $('beforeBuild').textContent=data?.builds?.before?.build||'—';
+    $('afterBuild').textContent=data?.builds?.after?.build||'—';
     const zoneSelect=$('compareZone');
     let selectedZone=null,selectedPreviews=null,selectedPhase=null,stripMode=false;
     if(zones.length){
-      if(!activeCompareZone||!zones.some(zone=>zone.id===activeCompareZone))activeCompareZone=zones[0].id;
+      const preferredZone=zones.find(zone=>String(zone.id||'').startsWith('latest:'))||
+        zones.find(zone=>String(zone.id||'').startsWith('recent:'))||zones[0];
+      if(!activeCompareZone||!zones.some(zone=>zone.id===activeCompareZone))activeCompareZone=preferredZone.id;
       selectedZone=zones.find(zone=>zone.id===activeCompareZone)||zones[0];
       selectedPreviews=previews[selectedZone.id]||selectedZone.previews||null;
       if(zoneSelect){
@@ -1823,37 +1761,19 @@
         const signature=zones.map(zone=>zone.id+':'+zone.label).join('|');
         if(zoneSelect.dataset.signature!==signature){
           zoneSelect.replaceChildren();
-          const groups=[
-            {prefix:'latest:',label:'NUEVAS · ISLA 01'},
-            {prefix:'recent:',label:comparisonCatalog?.latest?.runId===comparisonCatalog?.recent?.runId?'NUEVAS · ISLA 01':'RECIENTES · ENCUADRES INDEPENDIENTES'},
-            {prefix:'focus:',label:'COMPARACIONES ENLAZADAS'},
-            {prefix:'original:',label:'ARCHIVO HISTÓRICO'}
-          ];
-          groups.forEach(group=>{
-            const entries=zones.filter(zone=>String(zone.id).startsWith(group.prefix));
-            if(!entries.length)return;
-            const optgroup=document.createElement('optgroup');
-            optgroup.label=group.label;
-            entries.forEach(zone=>{
-              const option=document.createElement('option');
-              option.value=zone.id;
-              option.textContent=(zone.label||zone.id).replace(/^NUEVAS · ISLA 01 · /,'');
-              optgroup.appendChild(option);
-            });
-            zoneSelect.appendChild(optgroup);
+          zones.forEach(zone=>{
+            const option=document.createElement('option');
+            option.value=zone.id;option.textContent=zone.label||zone.id;
+            zoneSelect.appendChild(option);
           });
-          const ungrouped=zones.filter(zone=>!groups.some(group=>String(zone.id).startsWith(group.prefix)));
-          if(ungrouped.length){
-            const optgroup=document.createElement('optgroup');optgroup.label='OTRAS COMPARACIONES';
-            ungrouped.forEach(zone=>{const option=document.createElement('option');option.value=zone.id;option.textContent=zone.label||zone.id;optgroup.appendChild(option);});
-            zoneSelect.appendChild(optgroup);
-          }
           zoneSelect.dataset.signature=signature;
         }
         zoneSelect.disabled=false;
         zoneSelect.value=selectedZone.id;
         if(current&&current!==selectedZone.id)zoneSelect.value=selectedZone.id;
       }
+      renderZonePicker(zones,selectedZone);
+      renderIslandGallery(data);
       const island=Number.isInteger(selectedZone.islandIndex)?' · Isla '+(selectedZone.islandIndex+1):'';
       $('compareZoneMeta').textContent=(selectedZone.label||selectedZone.id)+island+' · cámara y hora sincronizadas en ambos builds';
       const phaseRows=selectedZone.phases||selectedPreviews?.phases||[];
@@ -1869,27 +1789,20 @@
       const phaseBeforeUrl=getPhaseCaptureUrl(selectedPreviews,'before',activePhase);
       const phaseAfterUrl=getPhaseCaptureUrl(selectedPreviews,'after',activePhase);
       const phaseDifferenceUrl=getPhaseCaptureUrl(selectedPreviews,'difference',activePhase);
-      const phaseSandDifferenceUrl=getPhaseCaptureUrl(selectedPreviews,'sandDifference',activePhase);
       const cameraVerified=phase=>!!(phase?.before?.cameraVerified&&phase?.after?.cameraVerified);
       const phaseHasImages=phaseId=>!!(getPhaseCaptureUrl(selectedPreviews,'before',phaseId)&&getPhaseCaptureUrl(selectedPreviews,'after',phaseId));
       const availablePhases=phaseRows.filter(phase=>cameraVerified(phase)&&phaseHasImages(phase.id)).length;
       const ready=!!cameraVerified(selectedPhase)&&!!phaseBeforeUrl&&!!phaseAfterUrl;
       const setCompareText=(id,value)=>{const target=$(id);if(target)target.textContent=value;};
       const phaseIndexForHeading=PHASES.findIndex(phase=>phase.id===activePhase);
-      activeDifferenceSceneUrl=phaseDifferenceUrl;
-      activeDifferenceSandUrl=phaseSandDifferenceUrl;
-      activeDifferencePhaseIndex=phaseIndexForHeading;
-      activeDifferenceStrip=legacyStripMode;
-      if(differenceScope==='sand'&&!activeDifferenceSandUrl)differenceScope='scene';
-      syncDifferenceScopeButtons();
       const phaseComparison=selectedPhase?.comparison||{};
-      const sandRegion=phaseComparison.sandRegion||{};
-      const measuredZoneSandRatios=phaseRows.map(row=>row?.comparison?.sandRegion?.changedPixelRatio).filter(value=>value!==null&&value!==undefined&&Number.isFinite(Number(value))).map(Number);
-      const zoneSandAverage=measuredZoneSandRatios.length
-        ?measuredZoneSandRatios.reduce((sum,value)=>sum+value,0)/measuredZoneSandRatios.length:null;
+      const measuredZoneRatios=phaseRows.map(row=>row?.comparison?.changedPixelRatio).filter(value=>value!==null&&value!==undefined&&Number.isFinite(Number(value))).map(Number);
+      const zoneAverage=selectedZone.averageChangedPixelRatio!==null&&selectedZone.averageChangedPixelRatio!==undefined
+        ?Number(selectedZone.averageChangedPixelRatio)
+        :measuredZoneRatios.length?measuredZoneRatios.reduce((sum,value)=>sum+value,0)/measuredZoneRatios.length:null;
       setCompareText('compareZoneCount',String(zones.length));
       setCompareText('comparePhaseCount',availablePhases+' / '+phaseRows.length);
-      setCompareText('compareZoneDelta',zoneSandAverage!==null?number(zoneSandAverage*100,1)+'%':'—');
+      setCompareText('compareZoneDelta',zoneAverage!==null&&zoneAverage!==undefined&&Number.isFinite(Number(zoneAverage))?number(Number(zoneAverage)*100,1)+'%':'—');
       setCompareText('compareCaptureState',availablePhases===phaseRows.length&&phaseRows.length>0?'Completa':availablePhases>0?'Parcial':'Pendiente');
       setCompareText('compareCaptureStateNote',availablePhases+' de '+phaseRows.length+' horas verificadas');
       setCompareText('compareOverallStatus',ready?'COMPARACIÓN DISPONIBLE':availablePhases?'EVIDENCIA PARCIAL':'ESPERANDO CAPTURAS');
@@ -1898,12 +1811,8 @@
       setCompareText('compareCameraStatus',cameraVerified(selectedPhase)?'Verificada en ambos builds':'Pendiente de verificar');
       setCompareText('compareMeanDelta',phaseComparison.meanAbsoluteRgbDelta!==null&&phaseComparison.meanAbsoluteRgbDelta!==undefined?number(phaseComparison.meanAbsoluteRgbDelta,2)+' / 255 RGB':'—');
       setCompareText('compareEdgeDelta',phaseComparison.edgeEnergyDeltaPct!==null&&phaseComparison.edgeEnergyDeltaPct!==undefined?(Number(phaseComparison.edgeEnergyDeltaPct)>0?'+':'')+number(phaseComparison.edgeEnergyDeltaPct,1)+'%':'—');
-      setCompareText('compareSandDelta',sandRegion.status==='measured'&&sandRegion.changedPixelRatio!==null&&sandRegion.changedPixelRatio!==undefined?number(Number(sandRegion.changedPixelRatio)*100,1)+'%':sandRegion.status==='insufficient-sand-pixels'?'No medible':'—');
-      setCompareText('compareSandCoverage',sandRegion.maskCoveragePct!==null&&sandRegion.maskCoveragePct!==undefined?number(sandRegion.maskCoveragePct,1)+'% de la imagen':'Sin superficie localizada');
       setCompareText('compareCaptureStatus',ready?'Lista · cámara verificada':'No disponible para esta hora');
-      const beforeVersionLabel=(data?.builds?.before?.build||'Anterior')+(data?.builds?.before?.revision?' · '+String(data.builds.before.revision).slice(0,12):'');
-      const afterVersionLabel=(data?.builds?.after?.build||'Nueva')+(data?.builds?.after?.revision?' · '+String(data.builds.after.revision).slice(0,12):'');
-      setCompareText('compareVersionPair',beforeVersionLabel+' → '+afterVersionLabel);
+      setCompareText('compareVersionPair',(data?.builds?.before?.build||'Anterior')+' → '+(data?.builds?.after?.build||'Nueva'));
       setCompareText('phaseName',PHASES[phaseIndexForHeading]?.label||activePhase);
       setCompareText('phaseTime',PHASES[phaseIndexForHeading]?.time||'');
       document.querySelectorAll('[data-phase]').forEach(button=>{
@@ -1927,40 +1836,30 @@
         if(placeholder)placeholder.textContent=button.disabled?'Pendiente':'Imagen lista';
       });
       if(!ready){
-        activeDifferenceSceneUrl='';activeDifferenceSandUrl='';syncDifferenceScopeButtons();
         setCompareControlsEnabled(false);
         setCompareImageFrame($('beforeImage'),null,0,true);
         setCompareImageFrame($('afterImage'),null,0,true);
         setCompareImageFrame($('differenceImage'),null,0,true);
         const persistence=data?.previewPersistence||manifest?.capturePersistence;
-        const live=liveCaptureProgress&&String(liveCaptureProgress.runId)===String(activeRun?.id)?liveCaptureProgress:null;
-        const liveProgress=live?.progress||null;
-        const last=liveProgress?.lastCapture;
-        const liveProgressMessage=liveProgress&&activeRun?.status==='in_progress'
-          ?'Capturas en curso: '+number(liveProgress.percent,0)+'% · ANTES '+number(liveProgress.beforeVerified,0)+'/'+number(liveProgress.expected,0)+
-            ' · DESPUÉS '+number(liveProgress.afterVerified,0)+'/'+number(liveProgress.expected,0)+
-            ' · '+formatElapsed(liveProgress.estimatedRemainingMs)+' restantes.'+
-            (last?' Última: '+(last.build==='before'?'ANTES':'DESPUÉS')+' · '+last.zoneId+'/'+last.phase+'.':'')
-          :'';
         const message=persistence?.status==='published'&&persistence?.completeness==='partial'
           ?'Se han guardado las capturas válidas de esta ejecución, pero la comparación quedó incompleta. Revisa las fases disponibles.'
           :persistence?.status==='failed'
           ?'Las capturas se generaron, pero no se confirmó su guardado: '+String(persistence.error||'error de almacenamiento')
           :manifest?._isLastGood
             ?'Se muestran las últimas capturas guardadas del informe anterior.'
-            :manifest?.level&&manifest.level!=='deep'
+            :manifest?.level!=='deep'
               ?'Esta ejecución no genera comparativas. Inicia una inspección en nivel Profundo para crear y guardar capturas.'
-              :liveProgressMessage|| (activeRun?.status==='in_progress'
+              :activeRun?.status==='in_progress'
                 ?'La inspección sigue en curso. Las imágenes aparecerán cuando termine la captura y se guarden en el historial.'
                 :activeRun?.status==='queued'
                   ?'La inspección está en cola. Las capturas aparecerán cuando se ejecute el nivel Profundo.'
-                  :'La inspección terminó sin imágenes publicadas. Revisa los archivos de la ejecución.');
+                  :'La inspección terminó sin imágenes publicadas. Revisa los archivos de la ejecución.';
         const archiveUrl=manifest?._sourceRun?.html_url?manifest._sourceRun.html_url+'#artifacts':'';
         setCompareEmpty('Capturas pendientes',message,false,archiveUrl);
         $('phaseMeta').textContent=availablePhases+' / '+phaseRows.length+' horas disponibles';
-        setCompareText('compareCaptureState',liveProgress?'En curso':persistence?.status==='failed'?'No guardadas':persistence?.completeness==='partial'?'Parciales':'Pendiente');
-        setCompareText('compareCaptureStatus',liveProgress?number(liveProgress.percent,0)+'% · '+number(liveProgress.verifiedPairs,0)+' parejas listas':'Esperando archivos');
-        setCaptureSaveStatus(liveProgress?'Guardando cada imagen automáticamente · Tiempo estimado: '+formatElapsed(liveProgress.estimatedRemainingMs)+'.':persistence?.status==='failed'?'El último guardado falló: '+String(persistence.error||'error de almacenamiento'):persistence?.completeness==='partial'?'Capturas parciales guardadas · '+(persistence.assets||0)+' archivos.':'Las descargas se activan al cargar las imágenes.');
+        setCompareText('compareCaptureState',persistence?.status==='failed'?'No guardadas':persistence?.completeness==='partial'?'Parciales':'Pendiente');
+        setCompareText('compareCaptureStatus','Esperando archivos');
+        setCaptureSaveStatus(persistence?.status==='failed'?'El último guardado falló: '+String(persistence.error||'error de almacenamiento'):persistence?.completeness==='partial'?'Capturas parciales guardadas · '+(persistence.assets||0)+' archivos.':'Las descargas se activan al cargar las imágenes.');
         return;
       }
       setCompareControlsEnabled(false);
@@ -1970,8 +1869,7 @@
       const phaseIndex=PHASES.findIndex(phase=>phase.id===activePhase);
       setCompareImageFrame($('beforeImage'),phaseBeforeUrl,phaseIndex,legacyStripMode,forceRetry);
       setCompareImageFrame($('afterImage'),phaseAfterUrl,phaseIndex,legacyStripMode,forceRetry);
-      const visibleDifferenceUrl=differenceScope==='sand'&&phaseSandDifferenceUrl?phaseSandDifferenceUrl:phaseDifferenceUrl;
-      setCompareImageFrame($('differenceImage'),visibleDifferenceUrl,phaseIndex,legacyStripMode,forceRetry);
+      setCompareImageFrame($('differenceImage'),phaseDifferenceUrl,phaseIndex,legacyStripMode,forceRetry);
       const persistence=data?.previewPersistence||manifest?.capturePersistence;
       const sourceLabel=manifest?._isLastGood&&manifest?._sourceRun?' · informe #'+(manifest._sourceRun.run_number||'anterior'):'';
       if(persistence?.status==='published'){
@@ -1990,17 +1888,11 @@
       }
       $('phaseName').textContent=PHASES[phaseIndex]?.label||activePhase;
       $('phaseTime').textContent=PHASES[phaseIndex]?.time||'';
-      $('beforeTag').textContent='ANTES · '+(data?.builds?.before?.build||'versión anterior')+(data?.builds?.before?.revision?' · '+String(data.builds.before.revision).slice(0,12):'');
-      $('afterTag').textContent='DESPUÉS · '+(data?.builds?.after?.build||'candidata')+(data?.builds?.after?.revision?' · '+String(data.builds.after.revision).slice(0,12):'');
+      $('beforeTag').textContent='ANTES · '+(data?.builds?.before?.build||'versión anterior');
+      $('afterTag').textContent='DESPUÉS · '+(data?.builds?.after?.build||'candidata');
       const comparison=selectedPhase?.comparison;
-      const wholeFrameChanged=comparison?.changedPixelRatio;
-      const sandChanged=comparison?.sandRegion?.changedPixelRatio;
-      const sandIsMeasured=comparison?.sandRegion?.status==='measured';
-      const sandLabel=sandIsMeasured&&sandChanged!==null&&sandChanged!==undefined&&Number.isFinite(Number(sandChanged))
-        ?'Arena '+number(Number(sandChanged)*100,1)+'% distinta':'Arena sin medir';
-      const frameLabel=wholeFrameChanged!==null&&wholeFrameChanged!==undefined&&Number.isFinite(Number(wholeFrameChanged))
-        ?'Imagen completa '+number(Number(wholeFrameChanged)*100,1)+'%':'Imagen completa sin medir';
-      $('phaseMeta').textContent='Zona '+(zones.findIndex(zone=>zone.id===selectedZone.id)+1)+' / '+zones.length+' · '+sandLabel+' · '+frameLabel;
+      const changed=comparison?.changedPixelRatio;
+      $('phaseMeta').textContent='Zona '+(zones.findIndex(zone=>zone.id===selectedZone.id)+1)+' / '+zones.length+' · '+(changed!=null?number(changed*100,1)+'% de píxeles distintos':availablePhases+' horas capturadas');
       updateCompareOverlay();
       return;
     }
@@ -2048,8 +1940,8 @@
     if(selected.difference)setCompareImageFrame(differenceImage,selected.difference,0,false,forceRetry);else setCompareImageFrame(differenceImage,null,0,false);
     $('phaseName').textContent=PHASES.find(p=>p.id===activePhase)?.label||activePhase;
     $('phaseTime').textContent=PHASES.find(p=>p.id===activePhase)?.time||'';
-    $('beforeTag').textContent='ANTES · '+(data?.builds?.before?.build||'versión anterior')+(data?.builds?.before?.revision?' · '+String(data.builds.before.revision).slice(0,12):'');
-    $('afterTag').textContent='DESPUÉS · '+(data?.builds?.after?.build||'candidata')+(data?.builds?.after?.revision?' · '+String(data.builds.after.revision).slice(0,12):'');
+    $('beforeTag').textContent='ANTES · '+(data?.builds?.before?.build||'versión anterior');
+    $('afterTag').textContent='DESPUÉS · '+(data?.builds?.after?.build||'candidata');
     const comparison=data?.phases?.find(p=>p.id===activePhase)?.comparison;
     $('phaseMeta').textContent=ready.length+' / 4 fases · '+(comparison?.changedPixelRatio!=null?number(comparison.changedPixelRatio*100,1)+'% de píxeles distintos':'comparación visual capturada');
     updateCompareOverlay();
@@ -2071,6 +1963,24 @@
   }
   document.querySelectorAll('[data-phase]').forEach(button=>button.addEventListener('click',()=>{activePhase=button.dataset.phase;document.querySelectorAll('[data-phase]').forEach(x=>x.setAttribute('aria-pressed',String(x===button)));renderCompare(progressData);}));
   $('compareZone')?.addEventListener('change',event=>{activeCompareZone=event.target.value;renderCompare(progressData);});
+  $('compareZoneTrigger')?.addEventListener('click',()=>{
+    const menu=$('compareZoneMenu');
+    setZonePickerOpen(!!menu?.hidden);
+  });
+  $('compareZoneSearch')?.addEventListener('input',filterZonePickerOptions);
+  $('compareZoneOptions')?.addEventListener('click',event=>{
+    const option=event.target.closest('[data-compare-zone-option]');
+    if(!option)return;
+    activeCompareZone=option.dataset.compareZoneOption||'';
+    const native=$('compareZone');
+    if(native)native.value=activeCompareZone;
+    setZonePickerOpen(false);
+    renderCompare(progressData);
+  });
+  document.addEventListener('click',event=>{
+    if(!event.target.closest('.capture-zone-picker'))setZonePickerOpen(false);
+  });
+  document.addEventListener('keydown',event=>{if(event.key==='Escape')setZonePickerOpen(false);});
   $('compareDownloadBefore')?.addEventListener('click',()=>downloadCurrentCapture('before'));
   $('compareDownloadAfter')?.addEventListener('click',()=>downloadCurrentCapture('after'));
   $('compareDownloadDifference')?.addEventListener('click',()=>downloadCurrentCapture('difference'));
@@ -2120,15 +2030,6 @@
     if(comparePointerId===event.pointerId){comparePointerId=null;compareStagePointer.classList.remove('is-dragging');}
   });
   $('differenceToggle').addEventListener('change',event=>{differenceVisible=event.target.checked;updateCompareOverlay();});
-  document.querySelectorAll('[data-difference-scope]').forEach(button=>button.addEventListener('click',()=>{
-    const requested=button.dataset.differenceScope==='sand'?'sand':'scene';
-    if(requested==='sand'&&!activeDifferenceSandUrl)return;
-    differenceScope=requested;
-    syncDifferenceScopeButtons();
-    const url=differenceScope==='sand'?activeDifferenceSandUrl:activeDifferenceSceneUrl;
-    setCompareImageFrame($('differenceImage'),url,activeDifferencePhaseIndex,activeDifferenceStrip,true);
-    updateCompareOverlay();
-  }));
   document.querySelectorAll('[data-compare-preset]').forEach(button=>button.addEventListener('click',()=>{
     comparePosition=Math.max(0,Math.min(100,Number(button.dataset.comparePreset)||0));
     document.querySelectorAll('[data-compare-preset]').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
@@ -2144,20 +2045,32 @@
   async function toggleCompareFullscreen(){
     const stage=$('compareStage');
     if(!stage||stage.hidden)return;
-    try{
-      if(document.fullscreenElement===stage)await document.exitFullscreen();
-      else if(stage.requestFullscreen)await stage.requestFullscreen();
-    }catch(_){
-      if(fullscreenButton)fullscreenButton.title='El navegador no ha permitido ampliar la comparación.';
+    if(stage.classList.contains('is-zoomed')||document.fullscreenElement===stage){
+      if(document.fullscreenElement===stage){try{await document.exitFullscreen();}catch(_){}}
+      stage.classList.remove('is-zoomed');
+      document.body.classList.remove('capture-zoom-open');
+      if(fullscreenButton){fullscreenButton.innerHTML='⛶ <span>Ampliar</span>';fullscreenButton.setAttribute('aria-label','Ampliar comparación');fullscreenButton.setAttribute('aria-pressed','false');}
+      updateCompareOverlay();
+      return;
     }
+    try{if(stage.requestFullscreen)await stage.requestFullscreen();}catch(_){}
+    // Keep a zoomed, full-screen crop even when the browser accepts Fullscreen API.
+    stage.classList.add('is-zoomed');
+    document.body.classList.add('capture-zoom-open');
+    if(fullscreenButton){fullscreenButton.innerHTML='↙ <span>Salir</span>';fullscreenButton.setAttribute('aria-label','Salir de la ampliación');fullscreenButton.setAttribute('aria-pressed','true');}
+    updateCompareOverlay();
   }
   fullscreenButton?.addEventListener('click',toggleCompareFullscreen);
   document.addEventListener('fullscreenchange',()=>{
     if(!fullscreenButton)return;
     const active=document.fullscreenElement===$('compareStage');
-    fullscreenButton.innerHTML=active?'↙ <span>Salir</span>':'⛶ <span>Ampliar</span>';
-    fullscreenButton.setAttribute('aria-label',active?'Salir de pantalla completa':'Ampliar comparación a pantalla completa');
-    fullscreenButton.setAttribute('aria-pressed',String(active));
+    const stage=$('compareStage');
+    if(!active&&stage&&!stage.classList.contains('is-zoomed')){
+      document.body.classList.remove('capture-zoom-open');
+    }
+    fullscreenButton.innerHTML=(active||stage?.classList.contains('is-zoomed'))?'↙ <span>Salir</span>':'⛶ <span>Ampliar</span>';
+    fullscreenButton.setAttribute('aria-label',(active||stage?.classList.contains('is-zoomed'))?'Salir de la ampliación':'Ampliar comparación');
+    fullscreenButton.setAttribute('aria-pressed',String(active||!!stage?.classList.contains('is-zoomed')));
   });
 
   function coordinate(item){const x=Number(item?.position?.x??item?.x),z=Number(item?.position?.z??item?.z);return Number.isFinite(x)&&Number.isFinite(z)?{x,z}:null;}
@@ -2316,18 +2229,6 @@
   const DASHBOARD_REFRESH_INTERVAL_MS=15000;
   loadSessionToken();setLevel('quick');bindEvents();refreshDashboard(true);restoreSavedComparison();
   refreshTimer=setInterval(()=>{if(document.visibilityState==='visible')refreshDashboard(false);},DASHBOARD_REFRESH_INTERVAL_MS);
-  window.setInterval(async()=>{
-    const run=activeRun;
-    if(document.visibilityState!=='visible'||!run||run.status!=='in_progress'||liveCapturePollBusy)return;
-    liveCapturePollBusy=true;
-    try{
-      const snapshot=await fetchLiveCaptureProgress(run);
-      if(snapshot&&String(activeRun?.id)===String(run.id)){
-        liveCaptureProgress=snapshot;liveCaptureRunId=run.id;lastLiveCaptureFetchAt=Date.now();
-        renderLiveCapturePreview();
-      }
-    }finally{liveCapturePollBusy=false;}
-  },4000);
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshDashboard(true);});
   window.addEventListener('online',()=>refreshDashboard(true));
   window.addEventListener('pageshow',()=>{if(document.visibilityState==='visible')refreshDashboard(true);});

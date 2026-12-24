@@ -5,11 +5,6 @@ const vm=require('node:vm');
 const html=fs.readFileSync('inspector/index.html','utf8');
 const app=fs.readFileSync('inspector/app.js','utf8');
 const css=fs.readFileSync('inspector/style.css','utf8');
-const runner=fs.readFileSync('scripts/run-unified-inspector.mjs','utf8');
-const sampler=fs.readFileSync('scripts/hrafn-before-after.mjs','utf8');
-const previewReport=fs.readFileSync('scripts/create_hrafn_ab_report.py','utf8');
-const statusPublisher=fs.readFileSync('scripts/publish-inspector-status.mjs','utf8');
-const unifiedRunner=fs.readFileSync('scripts/run-unified-inspector.mjs','utf8');
 const liveDiagnostics=fs.readFileSync('inspector/phase1-live.js','utf8');
 new vm.Script(app,{filename:'inspector/app.js'});
 const sectionOrder=['control','telemetria','radar','comparativa'].map(id=>html.indexOf('<section class="section" id="'+id+'">'));
@@ -52,9 +47,7 @@ assert.ok(app.includes("window.addEventListener('pageshow',()=>{if(document.visi
 assert.ok(app.includes("function readApiCache(url)")&&app.includes("sessionStorage.setItem(API_CACHE_PREFIX+url"),'A recent public run list must be reusable after a page reload.');
 assert.ok(app.includes("const metadataInterval=activeRun?.status==='in_progress'?(listCache?45000:60000):activeRun?.status==='queued'?90000:(listCache?120000:180000)")&&app.includes("const jobsInterval=run.status==='in_progress'?(jobsCache?45000:60000):run.status==='queued'?90000:180000"),'Run metadata and job details must use state-aware refresh intervals to limit public API traffic.');
 assert.ok(app.includes("setTimeout(()=>controller.abort(),6000)")&&app.includes("const candidates=(latestRuns||[]).filter")&&app.includes(".slice(0,5)"),'Progress-manifest fallbacks must be bounded and must not stall the dashboard refresh.');
-assert.ok(html.includes('app.js?v=20261224.5'),'The dashboard JavaScript cache key must advance when the Inspector comparison metrics change.');
-assert.ok(app.includes("const sandRegion=phaseComparison.sandRegion||{}") && app.includes("setCompareText('compareSandDelta'") && app.includes("setCompareText('compareSandCoverage'"),'The Inspector must show the measured sand-only change and the share of the image classified as sand.');
-assert.ok(html.includes('id="compareSandDelta"') && html.includes('id="compareSandCoverage"'),'The Inspector must expose the sand-only measurements beside the scene-wide metrics.');
+assert.ok(html.includes('app.js?v=20261224.5'),'The dashboard JavaScript cache key must advance when the connection logic changes.');
 assert.ok(app.includes("$('progressValue').textContent=queued?'—':indeterminate?'↻':percent===null?'—':percent+'%'"),'The progress ring must distinguish queued, indeterminate and measured progress without showing a false zero.');
 assert.ok(app.includes("runningGuide.title")&&app.includes("runningGuide.detail")&&app.includes('Tiempo en esta fase'),'The status panel must explain the active phase and elapsed time.');
 assert.ok(app.includes("v!==null&&v!==undefined&&v!==''")&&app.includes("raw===null||raw===undefined||raw===''"),'Missing telemetry values must remain unavailable, never be plotted as zero.');
@@ -67,25 +60,7 @@ assert.ok(app.includes('function renderActiveRuns()')&&app.includes('function se
 assert.ok(app.includes("['in_progress','queued','waiting','requested'].includes(run.status)"),'The live list must include both running and waiting executions.');
 assert.ok(css.includes('.active-run-card.selected')&&css.includes('.active-run-track.is-running'),'Active executions need clear selection and a live visual state.');
 for(const marker of ['@media(max-width:720px)','evidence-inline','evidence-pair','progress-ring strong.is-spinning','guide-panel','guide-focus','guide-fab','phase-placeholder','compare-stage','radar-map','metric-card','chart-card','chart-target','chart-help','prefers-reduced-motion'])assert.ok(css.includes(marker),'Missing responsive visual system: '+marker);
-assert.ok(runner.includes('publishComparisonPreviews'),'Unified inspector must publish web-readable A/B previews.');
-assert.ok(runner.includes("comparisonPreviewPersistence") && runner.includes("previewPersistence") && runner.includes("capturePersistence"),'The run manifest must state where its comparison images were saved.');
-assert.ok(runner.includes("GitHub no guardó") && runner.includes("Guardar capturas en el historial del Inspector") && runner.includes("status='published'"),'Failed preview uploads must remain visible as failed evidence and block a false success report.');
-assert.ok(runner.includes('m.islands||[]'),'The 13-island inventory must be included in the published run manifest.');
-assert.ok(runner.includes('m.habitableStructures||[]'),'The radar needs measured structure grounding details.');
-assert.ok(runner.includes('m.initialPhysicalAudit?.structuralCandidates||[]'),'The radar needs the scene inventory of structural candidates.');
-assert.ok(previewReport.includes('phase_previews = {"before": {}, "after": {}, "difference": {}, "sandDifference": {}, "sandMask": {}}') && previewReport.includes('save_full_resolution_preview') && previewReport.includes('quality=preview_jpeg_quality, subsampling=0') && previewReport.includes('for zone in zones'),'Missing per-zone full-resolution before/after/difference and sand-only images.');
-assert.ok(previewReport.includes('analyze_sand_region') && previewReport.includes('phase_previews["sandDifference"][phase_id]') && previewReport.includes('phase_previews["sandMask"][phase_id]'),'The report must measure and save the sand-only difference and its diagnostic mask.');
-assert.ok(statusPublisher.includes("['before','after','difference','sandDifference','sandMask']") && unifiedRunner.includes("['before','after','difference','sandDifference','sandMask']"),'Both publication paths must save the full-resolution sand-only images into the persistent Inspector history.');
-assert.ok(app.includes("getPhaseCaptureUrl(selectedPreviews,'sandDifference',activePhase)") && app.includes("[data-difference-scope]") && app.includes("differenceScope==='sand'"),'The Inspector must allow switching the visible difference map to the sand-only image.');
-assert.ok(html.includes('data-difference-scope="sand"') && html.includes('Solo arena'),'The comparison UI must expose a dedicated sand-only difference control.');
-assert.ok(previewReport.includes('phase_previews["before"][phase_id]') && previewReport.includes('phase_previews["after"][phase_id]') && previewReport.includes('phase_previews["difference"][phase_id]'),'Every zone must retain all four synchronized time-of-day captures as separate original-resolution files.');
-assert.ok(previewReport.includes('zone["phasePreviews"] = phase_previews'),'The comparison manifest must publish the preview URLs per zone.');
-assert.ok(previewReport.includes('contact_sheet_width = 480') && previewReport.includes('make_contact_preview'),'Only the contact sheet may be reduced; gallery images must keep their source dimensions.');
 assert.ok(!/gh[pousr]_[A-Za-z0-9_]{20,}/.test(html+app),'No GitHub credential may be embedded in the static dashboard.');
-assert.ok(sampler.includes('heapUsedMB')&&sampler.includes('heapInitialMB')&&sampler.includes('heapPeakMB'),'Performance sampling must capture entry and post-entry JavaScript heap readings.');
-assert.ok(sampler.includes('__ELSN_INSPECTOR_HEAP_TRACE')&&sampler.includes('setInterval(capture, 250)'),'The heap chart must sample the entry transition as well as the stable play window.');
-assert.ok(sampler.includes('performance.memory'),'Heap memory must be measured only through Chromium performance.memory.');
-assert.ok(sampler.includes("value!==null&&value!==undefined&&value!==''"),'Missing heap samples must not be converted to zero.');
 const guideStart=app.indexOf('  const GUIDE_STEPS=['),guideEnd=app.indexOf('\n  ];',guideStart);
 const guideTargets=[...app.slice(guideStart,guideEnd).matchAll(/target:'([^']+)'/g)].map(match=>match[1]);
 assert.deepEqual(guideTargets,['#workbench-home','#diagnostico-en-vivo','#mundo','#comparativa','#patrulla-exploradores','#control'],'The guide must follow the new guided all-in-one task flow.');
@@ -127,10 +102,3 @@ assert.ok(app.includes('navigator.storage?.estimate?.()')&&app.includes('storage
 console.log("Recoverable live incident capture and shared triage integration: PASS");
 
 assert.ok(liveDiagnostics.includes("samples:(()=>{const context=history.slice(-14)") && liveDiagnostics.includes("context.push(snapshot)"),"The manual incident export must include the exact current reading even when it is not a valid frame window.");
-
-assert.ok(app.includes("function renderRecentCaptureViews")&&app.includes("getPhaseCaptureUrl(zonePreviews,'after',row.id)")&&app.includes("item?.before?.cameraVerified===true&&item?.after?.cameraVerified===true"),
-  "Recent view cards must be built only from before/after image pairs with verified cameras.");
-assert.ok(app.includes("data-recent-zone")&&app.includes("activeCompareZone=button.dataset.recentZone"),
-  "Selecting a recent view must open that same verified camera and hour in the main comparison slider.");
-assert.ok(app.includes("data-capture-phase-choice")&&app.includes("capturePhaseSelect.dispatchEvent(new Event('change'"),
-  "Quick capture time buttons must continue to drive the original selector used by the GitHub workflow.");

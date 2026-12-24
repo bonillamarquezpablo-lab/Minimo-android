@@ -170,8 +170,10 @@ try{
   assert.equal(await page.locator('#differenceToggle').isEnabled(),true,'Difference map control must be available.');
   await page.locator('#compareRange').evaluate(el=>{el.value='27';el.dispatchEvent(new Event('input',{bubbles:true}));});
   assert.match(await page.locator('#afterImage').evaluate(el=>el.style.clipPath),/27%/,'Slider must move the comparison boundary.');
-  await page.locator('.capture-comparison-options > summary').click();
-  await page.locator('#compareZone').selectOption({index:1});
+  await page.locator('.capture-selection-details').evaluate(el=>{el.open=true;});
+  await page.locator('#compareZoneTrigger').click();
+  await page.locator('#compareZoneMenu').waitFor({state:'visible',timeout:5000});
+  await page.locator('[data-compare-zone-option]').nth(1).click();
   await page.waitForFunction(()=>document.getElementById('compareStage')?.dataset.ready==='true',null,{timeout:30000});
   await page.reload({waitUntil:'domcontentloaded'});
   await page.locator('#wbTabButtonCapturas').click();
@@ -265,26 +267,8 @@ try{
     previewPersistence:{status:'published',completeness:'complete',complete:true,zones:4,assets:48,
       historyUrl:remoteManifest.results.beforeAfter.previewPersistence.historyUrl}
   };
-  const recentRunId=9100;
-  const recentZones=Array.from({length:6},(_,index)=>{
-    const id='recent-zone-'+String(index+1).padStart(2,'0');
-    return {id,label:'Isla '+(index+1)+' — primer plano independiente '+(index+1),islandIndex:index,
-      phases:remoteRows.map(row=>({...row,
-        before:{...row.before,referenceCameraVerified:false},
-        after:{...row.after,referenceCameraVerified:false}}))};
-  });
-  const recentPreviews=Object.fromEntries(recentZones.map(zone=>[zone.id,{...publishedUrls}]));
-  const recentIndex={
-    schema:1,runId:String(recentRunId),capturePlan:{scope:'island-coast-closeup-24'},
-    builds:remoteManifest.results.beforeAfter.builds,zones:recentZones,previews:recentPreviews,
-    previewPersistence:{status:'published',completeness:'complete',complete:true,zones:6,assets:72,
-      historyUrl:'https://github.com/bonillamarquezpablo-lab/Minimo-android/tree/inspector-status/runs/'+recentRunId+'/previews'}
-  };
   const catalog={schema:1,original:{runId:String(archiveRunId),pairCount:104,indexPath:'runs/'+archiveRunId+'-comparison.json'},
-    focused:{runId:String(remoteRunId),sourceOriginalRunId:String(archiveRunId),pairCount:16,matchedCameras:true,indexPath:'runs/'+remoteRunId+'-comparison.json'},
-    recent:{runId:String(recentRunId),pairCount:24,matchedCameras:false,indexPath:'runs/'+recentRunId+'-comparison.json'},
-    latest:{runId:String(recentRunId),pairCount:24,captureScope:'island-coast-closeup-24',matchedCameras:false,
-      selectedIslands:[1],selectedProfiles:['surf-foam','wet-dry-transition'],indexPath:'runs/'+recentRunId+'-comparison.json'}};
+    focused:{runId:String(remoteRunId),sourceOriginalRunId:String(archiveRunId),pairCount:16,matchedCameras:true,indexPath:'runs/'+remoteRunId+'-comparison.json'}};
   await remotePage.route('https://raw.githubusercontent.com/**',route=>{
     const url=new URL(route.request().url());
     if(url.pathname.endsWith('/comparison-catalog.json')){
@@ -298,10 +282,6 @@ try{
     if(url.pathname.endsWith('/runs/'+remoteRunId+'-comparison.json')){
       return route.fulfill({status:200,contentType:'application/json',
         headers:{'Access-Control-Allow-Origin':'*','Cache-Control':'no-store'},body:JSON.stringify(focusIndex)});
-    }
-    if(url.pathname.endsWith('/runs/'+recentRunId+'-comparison.json')){
-      return route.fulfill({status:200,contentType:'application/json',
-        headers:{'Access-Control-Allow-Origin':'*','Cache-Control':'no-store'},body:JSON.stringify(recentIndex)});
     }
     const filename=url.pathname.split('/inspector-status/')[1];
     const payload=imagePayloads.get(filename);
@@ -319,26 +299,46 @@ try{
     const before=document.getElementById('beforeImage'),after=document.getElementById('afterImage');
     return stage?.dataset.ready==='true'&&before?.naturalWidth===1704&&after?.naturalWidth===1704;
   },null,{timeout:30000});
-  assert.equal(await remotePage.locator('#compareZone option').count(),36,'The original 104 archive, matched 16 close-ups and independent 24 recent views must appear together without a ZIP.');
+  assert.equal(await remotePage.locator('#compareZone option').count(),30,'The original 104 set and the matched 16 close-ups must appear together without a ZIP.');
   assert.match(await remotePage.locator('#compareImportStatus').textContent(),/Archivo original: 104 parejas/);
   assert.match(await remotePage.locator('#compareImportStatus').textContent(),/Primeros planos enlazados: 16 parejas/);
-  assert.match(await remotePage.locator('#compareImportStatus').textContent(),/Primeros planos recientes: 24 parejas/);
-  assert.match(await remotePage.locator('#compareImportStatus').textContent(),/encuadre independiente/);
-  assert.equal(await remotePage.locator('#compareZone option').first().evaluate(el=>el.parentElement?.label||''),'NUEVAS · ISLA 01',
-    'The latest Island 1 capture must appear in its own clearly named selector group.');
-  assert.match(await remotePage.locator('#compareZone option').first().textContent(),/^Isla 1/);
+  assert.match(await remotePage.locator('#compareZone option').first().textContent(),/^PRIMEROS PLANOS ENLAZADOS ·/);
   await remotePage.locator('#compareRange').evaluate(el=>{el.value='63';el.dispatchEvent(new Event('input',{bubbles:true}));});
   assert.match(await remotePage.locator('#afterImage').evaluate(el=>el.style.clipPath),/63%/,'Remote published images must drive the comparison slider.');
   const remoteBox=await remotePage.locator('#compareStage').boundingBox();
-  const remoteStyle=await remotePage.locator('#compareStage').evaluate(el=>({
-    aspectRatio:getComputedStyle(el).aspectRatio,
-    height:getComputedStyle(el).height,
-    minHeight:getComputedStyle(el).minHeight,
-    maxHeight:getComputedStyle(el).maxHeight,
-    parentDisplay:getComputedStyle(el.parentElement).display
-  }));
+  const remoteStyle=await remotePage.evaluate(()=>{
+    const stage=document.getElementById('compareStage');
+    const before=document.getElementById('beforeImage');
+    const compare=document.getElementById('comparativa');
+    const nav=compare?.querySelector('.capture-nav-tabs');
+    const gallery=document.getElementById('captureRecentGrid');
+    const options=compare?.querySelector('.capture-selection-details');
+    return {
+      aspectRatio:getComputedStyle(stage).aspectRatio,
+      height:getComputedStyle(stage).height,
+      minHeight:getComputedStyle(stage).minHeight,
+      maxHeight:getComputedStyle(stage).maxHeight,
+      beforeObjectFit:getComputedStyle(before).objectFit,
+      navPosition:nav?getComputedStyle(nav).position:null,
+      documentWidth:document.documentElement.scrollWidth,
+      viewportWidth:document.documentElement.clientWidth,
+      compareWidth:compare?.scrollWidth,
+      compareClientWidth:compare?.clientWidth,
+      galleryBeforeOptions:!!(gallery&&options&&gallery.compareDocumentPosition(options)&Node.DOCUMENT_POSITION_FOLLOWING),
+      optionsClosed:options?.open===false
+    };
+  });
   assert.ok(remoteBox&&Math.abs(remoteBox.width/remoteBox.height-16/9)<0.12,
     'Mobile comparison viewer must keep its 16:9 capture ratio without tall empty bands: '+JSON.stringify({remoteBox,remoteStyle}));
+  assert.equal(remoteStyle.beforeObjectFit,'contain',
+    'Mobile before/after images must show the entire 16:9 capture, not crop or zoom into it: '+JSON.stringify(remoteStyle));
+  assert.equal(remoteStyle.navPosition,'static',
+    'The Capturas section tabs must not stick over the back-to-center control or cover the content.');
+  assert.ok(remoteStyle.documentWidth<=remoteStyle.viewportWidth+2&&
+    remoteStyle.compareWidth<=remoteStyle.compareClientWidth+2,
+    'The Capturas page must not create horizontal scrolling on a phone: '+JSON.stringify(remoteStyle));
+  assert.ok(remoteStyle.galleryBeforeOptions&&remoteStyle.optionsClosed,
+    'The island carousel must follow the selected image and secondary controls must start collapsed: '+JSON.stringify(remoteStyle));
   await remoteContext.close();
 
   if(pageErrors.length)throw new Error('Inspector browser errors: '+pageErrors.join(' | '));
