@@ -693,6 +693,22 @@ h1{font-size:clamp(27px,3.4vw,42px);line-height:1.02;margin:7px 0 6px;letter-spa
 .evidence-card.is-partial .evidence-card-state{color:#e5ba79}
 
 
+/* Live A/B evidence preview while the 24-pair batch is running. */
+.capture-live-preview{margin:0 0 16px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--panel-2,var(--panel))}
+.capture-live-preview[hidden]{display:none}
+.capture-live-preview-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.capture-live-preview-heading>div{display:grid;gap:5px}
+.capture-live-preview-heading strong{font-size:14px;color:var(--text)}
+.capture-live-preview-heading>span{font-size:10px;font-weight:800;letter-spacing:.08em;color:var(--muted)}
+.capture-live-preview-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.capture-live-preview-grid figure{margin:0;min-width:0}
+.capture-live-preview-grid img{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#101419;border-radius:10px}
+.capture-live-preview-grid figcaption{padding:7px 2px 0;font-size:10px;font-weight:800;color:var(--muted);letter-spacing:.08em}
+.capture-live-progress{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;margin-top:12px}
+.capture-live-progress progress{width:100%;height:8px;accent-color:var(--accent)}
+.capture-live-progress span{font-size:11px;color:var(--muted);text-align:right}
+@media(max-width:650px){.capture-live-preview-grid{grid-template-columns:1fr}.capture-live-preview-heading{align-items:flex-start;flex-direction:column}.capture-live-progress{grid-template-columns:1fr}.capture-live-progress span{text-align:left}}
+
 /* Fast one-view capture controls inside the dedicated Capturas screen. */
 .capture-request-panel{padding:clamp(14px,2.4vw,22px);margin:0 0 16px}
 .capture-request-heading h3{margin:5px 0 6px;font-size:clamp(18px,2vw,23px)}
@@ -702,9 +718,14 @@ h1{font-size:clamp(27px,3.4vw,42px);line-height:1.02;margin:7px 0 6px;letter-spa
 .capture-request-fields select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:11px;padding:0 12px;background:var(--panel-2,var(--panel));color:var(--text);font:inherit}
 .capture-request-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px}
 .capture-request-actions .primary{min-height:44px}
+.capture-closeup-request{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(260px,.85fr);gap:14px;align-items:center;margin:16px 0 6px;padding:15px;border:1px solid var(--line);border-radius:14px;background:var(--panel-2,var(--panel))}
+.capture-closeup-copy{display:grid;gap:6px}
+.capture-closeup-copy strong{font-size:15px;color:var(--text)}
+.capture-closeup-copy p{margin:0;color:var(--muted);font-size:12px;line-height:1.5}
+#captureCloseup24Status{font-size:12px;color:var(--muted);line-height:1.45}
 #captureRunStatus{font-size:12px;color:var(--muted);line-height:1.45}
 .capture-request-note{font-size:11px;color:var(--muted);margin:10px 0 0;line-height:1.45}
-@media(max-width:650px){.capture-request-fields{grid-template-columns:1fr;gap:9px}.capture-request-actions{align-items:stretch}.capture-request-actions .primary{width:100%}}
+@media(max-width:650px){.capture-request-fields{grid-template-columns:1fr;gap:9px}.capture-request-actions{align-items:stretch}.capture-request-actions .primary{width:100%}.capture-closeup-request{grid-template-columns:1fr}}
 
 
 /* The comparison stage must follow the actual 1704x960 evidence ratio.
@@ -724,4 +745,39 @@ h1{font-size:clamp(27px,3.4vw,42px);line-height:1.02;margin:7px 0 6px;letter-spa
     max-height:none;
     aspect-ratio:16/9;
   }
+}
+
+
+/* Primary stylesheet fallback for the Island carousel on the Capturas page. */
+#comparativa .capture-recent-grid.capture-island-carousel{
+  display:grid;
+  grid-auto-flow:column;
+  grid-auto-columns:minmax(148px,180px);
+  grid-template-columns:none;
+  grid-template-rows:1fr;
+  gap:10px;
+  width:100%;
+  overflow-x: auto;
+  overflow-y:hidden;
+  overscroll-behavior-x:contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline:2px;
+  -webkit-overflow-scrolling:touch;
+  scrollbar-width:thin;
+  padding:2px 2px 9px;
+}
+#comparativa .capture-island-card{
+  min-width:0;
+  display:grid;
+  grid-template-rows:auto 1fr;
+  align-content:start;
+  gap:7px;
+  padding:7px;
+  border:1px solid rgba(126,159,181,.28);
+  border-radius:12px;
+  scroll-snap-align:start;
+}
+#comparativa .capture-island-card.is-selected{
+  border-color:#d6b36f;
+  box-shadow:0 0 0 1px rgba(214,179,111,.42),0 5px 16px rgba(0,0,0,.24);
 }

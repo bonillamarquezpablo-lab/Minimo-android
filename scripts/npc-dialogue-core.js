@@ -44,12 +44,19 @@ function voice(text,personality,kind){
 }
 function chooseAmbientMessage(npc,context,random,memory){
  const p=npc&&npc.parts?npc.parts:(npc||{}),role=roleForVariant(p.variant??npc?.variant),ctx=context||{},mem=memory||{},personality=personalityFor(npc);
- const contextual=contextualLines(role,ctx),recent=new Set(Array.isArray(mem.recentTopics)?mem.recentTopics:[]);
- const fresh=contextual.filter(x=>!recent.has(x.topic));
+ const contextual=contextualLines(role,ctx),recent=new Set(Array.isArray(mem.recentTopics)?mem.recentTopics:[]),recentTexts=new Set(Array.isArray(mem.recentTexts)?mem.recentTexts:[]);
+ const wasRecentlySaid=(text,kind)=>recentTexts.has(voice(text,personality,kind).slice(0,120));
+ const fresh=contextual.filter(x=>!recent.has(x.topic)&&!wasRecentlySaid(x.text,x.kind));
  let selected=null;
  if(fresh.length&&rand(random)<((ctx.enemyNearby||ctx.healthLow||ctx.night||ctx.onShip)?0.92:0.80))selected=choose(fresh,random);
- if(!selected&&ctx.isWalking===true&&rand(random)<.26)selected={topic:"work",kind:"action",text:role.id==="farmer"?"Revisa el terreno y comprueba que el camino esté despejado.":role.id==="smith"?"Vuelve a la fragua; todavía queda trabajo por hacer.":role.id==="fisher"?"Lleva las redes a secar y revisa los nudos antes de guardarlas.":"Continúa con tu tarea y pregunta al resto si necesitan algo."};
- if(!selected)selected={topic:"daily-"+role.id,kind:rand(random)<.24?"thought":"speech",text:choose(rand(random)<.48?role.thoughts:role.speech,random)};
+ const workText=role.id==="farmer"?"Revisa el terreno y comprueba que el camino esté despejado.":role.id==="smith"?"Vuelve a la fragua; todavía queda trabajo por hacer.":role.id==="fisher"?"Lleva las redes a secar y revisa los nudos antes de guardarlas.":"Continúa con tu tarea y pregunta al resto si necesitan algo.";
+ if(!selected&&ctx.isWalking===true&&!recentTexts.has(workText)&&rand(random)<.26)selected={topic:"work",kind:"action",text:workText};
+ if(!selected){
+  const kind=rand(random)<.24?"thought":"speech",primary=kind==="thought"?role.thoughts:role.speech,secondary=kind==="thought"?role.speech:role.thoughts;
+  const unseen=lines=>lines.filter(text=>!recentTexts.has(voice(text,personality,kind).slice(0,120)));
+  const options=unseen(primary),otherOptions=unseen(secondary),available=options.length?options:(otherOptions.length?otherOptions:primary);
+  selected={topic:"daily-"+role.id,kind:options.length||!otherOptions.length?kind:(kind==="thought"?"speech":"thought"),text:choose(available,random)};
+ }
  return{kind:selected.kind,topic:selected.topic,roleId:role.id,roleName:role.name,personality,text:voice(selected.text,personality,selected.kind).slice(0,120)};
 }
 function buildConversation(topic,a,b,ctx,random,memory){

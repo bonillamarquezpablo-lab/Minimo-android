@@ -9,6 +9,12 @@ on:
       - '.github/workflows/inspector-center-checks.yml'
       - '.github/workflows/coastal-reference.yml'
       - 'scripts/run-unified-inspector.mjs'
+      - 'scripts/publish-inspector-status.mjs'
+      - 'scripts/explorer-patrol.mjs'
+      - 'scripts/publish-explorer-patrol.mjs'
+      - 'scripts/validate_explorer_patrol_report.mjs'
+      - 'scripts/test_explorer_patrol.mjs'
+      - 'scripts/test_explorer_patrol_report.mjs'
       - 'scripts/hrafn-before-after.mjs'
       - 'scripts/test_hrafn_before_after_contract.cjs'
       - 'scripts/test_inspector_*.cjs'
@@ -16,13 +22,19 @@ on:
       - 'scripts/npc-agent-runtime.js'
       - 'scripts/npc-agent-core.js'
   pull_request:
-    branches: [main]
+    branches: [main, release/elsn-0.6.407-final]
     paths:
       - 'inspector/**'
       - 'index.html'
       - '.github/workflows/inspector-center-checks.yml'
       - '.github/workflows/coastal-reference.yml'
       - 'scripts/run-unified-inspector.mjs'
+      - 'scripts/publish-inspector-status.mjs'
+      - 'scripts/explorer-patrol.mjs'
+      - 'scripts/publish-explorer-patrol.mjs'
+      - 'scripts/validate_explorer_patrol_report.mjs'
+      - 'scripts/test_explorer_patrol.mjs'
+      - 'scripts/test_explorer_patrol_report.mjs'
       - 'scripts/hrafn-before-after.mjs'
       - 'scripts/test_hrafn_before_after_contract.cjs'
       - 'scripts/test_inspector_*.cjs'
@@ -46,9 +58,16 @@ jobs:
         run: |
           ruby -e 'require "yaml"; ARGV.each { |path| YAML.load_file(path, aliases: true); puts "YAML OK: #{path}" }' .github/workflows/coastal-reference.yml .github/workflows/deploy-pages.yml .github/workflows/inspector-center-checks.yml
       - name: Validate inspector runner syntax
-        run: node --check scripts/run-unified-inspector.mjs
+        run: node --check scripts/run-unified-inspector.mjs && node --check scripts/publish-inspector-status.mjs && node scripts/test_inspector_status_publication_contract.cjs
       - name: Validate visual comparison contract
         run: node scripts/test_hrafn_before_after_contract.cjs
+      - name: Validate physical specialist patrol and its report
+        run: |
+          node --check scripts/explorer-patrol.mjs
+          node --check scripts/publish-explorer-patrol.mjs
+          node --check scripts/validate_explorer_patrol_report.mjs
+          node scripts/test_explorer_patrol.mjs
+          node scripts/test_explorer_patrol_report.mjs
       - name: Validate dashboard application syntax
         run: node --check inspector/app.js
       - name: Validate NPC specialist report import and task queue

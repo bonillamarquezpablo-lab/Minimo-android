@@ -84,13 +84,15 @@ assert.ok(buildSite.includes('html = html.replace(fauna_scene_marker, startup_co
 const coastInsertionAt=buildSite.indexOf("html = html.replace(fauna_scene_marker, startup_coast_warmup_code");
 assert.ok(coastInsertionAt>=0&&buildSite.includes("fauna_status_replacement =")&&
   buildSite.includes("fauna:'loading-before-entry'")&&
-  buildSite.includes("await preloadNearbyNpcVisualUpgradesBeforeEntry()")&&
   buildSite.includes("await loadRiggedCoastalGulls();")&&
   buildSite.includes("await loadWildlifeModels();")&&
-  buildSite.includes("task.npc='ready-before-entry';task.fauna='ready-before-entry'")&&
+  buildSite.includes("task.fauna='ready-before-entry'")&&
   buildSite.includes("post_entry_fauna_replacement =")&&
-  buildSite.includes("window.__elSinNombreBackgroundModelTasks?.fauna!=='ready-before-entry'"),
-  "The complete mandatory NPC, gull and terrestrial-fauna roster must be prepared before campaign entry; the post-entry path is only a guarded recovery.");
+  buildSite.includes("window.__elSinNombreBackgroundModelTasks?.fauna!=='ready-before-entry'")&&
+  buildSite.includes("npc:'queued-after-entry'")&&
+  buildSite.includes("startupStable=samples.length>=12&&averageFps>=48")&&
+  buildSite.includes("startupFallbackMs=6500"),
+  "The three land animals and five gulls are mandatory before entry; NPC GLB upgrades follow a bounded stable-startup gate.");
 assert.ok(buildSite.includes("coast:window.__ELSN_INITIAL_COAST_WARMUP__||null")&&
   buildSite.includes("!['ready','degraded','degraded-timeout'].includes(startupResourceSnapshot.coast.status)"),
   "The startup gate must accept a reported degraded coast after the 8-second recovery deadline.");
@@ -243,7 +245,12 @@ assert.ok(buildSite.includes("for relative, (url, minimum, kind) in grab3d_downl
 assert.ok(buildSite.includes("const targetFrameRate=isPerformanceMode?30:60;") && buildSite.includes("renderedFps=measured") && buildSite.includes("fpsHudTime+=rawFrameMs/1000;fpsHudFrames++"),"The Quality runtime must report rendered FPS against a 60 FPS Quality / 30 FPS Performance target without imposing a lower render cadence.");
 assert.ok(buildSite.includes("frame_loop_replacement = frame_loop_marker") && buildSite.includes("frame_clock_replacement = frame_clock_marker"),"The Babylon loop must remain uncapped and render at the available device refresh rate.");
 assert.ok(buildSite.includes("highHeadroomQualityMobile?2048:1024"),"High-headroom phones must get higher-resolution sand textures.");
-assert.ok(buildSite.includes("reflectionFilteredMeshCount") && buildSite.includes("thinInstanceBatch") && buildSite.includes("list.length<180"),"Water reflections must filter non-essential foliage, instance batches and limit pass submissions.");
+assert.ok(indexHtml.includes("const meshSnapshot=scene.meshes.slice();") &&
+  indexHtml.includes("const batchSize=isTouchDevice?24:40;") &&
+  indexHtml.includes("await yieldWaterReflectionBuildFrame();") &&
+  indexHtml.includes("mode:'time-sliced-no-quality-reduction'") &&
+  indexHtml.includes("nordicWaterMirror.renderList=nextRenderList"),
+  "Water reflections must keep every original scene detail while building their full list in small time-sliced batches.");
 assert.ok(buildSite.includes("renderPipeline.sharpen.edgeAmount=.34") && buildSite.includes("renderPipeline.samples=Math.max(1,Math.min(qualityLabEnabled?qualityLabRequestedMsaa:(isTouchDevice?(highHeadroomQualityMobile?2:1):4),maxSamples))"),"Mobile quality uses native 2x MSAA and restrained sharpening.");
 assert.ok(buildSite.includes("nordicWaterMirror.refreshRate=isTouchDevice?12:8"),"Mobile water reflections must be throttled to protect frame time.");
 assert.ok(buildSite.includes("highHeadroomQualityMobile,reportedMemory"),"The atmosphere system must receive the detected flagship GPU tier.");
@@ -257,7 +264,12 @@ assert.match(deployWorkflow,/uses: actions\/deploy-pages@v5/,"The release must p
 assert.match(validator,/La defensa naval debe estar conectada al bucle/);
 assert.doesNotMatch(validator,/STARTUP_SCENE_WARMUP_TIMEOUT_MS=2200/,"The release validator must not retain the obsolete 2.2-second camera-only warm-up policy.");
 assert.ok(indexHtml.includes("audioPreloadResult=await NorseAudio.preloadAll(30000)"),"The required audio barrier must retry a still-pending first preload without skipping any sound effect.");
-assert.match(validator,/await Promise\.all\(\[playerHumanLoadPromise,npcStartupPromise\]\)/);
+assert.ok(validator.includes("await playerHumanLoadPromise;") &&
+  validator.includes("window.__ELSN_OPTIONAL_NPC_MODELS__={state:'queued-after-entry'") &&
+  validator.includes("scheduleOptionalNpcModels();") &&
+  validator.includes("await loadRiggedCoastalGulls();") &&
+  validator.includes("await loadWildlifeModels();"),
+  "Release validation must require the player, three land animals and five gulls before entry, while deferring optional NPC GLB upgrades until after startup.");
 assert.match(validator,/sceneReadyTasks=\[waitForInitialViewReadiness\(\)\]/);
 assert.ok(validator.includes('"sceneReadyTasks=[scene.whenReadyAsync(true)" in runtime_source'),'The release validator must reject a whole-scene readiness wait in the generated runtime.');
 assert.ok(buildSite.includes("initial_view_marker") &&
@@ -357,12 +369,12 @@ assert.ok(unifiedRecorder.includes('compactActors') && unifiedRecorder.includes(
 assert.ok(unifiedInspector.includes('function renderWorldEvidence(world)') && unifiedInspector.includes('function renderCorrelations(report, values)'),"The unified report must explain world geometry and cross-correlate performance evidence.");
 assert.ok(unifiedInspector.includes('function reportComparison(current, previous)') && unifiedInspector.includes('reports[1]||null'),"The unified report must compare the latest session with the previous saved session.");
 assert.ok(unifiedInspectorHtml.includes('unified-workbench.css?v=28') && unifiedInspectorHtml.includes('unified-workbench.js?v=28'),"The Inspector Center must load the updated integrated workbench assets.");
-assert.ok(unifiedInspector.includes('move(sections.get("comparativa"),"wbCaptureComparisonSlot")') && unifiedInspectorHtml.includes("<h3>Antes / después</h3>") && unifiedInspectorHtml.includes('id="compareDownloadBefore"'),"The Capturas tab must host its single before/after laboratory rather than the live-game launcher.");
+assert.ok(unifiedInspector.includes('move(sections.get("comparativa"),"wbCaptureComparisonSlot")') && unifiedInspectorHtml.includes("<h3>Visor de comparación: antes / después</h3>") && unifiedInspectorHtml.includes('id="compareDownloadBefore"'),"The Capturas tab must host its single before/after laboratory rather than the live-game launcher.");
 assert.ok(!unifiedInspector.includes("data-wb-go-partida") && !unifiedInspector.includes("wbCaptureGallerySlot"),"Capturas must not offer a game launcher or manual gameplay screenshot gallery.");
 assert.ok(unifiedInspector.includes("elsn-inspector-session-report") && unifiedInspector.includes("elsn-inspector-live-reports") && unifiedInspector.includes("wbLiveSessionReport"),"The main session report must be generated and saved directly from a measured Inspector gameplay session.");
 assert.ok(unifiedInspectorCss.includes('.wb-evidence-list') && unifiedInspectorCss.includes('.wb-evidence-row'),"World evidence and session comparisons must use readable compact layouts.");
 assert.ok(unifiedInspectorHtml.includes('id="compareZone"') && unifiedInspectorHtml.includes('id="compareRange"') && unifiedInspectorHtml.includes('id="beforeImage"') && unifiedInspectorHtml.includes('id="afterImage"'),"The visual comparison view must let the user choose a zone and scrub before/after.");
-assert.ok(unifiedInspectorHtml.includes('phase1-live.js?v=12') && unifiedInspectorHtml.includes('app.js?v=20261224.4'),"Live telemetry and zone comparison scripts must use fresh cache keys.");
+assert.ok(unifiedInspectorHtml.includes('phase1-live.js?v=12') && unifiedInspectorHtml.includes('app.js?v=20261224.6'),"Live telemetry and zone comparison scripts must use fresh cache keys.");
 
 const npcCoreWithIntelligence=fs.readFileSync('scripts/npc-agent-core.js','utf8');
 assert.ok(npcCoreWithIntelligence.includes('function analyzeSessionIntelligence(report, events, historicalReports)'),"Specialists must analyze the current session using real recorded evidence.");

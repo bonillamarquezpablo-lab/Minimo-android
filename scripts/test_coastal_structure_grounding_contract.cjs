@@ -64,7 +64,11 @@ assert.doesNotMatch(source,/probeFloatingHutAudit|\.setEnabled\(|\.position\.set
 assert.match(source,/usesGameRepairSystem:true/);
 assert.match(source,/initialPlayerCamera/);
 assert.match(source,/projectedStructuralCandidates/);
-assert.match(source,/inventoryStructuralCandidates/);assert.match(source,/unregisteredCandidateReview/);assert.match(source,/player-avatar-geometry/);assert.match(source,/equipped-weapon-assembly/);assert.match(source,/hearth-prop/);assert.match(source,/firewood-rack-prop/);assert.match(source,/intentional-outer-island-landmark/);assert.match(source,/candidateReviewComplete/);
+assert.match(source,/inventoryStructuralCandidates/);assert.match(source,/unregisteredCandidateReview/);assert.match(source,/player-avatar-geometry/);
+assert.match(source,/RealVikingVisualOrientationPivot/);
+assert.match(source,/player-avatar-transform/);
+assert.match(source,/WildlifeActor_\(\?:deer\|stag\|wolf\)/);
+assert.match(source,/wildlife-actor/);assert.match(source,/equipped-weapon-assembly/);assert.match(source,/hearth-prop/);assert.match(source,/firewood-rack-prop/);assert.match(source,/intentional-outer-island-landmark/);assert.match(source,/candidateReviewComplete/);
 assert.match(source,/sceneViewSnapshot/);
 assert.match(source,/projectWorldPoint/);
 assert.match(source,/width:430,height:768/);
@@ -89,8 +93,12 @@ assert.match(source,/unexpectedOffshoreStructures/);
 assert.match(source,/unexpectedOffshoreStructures===0/);
 assert.match(source,/unregisteredStructuralCandidatesAfter/);
 assert.match(source,/offshoreIslandCount===13/);
-assert.ok(source.includes('Number(item.gapMeters)>.02') && source.includes('Number(item.gapMeters)<-.85'),
-  'Rock grounding must distinguish an air gap (floating) from intentional terrain penetration and still reject excessive burial.');
+assert.ok(source.includes('const gap=Number(item.gapMeters),burial=Number(item.burialFraction)') &&
+  source.includes('gap>.02') && source.includes('burial>.65'),
+  'Rock grounding must distinguish air gaps from proportional burial measured against each actual boulder mesh height.');
+assert.match(builder,/const topY=Number\(bounds\?\.maximumWorld\?\.y/);
+assert.match(builder,/burialFraction=Number\.isFinite\(heightMeters\)/);
+assert.match(source,/!Number\.isFinite\(burial\)\|\|burial>\.65/);
 assert.match(source,/report\.offshoreAudit=settled\.offshore/);
 assert.match(source,/offshoreRootsScanned/);
 assert.match(source,/structuralCandidates/);
@@ -98,7 +106,7 @@ assert.match(source,/visibleOffshoreStructuresAfter/);
 assert.match(source,/mode:'full normal-campaign runtime structure audit plus automatic-repair observation in a disposable test renderer'/);
 assert.match(source,/report\.baseline=baseline;report\.repairPass=repairPass;report\.postAutomaticAudit=settled/);
 assert.match(source,/fullRuntimeStructureGate/);
-assert.match(workflow,/timeout-minutes: 180/);
+assert.match(workflow,/timeout-minutes: 360/);
 assert.match(fs.readFileSync('scripts/run-unified-inspector.mjs','utf8'),/scripts\/coastal-structure-grounding-smoke\.mjs/);
 assert.match(source,/offshoreStructuresAfter:report\.summary\.offshoreStructures/);
 assert.match(source,/gate\.unexpectedOffshoreStructures===0/);
@@ -265,6 +273,11 @@ assert.ok(html.includes("const highTideSafe=highTideDryMarginMeters>=.22"));
 assert.ok(html.includes("const distanceToCoastMeters=Number.isFinite(shorelineRadius)"));
 assert.ok(/footingMeshBaseGapMeters=/.test(html));
 assert.ok(/maximumStructuralBaseGapMeters=/.test(html));
+assert.ok(html.includes("const maximumStructuralBaseGapMeters=footingMeshBaseGapMeters===null?maximumFootingGapMeters:Math.max(maximumFootingGapMeters,footingMeshBaseGapMeters);") &&
+  !html.includes("Number(footingMeshBaseGapMeters??Infinity)"),
+  'A missing optional foundation mesh must not be interpreted as an infinite structural gap.');
+assert.ok(html.includes("enabled,footingPlacementValid:footingPlacement?footingPlacement.valid===true:null"),
+  'The hut grounding report must expose enabled/placement state for the real-runtime repair check.');
 assert.ok(html.includes("visualCenterOffsetMeters"));
 assert.ok(html.includes("const supportPoints=(group?.__groundingSupportMeshes||[])"));
 assert.ok(html.includes("supportPoints:measure?.samples?.filter(point=>point.name)||[]"));

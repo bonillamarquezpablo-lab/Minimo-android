@@ -77,7 +77,7 @@
   if(!candidates.length)return null;
   const c=input||{},x=finite(Number(c.x))?Number(c.x):Number(c.homeX),z=finite(Number(c.z))?Number(c.z):Number(c.homeZ);
   let best=null,bestScore=Infinity;
-  for(const candidate of candidates.slice(0,16)){
+  for(const candidate of candidates){
    if(typeof isValid==="function"&&!isValid(candidate.x,candidate.z))continue;
    const distance=Math.hypot(candidate.x-x,candidate.z-z),rolePenalty=Math.abs(candidate.radius-roleForVariant(c.variant).workRadius)*.04;
    const score=distance+rolePenalty+(candidate.order||0)*.001;

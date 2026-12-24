@@ -310,14 +310,14 @@
         <header class="capture-lab-hero">
           <div class="capture-lab-heading">
             <span class="capture-lab-kicker">COMPARACIÓN VISUAL</span>
-            <h3>Antes / después</h3>
+            <h3>Visor de comparación: antes / después</h3>
           </div>
           <div class="capture-lab-identity">
             <span class="capture-overall-status" id="compareOverallStatus">Esperando capturas</span>
             <div class="capture-build-pair">
-              <span><small>ANTES</small><strong id="beforeBuild">—</strong></span>
+              <span><small>ANTES</small><strong id="beforeBuild">—</strong><small class="compare-build-revision" id="beforeBuildRevision">commit no disponible</small></span>
               <i aria-hidden="true">→</i>
-              <span><small>DESPUÉS</small><strong id="afterBuild">—</strong></span>
+              <span><small>DESPUÉS</small><strong id="afterBuild">—</strong><small class="compare-build-revision" id="afterBuildRevision">commit no disponible</small></span>
             </div>
           </div>
         </header>
@@ -417,6 +417,17 @@
           </div>
         </div>
 
+        <section class="capture-live-preview" id="liveCapturePreview" aria-live="polite" hidden>
+          <header class="capture-live-preview-heading">
+            <div><span class="capture-lab-kicker">CAPTURA EN DIRECTO</span><strong id="liveCaptureLabel">Esperando la primera pareja verificada</strong></div>
+            <span>ANTES / DESPUÉS</span>
+          </header>
+          <div class="capture-live-preview-grid">
+            <figure><img id="liveBeforePreview" alt="Captura ANTES de la arena" loading="lazy" decoding="async"><figcaption>ANTES · 0.6.404</figcaption></figure>
+            <figure><img id="liveAfterPreview" alt="Captura DESPUÉS con Arena V4" loading="lazy" decoding="async"><figcaption>DESPUÉS · 0.6.409</figcaption></figure>
+          </div>
+          <div class="capture-live-progress"><progress id="liveCaptureProgressBar" max="100" value="0"></progress><span id="liveCaptureProgressText">Esperando las imágenes verificadas…</span></div>
+        </section>
         <section class="capture-recent-section capture-island-gallery" id="captureRecentViews" aria-labelledby="captureRecentTitle">
           <div class="capture-recent-heading">
             <div><span class="capture-lab-kicker">GALERÍA DEL ARCHIPIÉLAGO</span><h3 id="captureRecentTitle">Elige una isla</h3></div>
@@ -476,6 +487,17 @@
       <article class="panel capture-request-panel" aria-labelledby="captureRequestTitle">
         <div class="capture-request-heading">
           <div><span class="capture-lab-kicker">CAPTURA RÁPIDA</span><h3 id="captureRequestTitle">Nueva captura</h3><p>Elige isla, vista y hora. Solo se captura esa selección.</p></div>
+        </div>
+        <div class="capture-closeup-request">
+          <div class="capture-closeup-copy">
+            <span class="capture-lab-kicker">COMPARACIÓN COMPLETA DE ARENA</span>
+            <strong>Isla 1 · versión instalada frente a Arena V4</strong>
+            <p>Genera 24 parejas: 24 imágenes ANTES y 24 DESPUÉS, con seis encuadres cercanos y cuatro momentos del día.</p>
+          </div>
+          <div class="capture-request-actions">
+            <button class="primary" id="captureCloseup24Button" type="button">Comparar 24 parejas</button>
+            <span id="captureCloseup24Status" role="status" aria-live="polite">24 imágenes ANTES y 24 DESPUÉS · 0.6.404 → 0.6.409</span>
+          </div>
         </div>
         <div class="capture-request-fields">
           <label>Isla
@@ -569,7 +591,7 @@
     <button class="guide-finish" id="guideFinish" type="button">Terminar guía</button>
   </aside>
 </div>
-<script src="app.js?v=20261224.4" defer></script>
+<script src="app.js?v=20261224.6" defer></script>
 <script type="module" src="phase1-live.js?v=12"></script>
 <script src="explorer-patrol.js?v=2" defer></script>
 <script src="../scripts/diagnostic-triage-core.js?v=1" defer></script>

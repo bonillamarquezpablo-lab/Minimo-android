@@ -65,3 +65,14 @@ The browser sends requests with \`credentials: "include"\`; it never sends a bea
 ## Current connection status
 
 The local memory and Inspector API work without a remote bridge. A live external AI connection is not active until a real HTTPS endpoint and authenticated session are configured. The current local analysis is deterministic and evidence-based; it is not a connected ChatGPT model and does not autonomously apply repairs.
+
+## Integración sin API de pago mediante GitHub
+
+La conexión por servidor HTTPS autenticado descrita arriba sigue siendo opcional. En la modalidad sin coste adicional, el informe latest-agents.json alimenta el workflow .github/workflows/inspector-task-issue-bridge.yml, que crea incidencias GitHub deduplicadas. Estas incidencias forman una bandeja compartida para Codex y GitHub Copilot, que se ejecutan usando las suscripciones iniciadas por el usuario.
+
+- Eira, Sól, Ulf y Týr mantienen el análisis determinista del Inspector.
+- Las tareas con evidencia se convierten en incidencias con un perfil de código recomendado.
+- Codex y Copilot comparten AGENTS.md y las skills de .agents/skills/.
+- ChatGPT puede consultar los mismos informes/issues mediante la conexión GitHub de la conversación.
+- No se llama a APIs de modelos, no se almacenan claves de proveedores y no se crea un servidor remoto adicional.
+- Cada reparación sigue necesitando revisión y validación; no hay merge ni despliegue automático.

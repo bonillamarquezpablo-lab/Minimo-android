@@ -19,6 +19,11 @@ assert.ok(qualityLab.includes('const FRAME_WATCHDOG_MS=BENCHMARK_MS+2000') &&
   qualityLab.includes("frameWaitStatus,frames:"),
   'El benchmark de render debe tener watchdog, cancelar el RAF pendiente y marcar como incompleta cualquier medición que no complete sus 15 segundos.');
 
+assert.match(startupSmoke,/const STARTUP_RESTART_TIMEOUT_MS = 900000;/,
+  'The startup smoke must allow the full scene/shader readiness window rather than timing out before the runtime gate.');
+assert.match(startupSmoke,/worldStartupCoordinator:safe\(\(\)=>window\.ELSNWorldStartupCoordinator\?\.snapshot\?\.\(\),null\)/,
+  'A startup timeout must include the coordinator step and its last diagnostic state.');
+
 assert.ok(startupSmoke.includes('const scheduleNextFrame = label =>') &&
   startupSmoke.includes('const observeFrame = now =>') &&
   startupSmoke.includes('rafId = requestAnimationFrame(observeFrame)') &&
@@ -53,6 +58,13 @@ assert.ok(sw.includes('"./assets/textures/sand-color.jpg"') &&
   sw.includes('"./assets/textures/sand-roughness.jpg"') &&
   sw.includes('"./assets/environmentSpecular.env"'),
   'The terrain color, normal, roughness and environment textures must be precached for offline visual fidelity.');
+
+
+const requiredShellTextureBlock=sw.slice(sw.indexOf('const REQUIRED_SHELL_FILES'),sw.indexOf('const OPTIONAL_SHELL_FILES'));
+for(const file of ['sand-color.jpg','sand-normal-gl.jpg','sand-roughness.jpg']){
+  assert.ok(requiredShellTextureBlock.includes('./assets/textures/'+file),
+    'Every Arena V2 PBR map must be mandatory in the offline shell cache: '+file);
+}
 
 // The generated game runtime is installed in SHELL_CACHE; its fetch route must win before generic /assets/ requests.
 const runtimeCacheRoute = sw.indexOf('if (url.pathname.includes("/assets/runtime/"))');
@@ -99,9 +111,26 @@ for(const marker of [
   'const npcStartupPromise=coastalReferenceMode?Promise.resolve(0):startNpcHumanModels();',
   'await Promise.all([playerHumanLoadPromise,npcStartupPromise])',
   'scene.whenReadyAsync()',
-  'scene.compileMaterialsAsync()',
   'sceneReadyTimeout'
 ]) assert.ok(barrier.includes(marker),'Falta una dependencia de arranque obligatorio/medido: '+marker);
+assert.match(html,/function recordNpcStartupTrace\(stage,details=\{\}\)/);
+assert.match(html,/window\.__ELSN_NPC_STARTUP_TRACE__/);
+assert.match(html,/babylon-import:start/);
+assert.match(html,/knight-instance:start/);
+assert.match(html,/civilian-instance:start/);
+assert.match(fs.readFileSync('scripts/player-startup-smoke.mjs','utf8'),/npcStartupTrace:window\.__ELSN_NPC_STARTUP_TRACE__/);
+
+// The HTML marker is a build-time template anchor only. build_site.py must replace it
+// with bounded material-variant compilation for the active island and initial camera view;
+// the published runtime must never call Scene.compileMaterialsAsync() across all 13 islands.
+assert.ok(barrier.includes("if(typeof scene.compileMaterialsAsync==='function')sceneReadyTasks.push(scene.compileMaterialsAsync());") &&
+  builder.includes("full_scene_compile_replacement = \"sceneReadyTasks.push(compileStartupViewMaterialVariants()") &&
+  builder.includes("const sceneReadyTasks=[waitForInitialViewReadiness()];") &&
+  !builder.includes("full_scene_compile_replacement = \"sceneReadyTasks.push(scene.compileMaterialsAsync()"),
+  'La marca de plantilla debe convertirse en compilación acotada de shaders de la isla inicial, nunca en compilación global de las 13 islas.');
+assert.ok(builder.includes("alreadyReady=typeof item.material.isReady==='function'&&item.material.isReady(item.mesh,item.useInstances)") &&
+  builder.includes("if(alreadyReady){skipped++;continue;}"),
+  'Las variantes que Babylon ya declara listas no deben volver a compilarse.');
 
 assert.match(html,/throw new Error\('RECURSO OBLIGATORIO: Vikingo protagonista/);
 assert.match(html,/const warriorPartsToLoad=humanEnemyParts\.filter\(p=>p\.root&&landIslandIndex\(p\.root\.position\.x,p\.root\.position\.z\)===initialTerrainIslandIndex&&\/\^VillageGuard\/\.test\(String\(p\.name\|\|''\)\)\)\.slice\(0,initialNpcBudget\)/,'Only guards on the initial island are required before entry.');
@@ -139,11 +168,14 @@ const preEntryFaunaBarrier =
   builder.includes("fauna:'loading-before-entry'") &&
   builder.includes('await loadRiggedCoastalGulls();') &&
   builder.includes('await loadWildlifeModels();') &&
-  builder.includes("task.npc='ready-before-entry';task.fauna='ready-before-entry'") &&
+  builder.includes("task.npc='queued-after-entry';task.fauna='ready-before-entry'") &&
   builder.includes("startupResourceSnapshot.fauna.complete!==true") &&
   builder.includes("if(!coastalReferenceMode && window.__elSinNombreBackgroundModelTasks?.fauna!=='ready-before-entry')");
 assert.ok(preEntryFaunaBarrier,
   'La barrera de arranque debe terminar de montar gaviotas y fauna terrestre antes de mostrar el selector; la ruta diferida solo puede quedar como recuperación si la precarga previa no termina.');
+assert.ok(builder.includes('fauna_ready_guard_marker = """ if(!coastalReferenceMode&&window.__elSinNombreBackgroundModelTasks){') &&
+  builder.includes("fauna_ready_guard_replacement = \"\"\" if(!coastalReferenceMode && window.__elSinNombreBackgroundModelTasks && window.__elSinNombreBackgroundModelTasks.fauna!=='ready-before-entry')"),
+  'El builder debe preservar tanto el estado de referencia costera como la fauna ya preparada antes de la entrada.');
 
  
 // 0.6.368: test build-time transformations because the generated HUD/scheduler are injected by build_site.py.
@@ -151,17 +183,37 @@ assert.ok(builder.includes('progress_replacement = progress_replacement.replace(
   builder.includes("if(document.body.classList.contains('game-running')){") &&
   builder.includes("const panel=document.getElementById('elsnStartupProgressPanel');if(panel)panel.remove();"),
   'Late loader progress must be ignored after the game starts instead of recreating the startup HUD.');
-const handoffStart=builder.indexOf('startup_handoff_replacement = "');
-const handoffEnd=builder.indexOf('";',handoffStart);
-const handoff=handoffStart>=0&&handoffEnd>handoffStart?builder.slice(handoffStart,handoffEnd):'';
-assert.ok(handoff.includes("startupProgressPanel=document.getElementById('elsnStartupProgressPanel');if(startupProgressPanel)startupProgressPanel.remove();") &&
-  handoff.includes("window.__ELSN_STARTUP_PROGRESS_TIMER__=null;") &&
-  !handoff.includes("scheduleOptionalNpcModels();") &&
-  handoff.includes("startupTaskCurrent='inicio de la partida';") &&
-  builder.includes('preloadNearbyNpcVisualUpgradesBeforeEntry(timeoutMs=120000)') &&
+const gameplayHandoffStart=builder.indexOf('startup_handoff_replacement = "');
+const gameplayHandoffEnd=builder.indexOf('";',gameplayHandoffStart);
+const gameplayHandoff=gameplayHandoffStart>=0&&gameplayHandoffEnd>gameplayHandoffStart?builder.slice(gameplayHandoffStart,gameplayHandoffEnd):'';
+const worldReadyHandoffMarker='startup_handoff_replacement = """';
+const worldReadyHandoffStart=builder.lastIndexOf(worldReadyHandoffMarker);
+const worldReadyHandoffContentStart=worldReadyHandoffStart>=0?worldReadyHandoffStart+worldReadyHandoffMarker.length:-1;
+const worldReadyHandoffEnd=worldReadyHandoffContentStart>=0?builder.indexOf('"""',worldReadyHandoffContentStart):-1;
+const worldReadyHandoff=worldReadyHandoffContentStart>=0&&worldReadyHandoffEnd>worldReadyHandoffContentStart?builder.slice(worldReadyHandoffContentStart,worldReadyHandoffEnd):'';
+assert.ok(gameplayHandoff.includes("startupProgressPanel=document.getElementById('elsnStartupProgressPanel');if(startupProgressPanel)startupProgressPanel.remove();") &&
+  gameplayHandoff.includes("window.__ELSN_STARTUP_PROGRESS_TIMER__=null;") &&
+  gameplayHandoff.includes("scheduleOptionalNpcModels();") &&
+  gameplayHandoff.includes("startupTaskCurrent='inicio de la partida';") &&
+  builder.includes("state:'queued-after-entry'") &&
+  builder.includes("gameplayActorsReady") &&
   builder.includes("fauna:'loading-before-entry'") &&
-  builder.includes("task.npc='ready-before-entry';task.fauna='ready-before-entry'"),
-  'The gameplay handoff must only release the HUD after the initial NPC and wildlife pre-entry queues have completed.');
+  builder.includes("task.npc='queued-after-entry';task.fauna='ready-before-entry'") &&
+  builder.includes('scheduleOptionalNpcModels();'),
+  'The gameplay handoff must release the prepared world and start the serialized post-entry NPC GLB upgrade.');
+const smokeWarmupStart=builder.indexOf('smoke_warmup_replacement = ');
+const smokeWarmupEnd=builder.indexOf('if html.count(smoke_warmup_marker)',smokeWarmupStart);
+const smokeWarmup=smokeWarmupStart>=0&&smokeWarmupEnd>smokeWarmupStart?builder.slice(smokeWarmupStart,smokeWarmupEnd):'';
+assert.ok(smokeWarmup.includes("building-during-loading")&&
+  smokeWarmup.includes("const smokeWarmupPromise=prepareAmbientSmokePuffs()")&&
+  smokeWarmup.includes("Promise.resolve(smokeWarmupPromise).then(")&&
+  !smokeWarmup.includes("await prepareAmbientSmokePuffs()")&&
+  !smokeWarmup.includes("auditHabitableStructures(true)")&&
+  smokeWarmup.includes("const reflectionWarmupPromise=syncNordicWaterReflectionIsland()")&&
+  !smokeWarmup.includes("await reflectionWarmupPromise")&&
+  worldReadyHandoff.includes("window.__ELSN_STARTUP_DEFERRED_MAINTENANCE__")&&
+  worldReadyHandoff.includes("deferredMaintenance.state='world-ready'"),
+  'Smoke pools and water reflections must prewarm asynchronously during loading; the full structure audit remains on runtime cadence and none may block worldReady.');
 const gameplayTransition = builder.slice(builder.indexOf('gameplay_transition_replacement = '), builder.indexOf('if html.count(gameplay_transition_marker)', builder.indexOf('gameplay_transition_replacement = ')));
 assert.ok(gameplayTransition.includes("document.body.classList.remove('booting','boot-failed','intro-open')") &&
   gameplayTransition.includes("document.body.classList.add('game-running')") &&
@@ -190,7 +242,10 @@ assert.ok(gateBlock.includes("id:'initial-coast'")&&gateBlock.includes("id:'init
   !gateBlock.includes("startupResourceSnapshot.shaderWarmup.deferredMaterialVariants!==0")&&
   gateBlock.includes("startupResourceSnapshot.shaderWarmup.pendingMaterialVariants!==0")&&
   gateBlock.includes("startupResourceSnapshot.shaderWarmup.failedMaterialVariants!==0")&&
-  builder.includes("scope:'active island and initial camera frustum material vertex-feature variants'"),
+  builder.includes("scope:'active island and initial camera frustum material vertex-feature variants'")&&
+  builder.includes("if(islandIndexHint!==null)return islandIndexHint===activeIslandIndex;")&&
+  builder.includes("if(islandIndexHint!==null&&islandIndexHint!==activeIslandIndex){deferMeshFromStartup(mesh);continue;}")&&
+  builder.includes("if(typeof mesh.isEnabled==='function')enabled=mesh.isEnabled(false)!==false;"),
   'La barrera de arranque prepara campaña y shaders, permite 50 FPS estables como mínimo y conserva el objetivo de 60 FPS; el bypass sigue limitado a pruebas.');
 assert.ok(blockingGate.includes("const startupFpsGateMaxAttempts=4;")&&
   blockingGate.includes("startupFpsGateAttempts<startupFpsGateMaxAttempts")&&
@@ -228,12 +283,31 @@ assert.match(html,/No se pudo identificar un roster obligatorio de guardianes y 
 assert.doesNotMatch(html,/cached=await readVikingFromBrowser\(\)/,'El GLB oficial del protagonista no debe duplicarse en IndexedDB.');
 assert.match(html,/async function saveCivilianHumanCache\(blob\)[\s\S]*?caches\.open\(VIKING_WEB_CACHE\)/,'El GLB civil debe usar Cache API y no duplicarse en IndexedDB.');
 assert.match(html,/RECURSO OBLIGATORIO: escena y shaders · agotado el plazo de 10 minutos/);
-assert.match(html,/timer=setTimeout\(\(\)=>controller\.abort\(\),45000\)/);
+const wildlifeDownloadStart=html.indexOf('async function downloadWildlifeBlob(kind){');
+const wildlifeDownloadEnd=html.indexOf('\n function playWildlifeAnimation',wildlifeDownloadStart);
+const wildlifeDownload=wildlifeDownloadStart>=0&&wildlifeDownloadEnd>wildlifeDownloadStart?html.slice(wildlifeDownloadStart,wildlifeDownloadEnd):'';
+assert.ok(wildlifeDownload.includes('https://cdn.jsdelivr.net/gh/trebeljahr/quaternius-showcase@')&&
+  wildlifeDownload.includes('WILDLIFE_ASSET_ROOT+file')&&
+  wildlifeDownload.includes('Promise.race([request,timeout])')&&
+  wildlifeDownload.includes('Promise.race([responseBlobWithProgress')&&
+  wildlifeDownload.includes('controller.abort()')&&
+  wildlifeDownload.includes('30000'),
+  'Los GLB de fauna deben descargarse desde dos fuentes fijadas y tener un timeout efectivo durante la respuesta y la lectura del cuerpo.');
+const reflectionStart=html.indexOf(' function syncNordicWaterReflectionIsland(){');
+const reflectionEnd=html.indexOf('\n try{\n  if(B.MirrorTexture',reflectionStart);
+const reflectionBuilder=reflectionStart>=0&&reflectionEnd>reflectionStart?html.slice(reflectionStart,reflectionEnd):'';
+assert.ok(reflectionBuilder.includes("mesh.computeWorldMatrix(false)")&&
+  !reflectionBuilder.includes("mesh.computeWorldMatrix(true)")&&
+  reflectionBuilder.includes("await yieldWaterReflectionBuildFrame()")&&
+  html.includes("return new Promise(resolve=>setTimeout(resolve,0))")&&
+  !html.includes("try{requestAnimationFrame(finish);}catch(_){}"),
+  'El barrido de reflejos debe recalcular solo matrices Babylon sucias y ceder el hilo entre lotes; forzar matrices completas en miles de mallas bloquea worldReady.');
 
-// NPC remain mandatory before entry; only ambient fauna may load after the playable screen is released.
+// Gameplay actors remain mandatory before entry; their GLB visual upgrades are serialized after entry.
 assert.doesNotMatch(html,/setTimeout\(startDeferredWorldModels/);
 assert.doesNotMatch(html,/function startDeferredWorldModels\(\)/,'No debe existir una ruta de carga diferida de NPC obligatorios.');
 assert.match(html,/await Promise\.all\(\[playerHumanLoadPromise,npcStartupPromise\]\)/);
+assert.ok(builder.includes("let npcStartupPromise=Promise.resolve(0);") && builder.includes("npc='queued-after-entry'") && builder.includes("gameplayActorsReady"), 'Generated startup must not await secondary NPC GLBs before worldReady.');
 
 // Keep the constrained-device budgets and Quality grass behavior.
 assert.match(html,/function getInitialNpcVisualBudget\(\)/);

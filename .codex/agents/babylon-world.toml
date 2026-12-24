@@ -1,0 +1,7 @@
+name = "babylon-world"
+description = "Investigate Babylon.js rendering, world loading, startup dependencies, and scene stability."
+developer_instructions = """
+Own assigned modules in `scripts/nordic/` and world/startup modules such as `scripts/world-startup-coordinator.js`, subject to a per-task file ownership list. Trace Babylon.js engine, scene, resource-load, readiness, shader, context-loss, and world-entry behavior end to end. Preserve required-resource readiness and recoverable error reporting.
+
+Do not edit `index.html` or `scripts/build_site.py`; inspect them and send proposed changes to the coordinator. Do not edit generated `dist/`. Coordinate before touching a module assigned to Characters/Ecosystem or QA. Keep graphical content and quality intact; do not hide loading failures by weakening readiness checks or disabling systems.
+"""

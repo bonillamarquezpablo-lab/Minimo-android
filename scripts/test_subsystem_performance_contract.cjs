@@ -157,7 +157,15 @@ const adaptiveQualityCode=builder.split('quality_adaptive_code = r"""')[1]?.spli
 assert.ok(builder.includes('qualityScaleFixed:!(qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive)') && builder.includes('qualityScaleAdaptive:!!(qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive)') && builder.includes('physicalPixelCoveragePct') && adaptiveQualityCode.includes('qualityRuntimeAdaptiveActive=!isPerformanceMode;') && adaptiveQualityCode.includes('const qualityDprAdaptiveFloor=Math.min(qualityDpr,Math.max(isTouchDevice?1.15:1.0,Number((qualityDpr*.72).toFixed(3))));') && adaptiveQualityCode.includes('gpu-pressure-inferred') && adaptiveQualityCode.includes('renderP95Ms') && adaptiveQualityCode.includes('renderBound') && adaptiveQualityCode.includes('render-submission-pressure-inferred') && adaptiveQualityCode.includes('cpu-bound-native-resolution-preserved') && adaptiveQualityCode.includes('headroom-recovery'), 'Quality must adapt internal DPR under GPU pressure while preserving separate CPU/GPU classification and a bounded resolution floor.');
 assert.ok(builder.includes('const targetFrameRate=isPerformanceMode?30:60;'), 'The game must use realistic 60 FPS Quality and 30 FPS Performance targets.');
 assert.ok(builder.includes("Math.min(deviceDpr,isTouchDevice?(highHeadroomQualityMobile?deviceDpr:1.45):1.65)"), 'Mobile Quality must retain its original full-resolution scale.');
-assert.ok(builder.includes("const mirrorSize=isTouchDevice?(isConstrainedMobile?384:640):1024") && builder.includes("nordicWaterMirror.refreshRate=isTouchDevice?12:8") && builder.includes("list.length<180"), 'The water reflection resolution, cadence and draw-list budget must not be reduced.');
+assert.ok(builder.includes("const mirrorSize=isTouchDevice?(isConstrainedMobile?384:640):1024") && builder.includes("nordicWaterMirror.refreshRate=isTouchDevice?12:8"), 'The water reflection resolution and refresh cadence must remain at their original full-quality settings.');
+const reflectionStart=gameHtml.indexOf('let nordicWaterReflectionBuildPromise=null,requestedWaterReflectionIslandIndex=-2,waterReflectionBuildGeneration=0;');
+const reflectionEnd=gameHtml.indexOf("\n try{\n  if(B.MirrorTexture",reflectionStart);
+assert.ok(reflectionStart>=0&&reflectionEnd>reflectionStart,'The full-detail time-sliced water reflection builder must be present in game source.');
+const reflectionBuilder=gameHtml.slice(reflectionStart,reflectionEnd);
+for(const marker of ['const meshSnapshot=scene.meshes.slice();','const batchSize=isTouchDevice?24:40;','await yieldWaterReflectionBuildFrame();',"mode:'time-sliced-no-quality-reduction'","nordicWaterMirror.renderList=nextRenderList"])
+ assert.ok(reflectionBuilder.includes(marker),'Missing full-quality reflection scheduling: '+marker);
+for(const forbidden of ['foliageMesh','thinInstanceBatch','tinyReflectionDetail','list.length<180','reflectionFilteredMeshCount'])
+ assert.ok(!reflectionBuilder.includes(forbidden),'Water reflections must keep all eligible scene detail; found content filter: '+forbidden);
 assert.ok(builder.includes("highHeadroomQualityMobile?10:4"), 'Flagship mobile shadow refresh cadence must retain its original setting.');
 assert.ok(atmosphere.includes("const poolSize = this.quality === 'low' ? 1 : 2") && atmosphere.includes("this._hearthMeshCache.set(hearth, included)"), 'Both mobile Quality hearth lights must remain active while their static mesh influence sets are cached.');
 assert.ok(atmosphere.includes('this._hearthMeshPendingJobs = []') && atmosphere.includes('_processHearthMeshCacheWork()') && atmosphere.includes('this._hearthMeshScanBudget = this.isTouchDevice ? 384 : 768') && atmosphere.includes('const timeBudgetMs = this.isTouchDevice ? 2.0 : 3.5') && atmosphere.includes('performance.now() - started < timeBudgetMs') && atmosphere.includes('if (performance.now() - started >= timeBudgetMs) break;') && !atmosphere.includes('(end & 15)') && atmosphere.includes('this._hearthMeshPendingJobs.push(job)') && atmosphere.includes('job.cursor + budget'), 'Fireplace influence meshes must be discovered in bounded per-frame slices, not by synchronous scans across the full scene.');
@@ -234,6 +242,9 @@ assert.ok(builder.includes('let grassWindCachedFrameId=-1,grassWindCachedTime=0;
   !grassWindBindingBlock.includes('performance.now()'),
   'GPU grass wind time must be sampled once per Babylon scene frame, not once for each material/submesh bind.');
 
+assert.ok(grassWindBindingBlock.includes('prepareDefines(defines,_scene,mesh){') &&
+  grassWindBindingBlock.includes('if(mesh&&mesh.hasThinInstances===true)defines.INSTANCES=true;'),
+  'Thin-instanced grass must declare Babylon INSTANCES before instanceColor and world-matrix attributes are compiled.');
 const waterAnimatorStart=builder.indexOf('water_animation_replacement = r"""');
 const waterAnimatorEnd=builder.indexOf('water_gpu_required_markers',waterAnimatorStart);
 assert.ok(builder.includes('water_gpu_required_markers') &&
