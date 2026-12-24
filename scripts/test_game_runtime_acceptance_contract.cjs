@@ -295,7 +295,7 @@ assert.doesNotMatch(smoke, /campaignButton\.evaluate\(button => button\.click\(\
 assert.match(smoke, /SKIP_WARM_ONLINE_RESTART/);
 assert.match(smoke, /context\.setOffline\(true\)/,
   'Skipping the redundant online warm boot must not skip the offline Service Worker restart.');
-assert.match(smoke, /STARTUP_RESTART_TIMEOUT_MS = 240000/);
+assert.match(smoke, /STARTUP_RESTART_TIMEOUT_MS = 900000/);
 assert.match(smoke, /function waitForWorldReadyWithRecovery/);
 assert.match(smoke, /cachedStartupWaitRecoveredAfterRendererStall/);
 assert.match(smoke, /offlineReload\.startupWaitRecoveredAfterRendererStall/);

@@ -150,7 +150,7 @@ console.log("Compact history index and mobile 16:9 override contract: PASS");
 assert.ok(html.includes('id="captureRecentGrid"')&&app.includes("function renderIslandGallery(data)"),
   "The recent-capture strip must be a view of verified A/B comparison pairs, not a second manual screenshot vault.");
 
-assert.ok(app.includes("capture-island-card") && app.includes("data-island-index") && app.includes("DESPUÉS · v") && app.includes("capture-island-version") && app.includes("islands.values()"),
+assert.ok(app.includes("capture-island-card") && app.includes("data-island-index") && app.includes("DESPUÉS · v") && app.includes("capture-island-version") && app.includes("groups.values()"),
  "The capture gallery must group the verified comparison sets into one selectable card per island, with a real thumbnail and version pair.");
 assert.ok(html.includes("capture-island-carousel") && html.includes("GALERÍA DEL ARCHIPIÉLAGO") && html.includes("Nueva captura rápida") && html.indexOf('id="compareStage"')<html.indexOf('id="captureRecentGrid"') && html.indexOf('id="captureRecentGrid"')<html.indexOf('class="capture-request-details"'),
  "The compact visual flow must show the selected comparison first, the horizontal island gallery beneath it, and optional capture tools collapsed.");
