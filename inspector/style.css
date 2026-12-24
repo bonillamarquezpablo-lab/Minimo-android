@@ -702,9 +702,14 @@ h1{font-size:clamp(27px,3.4vw,42px);line-height:1.02;margin:7px 0 6px;letter-spa
 .capture-request-fields select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:11px;padding:0 12px;background:var(--panel-2,var(--panel));color:var(--text);font:inherit}
 .capture-request-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px}
 .capture-request-actions .primary{min-height:44px}
+.capture-closeup-request{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(260px,.85fr);gap:14px;align-items:center;margin:16px 0 6px;padding:15px;border:1px solid var(--line);border-radius:14px;background:var(--panel-2,var(--panel))}
+.capture-closeup-copy{display:grid;gap:6px}
+.capture-closeup-copy strong{font-size:15px;color:var(--text)}
+.capture-closeup-copy p{margin:0;color:var(--muted);font-size:12px;line-height:1.5}
+#captureCloseup24Status{font-size:12px;color:var(--muted);line-height:1.45}
 #captureRunStatus{font-size:12px;color:var(--muted);line-height:1.45}
 .capture-request-note{font-size:11px;color:var(--muted);margin:10px 0 0;line-height:1.45}
-@media(max-width:650px){.capture-request-fields{grid-template-columns:1fr;gap:9px}.capture-request-actions{align-items:stretch}.capture-request-actions .primary{width:100%}}
+@media(max-width:650px){.capture-request-fields{grid-template-columns:1fr;gap:9px}.capture-request-actions{align-items:stretch}.capture-request-actions .primary{width:100%}.capture-closeup-request{grid-template-columns:1fr}}
 
 
 /* The comparison stage must follow the actual 1704x960 evidence ratio.
