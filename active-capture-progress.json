@@ -3,7 +3,7 @@
   "runId": "51482753755",
   "status": "running",
   "startedAt": "2026-12-24T01:30:00.688Z",
-  "updatedAt": "2026-12-24T01:32:43.245Z",
+  "updatedAt": "2026-12-24T01:32:49.847Z",
   "capturePlan": {
     "scope": "island-coast-smoke-4",
     "framesPerBuild": 4,
@@ -16,9 +16,9 @@
     ]
   },
   "progress": {
-    "updatedAt": "2026-12-24T01:32:43.240Z",
+    "updatedAt": "2026-12-24T01:32:49.844Z",
     "stage": "before",
-    "beforeVerified": 2,
+    "beforeVerified": 3,
     "afterVerified": 0,
     "expected": 4,
     "verifiedPairs": 0,
@@ -28,24 +28,24 @@
       "coast-island-01-wet-dry-transition/dawn",
       "coast-island-01-wet-dry-transition/noon"
     ],
-    "percent": 25,
-    "elapsedMs": 162552,
-    "averageCaptureMs": 15963,
-    "remainingFrames": 6,
-    "estimatedRemainingMs": 95778,
+    "percent": 37.5,
+    "elapsedMs": 169156,
+    "averageCaptureMs": 12218,
+    "remainingFrames": 5,
+    "estimatedRemainingMs": 61090,
     "lastCapture": {
       "build": "before",
-      "zoneId": "coast-island-01-surf-foam",
-      "phase": "noon",
-      "file": "before/coast-island-01-surf-foam/noon.png",
-      "captureMs": 4660
+      "zoneId": "coast-island-01-wet-dry-transition",
+      "phase": "dawn",
+      "file": "before/coast-island-01-wet-dry-transition/dawn.png",
+      "captureMs": 4729
     },
     "focusReviewCount": 0
   },
   "builds": {
     "before": {
       "build": "0.6.407",
-      "verified": 2
+      "verified": 3
     },
     "after": {
       "build": null,
