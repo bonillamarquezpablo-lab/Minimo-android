@@ -477,6 +477,17 @@
         <div class="capture-request-heading">
           <div><span class="capture-lab-kicker">CAPTURA RÁPIDA</span><h3 id="captureRequestTitle">Nueva captura</h3><p>Elige isla, vista y hora. Solo se captura esa selección.</p></div>
         </div>
+        <div class="capture-closeup-request">
+          <div class="capture-closeup-copy">
+            <span class="capture-lab-kicker">COMPARACIÓN COMPLETA DE ARENA</span>
+            <strong>Isla 1 · versión instalada frente a Arena V4</strong>
+            <p>Genera 24 parejas: 24 imágenes ANTES y 24 DESPUÉS, con seis encuadres cercanos y cuatro momentos del día.</p>
+          </div>
+          <div class="capture-request-actions">
+            <button class="primary" id="captureCloseup24Button" type="button">Comparar 24 parejas</button>
+            <span id="captureCloseup24Status" role="status" aria-live="polite">24 imágenes ANTES y 24 DESPUÉS · 0.6.404 → 0.6.409</span>
+          </div>
+        </div>
         <div class="capture-request-fields">
           <label>Isla
             <select id="captureIslandIndex">
@@ -569,7 +580,7 @@
     <button class="guide-finish" id="guideFinish" type="button">Terminar guía</button>
   </aside>
 </div>
-<script src="app.js?v=20261224.4" defer></script>
+<script src="app.js?v=20261224.6" defer></script>
 <script type="module" src="phase1-live.js?v=12"></script>
 <script src="explorer-patrol.js?v=2" defer></script>
 <script src="../scripts/diagnostic-triage-core.js?v=1" defer></script>
