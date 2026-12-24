@@ -458,7 +458,7 @@ assert.match(report,/targetRadialDistanceMeters.*cameraRadialDistanceMeters/);
 // Capture-only routing contracts also protect the dedicated fast four-pair smoke mode.
 // The dedicated workflow path is excluded from generic full-world scans but still runs marked smoke checks.
 const patrolPublishBlock=workflow.split('      - name: Publish the physical patrol report to Inspector Center')[1]?.split('      - name: Run autonomous specialist NPCs')[0]||'';
-assert.ok(patrolPublishBlock.includes(\"!contains(github.event.head_commit.message, '[coastal-smoke-4]')\"), 'A four-pair smoke run must not publish the separate 13-island patrol report that it deliberately skips.');
+assert.ok(patrolPublishBlock.includes("!contains(github.event.head_commit.message, '[coastal-smoke-4]')"), 'A four-pair smoke run must not publish the separate 13-island patrol report that it deliberately skips.');
 const workflowTriggers=workflow.slice(workflow.indexOf('on:\n'),workflow.indexOf('\npermissions:'));
 assert.ok(workflowTriggers.includes("      - 'scripts/hrafn-before-after.mjs'")&&
   !workflowTriggers.includes("      - '.github/workflows/coastal-reference.yml'")&&
