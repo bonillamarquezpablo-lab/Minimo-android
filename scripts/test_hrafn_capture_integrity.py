@@ -155,8 +155,8 @@ def create_closeup_fixture(root: Path) -> dict:
     phases = list(PHASES)
     phase_profiles = [
         # profile, target radius, camera radius, camera ground Y, target ground Y, camera clearance, target clearance
-        ("surf-foam", 58.0, 54.0, 0.45, 0.12, 0.85, 0.08),
-        ("wet-dry-transition", 55.70, 54.65, 0.42, 0.33, 0.70, 0.08),
+        ("surf-foam", 56.9, 53.6, 0.45, 0.12, 0.85, 0.08),
+        ("wet-dry-transition", 56.5, 53.7, 0.42, 0.33, 0.70, 0.08),
     ]
     for profile, target_radius, camera_radius, camera_ground_y, target_ground_y, camera_clearance, target_clearance in phase_profiles:
         for view_index, angle_degrees in enumerate((23, 45, 67), start=1):

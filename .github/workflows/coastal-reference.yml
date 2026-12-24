@@ -656,7 +656,7 @@ jobs:
           path: artifacts
 
       - name: Publish the physical patrol report to Inspector Center
-        if: always() && inputs.capture_only != true && inputs.capture_matched_original_16 != true && inputs.capture_island_coast_40 != true && inputs.capture_island_coast_closeup_24 != true && !contains(github.event.head_commit.message, '[quick-16-captures]') && !contains(github.event.head_commit.message, '[matched-original-16]') && !contains(github.event.head_commit.message, '[island-40-captures]') && !contains(github.event.head_commit.message, '[island-closeup-24-captures]') && needs.unified-inspector.result == 'success' && steps.status_payload.outcome == 'success'
+        if: always() && inputs.capture_only != true && inputs.capture_matched_original_16 != true && inputs.capture_island_coast_40 != true && inputs.capture_island_coast_closeup_24 != true && !contains(github.event.head_commit.message, '[quick-16-captures]') && !contains(github.event.head_commit.message, '[matched-original-16]') && !contains(github.event.head_commit.message, '[island-40-captures]') && !contains(github.event.head_commit.message, '[island-closeup-24-captures]') && !contains(github.event.head_commit.message, '[coastal-smoke-4]') && needs.unified-inspector.result == 'success' && steps.status_payload.outcome == 'success'
         env:
           GITHUB_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}

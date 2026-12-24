@@ -16,21 +16,21 @@ from sand_region_comparison import analyze_sand_region
 # Vertical offsets are checked separately against the live Babylon heightfield below.
 CLOSEUP_CAMERA_LIMITS = {
     "surf-foam": {
-        "camera_distance": (3.9, 4.2),
-        "horizontal_distance": (3.8, 4.2),
-        "look_down_angle": (8.0, 14.0),
+        "camera_distance": (3.2, 3.6),
+        "horizontal_distance": (3.1, 3.5),
+        "look_down_angle": (10.0, 16.0),
     },
     "wet-dry-transition": {
-        "camera_distance": (1.1, 1.3),
-        "horizontal_distance": (1.0, 1.2),
-        "look_down_angle": (25.0, 42.0),
+        "camera_distance": (2.7, 3.1),
+        "horizontal_distance": (2.6, 3.0),
+        "look_down_angle": (9.0, 16.0),
     },
 }
 CLOSEUP_CAMERA_HEIGHTS = {"surf-foam": 0.85, "wet-dry-transition": 0.70}
 CLOSEUP_TARGET_CLEARANCE = 0.08
 CLOSEUP_SHORE_OFFSETS = {
-    "surf-foam": {"camera": -1.2, "target": 2.8},
-    "wet-dry-transition": {"camera": -0.55, "target": 0.50},
+    "surf-foam": {"camera": -1.6, "target": 1.7},
+    "wet-dry-transition": {"camera": -1.5, "target": 1.3},
 }
 
 

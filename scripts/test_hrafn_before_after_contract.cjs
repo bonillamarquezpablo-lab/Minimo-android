@@ -73,8 +73,8 @@ assert.ok(game.includes('let coastalInspectionHold=false;')&&game.includes('coas
   'Coastal inspection must hold automatic background work while the capture verifies the selected beach, then drain the controlled queue.');
 assert.match(capture,/requireCoastalIntegration:label==='after'/,'The candidate must fail instead of accepting an after-image without verified V2 integration.');
 assert.match(capture,/coastalIntegration:result\.coastalIntegration\|\|null/,'Every captured image must preserve evidence of the live V2 material binding.');
-assert.ok(capture.includes("{id:'wet-dry-transition',label:'Arena húmeda y seca',cameraHeight:7.5,targetHeight:.08,cameraOffsetMeters:6.0,targetOffsetMeters:-5.0,closeupCameraOffsetMeters:-.55,closeupTargetOffsetMeters:.50,closeupCameraHeight:.70}"),'The wet/dry close-up must keep the 1.1–1.6 m shoreline framing and use the requested 0.70 m camera height.');
-assert.ok(capture.includes("{id:'surf-foam',label:'Espuma y rompiente',cameraHeight:4.2,targetHeight:.08,cameraOffsetMeters:7.5,targetOffsetMeters:-.6,closeupCameraOffsetMeters:-1.2,closeupTargetOffsetMeters:2.8,closeupCameraHeight:.85}"),'The foam close-up must frame the outer wash band with the 0.85 m camera height measured from the actual sand.');
+assert.ok(capture.includes("{id:'wet-dry-transition',label:'Arena húmeda y seca',cameraHeight:7.5,targetHeight:.08,cameraOffsetMeters:6.0,targetOffsetMeters:-5.0,closeupCameraOffsetMeters:-1.5,closeupTargetOffsetMeters:1.3,closeupCameraHeight:.70}"),'The wet/dry close-up must keep a 2.7–3.1 m inspection distance while retaining the requested 0.70 m camera height.');
+assert.ok(capture.includes("{id:'surf-foam',label:'Espuma y rompiente',cameraHeight:4.2,targetHeight:.08,cameraOffsetMeters:7.5,targetOffsetMeters:-.6,closeupCameraOffsetMeters:-1.6,closeupTargetOffsetMeters:1.7,closeupCameraHeight:.85}"),'The foam close-up must frame the outer wash band with the 0.85 m camera height measured from the actual sand.');
 assert.match(capture,/typeof clock\.pause !== 'function'/);
 assert.match(capture,/captureSceneScreenshot/,'A/B capture must use Babylon render-target readback rather than the preserved WebGL drawing buffer.');
 assert.match(capture,/babylon-render-target-msaa/,'The capture manifest must identify the render-target method and MSAA path.');
@@ -428,14 +428,16 @@ assert.match(workflow,/required_frame_flags = \("sceneReadyWaitMs", "frameEndSig
 
 // A verified UI/camera test pass permits the bounded Island 1 shoreline recapture.
 // The focused capture batch must see the sand and foam at inspection distance.
-assert.ok(capture.includes("{id:'surf-foam',label:'Espuma y rompiente',cameraHeight:4.2,targetHeight:.08,cameraOffsetMeters:7.5,targetOffsetMeters:-.6,closeupCameraOffsetMeters:-1.2,closeupTargetOffsetMeters:2.8,closeupCameraHeight:.85}"),'Foam comparison must aim at the outer foam band with a ground-relative 0.85 m camera height.');
-assert.ok(capture.includes("{id:'wet-dry-transition',label:'Arena húmeda y seca',cameraHeight:7.5,targetHeight:.08,cameraOffsetMeters:6.0,targetOffsetMeters:-5.0,closeupCameraOffsetMeters:-.55,closeupTargetOffsetMeters:.50,closeupCameraHeight:.70}"),'Wet/dry comparison must use the lowered 0.70 m camera, close to the shoreline and aimed at the wet/dry boundary.');
+assert.ok(capture.includes("{id:'surf-foam',label:'Espuma y rompiente',cameraHeight:4.2,targetHeight:.08,cameraOffsetMeters:7.5,targetOffsetMeters:-.6,closeupCameraOffsetMeters:-1.6,closeupTargetOffsetMeters:1.7,closeupCameraHeight:.85}"),'Foam comparison must aim at the nearshore wash band from a ground-relative 0.85 m camera height.');
+assert.ok(capture.includes("{id:'wet-dry-transition',label:'Arena húmeda y seca',cameraHeight:7.5,targetHeight:.08,cameraOffsetMeters:6.0,targetOffsetMeters:-5.0,closeupCameraOffsetMeters:-1.5,closeupTargetOffsetMeters:1.3,closeupCameraHeight:.70}"),'Wet/dry comparison must use the lowered 0.70 m camera with enough stand-off to show the wet/dry boundary.');
 assert.match(capture,/api\.measureRenderedFootprint\(\{/,'Close-up cameras must use the game-computed shoreline at the exact view angle.');
 assert.match(capture,/api\.diagnostics\(\)/,'Natural tide verification must use the test API waterTime and forcedTideOffset fields.');
 assert.match(capture,/actualWaterTime=Number\(water\.waterTime\)/);
 assert.match(capture,/shorelineSource:closeupMode\?shorelineAnchor\.method/,'The capture manifest must record the measured shoreline source.');
 assert.match(capture,/const shoreRadius=closeupMode\?shorelineAnchor\.radius:island\.r\*\.92/,'Only non-close-up views may use the legacy island-radius approximation.');
 assert.match(report,/CLOSEUP_SHORE_OFFSETS = \{/);
+assert.ok(report.includes('\"surf-foam\": {\"camera\": -1.6, \"target\": 1.7}') && report.includes('\"wet-dry-transition\": {\"camera\": -1.5, \"target\": 1.3}'), 'The close-up validator must enforce the same wider camera stand-off as the capture runner.');
+assert.ok(report.includes('\"camera_distance\": (3.2, 3.6)') && report.includes('\"camera_distance\": (2.7, 3.1)'), 'Both camera profiles must validate at their revised inspection distances.');
 assert.match(report,/geometry\.get\("shorelineSource"\) != "live-terrain-water-intersection"/);
 assert.match(capture,/targetRadialDistance=closeupMode\?shoreRadius\+profile\.closeupTargetOffsetMeters/);
 assert.match(capture,/cameraRadialDistance=closeupMode\?shoreRadius\+profile\.closeupCameraOffsetMeters/);
@@ -455,6 +457,8 @@ assert.match(report,/targetRadialDistanceMeters.*cameraRadialDistanceMeters/);
 // Runner/workflow edits are routed through the bounded smoke marker, never the 13-island patrol.
 // Capture-only routing contracts also protect the dedicated fast four-pair smoke mode.
 // The dedicated workflow path is excluded from generic full-world scans but still runs marked smoke checks.
+const patrolPublishBlock=workflow.split('      - name: Publish the physical patrol report to Inspector Center')[1]?.split('      - name: Run autonomous specialist NPCs')[0]||'';
+assert.ok(patrolPublishBlock.includes(\"!contains(github.event.head_commit.message, '[coastal-smoke-4]')\"), 'A four-pair smoke run must not publish the separate 13-island patrol report that it deliberately skips.');
 const workflowTriggers=workflow.slice(workflow.indexOf('on:\n'),workflow.indexOf('\npermissions:'));
 assert.ok(workflowTriggers.includes("      - 'scripts/hrafn-before-after.mjs'")&&
   !workflowTriggers.includes("      - '.github/workflows/coastal-reference.yml'")&&
