@@ -159,7 +159,7 @@ assert.ok(css.includes(".capture-recent-grid.capture-island-carousel") && css.in
 
 assert.ok(app.includes("Number(catalog.recent.pairCount)!==24") &&
  app.includes("catalog.recent.matchedCameras!==false") &&
- app.includes("recent.capturePlan?.scope!=='island-coast-closeup-24'") &&
+ app.includes("recent.capturePlan?.scope==='island-coast-closeup-24'") &&
  app.includes("countVerifiedComparisonPairs(recent)===24"),
  "The Inspector must continue validating the 24-pair archive of independent close-ups.");
 assert.ok(app.includes("const latestId=String(catalog?.latest?.runId||'')") &&
