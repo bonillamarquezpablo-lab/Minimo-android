@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "runId": "51505239663",
-  "status": "running",
+  "status": "failed",
   "startedAt": "2026-12-24T04:01:34.667Z",
-  "updatedAt": "2026-12-24T04:03:10.317Z",
+  "updatedAt": "2026-12-24T04:04:04.798Z",
   "capturePlan": {
     "scope": "island-coast-smoke-4",
     "framesPerBuild": 4,
@@ -16,7 +16,7 @@
     ]
   },
   "progress": {
-    "updatedAt": "2026-12-24T04:03:10.312Z",
+    "updatedAt": "2026-12-24T04:04:04.784Z",
     "stage": "after",
     "beforeVerified": 4,
     "afterVerified": 0,
@@ -29,7 +29,7 @@
       "coast-island-01-wet-dry-transition/noon"
     ],
     "percent": 50,
-    "elapsedMs": 95645,
+    "elapsedMs": 150117,
     "averageCaptureMs": 7913,
     "remainingFrames": 4,
     "estimatedRemainingMs": 31652,
@@ -49,9 +49,9 @@
       "verified": 4
     },
     "after": {
-      "build": null,
+      "build": "0.6.409",
       "verified": 0
     }
   },
-  "failure": null
+  "failure": "Error: Comparación rechazada: antes y después apuntan al mismo build 0.6.409.\n    at file:///home/runner/work/Minimo-android/Minimo-android/scripts/hrafn-before-after.mjs:1155:11"
 }
