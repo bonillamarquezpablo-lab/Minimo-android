@@ -1,5 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict');
+// [coastal-smoke-4] Revalidate the focused smoke path and superseded-run protection.
 const fs = require('node:fs');
 const html = fs.readFileSync('index.html', 'utf8');
 const builder = fs.readFileSync('scripts/build_site.py', 'utf8');
@@ -23,13 +24,15 @@ assert.match(html, /window\.__ELSN_PLAYER_STARTUP_SMOKE__/,
   'The independent player startup job needs its own in-page diagnostics');
 assert.match(html, /const groundDebugEnabled=new URLSearchParams\(window\.location\.search\)\.get\('grounddebug'\)==='1'/,
   'Terrain and coastal tuning panels must require explicit ?grounddebug=1, not ordinary performance diagnostics');
-assert.match(html, /const coastalDiagnosticsEnabled=groundDebugEnabled\|\|testModeEnabled/,
+assert.match(html, /const coastalDiagnosticsEnabled=groundDebugEnabled\|\|testModeEnabled\|\|coastalReferenceMode/,
   'The test-only coastal metrics must use an independent flag');
 assert.doesNotMatch(html, /const groundDebugEnabled=testModeEnabled/,
   'Do not couple the ground and test switches');
 assert.match(html, /if\(testModeEnabled\)\{[\s\S]*?window\.__ELSN_TEST__=/,
   'The test hooks must only be created when ?test=1 is present');
 assert.match(html, /preserveDrawingBuffer:testModeEnabled/, 'Only test mode may preserve the WebGL drawing buffer for PNG readback');
+assert.match(html,/captureCanvasBlob:\(\)=>new Promise/,'Test-mode WebGL capture must expose a non-blocking Blob readback without replacing the legacy capture API.');
+assert.match(html,/targetCanvas\.toBlob\(/);
 for (const api of ['setCamera:', 'setIslandShadowReceiving:', 'setWaterState:', 'diagnostics:', 'snapshot:', 'stop:', 'render:', 'captureCanvas:']) {
   assert.ok(html.includes(api), `Missing deterministic test hook: ${api}`);
 }
@@ -98,6 +101,68 @@ assert.match(html,/packedTrailMaterial\.emissiveColor=new B\.Color3\(\.22,\.15,\
 assert.match(html,/positions\.push\(x,renderedTerrainSurfaceAt\(x,z\)\+\.055,z\)/,"Packed earth trails must remain conformed to the rendered island surface.");
 assert.match(workflow,/^  unified-inspector:/m,'All inspection phases must run under the single unified inspector job.');
 assert.match(unifiedRunner,/scripts\/player-startup-smoke\.mjs/,'The unified inspector must retain the independent real Viking GLB startup regression.');
+
+assert.match(html,/function loadCoastalPbrTexture\(url,name,gammaSpace\)/,
+  'Arena V2 must load the shipped ambientCG colour, GL normal and roughness JPGs.');
+assert.match(html,/new B\.Texture\(url,scene,false,true,B\.Texture\.TRILINEAR_SAMPLINGMODE/,
+  'Coastal PBR files must be real mipmapped Babylon textures, not unused extracted assets.');
+for(const file of ['sand-color.jpg','sand-normal-gl.jpg','sand-roughness.jpg']){
+  assert.ok(html.includes('./assets/textures/'+file),'The live coastal material is missing its PBR map URL: '+file);
+}
+assert.match(html,/texture\.gammaSpace=gammaSpace/);
+assert.match(html,/const coastalPbrRuntimeTargets=\{seabedMaterial:null,beachLayers:null\}/,
+  'PBR texture callbacks must use pre-initialized targets and avoid temporal-dead-zone access.');
+assert.match(html,/coastalPbrRuntimeTargets\.seabedMaterial=coastalSeabedMaterial/);
+assert.match(html,/coastalPbrRuntimeTargets\.beachLayers=livingBeachLayers/);
+const pbrApplyStart=html.indexOf('function applyCoastalPbrTexturesToScene()');
+const pbrApplyEnd=html.indexOf('\n}\n',pbrApplyStart)+3;
+const pbrApplySource=html.slice(pbrApplyStart,pbrApplyEnd);
+assert.ok(pbrApplyStart>=0&&pbrApplyEnd>pbrApplyStart);
+assert.ok(pbrApplySource.includes('coastalPbrRuntimeTargets.seabedMaterial')&&
+  pbrApplySource.includes('coastalPbrRuntimeTargets.beachLayers'));
+assert.doesNotMatch(pbrApplySource,/coastalSeabedMaterial|livingBeachLayers/,
+  'The async PBR load callback must never read later lexical declarations directly.');
+assert.match(html,/applyCoastalPbrTexturesToScene\(\)/,
+  'The downloaded maps must replace fallback maps on the live scene materials.');
+assert.match(html,/M\.sand\.diffuseTexture=texCoastalSand/);
+assert.match(html,/coastalSeabedMaterial\.albedoTexture=texCoastalSand/);
+assert.match(html,/bindCoastalPbrShaderTextures\(layer\.material\)/,
+  'A map loaded after beach construction must update already-created shoreline shader materials.');
+const sandMicroStart=html.indexOf('function makeCoastalSandDetailMap()');
+const sandMicroEnd=html.indexOf('\n}',sandMicroStart)+2;
+const sandMicroSource=html.slice(sandMicroStart,sandMicroEnd);
+assert.ok(sandMicroStart>=0&&sandMicroEnd>sandMicroStart);
+assert.match(sandMicroSource,/const size=512/,'The grain improvement must keep the same compact packed texture size.');
+assert.match(sandMicroSource,/broad\*\.16\+medium\*\.34\+fine\*\.28\+grit\*\.14\+grain\*\.08/,
+  'Visible 2.5–7.6 cm mineral grain bands must dominate instead of sub-pixel grain noise.');
+assert.match(sandMicroSource,/height-\.5\)\*176/,'The mineral albedo must retain enough contrast to read in close-up captures.');
+assert.match(sandMicroSource,/dx\*7\.8/,'The packed tangent normal must preserve visible grain relief.');
+assert.match(html,/detailUvA=rotateUv\(warpedXZ\*\.82/);
+assert.match(html,/detailUvB=rotateUv\(warpedXZ\*\.61/);
+assert.match(html,/sandDetailAlbedo-\.5\)\*\.82\*dryDetailFade/,
+  'The close-up beach shader must expose the mineral albedo variation.');
+assert.match(html,/sandDetailRoughness,\.38\*sandDetailFade/,
+  'The mineral grains must modulate the visible roughness.');
+assert.match(html,/sandDetailNormal\*1\.05\*dryDetailFade/,
+  'The close-up beach shader must retain a visible micro-normal contribution.');
+assert.match(html,/if\(detailDistance<54\.0\)/,
+  'The higher-detail effect must stay distance-gated rather than adding global shader cost.');
+
+assert.match(html,/textureMapsReady&&typeof material\?\.hasTexture==='function'/,
+  'The live island gate must reject procedural fallback textures and check all three live shader bindings.');
+assert.match(html,/prepareCoastalPbrTextures:\(options\)=>prepareCoastalPbrTextures\(options\)/,
+  'The capture runner must be able to await real PBR map readiness.');
+
+assert.match(html,/coastalWorkState=\(\)=>\(\{pending:!!beachWorkLayer/,
+  'GroundDynamics must expose the private beach work state through its closure API.');
+assert.match(html,/processCoastalWorkChunkForInspection\(\)/);
+assert.match(html,/workState=GroundDynamics\.coastalWorkState\(\)/,
+   'The inspection must obtain queue state through the GroundDynamics closure API.');
+ assert.match(html,/while\(workState\.pending&&workState\.islandIndex===islandIndex/,
+   'The inspection must process only pending work for the selected island.');
+assert.match(html,/GroundDynamics\.processCoastalWorkChunkForInspection\(\)/);
+assert.match(html,/return \{update,reset,cancelBeachWorkForIsland:index=>/);
+assert.match(html,/GroundDynamics\.cancelBeachWorkForIsland\(previousIndex\)/);
 console.log('COASTAL REFERENCE CONTRACT OK');
 
 assert.ok(captureRunner.includes('api.captureCanvas()'),
@@ -130,6 +195,9 @@ assert.ok(captureRunner.includes("id: 'dawn'"),'The scene inspector must capture
 assert.ok(captureRunner.includes("id: 'noon'"),'The scene inspector must capture noon.');
 assert.ok(captureRunner.includes("id: 'dusk'"),'The scene inspector must capture dusk.');
 assert.ok(captureRunner.includes("id: 'midnight'"),'The scene inspector must capture midnight.');
+assert.ok(captureRunner.includes('state.sharedDirectionalLight'),'The night audit must respect the single shared directional-light slot.');
+assert.ok(captureRunner.includes('state.sunDiscVisible') && captureRunner.includes('state.moonDiscVisible'),'The night audit must inspect the visible sun and moon discs, not a nonexistent second directional light.');
+assert.ok(captureRunner.includes('state.directLightColor?.b > state.directLightColor?.r'),'The midnight audit must verify cool lunar direct-light colour.');
 assert.match(html,/const vegetationTrailPaths=\[\],packedTrailMeshes=\[\]/, 'The game must keep direct references to its packed-trail meshes for deterministic test isolation.');
 assert.match(html,/packedTrailMeshes\.push\(mesh\)/, 'Every generated packed trail must be registered for the test-only A/B capture.');
 assert.match(html,/setPackedTrailVisible:\(enabled\)=>\{const trails=packedTrailMeshes/, 'The test-only API must isolate the packed-earth ribbon without changing normal gameplay.');
@@ -194,8 +262,10 @@ assert.match(contactSheet, /no-continuous-shore-foam/);
 assert.match(contactSheet, /ridge-occlusion__t037__natural__no-island-shadows\.png/, 'The contact sheet must include a shadow-isolation A/B panel.');
 assert.match(captureRunner, /setIslandShadowReceiving\(false\)/, 'The ridge A/B frame must isolate the main-island shadow receiver.');
 assert.match(html, /setIslandShadowReceiving:\(enabled\)=>/, 'Shadow isolation must remain available only through the test-mode hook.');
-assert.ok(workflow.includes('cancel-in-progress: false'),
-  'A new commit must not cancel an active deep graphics audit; keep the latest pending run.');
+assert.doesNotMatch(workflow,/^concurrency:|^\s+concurrency:/m,
+  'The Inspector must not wait behind a branch concurrency queue before it can clean up stale runs.');
+assert.match(workflow,/name: Protect focused Island 1 capture from superseded general pushes[\s\S]*?CURRENT_RUN_IS_FOCUSED_CAPTURE:[\s\S]*?\[island-closeup-24-captures\][\s\S]*?\[coastal-smoke-4\][\s\S]*?gh run list --workflow coastal-reference\.yml[\s\S]*?gh run cancel/,
+  'A focused close-up or four-frame smoke run must cancel older queued or running pushes before expensive work begins.');
 
 // The coast solver and static foam profile caches are guarded by the assertions above.
 
@@ -204,4 +274,8 @@ assert.ok(workflow.includes('cancel-in-progress: false'),
 assert.ok(builder.includes('water_gpu_required_markers') && builder.includes('class NordicWaterGpuPlugin'),
   'The release build must install and validate the GPU ocean path.');
 assert.match(captureRunner, /waterGpu\?\.materialReady/);
+assert.match(html,/workComplete:!!activeFoam&&!tidalFoamWorkPending&&activeFoam\._norseUpdateColumn===0/,
+  'The sheet alpha probe must expose when every progressive angular slice has finished.');
+assert.match(captureRunner,/diagnostics\.workComplete !== true[\s\S]*?requestAnimationFrame/,
+  'The coastal probe must yield frames until the sheet update is complete before evaluating submerged alpha.');
 assert.match(captureRunner, /dynamicPositionUploads/);
