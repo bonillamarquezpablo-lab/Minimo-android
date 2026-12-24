@@ -9728,12 +9728,6 @@ function createRealWeapon(type='axe'){
   requestedWaterReflectionIslandIndex=islandIndex;
   const meshSnapshot=scene.meshes.slice();
   const nextRenderList=[];
-  let reflectionFilteredMeshCount=0;
-  const reflectionPassLimit=180;
-  const addReflectionMesh=mesh=>{
-   if(nextRenderList.length>=reflectionPassLimit){reflectionFilteredMeshCount++;return false;}
-   nextRenderList.push(mesh);return true;
-  };
   const island=islandIndex>=0?land[islandIndex]:null;
   // Keep each reflection scan slice small enough to yield before a long frame can starve
   // the coastal-startup deadline; every eligible mesh still enters the same render list.
@@ -9749,10 +9743,7 @@ function createRealWeapon(type='axe'){
       if(!mesh||mesh===ground||mesh===vesselSprayMesh||mesh.material===M.water)continue;
       if(mesh.name&&(/^(VesselWaterSprayBatch|DrakkarWake_)/.test(mesh.name)))continue;
       if(mesh.isVisible===false||mesh.visibility===0)continue;
-      if(mesh===skyDome||mesh===sunHalo||mesh===sunDisc){addReflectionMesh(mesh);continue;}
-      const thinInstanceBatch=Number(mesh.thinInstanceCount)>0;
-      const nonEssentialFoliage=/^NordicGroundCover_|(?:Foliage|Vegetation|TreeLeaves)/i.test(String(mesh.name||''));
-      if(thinInstanceBatch||nonEssentialFoliage){reflectionFilteredMeshCount++;continue;}
+      if(mesh===skyDome||mesh===sunHalo||mesh===sunDisc){nextRenderList.push(mesh);continue;}
       if(!island)continue;
       try{
        if(typeof mesh.computeWorldMatrix==='function')mesh.computeWorldMatrix(false);
@@ -9760,7 +9751,7 @@ function createRealWeapon(type='axe'){
        const center=bounds&&bounds.boundingBox?bounds.boundingBox.centerWorld:(mesh.getAbsolutePosition&&mesh.getAbsolutePosition());
        if(!center)continue;
        const dx=center.x-island.x,dz=center.z-island.z,reach=island.r+26;
-       if(dx*dx+dz*dz<reach*reach)addReflectionMesh(mesh);
+       if(dx*dx+dz*dz<reach*reach)nextRenderList.push(mesh);
       }catch(_){}
      }
      await yieldWaterReflectionBuildFrame();
@@ -9770,7 +9761,7 @@ function createRealWeapon(type='axe'){
     activeWaterReflectionIslandIndex=islandIndex;
     requestedWaterReflectionIslandIndex=-2;
     console.info('Nordic water reflection island updated',{
-     islandIndex,reflectedMeshes:nextRenderList.length,reflectionFilteredMeshCount,reflectionPassLimit,
+     islandIndex,reflectedMeshes:nextRenderList.length,
      scannedMeshes:meshSnapshot.length,durationMs:Number((performance.now()-startedAt).toFixed(1)),
      mode:'time-sliced-no-quality-reduction'
     });

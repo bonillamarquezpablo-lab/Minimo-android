@@ -22,7 +22,7 @@ for(const id of ["captureIslandIndex","captureProfile","capturePhase","captureRu
  assert.ok(html.includes('id="'+id+'"'),"The one-view capture form is missing "+id);
 assert.ok(app.includes("async function launchSingleCapture")&&app.includes("capture_only:true")&&
  app.includes("CAPTURE_BRANCH='feat/sand-v3-microdetail-review'")&&
- app.includes("CAPTURE_BASELINE='release/elsn-0.6.407-final'"),
+ app.includes("CAPTURE_BASELINE='c6fc592095ffd453dfbf7830421a5d7087391fc5'"),
  "The capture form must dispatch a one-view request against the correct candidate and baseline.");
 assert.ok(html.includes("<h3>Visor de comparación: antes / después</h3>") && html.includes('id="compareDownloadBefore"') &&
  workbench.includes("wbCaptureComparisonSlot") &&
