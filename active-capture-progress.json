@@ -3,7 +3,7 @@
   "runId": "51515841193",
   "status": "running",
   "startedAt": "2026-12-24T05:15:02.156Z",
-  "updatedAt": "2026-12-24T05:19:01.690Z",
+  "updatedAt": "2026-12-24T05:19:09.150Z",
   "capturePlan": {
     "scope": "island-coast-closeup-24",
     "framesPerBuild": 24,
@@ -16,9 +16,9 @@
     ]
   },
   "progress": {
-    "updatedAt": "2026-12-24T05:19:01.671Z",
+    "updatedAt": "2026-12-24T05:19:09.126Z",
     "stage": "before",
-    "beforeVerified": 12,
+    "beforeVerified": 13,
     "afterVerified": 0,
     "expected": 24,
     "verifiedPairs": 0,
@@ -48,17 +48,17 @@
       "coast-island-01-wet-dry-transition-view-03/dusk",
       "coast-island-01-wet-dry-transition-view-03/midnight"
     ],
-    "percent": 25,
-    "elapsedMs": 239515,
-    "averageCaptureMs": 8735,
-    "remainingFrames": 36,
-    "estimatedRemainingMs": 314460,
+    "percent": 27.1,
+    "elapsedMs": 246970,
+    "averageCaptureMs": 8498,
+    "remainingFrames": 35,
+    "estimatedRemainingMs": 297430,
     "lastCapture": {
       "build": "before",
-      "zoneId": "coast-island-01-surf-foam-view-02",
-      "phase": "midnight",
-      "file": "before/coast-island-01-surf-foam-view-02/midnight.png",
-      "captureMs": 5158
+      "zoneId": "coast-island-01-wet-dry-transition-view-02",
+      "phase": "dawn",
+      "file": "before/coast-island-01-wet-dry-transition-view-02/dawn.png",
+      "captureMs": 5658
     },
     "focusReviewCount": 0
   },
@@ -66,7 +66,7 @@
   "builds": {
     "before": {
       "build": "0.6.409",
-      "verified": 12
+      "verified": 13
     },
     "after": {
       "build": null,
