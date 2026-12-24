@@ -225,7 +225,7 @@ for (const marker of [
   "#newGameChoice",
   "worldReady === true",
   "npcRoster.gameplayReady === true",
-  "npcVisuals?.nearbyFallbackCount,0",
+  "npcVisuals?.gameplayActorsReady,true",
   "optionalNpcModels",
   "assert.equal(startupResources.worldPreparation?.status, 'ready'",
   "assert.equal(startupResources.spatialIndex?.deferred, false",
