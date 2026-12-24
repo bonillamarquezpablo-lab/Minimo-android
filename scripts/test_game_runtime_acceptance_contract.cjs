@@ -70,7 +70,7 @@ assert.ok(gameplayCapture.includes('return api.captureCanvas();') &&
 assert.ok(smoke.includes("'warrior-game-camera-live.png'") &&
   smoke.includes('preEntryCompletion') &&
   smoke.includes("preEntryCompletion.tasks?.npc,'queued-after-entry'") &&
-  smoke.includes("preEntryCompletion.tasks?.fauna,'ready-before-entry'") &&
+  smoke.includes("assert.equal(tasks?.fauna,'ready-before-entry'") &&
   smoke.includes('preEntryCompletion.roster?.gameplayReady,true') &&
   smoke.includes('preEntryCompletion.roster?.modelsReady,false') &&
   smoke.includes('preEntryCompletion.npcVisuals?.gameplayActorsReady,true') &&
