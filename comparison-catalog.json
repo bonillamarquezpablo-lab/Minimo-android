@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updatedAt": "2026-12-24T18:09:03.509Z",
+  "updatedAt": "2026-12-24T19:41:32.814Z",
   "original": {
     "runId": "50818288471",
     "indexPath": "runs/50818288471-comparison.json",
@@ -23,8 +23,8 @@
     ]
   },
   "recent": {
-    "runId": "51638400128",
-    "indexPath": "runs/51638400128-comparison.json",
+    "runId": "51652710639",
+    "indexPath": "runs/51652710639-comparison.json",
     "pairCount": 24,
     "matchedCameras": false,
     "selectedIslands": [
@@ -37,8 +37,8 @@
     "label": "Primeros planos recientes · 24 comparaciones independientes"
   },
   "latest": {
-    "runId": "51638400128",
-    "indexPath": "runs/51638400128-comparison.json",
+    "runId": "51652710639",
+    "indexPath": "runs/51652710639-comparison.json",
     "pairCount": 24,
     "captureScope": "island-coast-closeup-24",
     "matchedCameras": false,
