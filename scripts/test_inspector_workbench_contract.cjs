@@ -97,3 +97,10 @@ console.log("Five-tab Inspector navigation, expandable existing tools and full r
 
 assert.ok(html.includes('id="liveGameFrameWrap" hidden') && css.includes(".wb-primary-panel[hidden]{display:none!important}"),"The game frame must remain collapsed until the player starts a measurement and inactive main tabs must stay hidden.");
 assert.ok(css.includes(".topbar .guide-fab{display:none!important}"),"The old long guided tour must not crowd the new simple home screen.");
+
+assert.ok(!html.includes('class="capture-nav-tabs"'),"Capturas must not expose links to evidence or performance sections hidden in another screen.");
+const captureStatusPosition=html.indexOf('id="compareImportStatus"');
+const captureBackupPosition=html.indexOf('<details class="capture-selection-details">');
+assert.ok(captureStatusPosition>=0&&captureBackupPosition>captureStatusPosition,"The automatic capture status must stay visible above the collapsed optional ZIP backup.");
+assert.ok(html.includes("Las comparaciones nuevas se guardan automáticamente aquí. No tienes que importar archivos."),"The Capturas introduction must explain that new comparisons are loaded automatically, not taken manually.");
+assert.ok(js.includes("const automaticStatus=$('compareImportStatus')")&&js.includes("publishedReady"),"The visible capture status must be updated from the verified published comparison.");
