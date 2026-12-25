@@ -162,7 +162,7 @@ assert.ok(buildSite.includes("scene.setRenderingAutoClearDepthStencil(1,false,fa
 assert.ok(buildSite.includes("minGapMeters:6.5") && buildSite.includes("(canopyRadius+otherRadius)*1.12") &&
   buildSite.includes("ring<=16") && buildSite.includes("overlapPairs"),
   "Conifers must use measured canopy clearances, a wider in-island relocation search and an overlap audit.");
-assert.ok(atmosphereSource.includes("profile.exposure = 1.035") && atmosphereSource.includes("imageConfig.contrast = 1.10") &&
+assert.ok(atmosphereSource.includes("profile.exposure = 1.055") && atmosphereSource.includes("imageConfig.contrast = 1.14") &&
   !atmosphereSource.includes("this.scene.imageProcessingConfiguration.exposure = lighting.exposure"),
   "Dusk must not rewrite shared image-processing settings on every visual update.");
 assert.ok(buildSite.includes('weapon_parent_marker') && buildSite.includes('realWeaponHolder.parent=socket||realPlayerModelPivot;') && buildSite.includes('weapon_sync_parent_marker') && buildSite.includes('const holderParent=socket||realPlayerModelPivot;') && indexHtml.includes('holderParent.getWorldMatrix().clone()') && indexHtml.includes('realWeaponAnchorType=\'club-local-player-anchor\'') && indexHtml.includes('TransformCoordinates(gripWorld,inverseParent)'),
