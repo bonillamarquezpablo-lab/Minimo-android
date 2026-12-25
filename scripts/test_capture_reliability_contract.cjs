@@ -9,6 +9,8 @@ async function main() {
   const workflow = fs.readFileSync('.github/workflows/coastal-reference.yml', 'utf8');
   const capturePlan = JSON.parse(fs.readFileSync('scripts/scene-capture-plan.json', 'utf8'));
   const textureSmoke = fs.readFileSync('scripts/texture-readiness-smoke.mjs', 'utf8');
+  const coastalReference = fs.readFileSync('scripts/coastal-reference.mjs', 'utf8');
+  const hrafnCapture = fs.readFileSync('scripts/hrafn-before-after.mjs', 'utf8');
   const unifiedRunner = fs.readFileSync('scripts/run-unified-inspector.mjs', 'utf8');
   const planner = await import('./scene-capture-inspection.mjs');
 
@@ -23,8 +25,24 @@ async function main() {
   assert.ok(pushBranches, 'The inspector workflow must keep an explicit push trigger.');
   const pushBranchNames = pushBranches[1].split(',').map(branch => branch.trim());
   assert.ok(pushBranchNames.includes('main'), 'Production changes must continue to be validated on main.');
-  assert.match(workflow,/group: scene-capture-s26-graphics-\$\{\{ github\.event\.pull_request\.number \|\| github\.ref \}\}/);
-  assert.match(workflow,/cancel-in-progress: false/);
+  const unifiedJob=workflow.split('  unified-inspector:')[1]?.split('\n  publish-inspector-status:')[0]||'';
+  const publisherJob=workflow.split('  publish-inspector-status:')[1]||'';
+  assert.doesNotMatch(workflow,/^concurrency:/m,
+    'The full inspection must not wait behind a workflow-wide concurrency queue before it can clean up stale runs.');
+  assert.doesNotMatch(unifiedJob,/^\s+concurrency:/m,
+    'The unified Inspector must start immediately and cancel stale runs itself.');
+  assert.ok(!publisherJob.includes('    concurrency:'),'The history publisher must not queue behind a branch lock; bounded retries recover concurrent writes.');
+  const publisherSource=fs.readFileSync('scripts/publish-inspector-status.mjs','utf8');
+  assert.match(publisherSource,/const maxAttempts=8/,'Concurrent status-branch updates must be recovered by bounded retries.');
+  assert.match(publisherSource,/INSPECTOR_STATUS_WRITE_RETRY/,'The publisher must retry GitHub HTTP 409 branch-tip conflicts.');
+  const focusedCaptureGuard=workflow.split('      - name: Protect focused Island 1 capture from superseded general pushes')[1]?.split('      - name: Set up Python')[0]||'';
+  assert.ok(focusedCaptureGuard.includes('CURRENT_RUN_IS_FOCUSED_CAPTURE')&&
+    focusedCaptureGuard.includes('if [ "$CURRENT_RUN_IS_FOCUSED_CAPTURE" != "true" ]')&&
+    focusedCaptureGuard.includes('preserving any active focused Island 1 capture')&&
+    focusedCaptureGuard.includes('gh run list --workflow coastal-reference.yml')&&
+    focusedCaptureGuard.includes('gh run cancel'),
+    'General pushes must preserve the focused Island 1 capture, while a focused run can still clean up older runs.');
+  assert.ok(!workflow.includes('group: scene-capture-s26-graphics-${{ github.event.pull_request.number || github.ref_name || github.ref }}-${{ github.sha }}'),'Inspector concurrency groups must not be unique per commit.');
   assert.match(workflow,/GITHUB_EVENT_NAME/);
   assert.match(workflow,/workflow_dispatch/);
   assert.doesNotMatch(workflow,/if: false # Phase 1/);
@@ -32,6 +50,7 @@ async function main() {
   assert.match(runner,/page\.addInitScript/);
   assert.match(runner,/Math\.imul\(1664525,state\)\+1013904223/);
   assert.match(runner,/prepareCaptureFrame\(\{timeoutMs:120000\}\)/);
+  assert.match(html,/waitForRenderFrame:async/,'Repeated visual captures must wait for a single render-loop frame without rescanning all scene materials and textures.');
   assert.match(runner,/createHash\('sha256'\)/);
   assert.match(runner,/pixelComparison='not-applicable-animated-scene'/);
   assert.match(runner,/const framePng=await page\.evaluate/);
@@ -40,8 +59,18 @@ async function main() {
   assert.match(runner,/manifest\.lastUpdatedAt/);
   assert.match(runner,/capture-index\.json/);
   assert.match(runner,/cameraReadback/);
+  assert.match(html,/cameraMode:testModeEnabled&&captureCameraOverride\?'free':cameraMode/,'The test-only camera override must be reported as free because it bypasses follow/orbit updates.');
+  assert.match(workflow,/cameraMode:testModeEnabled&&captureCameraOverride\?'free':cameraMode/,'The isolated baseline must report the same effective free-camera mode.');
   assert.match(runner,/if\(!cameraVerified\)/,'A capture must fail unless the live camera reaches its requested position and target.');
   assert.match(runner,/cameraVerified:prepared\.cameraVerified/,'The camera verification must be saved in the capture manifest.');
+  const staticFrameCapture=html.match(/renderStaticCaptureFrame:async\(\)=>\{[\s\S]*?\n   \},\n   render:/);
+  assert.ok(staticFrameCapture,'The game must expose its single-frame capture barrier.');
+  assert.equal((staticFrameCapture[0].match(/const cameraBeforeFrame=/g)||[]).length,1,'The static frame must use exactly one pre-render camera snapshot.');
+  assert.match(staticFrameCapture[0],/cameraReadbackMatchesRequest/,'The static frame must validate the exact requested camera before and after rendering.');
+  assert.match(staticFrameCapture[0],/const cameraAfterFrame=readCaptureCameraState\(\)/,'The post-render readback must observe the camera before any correction.');
+  assert.match(staticFrameCapture[0],/La cámara se movió más de un centímetro durante scene\.render/,'A camera drift during the actual render must reject the frame.');
+  assert.match(staticFrameCapture[0],/restoreCaptureCameraState\(\)/,'A rejected frame must restore the requested camera before retry.');
+  assert.doesNotMatch(staticFrameCapture[0],/const cameraAfterFrame=restoreCaptureCameraState\(\)/,'The final readback must never be overwritten by a corrective restore.');
   assert.match(runner,/createZoneInspectionShots/);
   assert.match(runner,/__ELSN_TEST__\.inspectScene\(\{inventoryLimit:5000,offshoreLimit:500\}\)/);
   assert.match(runner,/supervisorVisibility=await page\.evaluate/,'The unified scene capture must verify supervisor UI invisibility.');
@@ -73,6 +102,14 @@ async function main() {
   assert.match(textureSmoke,/visualCaptureDeferred===true/);
   assert.match(unifiedRunner,/CAPTURE_SKIP_TEXTURE_SCREENSHOT:'1'/);
   assert.match(textureSmoke,/zone\.observationPoint/);
+  assert.doesNotMatch(textureSmoke,/\['coastalGeometry','auditIslandGeometry'/,
+    'Texture readiness must not repeat the expensive geometry audit owned by coastal-reference.');
+  assert.match(coastalReference,/auditIslandGeometry\(\)/,
+    'The dedicated coastal-reference phase must retain the full 13-island geometry audit.');
+  assert.match(html,/if\(!coastalReferenceMode&&window\.__elSinNombreBackgroundModelTasks\)/,
+    'The coast-only fauna state must not be overwritten by the normal gameplay queue.');
+  assert.match(hrafnCapture,/expanded\.zones\.map\(zone=>zone\.islandIndex\)/,
+    'The A/B capture must read islandIndex from normalized zone records.');
   assert.doesNotMatch(runner,/api\.(?:auditIslandGeometry|habitableStructureAudit|auditOffshoreStructures|coastalSceneInventory|settlementGrounding)\(/,
     'The runner must call the one unified inspector, not hidden individual audit functions.');
   assert.match(html,/auditOffshoreStructuralRoots\(offshoreLimit\)/);
@@ -82,7 +119,7 @@ async function main() {
   assert.match(fs.readFileSync('scripts/create_scene_capture_contact_sheet.py','utf8'),/sceneInspection/);
   assert.match(workflow,/name: 'Inspector único: todas las pruebas, diagnósticos y capturas'/);
   assert.match(workflow,/node scripts\/run-unified-inspector\.mjs/);
-  assert.match(workflow,/timeout-minutes: 180/);
+  assert.match(workflow,/timeout-minutes: 360/);
   assert.match(workflow,/id: asset_cache_fingerprint/,'The nightly Inspector must calculate the same stable asset-cache fingerprint as release builds.');
   assert.match(workflow,/actions\/cache@v4[\s\S]*?path: \.asset-cache\/[\s\S]*?restore-keys:/,'The nightly Inspector must restore verified game assets before trying external downloads.');
   assert.match(workflow,/el-sin-nombre-assets-\$\{\{ runner\.os \}\}-\$\{\{ runner\.arch \}\}-\$\{\{ steps\.asset_cache_fingerprint\.outputs\.fingerprint \}\}-\$\{\{ github\.run_id \}\}/,'The nightly Inspector must use the same fingerprinted cache namespace as release builds.');
