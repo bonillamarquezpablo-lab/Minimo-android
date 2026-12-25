@@ -224,7 +224,7 @@ jobs:
             echo "Baseline and candidate resolve to the same commit; refusing a meaningless A/B comparison."
             exit 1
           fi
-          if [ "$GITHUB_REF" = "refs/heads/feat/inspector-coastal-texture-ab-capture" ] || [ "$GITHUB_REF" = "refs/heads/feat/sand-v3-microdetail-review" ] || [ "$GITHUB_REF" = "refs/heads/fix/main-sand-v4-06409" ]; then
+          if [ "$GITHUB_REF" = "refs/heads/feat/inspector-coastal-texture-ab-capture" ] || [ "$GITHUB_REF" = "refs/heads/feat/sand-v3-microdetail-review" ] || [ "$GITHUB_REF" = "refs/heads/fix/main-sand-v4-06409" ] || [ "$GITHUB_REF" = "refs/heads/feat/arena-cinematic-06409" ]; then
             BASELINE_VERSION="$(git show "$BASE_SHA:VERSION" | tr -d '[:space:]')"
             CANDIDATE_VERSION="$(tr -d '[:space:]' < VERSION)"
             python - "$BASELINE_VERSION" "$CANDIDATE_VERSION" <<'PY'
@@ -750,6 +750,8 @@ jobs:
         env:
           INSPECTOR_GITHUB_TOKEN: ${{ github.token }}
           INSPECTOR_STATUS_BRANCH: inspector-status
+          INSPECTOR_CAPTURE_REVIEW_ID: ELSN-ISLA1-06404-06409-R01
+          INSPECTOR_CAPTURE_REVIEW_TITLE: Arena V4 + cielo, estrellas y contraste
         run: node scripts/autonomous-lab-agents.mjs
 
       - name: Validate autonomous specialist agent contracts
