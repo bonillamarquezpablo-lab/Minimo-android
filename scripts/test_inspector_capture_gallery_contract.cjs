@@ -21,8 +21,8 @@ assert.ok(workbench.includes("wbCaptureComparisonSlot") &&
 for(const id of ["captureIslandIndex","captureProfile","capturePhase","captureRunButton","captureRunStatus"])
  assert.ok(html.includes('id="'+id+'"'),"The one-view capture form is missing "+id);
 assert.ok(app.includes("async function launchSingleCapture")&&app.includes("capture_only:true")&&
- app.includes("CAPTURE_BRANCH='feat/sand-v3-microdetail-review'")&&
- app.includes("CAPTURE_BASELINE='c6fc592095ffd453dfbf7830421a5d7087391fc5'"),
+ app.includes("CAPTURE_BRANCH='fix/main-sand-v4-06409'")&&
+ app.includes("CAPTURE_BASELINE='main'"),
  "The capture form must dispatch a one-view request against the correct candidate and baseline.");
 assert.ok(html.includes("<h3>Visor de comparación: antes / después</h3>") && html.includes('id="compareDownloadBefore"') &&
  workbench.includes("wbCaptureComparisonSlot") &&
@@ -186,7 +186,7 @@ assert.ok(app.includes("allowedLatestScopes=['island-coast-smoke-4','island-coas
  publisher.includes("['island-coast-smoke-4','island-coast-closeup-24','island-coast-40','full','single-view','single-coast-zone','capture-batch'].includes(captureScope)") &&
  publisher.includes("latestRunId:catalog.latest.runId,latestPairCount:catalog.latest.pairCount"),
  "Every supported coastal, single-view, single-zone, batch and full comparison must be added to the latest Inspector catalogue slot.");
-assert.ok(workflow.includes("if: always() && github.event_name != 'pull_request' && (github.ref_name == 'main' || github.ref_name == 'feat/inspector-single-view-capture' || github.ref_name == 'feat/inspector-coastal-texture-ab-capture' || github.ref_name == 'feat/sand-v3-microdetail-review')") &&
+assert.ok(workflow.includes("if: always() && github.event_name != 'pull_request' && (github.ref_name == 'main' || github.ref_name == 'feat/inspector-single-view-capture' || github.ref_name == 'feat/inspector-coastal-texture-ab-capture' || github.ref_name == 'feat/sand-v3-microdetail-review' || github.ref_name == 'fix/main-sand-v4-06409')") &&
  workflow.includes("run: node scripts/publish-inspector-status.mjs") &&
  workflow.includes("if: always() && steps.status_payload.outcome == 'success'"),
  "Verified capture artifacts must publish automatically from every supported run on the trusted Inspector branches, including V3; PR runs remain read-only.");
