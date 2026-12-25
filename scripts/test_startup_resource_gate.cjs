@@ -138,11 +138,12 @@ const startupGate=startupGateStart>=0&&startupGateEnd>startupGateStart?html.slic
 assert.ok(startupGate.includes("id:'initial-coast'")&&startupGate.includes("id:'active-island-coast'")&&startupGate.includes("id:'initial-view'")&&
   startupGate.includes("coastalLoadMode:'active-island-plus-nearby-streaming'")&&
   startupGate.includes("fauna:{required:!coastalReferenceMode")&&
-  startupGate.includes("npcVisuals:window.__ELSN_PREENTRY_NPC_VISUALS__||null")&&
+  startupGate.includes("npcVisuals:window.__ELSN_PREENTRY_NPC_VISUALS__?{...window.__ELSN_PREENTRY_NPC_VISUALS__}:null")&&
   startupGate.includes("startupResourceSnapshot.fauna.complete!==true")&&
-  startupGate.includes("startupResourceSnapshot.npcVisuals.nearbyFallbackCount!==0")&&
+  startupGate.includes("startupResourceSnapshot.npcRoster.gameplayReady!==true")&&
+  startupGate.includes("startupResourceSnapshot.npcVisuals.gameplayActorsReady!==true")&&
   startupGate.includes("audioRequiredForEntry:false"),
-  'La barrera debe esperar la costa, la primera vista, los NPC y la fauna de la isla inicial sin precargar las otras doce islas.');
+  'La barrera debe esperar la costa, la primera vista, los cuerpos jugables de los NPC y la fauna inicial; la mejora de los modelos NPC puede continuar después de entrar.');
 assert.ok(startupGate.includes("criticalReadiness=window.__ELSN_STARTUP_SCENE_READINESS__") &&
   startupGate.includes("criticalReadiness.checkedStartupMeshes") &&
   startupGate.includes("criticalReadiness.notReadyMeshCount") &&
