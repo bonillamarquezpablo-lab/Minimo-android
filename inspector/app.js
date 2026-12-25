@@ -389,7 +389,7 @@
         }finally{liveCapturePollBusy=false;}
       };
       refreshLive();
-      liveCapturePollTimer=window.setInterval(refreshLive,liveInterval);
+      liveCapturePollTimer=window.setInterval(()=>refreshDashboard(false),liveInterval);
     }
   }
   async function fetchComparisonIndex(runId){
