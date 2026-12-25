@@ -113,7 +113,7 @@ assert.match(guardedDetail[1],/texture2D\(sandDetailSampler,detailUvB\)/);
 assert.match(game,/float detailDistance=length\(cameraPos-vWorldPos\),sandDetailFade=1\.0-smoothstep\(16\.0,54\.0,detailDistance\)/);
 assert.match(game,/float sandDetailAlbedo=\.5,sandDetailRoughness=\.78/);
 assert.match(game,/uniform sampler2D sandDetailSampler;/,'The V4 detail sampler must be declared in GLSL as well as registered with Babylon ShaderMaterial.');
-assert.match(game,/dryColor\*=1\.0\+\(sandDetailAlbedo-\.5\)\*\.82\*dryDetailFade/);
+assert.match(game,/dryColor\*=1\.0\+\(sandDetailAlbedo-\.5\)\*1\.05\*dryDetailFade/);
 assert.match(game,/sandRoughness=mix\(sandRoughness,sandDetailRoughness,\.38\*sandDetailFade\)/);
 assert.match(game,/tangentNormal\.xy\+=sandDetailNormal\*1\.18\*dryDetailFade/,'The close-up sand keeps stronger visible microrelief without adding geometry or frame work.');
 assert.match(game,/float humidity=clamp\(max\(wet\*\.82,wetEdge\*\.86\)\*wetSandStrength,0\.0,\.90\)/,'Wet and dry sand must have enough contrast to read clearly in gameplay.');
