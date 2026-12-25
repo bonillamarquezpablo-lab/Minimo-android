@@ -4338,7 +4338,7 @@ void main(void){
   dryColor*=1.0+(broadVariation-.5)*.13*drySandStrength+(mediumGrain-.5)*.065*drySandStrength+(grainVariation-.5)*.052*drySandStrength+(microGrain-.5)*.022*drySandStrength;
  float dryDetailFade=sandDetailFade*(1.0-.28*humidity);
  dryColor*=1.0+(sandDetailAlbedo-.5)*1.05*dryDetailFade;
- vec3 wetColor=dryColor*vec3(.76,.74,.69)+vec3(.008,.009,.010);
+ vec3 wetColor=dryColor*vec3(.80,.77,.71)+vec3(.008,.009,.010);
  vec3 color=mix(dryColor,wetColor,humidity);
  // Wind ripples follow one world-space wind axis, not the island radius.
  float windWarp=noise21(rotateUv(worldXZ*.31,-.39)+vec2(2.4,7.1));
