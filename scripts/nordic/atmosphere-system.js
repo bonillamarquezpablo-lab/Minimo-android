@@ -42,7 +42,7 @@
     profile.moonIntensity = 0.34 * state.night;
     profile.environmentIntensity = 0.20 + 0.44 * state.daylight + 0.10 * state.twilight + 0.08 * state.night;
     profile.exposure = 1.035;
-    profile.contrast = 1.10;
+    profile.contrast = 1.14;
     return profile;
   }
 
@@ -225,24 +225,24 @@
       this._lightPosition = new this.B.Vector3(0, 0, 0);
       this._sunPoint = new this.B.Vector3(0, 0, 0);
       this._moonPoint = new this.B.Vector3(0, 0, 0);
-      this._sunColor = new this.B.Color3(1, 0.94, 0.82);
-      this._sunSpecularColor = new this.B.Color3(0.96, 0.91, 0.78);
+      this._sunColor = new this.B.Color3(1, 0.92, 0.79);
+      this._sunSpecularColor = new this.B.Color3(0.98, 0.90, 0.75);
       this._moonDirectColor = new this.B.Color3(0.48, 0.60, 0.82);
       this._moonDirectSpecularColor = new this.B.Color3(0.30, 0.38, 0.58);
       this._directColor = new this.B.Color3(1, 1, 1);
       this._directSpecularColor = new this.B.Color3(1, 1, 1);
       this._coolNightColor = new this.B.Color3(0.31, 0.39, 0.55);
-      this._dayAmbientColor = new this.B.Color3(0.72, 0.82, 0.92);
+      this._dayAmbientColor = new this.B.Color3(0.70, 0.80, 0.94);
       this._nightGroundColor = new this.B.Color3(0.145, 0.165, 0.205);
       this._dayGroundColor = new this.B.Color3(0.15, 0.19, 0.13);
-      this._horizonDayColor = new this.B.Color3(0.40, 0.59, 0.66);
-      this._horizonDuskColor = new this.B.Color3(0.40, 0.19, 0.20);
-      this._horizonNightColor = new this.B.Color3(0.020, 0.034, 0.068);
+      this._horizonDayColor = new this.B.Color3(0.37, 0.57, 0.70);
+      this._horizonDuskColor = new this.B.Color3(0.48, 0.22, 0.29);
+      this._horizonNightColor = new this.B.Color3(0.018, 0.030, 0.072);
       this._stormFogColor = new this.B.Color3(0.18, 0.22, 0.27);
       this._fogColor = new this.B.Color3(0, 0, 0);
       this._clearColor = new this.B.Color4(0, 0, 0, 1);
-      this._waterDayColor = new this.B.Color3(0.70, 0.82, 0.88);
-      this._waterDuskColor = new this.B.Color3(0.62, 0.39, 0.31);
+      this._waterDayColor = new this.B.Color3(0.66, 0.80, 0.89);
+      this._waterDuskColor = new this.B.Color3(0.67, 0.37, 0.31);
       this._waterNightColor = new this.B.Color3(0.18, 0.27, 0.43);
       this._waterColor = new this.B.Color3(0, 0, 0);
       this._waterDiffuseDayColor = new this.B.Color3(0.66, 0.82, 0.87);
@@ -596,8 +596,8 @@
           const mobileHigh = this.quality === 'mobile-high';
           const enabled = this.quality !== 'low';
           pipeline.bloomEnabled = enabled;
-          pipeline.bloomThreshold = this.quality === 'low' ? 0.98 : 0.94;
-          pipeline.bloomWeight = this.quality === 'high' ? 0.18 : (mobileHigh ? 0.09 : (this.quality === 'medium' ? 0.13 : 0.075));
+          pipeline.bloomThreshold = this.quality === 'low' ? 0.99 : 0.96;
+          pipeline.bloomWeight = this.quality === 'high' ? 0.14 : (mobileHigh ? 0.07 : (this.quality === 'medium' ? 0.10 : 0.055));
           pipeline.bloomKernel = this.quality === 'high' ? 56 : (mobileHigh ? 24 : (this.quality === 'medium' ? 36 : 20));
           pipeline.bloomScale = this.quality === 'high' ? 0.45 : (mobileHigh ? 0.24 : (this.quality === 'medium' ? 0.32 : 0.20));
           pipeline.imageProcessingEnabled = true;
@@ -623,7 +623,7 @@
       for (const imageConfig of imageConfigs) {
         if (!imageConfig) continue;
         imageConfig.exposure = 1.035;
-        imageConfig.contrast = 1.10;
+        imageConfig.contrast = 1.14;
         imageConfig.toneMappingEnabled = true;
         if (Number.isFinite(acesToneMapping)) imageConfig.toneMappingType = acesToneMapping;
       }
