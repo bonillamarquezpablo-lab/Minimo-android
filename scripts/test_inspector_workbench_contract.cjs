@@ -72,7 +72,7 @@ assert.ok(css.includes("body.wb-inspector-immersive .app-shell") && css.includes
 assert.ok(!js.includes("wbCaptureGallerySlot") && !js.includes("wbCaptureEvidenceSlot") && !js.includes("data-wb-go-partida"),"Capturas must not contain the manual game gallery, automatic test evidence, or a button to open the game.");
 assert.ok(!js.includes("closest(\".capture-vault\")"),"Manual in-game screenshot storage must not be moved into the Capturas tab.");
 
-assert.ok(html.includes("unified-workbench.css?v=30") && html.includes("unified-workbench.js?v=30"),"The refreshed incident queue and live-report assets must not be hidden behind stale browser cache keys.");
+assert.ok(html.includes("unified-workbench.css?v=31") && html.includes("unified-workbench.js?v=30"),"The refreshed incident queue and live-report assets must not be hidden behind stale browser cache keys.");
 assert.ok(js.includes("wb-live-report-coverage") && js.includes("Muestras descartadas"),"The live Inspector report must expose sample retention coverage and discarded readings.");
 
 
@@ -92,7 +92,7 @@ assert.ok(css.includes(".wb-live-control-stack") && css.includes(".wb-live-secon
 assert.ok(js.includes("for(const group of groups)") && js.includes("wb-single-tool-group"),"Existing world, performance, character and test tools must remain accessible in one expandable tool area.");
 for(const marker of [".wb-five-heading",".wb-primary-nav",".wb-primary-tab",".wb-primary-panel",".wb-game-advanced",".wb-history-entry"])
   assert.ok(css.includes(marker),"The compact single-screen Inspector styling is missing: "+marker);
-assert.ok(html.includes("unified-workbench.css?v=30") && html.includes("unified-workbench.js?v=30"),"The simplified Inspector assets must use fresh cache keys.");
+assert.ok(html.includes("unified-workbench.css?v=31") && html.includes("unified-workbench.js?v=30"),"The simplified Inspector assets must use fresh cache keys.");
 console.log("Five-tab Inspector navigation, expandable existing tools and full report preservation: PASS");
 
 assert.ok(html.includes('id="liveGameFrameWrap" hidden') && css.includes(".wb-primary-panel[hidden]{display:none!important}"),"The game frame must remain collapsed until the player starts a measurement and inactive main tabs must stay hidden.");
