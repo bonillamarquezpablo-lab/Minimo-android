@@ -1,7 +1,9 @@
 (() => {
   "use strict";
   const API="https://api.github.com/repos/bonillamarquezpablo-lab/Minimo-android/commits";
-  const PAGE_SIZE=30;
+  const PAGE_SIZE_DESKTOP=30;
+  const PAGE_SIZE_MOBILE=10;
+  const PAGE_SIZE=typeof window!=="undefined"&&typeof window.matchMedia==="function"&&window.matchMedia("(max-width:650px)").matches?PAGE_SIZE_MOBILE:PAGE_SIZE_DESKTOP;
   const CACHE_KEY="elsn-inspector-game-history-v1";
   const CACHE_LIMIT=120;
   function initializeHistory(){
