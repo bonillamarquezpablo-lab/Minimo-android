@@ -4332,13 +4332,13 @@ void main(void){
  float wet=clamp(state.r,0.0,1.0),foam=clamp(state.g,0.0,1.0),water=clamp(state.b,0.0,1.0);
  float shoreNoise=(noise21(worldXZ*.46+vec2(3.1,7.7))-.5)*.14+(noise21(worldXZ*1.7)-.5)*.035;
  float wetEdge=smoothstep(.14+shoreNoise*shorelineSmoothness,.70+shoreNoise*shorelineSmoothness,wet);
- float humidity=clamp(max(wet*.58,wetEdge*.56)*wetSandStrength,0.0,.78);
+ float humidity=clamp(max(wet*.82,wetEdge*.86)*wetSandStrength,0.0,.90);
  vec3 dryColor=sand.rgb*vec3(1.12,1.06,.96);
  float broadVariation=noise21(worldXZ*.23+vec2(8.2,2.6)),mediumGrain=noise21(worldXZ*2.15+vec2(5.3,11.2)),grainVariation=noise21(worldXZ*6.3+vec2(1.7,5.4)),microGrain=noise21(worldXZ*17.5+vec2(13.1,2.8));
   dryColor*=1.0+(broadVariation-.5)*.13*drySandStrength+(mediumGrain-.5)*.065*drySandStrength+(grainVariation-.5)*.052*drySandStrength+(microGrain-.5)*.022*drySandStrength;
  float dryDetailFade=sandDetailFade*(1.0-.28*humidity);
- dryColor*=1.0+(sandDetailAlbedo-.5)*.82*dryDetailFade;
- vec3 wetColor=dryColor*vec3(.84,.82,.76)+vec3(.010,.009,.006);
+ dryColor*=1.0+(sandDetailAlbedo-.5)*1.05*dryDetailFade;
+ vec3 wetColor=dryColor*vec3(.76,.74,.69)+vec3(.008,.009,.010);
  vec3 color=mix(dryColor,wetColor,humidity);
  // Wind ripples follow one world-space wind axis, not the island radius.
  float windWarp=noise21(rotateUv(worldXZ*.31,-.39)+vec2(2.4,7.1));
@@ -4363,8 +4363,8 @@ void main(void){
  float laceNoise=fineFoam*.62+broadFoam*.38,lace=smoothstep(.31,.71,laceNoise);
  float broken=smoothstep(.24,.59,broadFoam)*(1.0-smoothstep(.79,.97,fineFoam));
  float foamPulse=.78+.22*(.5+.5*sin(dot(worldXZ,vec2(.61,.79))*1.18+beachTime*1.56+fineFoam*7.0));
- float foamMask=clamp(foam*lace*broken*foamPulse*shoreFoamStrength,0.0,.72);
- color=mix(color,mix(vec3(.82,.91,.92),vec3(.99,1.0,.99),smoothstep(.38,.82,laceNoise)),foamMask*.70);
+ float foamMask=clamp(foam*lace*broken*foamPulse*shoreFoamStrength,0.0,.80);
+ color=mix(color,mix(vec3(.82,.91,.92),vec3(.99,1.0,.99),smoothstep(.38,.82,laceNoise)),foamMask*.82);
  vec4 roughA=texture2D(sandRoughSampler,sandUvA),roughB=texture2D(sandRoughSampler,sandUvB);
  vec4 roughC=texture2D(sandRoughSampler,sandUvC);
   float sandRoughness=clamp(mix(mix(roughA.r,roughB.r,.34),roughC.r,.22),.16,1.0);
@@ -4373,7 +4373,7 @@ void main(void){
  normalA.y=-normalA.y;normalB.y=-normalB.y;normalC.y=-normalC.y;
  vec3 tangentNormal=normalize(normalA*.48+normalB*.34+normalC*.18),baseNormal=normalize(vNormalW);
  
- tangentNormal.xy+=sandDetailNormal*1.05*dryDetailFade;
+ tangentNormal.xy+=sandDetailNormal*1.18*dryDetailFade;
  vec3 referenceTangent=abs(baseNormal.x)<.88?vec3(1.0,0.0,0.0):vec3(0.0,0.0,1.0);
  vec3 tangent=normalize(referenceTangent-baseNormal*dot(referenceTangent,baseNormal)),bitangent=normalize(cross(baseNormal,tangent));
  tangentNormal.xy*=1.08;
@@ -4390,7 +4390,7 @@ void main(void){
   const material=new B.ShaderMaterial('LivingBeachSandMaterial_'+index,scene,'norseLivingBeach',{attributes:['position','normal','uv','color'],uniforms:['world','worldViewProjection','beachTime','shoreFoamStrength','drySandStrength','wetSandStrength','shorelineSmoothness','cameraPos'],samplers:['sandSampler','sandRoughSampler','sandNormalSampler','sandDetailSampler','beachStateSampler']});
   bindCoastalPbrShaderTextures(material);
   material.setTexture('beachStateSampler',coastalStateTexture);
-  material.setFloat('beachTime',0);material.setFloat('shoreFoamStrength',.82);material.setFloat('drySandStrength',1);material.setFloat('wetSandStrength',1);material.setFloat('shorelineSmoothness',1);
+  material.setFloat('beachTime',0);material.setFloat('shoreFoamStrength',.95);material.setFloat('drySandStrength',1);material.setFloat('wetSandStrength',1);material.setFloat('shorelineSmoothness',1);
   material.setVector3('cameraPos',scene.activeCamera&&scene.activeCamera.position?scene.activeCamera.position:v(0,6,0));
   material.backFaceCulling=false;material.alpha=1;material.transparencyMode=B.Material.MATERIAL_ALPHABLEND;material.disableDepthWrite=false;
   mesh.material=material;mesh.isPickable=false;mesh.receiveShadows=false;mesh.castShadows=false;mesh.hasVertexAlpha=true;
