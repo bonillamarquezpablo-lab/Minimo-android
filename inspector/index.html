@@ -297,15 +297,10 @@
 
     <section class="section" id="comparativa">
       <div class="section-heading capture-page-heading">
-        <div><div class="section-kicker">CAPTURAS GUARDADAS</div><h2>Capturas</h2><p>Haz una captura puntual y consulta aquí todo lo que hayas guardado.</p></div>
+        <div><div class="section-kicker">CAPTURAS GUARDADAS</div><h2>Capturas</h2><p>Las comparaciones nuevas se guardan automáticamente aquí. No tienes que importar archivos.</p></div>
         <span class="section-index">ANTES / DESPUÉS</span>
       </div>
-      <nav class="capture-nav-tabs" aria-label="Secciones de capturas">
-        <a href="#comparativa" aria-current="page">Todas</a>
-        <a href="#compareStage">Comparativas</a>
-        <a href="#evidenceGrid">Evidencias</a>
-        <a href="#telemetria">Rendimiento</a>
-      </nav>
+      <p class="capture-import-status capture-auto-status" id="compareImportStatus" role="status" aria-live="polite">Las capturas se cargan automáticamente. El ZIP solo es un respaldo opcional.</p>
       <article class="capture-live-preview" id="liveCapturePreview" hidden aria-labelledby="liveCaptureTitle">
         <header class="capture-live-preview-head">
           <div>
@@ -464,7 +459,6 @@
           <div class="capture-import-copy">
             <strong id="compareImportTitle">Comparación con tus capturas originales</strong>
             <p>Las 104 parejas originales y las 16 tomas cercanas se cargan automáticamente. El ZIP queda como respaldo opcional.</p>
-            <p class="capture-import-status" id="compareImportStatus" role="status" aria-live="polite">Aún no has importado el paquete de comparación.</p>
           </div>
           <div class="capture-import-actions">
             <label class="capture-tool-button capture-import-pick" for="compareImportZip">Abrir ZIP de respaldo</label>
