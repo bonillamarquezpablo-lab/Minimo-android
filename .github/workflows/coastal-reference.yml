@@ -11,7 +11,6 @@ on:
     branches: [main, feat/inspector-coastal-texture-ab-capture, feat/sand-v3-microdetail-review, fix/main-sand-v4-06409]
     paths:
       - 'scripts/test_inspector_dashboard_contract.cjs'
-      - 'inspector/app.js'
       - 'scripts/fauna-visual-capture.mjs'
       - 'scripts/create_fauna_contact_sheet.py'
       - 'scripts/publish-inspector-status.mjs'
