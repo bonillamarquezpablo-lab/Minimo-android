@@ -54,10 +54,12 @@ const reflectionStart=gameSource.indexOf('let nordicWaterReflectionBuildPromise=
 const reflectionEnd=gameSource.indexOf("\n try{\n  if(B.MirrorTexture",reflectionStart);
 assert.ok(reflectionStart>=0&&reflectionEnd>reflectionStart,'The active-island water reflection builder must be present in source.');
 const reflectionBuilder=gameSource.slice(reflectionStart,reflectionEnd);
-for(const marker of ['const meshSnapshot=scene.meshes.slice();','const batchSize=isTouchDevice?24:40;','await yieldWaterReflectionBuildFrame();',"mode:'time-sliced-no-quality-reduction'","nordicWaterMirror.renderList=nextRenderList"])
- assert.ok(reflectionBuilder.includes(marker),'Missing full-quality time-sliced reflection guardrail: '+marker);
-for(const forbidden of ['foliageMesh','thinInstanceBatch','tinyReflectionDetail','list.length<180','reflectionFilteredMeshCount'])
- assert.ok(!reflectionBuilder.includes(forbidden),'Water reflections must retain all original scene detail; found destructive filter: '+forbidden);
+for(const marker of ['const meshSnapshot=scene.meshes.slice();','const batchSize=isTouchDevice?24:40;','await yieldWaterReflectionBuildFrame();',"mode:'time-sliced-180-mesh-cap'",'const MAX_WATER_REFLECTION_MESHES=180;','const appendWaterReflectionMesh=mesh=>{','if(nextRenderList.length>=MAX_WATER_REFLECTION_MESHES){reflectionLimitDiscardedMeshCount++;return false;}','nordicWaterMirror.renderList=nextRenderList'])
+ assert.ok(reflectionBuilder.includes(marker),'Missing 180-mesh water-reflection guardrail: '+marker);
+assert.equal((reflectionBuilder.match(/nextRenderList\\.push\\(mesh\\)/g)||[]).length,1,'Every reflection entry must pass through the single capped append helper.');
+assert.equal((reflectionBuilder.match(/appendWaterReflectionMesh\\(mesh\\)/g)||[]).length,2,'Both sky/sun and island meshes must use the same total reflection cap.');
+for(const forbidden of ['foliageMesh','thinInstanceBatch','tinyReflectionDetail','reflectionFilteredMeshCount'])
+ assert.ok(!reflectionBuilder.includes(forbidden),'Water reflections must not introduce unrelated destructive detail filters: '+forbidden);
 
 
 assert.ok(builder.includes('qualityDprCurrent=qualityDpr') && builder.includes('qualityRuntimeAdaptiveActive=!isPerformanceMode;') && builder.includes('const qualityDprAdaptiveFloor=Math.min(qualityDpr,Math.max(isTouchDevice?1.15:1.0,Number((qualityDpr*.72).toFixed(3))));') && builder.includes('qualityScaleFixed:!(qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive)') && builder.includes('qualityScaleAdaptive:!!(qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive)') && builder.includes('physicalPixelCoveragePct'), 'Quality must use real adaptive internal resolution with a bounded high-quality floor and report actual physical-pixel coverage.');
