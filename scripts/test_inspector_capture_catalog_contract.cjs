@@ -7,7 +7,7 @@ const html=fs.readFileSync('inspector/index.html','utf8');
 const publisher=fs.readFileSync('scripts/publish-inspector-status.mjs','utf8');
 const manifest=JSON.parse(fs.readFileSync('manifest.webmanifest','utf8'));
 
-assert.ok(app.includes("const CAPTURE_BRANCH='feat/arena-cinematic-06409'") && app.includes("const CAPTURE_BASELINE='c6fc592095ffd453dfbf7830421a5d7087391fc5'"),
+assert.ok(app.includes("const CAPTURE_BRANCH='feat/arena-cinematic-06409'") && app.includes("const CAPTURE_BASELINE='main'") && app.includes("const CAPTURE_24_BASELINE='c6fc592095ffd453dfbf7830421a5d7087391fc5'"),
   'The 24-pair capture action must compare the exact 0.6.409 candidate against installed main 0.6.404.');
 assert.ok(app.includes('capture_island_coast_closeup_24:true') && app.includes('before_ref:CAPTURE_BASELINE'),
   'The Inspector button must dispatch the 24-pair Island 1 run against the exact baseline.');
