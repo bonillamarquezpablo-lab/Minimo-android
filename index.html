@@ -9728,10 +9728,16 @@ function createRealWeapon(type='axe'){
   requestedWaterReflectionIslandIndex=islandIndex;
   const meshSnapshot=scene.meshes.slice();
   const nextRenderList=[];
+  const MAX_WATER_REFLECTION_MESHES=180;
   let reflectionLimitDiscardedMeshCount=0;
+  const appendWaterReflectionMesh=mesh=>{
+   if(nextRenderList.length>=MAX_WATER_REFLECTION_MESHES){reflectionLimitDiscardedMeshCount++;return false;}
+   nextRenderList.push(mesh);
+   return true;
+  };
   const island=islandIndex>=0?land[islandIndex]:null;
-  // Keep each reflection scan slice small enough to yield before a long frame can starve
-  // the coastal-startup deadline; every eligible mesh still enters the same render list.
+  // Inspect the whole active island in short batches, but keep the actual mirror list bounded.
+  // The hard cap includes sky and sun meshes, preventing an oversized off-screen reflection pass.
   const batchSize=isTouchDevice?24:40;
   const startedAt=performance.now();
   const build=async()=>{
@@ -9744,7 +9750,7 @@ function createRealWeapon(type='axe'){
       if(!mesh||mesh===ground||mesh===vesselSprayMesh||mesh.material===M.water)continue;
       if(mesh.name&&(/^(VesselWaterSprayBatch|DrakkarWake_)/.test(mesh.name)))continue;
       if(mesh.isVisible===false||mesh.visibility===0)continue;
-      if(mesh===skyDome||mesh===sunHalo||mesh===sunDisc){nextRenderList.push(mesh);continue;}
+      if(mesh===skyDome||mesh===sunHalo||mesh===sunDisc){appendWaterReflectionMesh(mesh);continue;}
       if(!island)continue;
       try{
        if(typeof mesh.computeWorldMatrix==='function')mesh.computeWorldMatrix(false);
@@ -9752,7 +9758,7 @@ function createRealWeapon(type='axe'){
        const center=bounds&&bounds.boundingBox?bounds.boundingBox.centerWorld:(mesh.getAbsolutePosition&&mesh.getAbsolutePosition());
        if(!center)continue;
        const dx=center.x-island.x,dz=center.z-island.z,reach=island.r+26;
-       if(dx*dx+dz*dz<reach*reach){if(nextRenderList.length<180)nextRenderList.push(mesh);else reflectionLimitDiscardedMeshCount++;}
+       if(dx*dx+dz*dz<reach*reach)appendWaterReflectionMesh(mesh);
       }catch(_){}
      }
      await yieldWaterReflectionBuildFrame();
@@ -9764,7 +9770,7 @@ function createRealWeapon(type='axe'){
     console.info('Nordic water reflection island updated',{
      islandIndex,reflectedMeshes:nextRenderList.length,
      scannedMeshes:meshSnapshot.length,reflectionLimitDiscardedMeshCount,durationMs:Number((performance.now()-startedAt).toFixed(1)),
-     mode:'time-sliced-no-quality-reduction'
+     mode:'time-sliced-180-mesh-cap'
     });
     return true;
    }catch(error){
