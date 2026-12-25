@@ -13,7 +13,7 @@ assert.ok(html.includes('id="compareZone" class="capture-zone-native-select"')&&
   'The legacy select may remain only as a hidden compatibility control.');
 assert.ok(!html.includes('<select id="compareZone" aria-label="Zona del mundo para comparar">'),
   'Do not expose Android’s full-screen native select dialog.');
-assert.ok(/app\.js\?v=20261225\.2/.test(html)&&/unified-workbench\.css\?v=30/.test(html),
+assert.ok(/app\.js\?v=20261225\.2/.test(html)&&/unified-workbench\.css\?v=31/.test(html),
   'The mobile browser must fetch the new scripts and styles instead of cached copies.');
 
 assert.ok(html.indexOf('id="compareStage"')<html.indexOf('id="captureRecentGrid"') &&
