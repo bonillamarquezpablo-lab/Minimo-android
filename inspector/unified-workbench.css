@@ -2064,6 +2064,7 @@ body.wb-inspector-immersive .workbench-home-page{
   box-shadow:0 0 0 4px rgba(0,0,0,.4),0 0 20px rgba(211,174,99,.28);
 }
 #comparativa .capture-stage-corner{color:#d0b77f}
+#comparativa .capture-stage-corner.is-unverified{color:#edc27a;border-color:rgba(237,194,122,.68);background:rgba(43,31,16,.92)}
 #comparativa .capture-empty-state{
   min-height:300px;
   border:1px dashed rgba(190,157,98,.32);
@@ -3307,5 +3308,321 @@ html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativ
   @keyframes elsn-capture-screen-in{
     from{opacity:.82;transform:translateY(4px)}
     to{opacity:1;transform:translateY(0)}
+  }
+}
+
+
+
+
+/* Mobile capture layout: compact navigation, clear comparison and preserved controls. */
+@media(max-width:650px){
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #wbTabCapturas>.wb-back-home{
+    align-self:flex-start!important;min-height:27px!important;margin:0 0 2px!important;
+    padding:3px 9px!important;font-size:.52rem!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa{
+    gap:2px!important;padding:2px!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa>.capture-page-heading{
+    position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;
+    overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa>.capture-auto-status{
+    display:none!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa>.capture-nav-tabs{
+    flex:0 0 auto!important;min-height:0!important;gap:2px!important;
+    margin:0 0 2px!important;padding:2px!important;border-radius:8px!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa>.capture-nav-tabs button{
+    min-height:29px!important;padding:4px 2px!important;font-size:.54rem!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureViewCompare{
+    padding:0!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot>.capture-lab{
+    display:grid!important;gap:4px!important;margin:0!important;padding:5px!important;border-radius:9px!important;
+  }
+  /* A single short version strip replaces the repeated page titles and status labels. */
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-lab-hero{
+    display:flex!important;align-items:center!important;justify-content:center!important;
+    gap:4px!important;min-height:22px!important;margin:0!important;padding:0 0 3px!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-lab-heading,
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-overall-status{
+    display:none!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-lab-identity{
+    display:flex!important;flex-direction:row!important;align-items:center!important;
+    justify-content:center!important;width:100%!important;gap:5px!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-build-pair{
+    display:flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-build-pair>span{
+    display:flex!important;align-items:baseline!important;gap:4px!important;text-align:center!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-build-pair small{
+    font-size:.52rem!important;letter-spacing:.04em!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-build-pair strong{
+    font-size:.71rem!important;line-height:1!important;
+  }
+  /* Keep the selector, but remove labels repeated by the selected value itself. */
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-zone-select-inline{
+    display:block!important;margin:0!important;padding:2px!important;border:0!important;
+    border-radius:7px!important;background:transparent!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-zone-copy,
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-zone-control>label,
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-zone-trigger-badge{
+    display:none!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-zone-control,
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-zone-picker{
+    display:flex!important;width:100%!important;flex:1 1 100%!important;gap:0!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-zone-trigger{
+    display:flex!important;align-items:center!important;width:100%!important;min-height:31px!important;
+    padding:4px 8px!important;border-radius:7px!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-zone-trigger-copy{
+    display:block!important;min-width:0!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-zone-trigger strong{
+    display:block!important;font-size:.67rem!important;font-weight:750!important;line-height:1.15!important;
+  }
+  /* Do not repeat the selected hour; retain its comparison measurement. */
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-active-heading{
+    display:flex!important;align-items:center!important;justify-content:flex-end!important;
+    min-height:0!important;margin:0!important;padding:0!important;border:0!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-active-heading>div{
+    display:none!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-active-heading .capture-active-meta{
+    display:inline-flex!important;align-items:center!important;max-width:100%!important;
+    padding:2px 6px!important;font-size:.50rem!important;line-height:1.15!important;
+    white-space:nowrap!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-phase-section{
+    display:block!important;margin:0!important;padding:0!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-phase-compact .capture-phase-tabs{
+    display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:3px!important;margin:0!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-phase-compact .capture-phase-card{
+    display:flex!important;align-items:center!important;justify-content:center!important;
+    min-width:0!important;min-height:31px!important;padding:4px 1px!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-phase-compact .capture-phase-card-copy strong{
+    font-size:.62rem!important;line-height:1!important;
+  }
+  /* Preserve all three viewer actions without the extra instructions above them. */
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-viewer-toolbar{
+    display:flex!important;justify-content:flex-end!important;gap:0!important;
+    min-height:0!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-viewer-toolbar>div:first-child{
+    display:none!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-viewer-tools{
+    display:flex!important;justify-content:flex-start!important;gap:4px!important;width:100%!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-tool-button,
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-save-menu>summary{
+    min-height:30px!important;padding:4px 8px!important;font-size:.57rem!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-compare-stage{
+    width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;
+    aspect-ratio:16/9!important;border-radius:8px!important;
+  }
+  /* Keep the status readable by assistive technology without taking up screen height. */
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-asset-status{
+    position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;
+    overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-slider-panel{
+    display:grid!important;gap:3px!important;margin:0!important;padding:4px 6px!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-slider-heading{
+    display:none!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-slider-panel input[type="range"]{
+    display:block!important;width:100%!important;min-height:18px!important;margin:0!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-slider-actions{
+    display:flex!important;align-items:center!important;justify-content:space-between!important;
+    gap:4px!important;flex-wrap:nowrap!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-presets{
+    display:flex!important;gap:3px!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-presets button,
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-reset-button{
+    min-height:26px!important;padding:3px 7px!important;font-size:.53rem!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-difference-toggle{
+    display:inline-flex!important;align-items:center!important;gap:3px!important;
+    font-size:.51rem!important;white-space:nowrap!important;
+  }
+  /* More island previews fit in the horizontal gallery, with their labels intact. */
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-recent-section{
+    margin:0!important;padding:3px 0 0!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-recent-heading{
+    display:flex!important;align-items:center!important;justify-content:space-between!important;margin:0 1px 3px!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-recent-heading .capture-lab-kicker{
+    display:none!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-recent-heading h3{
+    margin:0!important;font-size:.72rem!important;line-height:1!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-recent-heading>span{
+    font-size:.50rem!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-recent-grid.capture-island-carousel{
+    display:grid!important;grid-auto-flow:column!important;grid-auto-columns:minmax(94px,26vw)!important;
+    grid-template-columns:none!important;grid-template-rows:1fr!important;gap:4px!important;padding:0 1px 3px!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-island-card{
+    display:grid!important;grid-template-rows:auto auto!important;gap:3px!important;min-height:0!important;
+    padding:4px!important;border-radius:7px!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-island-card .capture-recent-image{
+    aspect-ratio:16/9!important;border-radius:5px!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-island-card .capture-recent-image>span{
+    right:2px!important;bottom:2px!important;padding:2px 3px!important;font-size:.39rem!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-island-card .capture-recent-card-copy{
+    display:grid!important;gap:1px!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-island-card .capture-recent-card-copy strong{
+    font-size:.62rem!important;line-height:1.05!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-island-card .capture-recent-card-copy small{
+    font-size:.48rem!important;line-height:1.05!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-island-card .capture-recent-card-copy .capture-island-version{
+    display:none!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-selection-details,
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-metrics{
+    margin-top:2px!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-selection-details>summary,
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-metrics>summary{
+    min-height:28px!important;padding:5px 8px!important;font-size:.53rem!important;
+  }
+}
+
+/* Mobile section cleanup: shorter intros and readable, expandable project history. */
+@media(max-width:650px){
+  .wb-primary-panel{
+    padding:2px 0 12px!important;
+  }
+  .wb-primary-panel>.wb-back-home{
+    min-height:30px!important;
+    margin:0 0 6px!important;
+    padding:5px 9px!important;
+    font-size:.68rem!important;
+  }
+  .wb-pane-intro{
+    gap:4px!important;
+    margin:0 0 8px!important;
+    padding:8px 2px 6px!important;
+  }
+  .wb-pane-intro .wb-pane-kicker{
+    display:none!important;
+  }
+  .wb-pane-intro h3{
+    margin:0!important;
+    font-size:.95rem!important;
+    line-height:1.15!important;
+  }
+  .wb-pane-intro p{
+    margin:4px 0 0!important;
+    font-size:.69rem!important;
+    line-height:1.32!important;
+  }
+  .wb-history-root{
+    gap:7px!important;
+  }
+  .wb-history-status{
+    padding:8px 10px!important;
+    border-radius:9px!important;
+    font-size:.69rem!important;
+    line-height:1.3!important;
+  }
+  .wb-history-list{
+    gap:6px!important;
+  }
+  .wb-history-entry{
+    padding:9px 10px!important;
+    border-radius:10px!important;
+  }
+  .wb-history-entry-head{
+    align-items:center!important;
+    gap:5px 8px!important;
+  }
+  .wb-history-kind{
+    font-size:.56rem!important;
+    letter-spacing:.06em!important;
+  }
+  .wb-history-meta{
+    font-size:.61rem!important;
+    line-height:1.2!important;
+  }
+  .wb-history-entry h4{
+    margin:4px 0!important;
+    font-size:.80rem!important;
+    line-height:1.25!important;
+  }
+  .wb-history-preview{
+    display:-webkit-box!important;
+    -webkit-box-orient:vertical!important;
+    -webkit-line-clamp:2;
+    overflow:hidden!important;
+    margin:0!important;
+    color:#aebdca!important;
+    font-size:.69rem!important;
+    line-height:1.32!important;
+    overflow-wrap:anywhere!important;
+  }
+  .wb-history-details{
+    margin-top:5px!important;
+  }
+  .wb-history-details>summary{
+    color:#e0bb86!important;
+    font-size:.66rem!important;
+    font-weight:750!important;
+    line-height:1.25!important;
+    cursor:pointer;
+  }
+  .wb-history-full{
+    margin:6px 0 0!important;
+    color:#aebdca!important;
+    font-size:.69rem!important;
+    line-height:1.4!important;
+    overflow-wrap:anywhere!important;
+    white-space:pre-wrap!important;
+  }
+  .wb-history-entry-foot{
+    gap:8px!important;
+    margin-top:5px!important;
+  }
+  .wb-history-entry a{
+    font-size:.67rem!important;
+  }
+  .wb-history-sha{
+    display:none!important;
+  }
+  .wb-history-older{
+    min-height:35px!important;
+    padding:7px 10px!important;
+    border-radius:9px!important;
+    font-size:.71rem!important;
   }
 }

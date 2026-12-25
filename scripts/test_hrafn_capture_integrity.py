@@ -265,6 +265,10 @@ def run_report(root: Path) -> subprocess.CompletedProcess:
 
 
 def main() -> None:
+    capture_source = (ROOT / "scripts" / "hrafn-before-after.mjs").read_text(encoding="utf-8")
+    assert "closeupCameraOffsetMeters:-5.5,closeupTargetOffsetMeters:0.7,closeupCameraHeight:4.2" in capture_source, (
+        "The wet/dry close-up must be raised and pulled inland enough to show both the dry beach and damp shoreline band."
+    )
     with tempfile.TemporaryDirectory(prefix="elsn-capture-integrity-") as directory:
         root = Path(directory)
         manifest = create_fixture(root)

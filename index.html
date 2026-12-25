@@ -4334,12 +4334,12 @@ void main(void){
  float shoreNoise=(noise21(worldXZ*.46+vec2(3.1,7.7))-.5)*.14+(noise21(worldXZ*1.7)-.5)*.035;
  float wetEdge=smoothstep(.14+shoreNoise*shorelineSmoothness,.70+shoreNoise*shorelineSmoothness,wet);
  float humidity=clamp(max(wet*.82,wetEdge*.86)*wetSandStrength,0.0,.90);
- vec3 dryColor=sand.rgb*vec3(1.12,1.06,.96);
+ vec3 dryColor=sand.rgb*vec3(1.18,1.10,.99);
  float broadVariation=noise21(worldXZ*.23+vec2(8.2,2.6)),mediumGrain=noise21(worldXZ*2.15+vec2(5.3,11.2)),grainVariation=noise21(worldXZ*6.3+vec2(1.7,5.4)),microGrain=noise21(worldXZ*17.5+vec2(13.1,2.8));
   dryColor*=1.0+(broadVariation-.5)*.13*drySandStrength+(mediumGrain-.5)*.065*drySandStrength+(grainVariation-.5)*.052*drySandStrength+(microGrain-.5)*.022*drySandStrength;
  float dryDetailFade=sandDetailFade*(1.0-.28*humidity);
  dryColor*=1.0+(sandDetailAlbedo-.5)*1.05*dryDetailFade;
- vec3 wetColor=dryColor*vec3(.80,.77,.71)+vec3(.008,.009,.010);
+ vec3 wetColor=dryColor*vec3(.74,.78,.84)+vec3(.006,.009,.014);
  vec3 color=mix(dryColor,wetColor,humidity);
  // Wind ripples follow one world-space wind axis, not the island radius.
  float windWarp=noise21(rotateUv(worldXZ*.31,-.39)+vec2(2.4,7.1));

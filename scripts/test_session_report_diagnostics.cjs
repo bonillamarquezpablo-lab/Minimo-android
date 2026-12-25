@@ -151,7 +151,7 @@ assert.ok(workbenchCss.includes(".wb-inspector-cover[hidden]") && workbenchCss.i
 assert.ok(workbenchCss.includes(".capture-slider-panel[hidden]") && workbenchCss.includes(".capture-empty-state"),"Unusable comparison controls must be hidden until visual evidence exists.");
 
 assert.ok(historySource.includes("api.github.com/repos/bonillamarquezpablo-lab/Minimo-android/commits") &&
-  historySource.includes("PAGE_SIZE=30") && historySource.includes("wbGameHistoryMore"),
+  historySource.includes("PAGE_SIZE_DESKTOP=30") && historySource.includes("PAGE_SIZE_MOBILE=10") && historySource.includes("wbGameHistoryMore"),
   "The history tab must page through the full GitHub commit history rather than a hardcoded selection.");
 assert.ok(inspectorHtml.includes('game-history.js?v=3'), "The full project history loader must be included in the Inspector.");
 assert.ok(!inspectorHtml.includes('id="captureVaultGrid"') && !liveDiagnostics.includes("captureGameScreenshot") && !workbench.includes("wbCaptureGallerySlot"),

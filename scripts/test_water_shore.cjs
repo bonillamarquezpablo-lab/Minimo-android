@@ -49,8 +49,8 @@ assert.match(html,/windRillCrest=smoothstep\(\.57,\.91,windRill\)/,
   'Dry beach relief must preserve broken wind-ripple crests.');
 assert.match(html,/windRillTrough=1\.0-smoothstep\(\.08,\.43,windRill\)/,
   'Dry beach relief must preserve soft ripple troughs.');
-assert.match(html,/vec3 wetColor=dryColor\*vec3\(\.80,\.77,\.71\)/,
-  'The wet sand must remain naturally darker than dry sand.');
+assert.match(html,/vec3 wetColor=dryColor\*vec3\(\.74,\.78,\.84\)\+vec3\(\.006,\.009,\.014\)/,
+  'The wet sand must remain darker and cooler than dry sand, with a subtle damp-sand tint.');
 assert.match(html,/function makeCoastalSandNormalMap\(source\)/,
   'V2 sand must generate a matching normal map from its own albedo.');
 assert.match(html,/const texCoastalSandNormalFallback=makeCoastalSandNormalMap\(texCoastalSandFallback\)/,
@@ -183,7 +183,7 @@ assert.ok(html.includes("const crossBreakerPhase=(foamWaveX*.31-foamWaveZ)*.041+
 assert.ok(html.includes("const foamWaveCrest=smooth01(primaryBreakerCrest*.78+crossBreakerCrest*.22);"),"The breaker must blend two travelling wave directions.");
 assert.ok(html.includes("const whitewater=breakStrength*leadingCellular*.64*shallowWashContact;"),"Whitewater must retain a clear, broken white crest.");
 assert.ok(html.includes("const alpha=Math.min(.80,filmAlpha+whitewater*.76+trailingFoam*.70);"),"Foam must remain readable over the water film.");
-assert.ok(html.includes("vec3 wetColor=dryColor*vec3(.80,.77,.71)+vec3(.008,.009,.010);"),"Wet sand must darken naturally when saturated.");
+assert.ok(html.includes("vec3 wetColor=dryColor*vec3(.74,.78,.84)+vec3(.006,.009,.014);"),"Wet sand must remain darker and cooler than dry sand, with a subtle damp-sand tint.");
 assert.ok(html.includes("roughness=mix(max(.70,sandRoughness),.31,humidity);"),"Wet sand must retain broad, soft highlights instead of plastic gloss.");
 assert.match(html,/mesh\.receiveShadows=false;mesh\.castShadows=false;mesh\.hasVertexAlpha=true/,"The auxiliary wet-sand layer must not introduce hard shadow bands.");
 assert.match(html,/washMaterial\.bumpTexture=M\.water\.bumpTexture\|\|albedoNormalWater/,"The moving sheet must use animated ocean normals.");

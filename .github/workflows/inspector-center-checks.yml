@@ -22,7 +22,7 @@ on:
       - 'scripts/npc-agent-runtime.js'
       - 'scripts/npc-agent-core.js'
   pull_request:
-    branches: [main, release/elsn-0.6.407-final]
+    branches: [main, release/elsn-0.6.407-final, fix/main-sand-v4-06409]
     paths:
       - 'inspector/**'
       - 'index.html'

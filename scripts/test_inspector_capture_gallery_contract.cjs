@@ -24,7 +24,7 @@ assert.ok(app.includes("async function launchSingleCapture")&&app.includes("capt
  app.includes("CAPTURE_BRANCH='fix/main-sand-v4-06409'")&&
  app.includes("CAPTURE_BASELINE='main'"),
  "The capture form must dispatch a one-view request against the correct candidate and baseline.");
-assert.ok(html.includes("<h3>Visor de comparación: antes / después</h3>") && html.includes('id="compareDownloadBefore"') &&
+assert.ok(html.includes("<h3>Comparar versiones</h3>") && html.includes('id="compareDownloadBefore"') &&
  workbench.includes("wbCaptureComparisonSlot") &&
  html.includes("compareZone") && html.includes("compareRange"),
  "Capturas must retain one clear visual-lab heading and its real zone/time comparison controls.");
@@ -38,6 +38,8 @@ assert.ok(workbenchCss.includes(".wb-inspector-cover[hidden]") && workbenchCss.i
  "The cover must truly disappear and the mobile work area must use the available screen width.");
 assert.ok(workbenchCss.includes(".capture-empty-state{") && workbenchCss.includes("min-height:185px") && workbenchCss.includes(".capture-phase-tabs"),
  "The waiting state and time-of-day controls must be compact on mobile.");
+assert.ok(workbenchCss.includes(".capture-page-heading{") && workbenchCss.includes("clip:rect(0,0,0,0)") && workbenchCss.includes(".capture-active-heading .capture-active-meta") && workbenchCss.includes("display:inline-flex!important"),
+ "Mobile compaction must keep the section title accessible and preserve the selected zone's difference metric.");
 
 assert.ok(!html.includes('id="captureGameScreenshot"') &&
  !html.includes('id="captureVaultGrid"') &&
@@ -150,6 +152,8 @@ console.log("Compact history index and mobile 16:9 override contract: PASS");
 assert.ok(html.includes('id="captureRecentGrid"')&&app.includes("function renderIslandGallery(data)"),
   "The recent-capture strip must be a view of verified A/B comparison pairs, not a second manual screenshot vault.");
 
+assert.ok(app.includes("zone.islandIndex===0&&profile.includes('wet-dry-transition')") && app.includes("zone.islandIndex===0&&profile.includes('surf-foam')") && app.includes("zone.islandIndex===0&&profile.includes('wet-dry-transition')?8:0"),
+ "Only Island 1 may be labelled and prioritised as a beach; other island cards must keep their own saved-view labels.");
 assert.ok(app.includes("capture-island-card") && app.includes("data-island-index") && app.includes("DESPUÉS · v") && app.includes("capture-island-version") && app.includes("groups.values()"),
  "The capture gallery must group the verified comparison sets into one selectable card per island, with a real thumbnail and version pair.");
 assert.ok(html.includes("capture-island-carousel") && html.includes("GALERÍA DEL ARCHIPIÉLAGO") && html.includes("Nueva captura rápida") && html.indexOf('id="compareStage"')<html.indexOf('id="captureRecentGrid"') && html.indexOf('id="captureRecentGrid"')<html.indexOf('class="capture-request-details"'),
@@ -201,4 +205,8 @@ assert.ok(app.includes("async function fetchLiveCaptureProgress(run,force=false)
  app.includes("refreshDashboard(false),liveInterval") &&
  app.includes("liveCaptureProgressRunId===runId"),
  "The Inspector must poll the lightweight live-capture feed every 3.5 seconds for the active run without accepting a mismatched run ID.");
+assert.ok(html.includes('id="compareCameraBadge"') && !html.includes('<span class="capture-stage-corner">CÁMARA SINCRONIZADA</span>') && app.includes('function hasVerifiedCommonCameraReference') && app.includes("const reference=phase?.referenceCamera||null") && app.includes("phase?.before?.cameraVerified===true&&phase?.after?.cameraVerified===true&&hasCoordinates(reference)") && app.includes("Math.abs(Number(before[key])-Number(after[key]))<=.001"),
+ "The camera badge must only claim synchronization when both captures prove a shared reference or matching camera readbacks.");
+assert.ok(app.includes("matchedCameras:focused.matchedCameras===true,recentMatchedToOriginalArchive") && app.includes("recentUsesSameRuntimeCameraReplay"),
+ "Merged comparison history must not claim every source set has matched cameras when recent captures are unverified.");
 console.log("Original 104 + matched 16 + independent recent 24 catalogue contract: PASS");
