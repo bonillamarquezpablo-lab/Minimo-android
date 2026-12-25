@@ -3,9 +3,11 @@ const fs=require("node:fs");
 const assert=require("node:assert/strict");
 const html=fs.readFileSync("inspector/index.html","utf8");
 const js=fs.readFileSync("inspector/unified-workbench.js","utf8");
+const app=fs.readFileSync("inspector/app.js","utf8");
 const css=fs.readFileSync("inspector/unified-workbench.css","utf8");
 const live=fs.readFileSync("inspector/phase1-live.js","utf8");
 new Function(js);
+new Function(app);
 for(const id of ["diagnostico-en-vivo","telemetria","mundo","radar","comparativa","inteligencia-npc","patrulla-exploradores","control"])
   assert.ok(html.includes('id="'+id+'"'),"Existing Inspector capability must remain: "+id);
 assert.ok(js.includes('id="wbReportSpecialists"'),"Unified report must include specialist findings.");
@@ -72,7 +74,7 @@ assert.ok(css.includes("body.wb-inspector-immersive .app-shell") && css.includes
 assert.ok(!js.includes("wbCaptureGallerySlot") && !js.includes("wbCaptureEvidenceSlot") && !js.includes("data-wb-go-partida"),"Capturas must not contain the manual game gallery, automatic test evidence, or a button to open the game.");
 assert.ok(!js.includes("closest(\".capture-vault\")"),"Manual in-game screenshot storage must not be moved into the Capturas tab.");
 
-assert.ok(html.includes("unified-workbench.css?v=28") && html.includes("unified-workbench.js?v=28"),"The refreshed incident queue and live-report assets must not be hidden behind stale browser cache keys.");
+assert.ok(html.includes("unified-workbench.css?v=29") && html.includes("unified-workbench.js?v=29"),"The refreshed incident queue and live-report assets must not be hidden behind stale browser cache keys.");
 assert.ok(js.includes("wb-live-report-coverage") && js.includes("Muestras descartadas"),"The live Inspector report must expose sample retention coverage and discarded readings.");
 
 
@@ -98,7 +100,7 @@ console.log("Five-tab Inspector navigation, expandable existing tools and full r
 assert.ok(html.includes('id="liveGameFrameWrap" hidden') && css.includes(".wb-primary-panel[hidden]{display:none!important}"),"The game frame must remain collapsed until the player starts a measurement and inactive main tabs must stay hidden.");
 assert.ok(css.includes(".topbar .guide-fab{display:none!important}"),"The old long guided tour must not crowd the new simple home screen.");
 
-assert.ok(!html.includes('class="capture-nav-tabs"'),"Capturas must not expose links to evidence or performance sections hidden in another screen.");
+assert.ok(html.includes('role="tablist" aria-label="Secciones de capturas"')&&html.includes('data-capture-tab="evidencias"')&&html.includes('data-capture-tab="rendimiento"'),"Capturas must use working tabs for evidence and performance, not stale links to another screen.");
 const captureStatusPosition=html.indexOf('id="compareImportStatus"');
 const captureBackupPosition=html.indexOf('<details class="capture-selection-details">');
 assert.ok(captureStatusPosition>=0&&captureBackupPosition>captureStatusPosition,"The automatic capture status must stay visible above the collapsed optional ZIP backup.");
@@ -108,7 +110,7 @@ assert.ok(js.includes("const automaticStatus=$('compareImportStatus')")&&js.incl
 assert.ok(html.includes('data-capture-tab="all"')&&html.includes('data-capture-tab="comparativas"')&&html.includes('data-capture-tab="evidencias"')&&html.includes('data-capture-tab="rendimiento"'),"Capturas must expose the four compact workspace tabs.");
 for(const marker of ["captureAllLiveSlot","captureQuickCaptureSlot","captureComparisonSlot","captureEvidenceSlot","captureRecentEvidenceSlot","capturePerformanceSlot"])
   assert.ok(html.includes('id="'+marker+'"'),"Capture workspace slot missing: "+marker);
-assert.ok(js.includes("function node(")&&js.includes("captureSection.querySelector(".capture-request-details")&&js.includes('move(sections.get("telemetria"),captureTarget("capturePerformanceSlot"))'),"The existing capture request and performance tools must be moved into the tabbed workspace, not removed.");
+assert.ok(js.includes("function node(")&&js.includes('captureSection.querySelector(".capture-request-details")')&&js.includes('move(sections.get("telemetria"),captureTarget("capturePerformanceSlot"))'),"The existing capture request and performance tools must be moved into the tabbed workspace, not removed.");
 assert.ok(js.includes('window.__ELSN_CAPTURE_NAV__=id=>setCaptureView(id)')&&app.includes('window.__ELSN_CAPTURE_NAV__?.("comparativas")'),"Selecting a saved island must return to the comparison tab before opening its viewer.");
 assert.ok(css.includes("#comparativa>.capture-nav-tabs button[aria-selected=true]")&&css.includes("#comparativa .capture-workbench-view[hidden]"),"The capture workspace tabs must have a clear active state and hide inactive panels.");
 assert.ok(css.includes("#comparativa #capturePerformanceSlot>#telemetria")&&css.includes("#comparativa #captureRecentEvidenceSlot .capture-island-gallery"),"Performance and saved-image galleries must remain visible in their own tabs.");
