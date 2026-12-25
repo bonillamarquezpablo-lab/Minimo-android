@@ -107,7 +107,7 @@
       if(items.length<PAGE_SIZE)finished=true;
       page=requestedPage+1;
       const total=list.childElementCount;
-      status.textContent=total+" cambios cargados"+(finished?". Has llegado al primer registro disponible del repositorio.":". Puedes seguir retrocediendo hasta el primer cambio.");
+      status.textContent=total+" cambios"+(finished?". Fin del historial.":".");
       more.hidden=finished;
       more.textContent="Cargar actualizaciones anteriores";
       if(!total)status.textContent="El repositorio no ha devuelto cambios en el historial.";
