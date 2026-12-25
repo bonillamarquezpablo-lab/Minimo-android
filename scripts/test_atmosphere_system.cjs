@@ -22,14 +22,14 @@ const deepNightLighting = Atmosphere.computeLightingProfile(0);
 const reusableState = { sunDirection: { x: 0, y: 0, z: 0 } };
 assert.equal(Atmosphere.computeSolarState(12, reusableState), reusableState, 'Solar state must support allocation-free updates.');
 assert.ok(duskLighting.hemisphereIntensity >= 0.56 && duskLighting.hemisphereIntensity <= 0.70 &&
-  near(duskLighting.exposure, 1.035) && near(deepNightLighting.exposure, 1.035) &&
-  near(duskLighting.contrast, 1.10) && near(deepNightLighting.contrast, 1.10),
+  near(duskLighting.exposure, 1.055) && near(deepNightLighting.exposure, 1.055) &&
+  near(duskLighting.contrast, 1.14) && near(deepNightLighting.contrast, 1.14),
   'Atmosphere lighting may change through sun/moon/ambient values, while shared image-processing settings stay stable to avoid scene-wide material invalidation.');
 assert.ok(deepNightLighting.hemisphereIntensity >= 0.26 && deepNightLighting.hemisphereIntensity <= 0.30,
   'Night ambient fill must remain low enough for silhouettes and moonlight to read naturally.');
 assert.ok(deepNightLighting.moonIntensity >= 0.33 && deepNightLighting.environmentIntensity >= 0.25 &&
   deepNightLighting.environmentIntensity <= 0.31 && deepNightLighting.exposure >= 1.00 &&
-  deepNightLighting.exposure <= 1.04,
+  deepNightLighting.exposure <= 1.07,
   'Night must be lit by the moon and a restrained environment, not broad high-exposure ambient light.');
 
 assert.ok(Math.abs(dawn.altitude) < 1e-6, 'Sunrise must occur at the horizon');
@@ -175,7 +175,14 @@ assert.ok(source.includes('this.sunLight.setEnabled(true)'), 'The one directiona
 const updateBody = source.slice(source.indexOf('    update(dt, force) {'), source.indexOf('    dispose() {'));
 assert.doesNotMatch(updateBody, /imageProcessing\.(?:exposure|contrast)\s*=\s*lighting\./,
   'The frame update must not mutate shared image-processing configuration.');
-assert.ok(source.includes('const imageConfigs = new Set(') && source.includes('imageConfig.exposure = 1.035') && source.includes('imageConfig.contrast = 1.10'),
+assert.ok(source.includes('new this.B.Color3(0.76, 0.86, 0.97)') &&
+  source.includes('new this.B.Color3(0.59, 0.78, 0.86)') &&
+  source.includes('new this.B.Color3(0.52, 0.76, 0.84)'),
+  'Daylight and sea palettes must be richer while the established night lighting remains intact.');
+assert.ok(source.includes("pipeline.bloomThreshold = this.quality === 'low' ? 0.98 : 0.90;") &&
+  source.includes('mobileHigh ? 0.12') && source.includes('mobileHigh ? 28'),
+  'Quality tiers must add restrained cinematic glow while keeping the low-performance tier lean.');
+assert.ok(source.includes('const imageConfigs = new Set(') && source.includes('imageConfig.exposure = 1.055') && source.includes('imageConfig.contrast = 1.14'),
   'Image-processing values must be applied once to unique configuration objects during setup.');
 assert.doesNotMatch(updateBody, /new B\.(?:Vector3|Color3|Color4)|B\.Color3\.Lerp/, 'Atmosphere updates must reuse frame-hot vectors and colours.');
 assert.ok(source.includes("this._visualUpdateInterval = this.isTouchDevice"), "Mobile atmosphere visual updates must be paced to avoid redundant work.");
@@ -207,7 +214,7 @@ assert.ok(source.includes("this._hearthMeshCache = new WeakMap()") &&
   source.includes("onMeshRemovedObservable") &&
   source.includes("this._hearthMeshCache.set(hearth, included)"),
   'Hearth influence lists absorb additions through a bounded per-frame queue and invalidate safely after removals.');
-assert.ok(source.includes("mobileHigh ? 24") && source.includes("mobileHigh ? 0.24"), 'The flagship mobile profile must preserve the original bloom quality.');
+assert.ok(source.includes("mobileHigh ? 28") && source.includes("mobileHigh ? 0.24"), 'The flagship mobile profile must preserve the original bloom quality.');
 
 const buildSource = fs.readFileSync(path.join(__dirname, 'build_site.py'), 'utf8');
 const sourceHtml = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');

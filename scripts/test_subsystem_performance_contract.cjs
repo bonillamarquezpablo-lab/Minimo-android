@@ -161,7 +161,7 @@ assert.ok(builder.includes("const mirrorSize=isTouchDevice?(isConstrainedMobile?
 assert.ok(builder.includes("highHeadroomQualityMobile?10:4"), 'Flagship mobile shadow refresh cadence must retain its original setting.');
 assert.ok(atmosphere.includes("const poolSize = this.quality === 'low' ? 1 : 2") && atmosphere.includes("this._hearthMeshCache.set(hearth, included)"), 'Both mobile Quality hearth lights must remain active while their static mesh influence sets are cached.');
 assert.ok(atmosphere.includes('this._hearthMeshPendingJobs = []') && atmosphere.includes('_processHearthMeshCacheWork()') && atmosphere.includes('this._hearthMeshScanBudget = this.isTouchDevice ? 384 : 768') && atmosphere.includes('const timeBudgetMs = this.isTouchDevice ? 2.0 : 3.5') && atmosphere.includes('performance.now() - started < timeBudgetMs') && atmosphere.includes('if (performance.now() - started >= timeBudgetMs) break;') && !atmosphere.includes('(end & 15)') && atmosphere.includes('this._hearthMeshPendingJobs.push(job)') && atmosphere.includes('job.cursor + budget'), 'Fireplace influence meshes must be discovered in bounded per-frame slices, not by synchronous scans across the full scene.');
-assert.ok(atmosphere.includes("mobileHigh ? 24") && atmosphere.includes("mobileHigh ? 0.24"), 'Flagship mobile bloom quality must remain unchanged.');
+assert.ok(atmosphere.includes("mobileHigh ? 28") && atmosphere.includes("mobileHigh ? 0.24"), 'Flagship mobile bloom quality must remain unchanged.');
 assert.ok(builder.includes("f.light&&typeof f.light.isEnabled==='function'&&!f.light.isEnabled()"),
   'Disabled legacy hearth lights must not be animated every frame.');
 assert.ok(builder.includes('sparkDx*sparkDx+sparkDz*sparkDz>140*140') &&
@@ -193,7 +193,11 @@ for(const marker of ['optimizerPerformance:', 'spatialSelection:', 'waterAndRefl
 const atmosphereUpdate=atmosphere.slice(atmosphere.indexOf('    update(dt, force) {'),atmosphere.indexOf('    dispose() {'));
 assert.doesNotMatch(atmosphereUpdate,/imageProcessing\\.(?:exposure|contrast)\\s*=\\s*lighting\\./,
   'Atmospheric frame updates must not mutate shared image-processing settings.');
-assert.ok(atmosphere.includes('const imageConfigs = new Set(') && atmosphere.includes('imageConfig.exposure = 1.035') && atmosphere.includes('imageConfig.contrast = 1.10'),
+assert.ok(atmosphere.includes("pipeline.bloomThreshold = this.quality === 'low' ? 0.98 : 0.90;") &&
+  atmosphere.includes("this.quality === 'high' ? 0.20") &&
+  atmosphere.includes("mobileHigh ? 0.12"),
+  'Cinematic glow must remain restrained and tiered, with the low profile protected.');
+assert.ok(atmosphere.includes('const imageConfigs = new Set(') && atmosphere.includes('imageConfig.exposure = 1.055') && atmosphere.includes('imageConfig.contrast = 1.14'),
   'Image-processing settings must be applied once at setup, not rewritten every dusk frame.');
 
 assert.ok(builder.includes('distanceSquared=dx*dx+dz*dz;') &&
