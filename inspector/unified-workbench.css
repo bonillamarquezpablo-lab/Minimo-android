@@ -3626,3 +3626,12 @@ html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativ
     font-size:.71rem!important;
   }
 }
+
+
+/* Mobile edge fit: keep the original cover artwork and card sizes, reduce only side gutters. */
+@media(max-width:720px){
+  body.wb-inspector-immersive .wb-inspector-cover{
+    padding-left:6px!important;
+    padding-right:6px!important;
+  }
+}
