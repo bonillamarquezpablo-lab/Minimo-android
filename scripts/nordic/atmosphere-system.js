@@ -414,7 +414,8 @@
       try {
         this.cloudA = seededNoiseTexture(B, scene, 'NorseCloudLayerHigh', 73129, 512, 256, true);
         this.cloudB = seededNoiseTexture(B, scene, 'NorseCloudLayerDetail', 91827, 512, 256, false);
-        const starMapSize = this.quality === 'high' || this.quality === 'mobile-high' ? 2048 : 1024;\n        this.starsTexture = createStarTexture(B, scene, starMapSize);
+        const starMapSize = this.quality === 'high' || this.quality === 'mobile-high' ? 2048 : 1024;
+        this.starsTexture = createStarTexture(B, scene, starMapSize);
         B.Effect.ShadersStore.norseAtmosphereVertexShader = [
           'precision highp float;',
           'attribute vec3 position;',
