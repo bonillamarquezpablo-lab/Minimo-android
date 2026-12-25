@@ -4,6 +4,7 @@
 // [revalidated-baseline] Reject any run whose ANTES build is not the installed main revision captured at job start.
 // [integrity-test-updated] Run the focused 24-pair batch after aligning the readiness contract with the live function.
 // [scan-budget-contract] Keep the 0.6.404 versus 0.6.409 image batch tied to the current texture scan options.
+// [workflow-timeout-contract] Revalidate the exact main-versus-candidate build using the current workflow safety ceiling.
 // [requested-2026-12-22] Regenerate Island 1's 24 BEFORE/AFTER pairs from identical camera poses and publish the verified gallery.
 // [island-closeup-24-captures] Repeat all 24 paired Island 1 close-ups after the camera-locked smoke check passed.
 // The game-side inspection hold prevents its live simulation from re-queuing beach work during a still capture.
