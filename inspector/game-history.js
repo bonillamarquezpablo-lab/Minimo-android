@@ -1,7 +1,9 @@
 (() => {
   "use strict";
   const API="https://api.github.com/repos/bonillamarquezpablo-lab/Minimo-android/commits";
-  const PAGE_SIZE=30;
+  const PAGE_SIZE_DESKTOP=30;
+  const PAGE_SIZE_MOBILE=10;
+  const PAGE_SIZE=typeof window!=="undefined"&&typeof window.matchMedia==="function"&&window.matchMedia("(max-width:650px)").matches?PAGE_SIZE_MOBILE:PAGE_SIZE_DESKTOP;
   const CACHE_KEY="elsn-inspector-game-history-v1";
   const CACHE_LIMIT=120;
   function initializeHistory(){
@@ -62,12 +64,20 @@
     const version=/\b0\.\d+\.\d+\b/.test(subject);
     const entry=make("article","wb-history-entry");
     const head=make("div","wb-history-entry-head");
-    head.append(make("span","wb-history-kind",version?"Versión del juego":"Actualización del proyecto"));
+    if(version)head.append(make("span","wb-history-kind","VERSIÓN"));
     const author=commitAuthor.name||githubAuthor.login||commitCommitter.name||"Equipo del proyecto";
     const date=commitAuthor.date||commitCommitter.date;
     head.append(make("time","wb-history-meta",dateLabel(date)+" · "+author));
     entry.append(head,make("h4","",subject));
-    if(body)entry.append(make("p","",body));
+    if(body){
+      const firstLine=body.split(/\r?\n/).map(line=>line.trim()).find(Boolean)||body;
+      const preview=firstLine.length>140?firstLine.slice(0,137).trimEnd()+"…":firstLine;
+      entry.append(make("p","wb-history-preview",preview));
+      const details=make("details","wb-history-details");
+      details.append(make("summary","","Leer descripción completa"));
+      details.append(make("p","wb-history-full",body));
+      entry.append(details);
+    }
     const foot=make("div","wb-history-entry-foot");
     if(typeof item.html_url==="string"&&item.html_url){
       const link=make("a","","Ver cambio original ↗");
@@ -99,7 +109,7 @@
       if(items.length<PAGE_SIZE)finished=true;
       page=requestedPage+1;
       const total=list.childElementCount;
-      status.textContent=total+" cambios cargados"+(finished?". Has llegado al primer registro disponible del repositorio.":". Puedes seguir retrocediendo hasta el primer cambio.");
+      status.textContent=total+" cambios"+(finished?". Fin del historial.":".");
       more.hidden=finished;
       more.textContent="Cargar actualizaciones anteriores";
       if(!total)status.textContent="El repositorio no ha devuelto cambios en el historial.";
@@ -111,7 +121,7 @@
         page=requestedPage+1;
         if(fallback.length<PAGE_SIZE||storedHistory.length<=requestedPage*PAGE_SIZE)finished=true;
         const total=list.childElementCount;
-        status.textContent=total+" cambios mostrados desde la copia guardada del navegador. No se pudo actualizar GitHub: "+(controller.signal.aborted?"tiempo de espera agotado":String(error&&error.message||error));
+        status.textContent=total+" cambios. Se usa la copia guardada del navegador: "+(controller.signal.aborted?"tiempo de espera agotado":String(error&&error.message||error));
         more.hidden=finished;
         more.textContent="Cargar actualizaciones anteriores";
       }else{
