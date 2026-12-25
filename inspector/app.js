@@ -1985,7 +1985,9 @@
       setCompareText('compareMeanDelta',phaseComparison.meanAbsoluteRgbDelta!==null&&phaseComparison.meanAbsoluteRgbDelta!==undefined?number(phaseComparison.meanAbsoluteRgbDelta,2)+' / 255 RGB':'—');
       setCompareText('compareEdgeDelta',phaseComparison.edgeEnergyDeltaPct!==null&&phaseComparison.edgeEnergyDeltaPct!==undefined?(Number(phaseComparison.edgeEnergyDeltaPct)>0?'+':'')+number(phaseComparison.edgeEnergyDeltaPct,1)+'%':'—');
       setCompareText('compareCaptureStatus',ready?'Lista · cámara verificada':'No disponible para esta hora');
-      setCompareText('compareVersionPair',(data?.builds?.before?.build||'Anterior')+' → '+(data?.builds?.after?.build||'Nueva'));
+      const beforeBuildRevision=data?.builds?.before?.revision?String(data.builds.before.revision).slice(0,12):'sin SHA';
+       const afterBuildRevision=data?.builds?.after?.revision?String(data.builds.after.revision).slice(0,12):'sin SHA';
+       setCompareText('compareVersionPair',(data?.builds?.before?.build||'Anterior')+' · '+beforeBuildRevision+' → '+(data?.builds?.after?.build||'Nueva')+' · '+afterBuildRevision);
       setCompareText('phaseName',PHASES[phaseIndexForHeading]?.label||activePhase);
       setCompareText('phaseTime',PHASES[phaseIndexForHeading]?.time||'');
       document.querySelectorAll('[data-phase]').forEach(button=>{
