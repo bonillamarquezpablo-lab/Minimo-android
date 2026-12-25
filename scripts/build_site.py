@@ -4797,6 +4797,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
    trace.state='ready';trace.finishedAt=new Date().toISOString();trace.loaded=loaded;
    recordStartupTask('Fauna GLB · cola completa',wildlifeLoadStarted,performance.now(),'complete',{loaded,requested:wildlifeSpawnSpecs.length,compressedBytes:startupWildlifeCompressedBytes,islandIndex:spawnPreparation.islandIndex});
   }catch(error){
+   for(const kind of kinds)wildlifeBlobs.delete(kind);
    trace.state='failed';trace.finishedAt=new Date().toISOString();trace.error=String(error&&error.message||error).slice(0,240);
    throw error;
   }"""
@@ -8221,21 +8222,27 @@ function getWorldPhaseTimingSnapshot(){
     wildlife_instantiator_marker = "const instantiateKind=async kind=>{"
     wildlife_import_marker = "for(const kind of kinds)await instantiateKind(kind);"
     wildlife_blob_release_marker = "wildlifeBlobs.delete(kind);"
+    wildlife_download_start = runtime_source.find("const wildlifeDownloads=await Promise.all(kinds.map(async kind=>{"))
     wildlife_instantiator_start = runtime_source.find(wildlife_instantiator_marker)
     wildlife_import_start = runtime_source.find(wildlife_import_marker, wildlife_instantiator_start)
     wildlife_release_start = runtime_source.find(wildlife_blob_release_marker, wildlife_instantiator_start)
     wildlife_instantiator_end = runtime_source.find("\n  };", wildlife_instantiator_start)
-    if (wildlife_instantiator_start < 0 or wildlife_import_start < wildlife_instantiator_start or
-            wildlife_release_start < wildlife_instantiator_start or
-            wildlife_release_start >= wildlife_instantiator_end or wildlife_instantiator_end >= wildlife_import_start):
-        raise SystemExit("El runtime externalizado debe completar cada especie y liberar su Blob antes de iniciar la siguiente.")
+    wildlife_serial_loop = runtime_source.find("for(const kind of kinds)await instantiateKind(kind);", wildlife_instantiator_end)
+    if (wildlife_download_start < 0 or wildlife_instantiator_start <= wildlife_download_start or
+            wildlife_import_start < wildlife_instantiator_start or wildlife_release_start < wildlife_instantiator_start or
+            wildlife_instantiator_end < wildlife_release_start or wildlife_serial_loop < wildlife_instantiator_end):
+        raise SystemExit("El runtime debe descargar las tres especies en paralelo, importar sus rigs en serie y liberar cada Blob antes de la siguiente importación.")
+    wildlife_download_stage = runtime_source[wildlife_download_start:wildlife_instantiator_start]
+    if ("await downloadWildlifeBlob(kind)" not in wildlife_download_stage or
+            "wildlifeBlobs.set(kind,blob)" not in wildlife_download_stage or
+            "instantiateWildlifeAnimal(" in wildlife_download_stage):
+        raise SystemExit("Las descargas pueden solaparse, pero no deben importar rigs dentro de las tareas concurrentes.")
     wildlife_species_stage = runtime_source[wildlife_instantiator_start:wildlife_instantiator_end]
-    if ("await downloadWildlifeBlob(kind)" not in wildlife_species_stage or
-            "wildlifeBlobs.set(kind,blob)" not in wildlife_species_stage or
-            "instantiateWildlifeAnimal(" not in wildlife_species_stage):
-        raise SystemExit("La descarga, el montaje y la liberación de cada especie deben ejecutarse dentro de la misma tarea secuencial.")
-    if "await Promise.all(kinds.map(async kind=>" in runtime_source:
-        raise SystemExit("La carga de fauna no puede descargar varias especies a la vez.")
+    if ("wildlifeBlobs.get(kind)" not in wildlife_species_stage or
+            "instantiateWildlifeAnimal(" not in wildlife_species_stage or
+            "finally{" not in wildlife_species_stage or
+            "wildlifeBlobs.delete(kind);" not in wildlife_species_stage):
+        raise SystemExit("Cada especie debe importarse individualmente y liberar su Blob en finally.")
     if "kindTrace.state='importing';" not in runtime_source or "kindTrace.state='ready';" not in runtime_source:
         raise SystemExit("El runtime externalizado perdió la telemetría de importación secuencial de fauna.")
     if "window.__ELSN_WILDLIFE_STARTUP_TRACE__" not in runtime_source:
