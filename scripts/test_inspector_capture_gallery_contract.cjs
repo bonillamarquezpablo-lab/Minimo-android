@@ -17,10 +17,10 @@ assert.ok(workbench.includes("wbCaptureComparisonSlot") &&
 for(const id of ["captureIslandIndex","captureProfile","capturePhase","captureRunButton","captureRunStatus"])
  assert.ok(html.includes('id="'+id+'"'),"The one-view capture form is missing "+id);
 assert.ok(app.includes("async function launchSingleCapture")&&app.includes("capture_only:true")&&
- app.includes("CAPTURE_BRANCH='feat/inspector-coastal-texture-ab-capture'")&&
- app.includes("CAPTURE_BASELINE='release/elsn-0.6.407-final'"),
+ app.includes("CAPTURE_BRANCH='fix/main-sand-v4-06409'")&&
+ app.includes("CAPTURE_BASELINE='main'"),
  "The capture form must dispatch a one-view request against the correct candidate and baseline.");
-assert.ok(html.includes("<h3>Antes / después</h3>") && html.includes('id="compareDownloadBefore"') &&
+assert.ok(html.includes("<h3>Comparar versiones</h3>") && html.includes('id="compareDownloadBefore"') &&
  workbench.includes("wbCaptureComparisonSlot") &&
  html.includes("compareZone") && html.includes("compareRange"),
  "Capturas must retain one clear visual-lab heading and its real zone/time comparison controls.");
@@ -81,7 +81,7 @@ assert.ok(workbenchCss.includes(".capture-lab-hero") &&
  "The comparison workspace must have a distinct responsive visual-lab layout.");
 
 assert.ok(/phase1-live\.js\?v=12/.test(html) &&
- /app\.js\?v=20261224\.4/.test(html),
+ /app\.js\?v=20261225\.2/.test(html),
  "The live report and zone comparison scripts must use fresh cache keys.");
 assert.ok(app.includes("function getPhaseCaptureUrl") && app.includes("evidence-zone-grid") && app.includes("evidence-card-state"),"The gallery must group full-resolution pairs by island and hour.");
 
@@ -176,7 +176,7 @@ console.log("Compact history index and mobile 16:9 override contract: PASS");
 assert.ok(html.indexOf('<article class="panel compare-panel capture-lab">')>=0 &&
   html.indexOf('<article class="panel compare-panel capture-lab">')<html.indexOf('<article class="panel capture-request-panel"'),
   "The verified before/after comparator must be the first workspace panel; quick capture follows it.");
-assert.ok(html.includes('unified-workbench.css?v=28') &&
+assert.ok(html.includes('unified-workbench.css?v=30') &&
   workbenchCss.includes('#comparativa .capture-compact-selectors') &&
   workbenchCss.includes('@media(max-width:760px)') &&
   workbenchCss.includes('#comparativa .capture-phase-tabs'),

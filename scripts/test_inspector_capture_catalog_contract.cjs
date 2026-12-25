@@ -33,6 +33,6 @@ assert.ok(app.includes("const newestAvailable=availableLatest||availableRecent")
           app.includes("newestAvailable.zones.find(zone=>/wet-dry-transition/.test(String(zone.id||'')))")&&
           app.includes('activeCompareZone=prefix+defaultLatestZone.id;'),
   'A new capture batch must open directly on the wet/dry sand transition view when available.');
-assert.ok(html.includes('app.js?v=20261224.4'),
+assert.ok(html.includes('app.js?v=20261225.2'),
   'The deployed page must request a fresh app.js URL so browsers do not keep the previous gallery code.');
 console.log('Inspector automatic latest-capture catalogue and sand-first gallery contract: PASS');

@@ -300,12 +300,12 @@
       </section>
       <section class="wb-primary-panel" id="wbTabPartida" role="tabpanel" aria-labelledby="wbTabButtonPartida" data-wb-panel="partida">
         <button class="wb-back-home" type="button" data-wb-home><span aria-hidden="true">←</span> Volver al centro</button>
-        <div class="wb-pane-intro"><span class="wb-pane-kicker">PRUEBA EN VIVO</span><h3>Partida y medición</h3><p>Abre el juego y juega. Medimos automáticamente; marca los tirones y finaliza para guardar el informe.</p></div>
+        <div class="wb-pane-intro"><span class="wb-pane-kicker">PRUEBA EN VIVO</span><h3>Partida y medición</h3><p>Abre el juego, registra los tirones y termina para guardar el informe.</p></div>
         <div id="wbGameSessionSlot"></div>
       </section>
       <section class="wb-primary-panel" id="wbTabInforme" role="tabpanel" aria-labelledby="wbTabButtonInforme" data-wb-panel="informe" hidden>
         <button class="wb-back-home" type="button" data-wb-home><span aria-hidden="true">←</span> Volver al centro</button>
-        <div class="wb-pane-intro"><span class="wb-pane-kicker">INFORME DE LA SESIÓN MEDIDA</span><h3>Informe de tu partida del Inspector</h3><p>Aquí aparece el informe generado al terminar la partida que has probado desde el apartado Partida. Incluye las muestras, incidencias, métricas y límites de medición de esa misma sesión.</p></div>
+        <div class="wb-pane-intro"><span class="wb-pane-kicker">INFORME DE LA SESIÓN MEDIDA</span><h3>Informe de tu partida del Inspector</h3><p>Resumen, incidencias y métricas de la última partida medida.</p></div>
         <section class="wb-live-session-report" id="wbLiveSessionReport" aria-live="polite">
           <div class="wb-live-report-state" id="wbLiveReportState">Todavía no hay una sesión finalizada desde este Inspector.</div>
           <div class="wb-live-report-content" id="wbLiveReportContent"></div>
@@ -323,12 +323,12 @@
       </section>
       <section class="wb-primary-panel" id="wbTabHerramientas" role="tabpanel" aria-labelledby="wbTabButtonHerramientas" data-wb-panel="herramientas" hidden>
         <button class="wb-back-home" type="button" data-wb-home><span aria-hidden="true">←</span> Volver al centro</button>
-        <div class="wb-pane-intro"><span class="wb-pane-kicker">SISTEMAS AVANZADOS</span><h3>Más herramientas</h3><p>Todos los sistemas siguen aquí. Abre solamente el bloque que necesites.</p></div>
+        <div class="wb-pane-intro"><span class="wb-pane-kicker">SISTEMAS AVANZADOS</span><h3>Más herramientas</h3><p>Abre solo el bloque que necesites.</p></div>
         <div id="wbSingleToolGroups" class="wb-single-tool-groups"></div><div id="wbToolsFooterSlot"></div>
       </section>
       <section class="wb-primary-panel" id="wbTabHistoria" role="tabpanel" aria-labelledby="wbTabButtonHistoria" data-wb-panel="historia" hidden>
         <button class="wb-back-home" type="button" data-wb-home><span aria-hidden="true">←</span> Volver al centro</button>
-        <div class="wb-pane-intro"><span class="wb-pane-kicker">MEMORIA DEL PROYECTO</span><h3>Historia y actualizaciones</h3><p>El recorrido de EL SIN NOMBRE, desde sus primeros cambios hasta la versión actual. Cada entrada enlaza al cambio original.</p></div>
+        <div class="wb-pane-intro"><span class="wb-pane-kicker">MEMORIA DEL PROYECTO</span><h3>Historia y actualizaciones</h3><p>Versiones y cambios del proyecto. Cada entrada conserva el enlace original.</p></div>
         <div class="wb-history-root" id="wbGameHistoryRoot"><p class="wb-history-status" id="wbGameHistoryStatus" role="status" aria-live="polite">El historial se carga al abrir este apartado.</p><div class="wb-history-list" id="wbGameHistoryList"></div><button class="wb-history-older" id="wbGameHistoryMore" type="button" hidden>Cargar actualizaciones anteriores</button></div>
       </section>`;
     page.querySelector("#wbReportArchiveSlot").append(legacyReportPage());
@@ -424,6 +424,15 @@
 
     const host=home.querySelector("#wbSingleToolGroups");
     for(const group of groups){
+      if(group.id==="performance"){
+        const panel=node("details","wb-single-tool-group wb-capture-performance-shortcut");
+        panel.dataset.group=group.id;
+        panel.append(node("summary","","Rendimiento"));
+        const shortcut=node("button","wb-tools-shortcut-button","Abrir mediciones de rendimiento");
+        shortcut.type="button";
+        shortcut.addEventListener("click",()=>window.__ELSN_CAPTURE_NAV__?.("rendimiento"));
+        panel.append(shortcut);host.append(panel);continue;
+      }
       const panel=node("details","wb-single-tool-group");panel.dataset.group=group.id;
       panel.append(node("summary","",group.label));
       const content=node("div","wb-single-tool-content");
@@ -441,6 +450,67 @@
       host.append(quickAccess);
     }
     move(sections.get("comparativa"),"wbCaptureComparisonSlot");
+    const captureSection=sections.get("comparativa");
+    const captureTarget=id=>captureSection?.querySelector("#"+id)||null;
+    if(captureSection){
+      move(captureSection.querySelector("#liveCapturePreview"),captureTarget("captureAllLiveSlot"));
+      move(captureSection.querySelector(".capture-request-details"),captureTarget("captureQuickCaptureSlot"));
+      move(captureSection.querySelector(".capture-lab"),captureTarget("captureComparisonSlot"));
+        const evidenceGrid=document.getElementById("evidenceGrid");
+      const evidenceHeading=evidenceGrid?.previousElementSibling;
+      const evidenceFeed=node("section","capture-evidence-feed");
+      if(evidenceHeading)evidenceFeed.append(evidenceHeading);
+      if(evidenceGrid)evidenceFeed.append(evidenceGrid);
+      captureTarget("captureEvidenceSlot")?.append(evidenceFeed);
+      move(sections.get("telemetria"),captureTarget("capturePerformanceSlot"));
+    }
+    const captureTabs=Array.from(captureSection?.querySelectorAll("[data-capture-tab]")||[]);
+    const capturePanels=Array.from(captureSection?.querySelectorAll("[data-capture-panel]")||[]);
+    const setCaptureView=(id,focus=false)=>{
+      if(!capturePanels.some(panel=>panel.dataset.capturePanel===id))return false;
+      captureSection.dataset.activeView=id;
+      document.body.dataset.inspectorCaptureView=id;
+      captureTabs.forEach(tab=>{
+        const active=tab.dataset.captureTab===id;
+        tab.setAttribute("aria-selected",String(active));
+        tab.tabIndex=active?0:-1;
+        if(active&&focus)tab.focus();
+      });
+      capturePanels.forEach(panel=>{
+        const hidden=panel.dataset.capturePanel!==id;
+        panel.hidden=hidden;
+        panel.setAttribute("aria-hidden",String(hidden));
+        panel.inert=hidden;
+        if(!hidden)panel.scrollTop=0;
+      });
+      captureSection.scrollTop=0;
+      try{sessionStorage.setItem("elsn-capture-workspace-tab",id);}catch(_){}
+      return true;
+    };
+    captureTabs.forEach((tab,index)=>tab.addEventListener("click",()=>setCaptureView(tab.dataset.captureTab)));
+    captureTabs.forEach((tab,index)=>tab.addEventListener("keydown",event=>{
+      if(!["ArrowLeft","ArrowRight","Home","End"].includes(event.key))return;
+      event.preventDefault();
+      const next=event.key==="Home"?0:event.key==="End"?captureTabs.length-1:
+        (index+(event.key==="ArrowRight"?1:-1)+captureTabs.length)%captureTabs.length;
+      setCaptureView(captureTabs[next].dataset.captureTab,true);
+    }));
+    captureSection?.querySelectorAll("[data-capture-open-tab]").forEach(button=>
+      button.addEventListener("click",()=>setCaptureView(button.dataset.captureOpenTab)));
+    const openQuickCapture=()=>{
+      setCaptureView("all");
+      const details=captureSection?.querySelector(".capture-request-details");
+      if(details){details.open=true;details.scrollIntoView({behavior:"smooth",block:"start"});}
+    };
+    captureSection?.querySelectorAll("[data-capture-open-quick]").forEach(button=>
+      button.addEventListener("click",openQuickCapture));
+    window.__ELSN_CAPTURE_NAV__=id=>setCaptureView(id);
+    let initialCaptureView="comparativas";
+    try{
+      const saved=sessionStorage.getItem("elsn-capture-workspace-tab");
+      if(["all","comparativas","evidencias","rendimiento"].includes(saved))initialCaptureView=saved;
+    }catch(_){}
+    setCaptureView(initialCaptureView);
     const footer=main.querySelector(":scope > .footer");if(footer)move(footer,"wbToolsFooterSlot");
 
     const buttons=Array.from(home.querySelectorAll("[data-wb-tab]"));
@@ -456,6 +526,7 @@
         dashboard.inert=!isHome;
       }
       document.body.dataset.inspectorScreen=id;
+      document.documentElement.classList.toggle("elsn-capture-screen-lock",id==="capturas");
       buttons.forEach(button=>{
         const active=!isHome&&button.dataset.wbTab===id;
         button.setAttribute("aria-pressed",String(active));
