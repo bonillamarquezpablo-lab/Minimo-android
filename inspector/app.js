@@ -408,13 +408,14 @@
     return null;
   }
   function hasVerifiedCommonCameraReference(phase){
-    if(phase?.before?.referenceCameraVerified===true&&phase?.after?.referenceCameraVerified===true)return true;
-    const before=phase?.before?.camera||{},after=phase?.after?.camera||{};
     const keys=['x','y','z','targetX','targetY','targetZ'];
-    return keys.every(key=>{
-      const a=Number(before[key]),b=Number(after[key]);
-      return Number.isFinite(a)&&Number.isFinite(b)&&Math.abs(a-b)<=.001;
-    });
+    const hasCoordinates=camera=>keys.every(key=>camera&&camera[key]!==null&&camera[key]!==undefined&&camera[key]!==''&&Number.isFinite(Number(camera[key])));
+    const reference=phase?.referenceCamera||null;
+    // The A/B report generator validates both live readbacks against this shared pose
+    // and their camera fingerprints before it publishes the comparison index.
+    if(phase?.before?.cameraVerified===true&&phase?.after?.cameraVerified===true&&hasCoordinates(reference))return true;
+    const before=phase?.before?.camera||{},after=phase?.after?.camera||{};
+    return hasCoordinates(before)&&hasCoordinates(after)&&keys.every(key=>Math.abs(Number(before[key])-Number(after[key]))<=.001);
   }
   function countVerifiedComparisonPairs(data){
     return (data?.zones||[]).reduce((total,zone)=>total+
@@ -444,7 +445,7 @@
         focusedRunId:String(focused.runId),focusedPairCount:countVerifiedComparisonPairs(focused),
         recentRunId:String(recent?.runId||''),recentPairCount:recent?countVerifiedComparisonPairs(recent):0,
         latestRunId:String(latestIsSeparate?latest?.runId||'':''),latestPairCount:latestIsSeparate?countVerifiedComparisonPairs(latest):0,
-        latestIncluded:latestIsSeparate,recentIndependent:!!recent,matchedCameras:focused.matchedCameras===true&&(!recent||recent.matchedCameras===true)&&(!latestIsSeparate||latest?.matchedCameras===true)
+        latestIncluded:latestIsSeparate,recentIndependent:!!recent,matchedCameras:focused.matchedCameras===true,recentMatchedToOriginalArchive:recent?recent.matchedCameras===true:null,latestMatchedToOriginalArchive:latestIsSeparate?latest?.matchedCameras===true:(latest?latest.matchedCameras===true:null),recentUsesSameRuntimeCameraReplay:recent?.capturePlan?.cameraMatching==='same-runtime-camera-replay',latestUsesSameRuntimeCameraReplay:latestIsSeparate?latest?.capturePlan?.cameraMatching==='same-runtime-camera-replay':(latest?latest.capturePlan?.cameraMatching==='same-runtime-camera-replay':false)
       },
       previewPersistence:{
         status:'published',completeness:'complete',complete:true,zones:zones.length,
