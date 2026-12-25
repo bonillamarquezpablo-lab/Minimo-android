@@ -6739,8 +6739,8 @@ function getFrameMaintenanceTimingSnapshot(){
 
     coastal_profile_replacements = (
         (
-            "if(mesh===skyDome||mesh===sunHalo||mesh===sunDisc){nextRenderList.push(mesh);continue;}",
-            "if(mesh===skyDome||mesh===sunHalo||mesh===sunDisc||(window.__ELSN_ATMOSPHERE&&(mesh===window.__ELSN_ATMOSPHERE.moonDisc||mesh===window.__ELSN_ATMOSPHERE.moonHalo))){nextRenderList.push(mesh);continue;}",
+            "if(mesh===skyDome||mesh===sunHalo||mesh===sunDisc){appendWaterReflectionMesh(mesh);continue;}",
+            "if(mesh===skyDome||mesh===sunHalo||mesh===sunDisc||(window.__ELSN_ATMOSPHERE&&(mesh===window.__ELSN_ATMOSPHERE.moonDisc||mesh===window.__ELSN_ATMOSPHERE.moonHalo))){appendWaterReflectionMesh(mesh);continue;}",
             "moon disc and halo in the existing Nordic water mirror",
         ),
         (
