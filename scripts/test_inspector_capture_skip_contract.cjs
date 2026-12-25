@@ -16,7 +16,7 @@ const pushStart=triggers.indexOf('  push:')+'  push:'.length;
 const pushEnd=triggers.indexOf('  # Runs the complete cloud lab');
 const pushBlock=triggers.slice(pushStart,pushEnd);
 assert.ok(
-  pushBlock.includes('branches: [main, feat/inspector-coastal-texture-ab-capture, feat/sand-v3-microdetail-review]')&&pushBlock.includes('paths:'),
+  pushBlock.includes('branches: [main, feat/inspector-coastal-texture-ab-capture, feat/sand-v3-microdetail-review, fix/main-sand-v4-06409]')&&pushBlock.includes('paths:'),
   'Automatic full audits must remain scoped to main and the explicit texture-candidate branch.'
 );
 
@@ -109,7 +109,7 @@ assert.match(runner,/function phaseDiagnostic\(script\)/);
 
 assert.ok(workflow.includes("[coastal-smoke-4]") && workflow.includes("'island-coast-smoke-4'"), 'The four-frame close-up smoke must be routed through the capture-only workflow.');
 
-assert.ok(inspectorApp.includes("const CAPTURE_BRANCH='feat/sand-v3-microdetail-review';"),
+assert.ok(inspectorApp.includes("const CAPTURE_BRANCH='fix/main-sand-v4-06409';"),
   'Inspector-launched captures must target the active V3 candidate branch, not the superseded capture branch.');
 
 console.log('Full-world audits remain separate from the single-view capture path.');
