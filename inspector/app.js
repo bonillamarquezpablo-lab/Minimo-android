@@ -4,7 +4,8 @@
   const OWNER='bonillamarquezpablo-lab', REPO='Minimo-android', WORKFLOW='coastal-reference.yml';
   // Capture against the installed main build and the current candidate branch. [24-pair Island 1 review]
   const CAPTURE_BRANCH='feat/arena-cinematic-06409';
-  const CAPTURE_BASELINE='c6fc592095ffd453dfbf7830421a5d7087391fc5';
+  const CAPTURE_BASELINE='main';
+  const CAPTURE_24_BASELINE='c6fc592095ffd453dfbf7830421a5d7087391fc5';
   const STATUS_BRANCH='inspector-status';
   const API='https://api.github.com/repos/'+OWNER+'/'+REPO;
   const GITHUB_WORKFLOW='https://github.com/'+OWNER+'/'+REPO+'/actions/workflows/'+WORKFLOW;
@@ -862,7 +863,7 @@
     const inputs={
       inspection_level:'deep',
       capture_island_coast_closeup_24:true,
-      before_ref:CAPTURE_BASELINE
+      before_ref:CAPTURE_24_BASELINE
     };
     try{
       const response=await fetch(API+'/actions/workflows/'+WORKFLOW+'/dispatches',{
