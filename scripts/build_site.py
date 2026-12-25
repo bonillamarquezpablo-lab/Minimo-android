@@ -1912,7 +1912,7 @@ function setLoadingProgress(value,label){
 
     # Retire the startup panel synchronously at the gameplay handoff.
     startup_handoff_marker = "gameStarted=true;startupTaskCurrent='inicio de la partida';"
-    startup_handoff_replacement = "gameStarted=true;fpsFrameSamples.fill(0);fpsFrameSampleCount=0;fpsFrameSampleCursor=0;const startupProgressPanel=document.getElementById('elsnStartupProgressPanel');if(startupProgressPanel)startupProgressPanel.remove();const startupProgressTimer=window.__ELSN_STARTUP_PROGRESS_TIMER__;if(startupProgressTimer){clearInterval(startupProgressTimer);window.__ELSN_STARTUP_PROGRESS_TIMER__=null;}startupTaskCurrent='inicio de la partida';if(window.__ELSN_OPTIONAL_NPC_MODELS__?.state==='queued-after-entry'&&typeof scheduleOptionalNpcModels==='function')scheduleOptionalNpcModels();"
+    startup_handoff_replacement = "if(!(Number(startupTimeline.gameStartedAt)>0)){startupTimeline.gameStartedAt=performance.now();startupTimeline.gameStartElapsedMs=Number((startupTimeline.gameStartedAt-startupTimelineBootAt).toFixed(1));}gameStarted=true;fpsFrameSamples.fill(0);fpsFrameSampleCount=0;fpsFrameSampleCursor=0;const startupProgressPanel=document.getElementById('elsnStartupProgressPanel');if(startupProgressPanel)startupProgressPanel.remove();const startupProgressTimer=window.__ELSN_STARTUP_PROGRESS_TIMER__;if(startupProgressTimer){clearInterval(startupProgressTimer);window.__ELSN_STARTUP_PROGRESS_TIMER__=null;}startupTaskCurrent='inicio de la partida';const optionalNpcState=window.__ELSN_OPTIONAL_NPC_MODELS__;if(optionalNpcState?.state==='queued-after-entry'){if(!(Number(optionalNpcState.enteredAt)>0))optionalNpcState.enteredAt=Number(startupTimeline.gameStartedAt)||performance.now();if(typeof scheduleOptionalNpcModels==='function')scheduleOptionalNpcModels();}"
     if html.count(startup_handoff_marker) != 1:
         raise SystemExit("No se encontró el traspaso único de portada a partida para retirar el HUD.")
     html = html.replace(startup_handoff_marker, startup_handoff_replacement, 1)
@@ -3791,7 +3791,10 @@ function updateWildlife(dt){
   state.scheduleStarted=true;
   const poll=()=>{
    if(!gameStarted||document.hidden){setTimeout(poll,1200);return;}
-   const elapsedSinceEntry=performance.now()-Number(startupTimeline.gameStartedAt||performance.now());
+   const enteredAt=Number(state.enteredAt)||Number(startupTimeline.gameStartedAt)||0;
+   // A restored/test session can already have gameStarted=true while the public timestamp is still zero.
+   // Fall through to the bounded grace deadline instead of polling forever at elapsed=0.
+   const elapsedSinceEntry=enteredAt>0?Math.max(0,performance.now()-enteredAt):6500;
    const samples=Array.from(fpsFrameSamples.subarray(0,fpsFrameSampleCount)).filter(value=>Number.isFinite(value)&&value>0);
    const sorted=samples.slice().sort((a,b)=>a-b);
    const averageFps=samples.length?samples.length*1000/samples.reduce((sum,value)=>sum+value,0):0;
