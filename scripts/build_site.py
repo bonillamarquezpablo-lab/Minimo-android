@@ -4756,7 +4756,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
   if(wildlifeSpawnSpecs.length!==3||!['deer','stag','wolf'].every(kind=>wildlifeSpawnSpecs.some(spec=>spec.kind===kind)))throw new Error('La preparación no conservó las tres especies terrestres; se esperaban ciervo, venado y lobo: '+JSON.stringify(spawnPreparation));
   const kinds=[...new Set(wildlifeSpawnSpecs.map(spec=>spec.kind))];
   let loaded=0,completedSpecs=0;
-  const wildlifeDownloads=await Promise.all(kinds.map(async kind=>{
+  const instantiateKind=async kind=>{
    const kindTrace={kind,state:'downloading',requested:wildlifeSpawnSpecs.filter(spec=>spec.kind===kind).length};
    trace.species.push(kindTrace);
    const blob=await downloadWildlifeBlob(kind);
@@ -4764,24 +4764,21 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
    startupWildlifeCompressedBytes+=blob.size;
    trace.downloadedBytes=startupWildlifeCompressedBytes;
    kindTrace.state='downloaded';kindTrace.bytes=blob.size;
-   return {kind,kindTrace};
-  }));
-  const instantiateKind=async kind=>{
-   const kindTrace=wildlifeDownloads.find(item=>item.kind===kind)?.kindTrace;
-   const blob=wildlifeBlobs.get(kind);
-   if(!blob)throw new Error('RECURSO OBLIGATORIO: falta el GLB descargado de '+kind+'.');
    kindTrace.state='importing';
    const specs=wildlifeSpawnSpecs.map((spec,sourceIndex)=>({spec,sourceIndex})).filter(item=>item.spec.kind===kind);
-   for(const item of specs){
-    const spec=item.spec,modelStarted=performance.now(),animal=await instantiateWildlifeAnimal(spec.kind,spec.x,spec.z,spec.size,item.sourceIndex,spec.homeIslandIndex);
-    if(!animal)throw new Error('RECURSO OBLIGATORIO: no se pudo montar '+spec.kind+' en la isla '+spec.homeIslandIndex+'.');\n   wildlifeReadinessRecords.push({kind:spec.kind,state:'ready',island:spec.homeIslandIndex,meshes:animal.meshCount,skinnedVertices:animal.skinnedVertexCount,skinningMode:animal.skinningMode||'unknown',skinRoots:animal.skinRoots||[],bones:animal.skeletonBoneCount,textures:animal.textureReadiness.count,textureWaitMs:animal.textureReadiness.waitedMs});
-    ambientFauna.push(animal);loaded++;completedSpecs++;trace.loaded=loaded;
-    kindTrace.state='ready';kindTrace.meshes=animal.meshCount;kindTrace.skinnedVertices=animal.skinnedVertexCount;kindTrace.bones=animal.skeletonBoneCount;kindTrace.textures=animal.textureReadiness.count;
-    recordStartupTask('Fauna GLB '+spec.kind+' #'+item.sourceIndex,modelStarted,performance.now(),'ready',{island:spec.homeIslandIndex});
-    if(completedSpecs<wildlifeSpawnSpecs.length)await yieldStartupFrame();
+   try{
+    for(const item of specs){
+     const spec=item.spec,modelStarted=performance.now(),animal=await instantiateWildlifeAnimal(spec.kind,spec.x,spec.z,spec.size,item.sourceIndex,spec.homeIslandIndex);
+     if(!animal)throw new Error('RECURSO OBLIGATORIO: no se pudo montar '+spec.kind+' en la isla '+spec.homeIslandIndex+'.');
+     wildlifeReadinessRecords.push({kind:spec.kind,state:'ready',island:spec.homeIslandIndex,meshes:animal.meshCount,skinnedVertices:animal.skinnedVertexCount,skinningMode:animal.skinningMode||'unknown',skinRoots:animal.skinRoots||[],bones:animal.skeletonBoneCount,textures:animal.textureReadiness.count,textureWaitMs:animal.textureReadiness.waitedMs});
+     ambientFauna.push(animal);loaded++;completedSpecs++;trace.loaded=loaded;
+     kindTrace.state='ready';kindTrace.meshes=animal.meshCount;kindTrace.skinnedVertices=animal.skinnedVertexCount;kindTrace.bones=animal.skeletonBoneCount;kindTrace.textures=animal.textureReadiness.count;
+     recordStartupTask('Fauna GLB '+spec.kind+' #'+item.sourceIndex,modelStarted,performance.now(),'ready',{island:spec.homeIslandIndex});
+     if(completedSpecs<wildlifeSpawnSpecs.length)await yieldStartupFrame();
+    }
+   }finally{
+    wildlifeBlobs.delete(kind);
    }
-   // All actors for this species now own their scene resources; drop the compressed source Blob.
-   wildlifeBlobs.delete(kind);
   };
   try{
    // Keep the complete animal pipeline sequential: one species download, one rig import,
