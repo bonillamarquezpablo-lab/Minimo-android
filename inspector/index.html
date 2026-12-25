@@ -301,6 +301,42 @@
         <span class="section-index">ANTES / DESPUÉS</span>
       </div>
       <p class="capture-import-status capture-auto-status" id="compareImportStatus" role="status" aria-live="polite">Las capturas se cargan automáticamente. El ZIP solo es un respaldo opcional.</p>
+      <nav class="capture-nav-tabs" role="tablist" aria-label="Secciones de capturas">
+        <button type="button" role="tab" id="captureTabAll" aria-controls="captureViewAll" aria-selected="false" tabindex="-1" data-capture-tab="all">TODAS</button>
+        <button type="button" role="tab" id="captureTabCompare" aria-controls="captureViewCompare" aria-selected="true" tabindex="0" data-capture-tab="comparativas">COMPARATIVAS</button>
+        <button type="button" role="tab" id="captureTabEvidence" aria-controls="captureViewEvidence" aria-selected="false" tabindex="-1" data-capture-tab="evidencias">EVIDENCIAS</button>
+        <button type="button" role="tab" id="captureTabPerformance" aria-controls="captureViewPerformance" aria-selected="false" tabindex="-1" data-capture-tab="rendimiento">RENDIMIENTO</button>
+      </nav>
+      <div class="capture-shortcut-bar" aria-label="Accesos rápidos">
+        <button type="button" data-capture-open-quick><span aria-hidden="true">＋</span> Nueva captura</button>
+        <button type="button" data-capture-open-tab="comparativas"><span aria-hidden="true">◫</span> Comparar versiones</button>
+      </div>
+      <div class="capture-workbench-views" id="captureWorkbenchViews">
+        <section class="capture-workbench-view" id="captureViewAll" role="tabpanel" aria-labelledby="captureTabAll" data-capture-panel="all" hidden>
+          <div class="capture-all-overview">
+            <div class="capture-all-heading">
+              <div><span class="capture-lab-kicker">CENTRO DE CAPTURAS</span><h3>Todo el material, en un solo sitio</h3><p>Abre directamente la comparación, las evidencias o las mediciones. Las capturas nuevas llegan aquí automáticamente.</p></div>
+            </div>
+            <div class="capture-all-actions">
+              <button type="button" data-capture-open-tab="comparativas"><strong>Comparativas</strong><small>Antes y después</small></button>
+              <button type="button" data-capture-open-tab="evidencias"><strong>Evidencias</strong><small>Imágenes guardadas</small></button>
+              <button type="button" data-capture-open-tab="rendimiento"><strong>Rendimiento</strong><small>FPS y mediciones</small></button>
+            </div>
+          </div>
+          <div id="captureAllLiveSlot"></div>
+          <div id="captureQuickCaptureSlot"></div>
+        </section>
+        <section class="capture-workbench-view" id="captureViewCompare" role="tabpanel" aria-labelledby="captureTabCompare" data-capture-panel="comparativas">
+          <div id="captureComparisonSlot"></div>
+        </section>
+        <section class="capture-workbench-view" id="captureViewEvidence" role="tabpanel" aria-labelledby="captureTabEvidence" data-capture-panel="evidencias" hidden>
+          <div id="captureEvidenceSlot"></div>
+          <div id="captureRecentEvidenceSlot"></div>
+        </section>
+        <section class="capture-workbench-view" id="captureViewPerformance" role="tabpanel" aria-labelledby="captureTabPerformance" data-capture-panel="rendimiento" hidden>
+          <div id="capturePerformanceSlot"></div>
+        </section>
+      </div>
       <article class="capture-live-preview" id="liveCapturePreview" hidden aria-labelledby="liveCaptureTitle">
         <header class="capture-live-preview-head">
           <div>
