@@ -8222,7 +8222,7 @@ function getWorldPhaseTimingSnapshot(){
     wildlife_instantiator_marker = "const instantiateKind=async kind=>{"
     wildlife_import_marker = "for(const kind of kinds)await instantiateKind(kind);"
     wildlife_blob_release_marker = "wildlifeBlobs.delete(kind);"
-    wildlife_download_start = runtime_source.find("const wildlifeDownloads=await Promise.all(kinds.map(async kind=>{"))
+    wildlife_download_start = runtime_source.find("const wildlifeDownloads=await Promise.all(kinds.map(async kind=>{")
     wildlife_instantiator_start = runtime_source.find(wildlife_instantiator_marker)
     wildlife_import_start = runtime_source.find(wildlife_import_marker, wildlife_instantiator_start)
     wildlife_release_start = runtime_source.find(wildlife_blob_release_marker, wildlife_instantiator_start)
