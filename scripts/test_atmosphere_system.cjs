@@ -51,6 +51,23 @@ assert.ok(near(Atmosphere.advanceElapsed(10, 1, 1), 11), 'Atmospheric animation 
 assert.ok(near(Atmosphere.advanceElapsed(10, 1, 0), 10), 'Atmospheric animations must freeze when day speed is zero');
 
 const source = fs.readFileSync(path.join(__dirname, 'nordic', 'atmosphere-system.js'), 'utf8');
+const starSource = source.slice(source.indexOf('  function createStarTexture('), source.indexOf('  class AtmosphereSystem'));
+assert.ok(starSource.includes("const width = Number.isFinite(size) && size >= 2048 ? 2048 : 1024;") &&
+  starSource.includes("const count = width >= 2048 ? 1880 : 520;"),
+  'Flagship sky must use the sharper 2K star map while lower graphics tiers retain the 1K texture budget.');
+assert.ok(starSource.includes("0.22 + random() * 0.30") &&
+  starSource.includes("0.42 + random() * 0.25") &&
+  starSource.includes("0.72 + random() * 0.16"),
+  'Stars must remain small pinpoints with only a tiny minority of brighter points.');
+assert.ok(starSource.includes("bandCenter") &&
+  starSource.includes("rgba(154,177,218,0.030)") &&
+  starSource.includes("rgba(174,190,224,0.026)"),
+  'The night sky must retain a very subtle irregular Milky Way haze.');
+assert.doesNotMatch(starSource, /i\s*%\s*37|x\s*[-+]\s*3\.5|y\s*[-+]\s*3\.5/,
+  'Stars must not use oversized cross-shaped diffraction spikes.');
+assert.ok(source.includes("const starMapSize = this.quality === 'high' || this.quality === 'mobile-high' ? 2048 : 1024;") &&
+  source.includes("starSample.a * nightFactor * (1.0 - stormFactor * 0.72) * 1.08"),
+  'The high-detail map must be enabled only on high-headroom tiers and retain restrained star brightness.');
  // A slow mobile mesh-scoping pass must stop at the time budget instead of
  // overshooting it by scanning a fixed batch of 16 meshes.
  const performanceDescriptor = Object.getOwnPropertyDescriptor(global, 'performance');
