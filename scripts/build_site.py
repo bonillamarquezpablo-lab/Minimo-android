@@ -8216,7 +8216,7 @@ function getWorldPhaseTimingSnapshot(){
     wildlife_instantiator_start = runtime_source.find(wildlife_instantiator_marker)
     wildlife_import_start = runtime_source.find(wildlife_import_marker, wildlife_instantiator_start)
     wildlife_release_start = runtime_source.find(wildlife_blob_release_marker, wildlife_instantiator_start)
-    wildlife_instantiator_end = runtime_source.find("\\n  };", wildlife_instantiator_start)
+    wildlife_instantiator_end = runtime_source.find("\n  };", wildlife_instantiator_start)
     if (wildlife_instantiator_start < 0 or wildlife_import_start < wildlife_instantiator_start or
             wildlife_release_start < wildlife_instantiator_start or
             wildlife_release_start >= wildlife_instantiator_end or wildlife_instantiator_end >= wildlife_import_start):
