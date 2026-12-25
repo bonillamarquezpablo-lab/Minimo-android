@@ -121,7 +121,7 @@
         page=requestedPage+1;
         if(fallback.length<PAGE_SIZE||storedHistory.length<=requestedPage*PAGE_SIZE)finished=true;
         const total=list.childElementCount;
-        status.textContent=total+" cambios guardados. GitHub no respondió: "+(controller.signal.aborted?"tiempo de espera agotado":String(error&&error.message||error));
+        status.textContent=total+" cambios. Se usa la copia guardada del navegador: "+(controller.signal.aborted?"tiempo de espera agotado":String(error&&error.message||error));
         more.hidden=finished;
         more.textContent="Cargar actualizaciones anteriores";
       }else{
