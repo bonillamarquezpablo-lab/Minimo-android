@@ -114,7 +114,7 @@ assert.ok(html.includes("const alpha=Math.min(.80,filmAlpha+whitewater*.76+trail
 assert.ok(html.includes("vec3 wetColor=dryColor*vec3(.76,.81,.86)+vec3(.004,.012,.020);"),"Wet sand must darken naturally when saturated.");
 
 assert.ok(html.includes("const size=isPerformanceMode?(isConstrainedMobile?512:768):1024;") &&
-  build.includes("const size=isPerformanceMode?(isConstrainedMobile?512:768):(highHeadroomQualityMobile?2048:1024);"),
+  buildSite.includes("const size=isPerformanceMode?(isConstrainedMobile?512:768):(highHeadroomQualityMobile?2048:1024);"),
   "High-quality coastal sand must use full 2K detail while performance profiles retain their smaller budgets.");
 assert.ok(html.includes("gradient.addColorStop(0,'#ddc18d')") &&
   html.includes("Math.round(size*size/78)") &&
