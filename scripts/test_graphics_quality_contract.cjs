@@ -8,7 +8,7 @@ const gameSource=fs.readFileSync('index.html','utf8');
 const atmosphere=fs.readFileSync('scripts/nordic/atmosphere-system.js','utf8');
 const qualityLab=fs.readFileSync('scripts/quality-render-lab.js','utf8');
 
-assert.ok(gameSource.includes('const meshSnapshot=scene.meshes.slice();') && gameSource.includes('const batchSize=isTouchDevice?24:40;') && gameSource.includes('await yieldWaterReflectionBuildFrame();') && gameSource.includes("mode:'time-sliced-no-quality-reduction'"), 'Water reflection setup must be time-sliced without discarding geometry or reducing visual quality.');
+assert.ok(gameSource.includes('const meshSnapshot=scene.meshes.slice();') && gameSource.includes('const batchSize=isTouchDevice?24:40;') && gameSource.includes('await yieldWaterReflectionBuildFrame();') && gameSource.includes('const MAX_WATER_REFLECTION_MESHES=180;') && gameSource.includes("mode:'time-sliced-180-mesh-cap'"), 'Water reflection setup must be time-sliced with a strict 180-entry cap.');
 
 for(const marker of [
   'highTierGpuMatch=',
