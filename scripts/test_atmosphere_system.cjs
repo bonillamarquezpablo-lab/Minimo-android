@@ -175,6 +175,13 @@ assert.ok(source.includes('this.sunLight.setEnabled(true)'), 'The one directiona
 const updateBody = source.slice(source.indexOf('    update(dt, force) {'), source.indexOf('    dispose() {'));
 assert.doesNotMatch(updateBody, /imageProcessing\.(?:exposure|contrast)\s*=\s*lighting\./,
   'The frame update must not mutate shared image-processing configuration.');
+assert.ok(source.includes('new this.B.Color3(0.76, 0.86, 0.97)') &&
+  source.includes('new this.B.Color3(0.59, 0.78, 0.86)') &&
+  source.includes('new this.B.Color3(0.52, 0.76, 0.84)'),
+  'Daylight and sea palettes must be richer while the established night lighting remains intact.');
+assert.ok(source.includes("pipeline.bloomThreshold = this.quality === 'low' ? 0.98 : 0.90;") &&
+  source.includes('mobileHigh ? 0.12') && source.includes('mobileHigh ? 28'),
+  'Quality tiers must add restrained cinematic glow while keeping the low-performance tier lean.');
 assert.ok(source.includes('const imageConfigs = new Set(') && source.includes('imageConfig.exposure = 1.055') && source.includes('imageConfig.contrast = 1.14'),
   'Image-processing values must be applied once to unique configuration objects during setup.');
 assert.doesNotMatch(updateBody, /new B\.(?:Vector3|Color3|Color4)|B\.Color3\.Lerp/, 'Atmosphere updates must reuse frame-hot vectors and colours.');
