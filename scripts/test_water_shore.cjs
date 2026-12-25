@@ -49,7 +49,7 @@ assert.match(html,/windRillCrest=smoothstep\(\.57,\.91,windRill\)/,
   'Dry beach relief must preserve broken wind-ripple crests.');
 assert.match(html,/windRillTrough=1\.0-smoothstep\(\.08,\.43,windRill\)/,
   'Dry beach relief must preserve soft ripple troughs.');
-assert.match(html,/vec3 wetColor=dryColor\*vec3\(\.84,\.82,\.76\)/,
+assert.match(html,/vec3 wetColor=dryColor\*vec3\(\.80,\.77,\.71\)/,
   'The wet sand must remain naturally darker than dry sand.');
 assert.match(html,/function makeCoastalSandNormalMap\(source\)/,
   'V2 sand must generate a matching normal map from its own albedo.');
@@ -167,7 +167,7 @@ assert.doesNotMatch(html,/vec3 n=normalize\(vNormalW\).*\n float wetHighlight[\s
 assert.ok(html.includes("const segments=isPerformanceMode?(isConstrainedMobile?112:160):Math.max(512,Math.min(2048,Math.ceil(Math.PI*2*island.r/.30)));"),"Quality shore breaker must use approximately 30 cm coastal segments");
 assert.ok(html.includes("const subdivisions=Math.min(360,Math.max(112,Math.ceil(is.r*2/(isTouchDevice?.42:.36))));"),"All island coasts must keep sub-0.42 m heightfield sampling");
 assert.ok(html.includes("(terrainValueNoise(x*.12+17.2,z*.12-8.4)-.5)*.008+Math.sin(x*.17+z*.11)*.0018+(terrainValueNoise(x*.44+3.7,z*.44-8.1)-.5)*.002"),"Coast noise must be softened and contain no large radial teeth");
-assert.match(html,/float humidity=clamp\(max\(wet\*\.58,wetEdge\*\.56\)\*wetSandStrength,0\.0,\.78\)/,"Wet sand should blend dynamically without a dark ring.");
+assert.match(html,/float humidity=clamp\(max\(wet\*\.82,wetEdge\*\.86\)\*wetSandStrength,0\.0,\.90\)/,"Wet sand should blend dynamically without a dark ring.");
 assert.match(html,/color=mix\(color,wrackTint,wrackZone\*wrackFragments\*\.045\)/,"Wrack must remain sparse and fragmented.");
 assert.match(html,/washMaterial\.emissiveColor=new B\.Color3\(0,0,0\)/,"The intertidal water film must not glow cyan or cast colored haze.");
 assert.match(html,/M\.water\.needDepthPrePass=false;M\.water\.disableDepthWrite=true;/,"Transparent water must not write an opaque shoreline depth pre-pass.");
@@ -183,7 +183,7 @@ assert.ok(html.includes("const crossBreakerPhase=(foamWaveX*.31-foamWaveZ)*.041+
 assert.ok(html.includes("const foamWaveCrest=smooth01(primaryBreakerCrest*.78+crossBreakerCrest*.22);"),"The breaker must blend two travelling wave directions.");
 assert.ok(html.includes("const whitewater=breakStrength*leadingCellular*.64*shallowWashContact;"),"Whitewater must retain a clear, broken white crest.");
 assert.ok(html.includes("const alpha=Math.min(.80,filmAlpha+whitewater*.76+trailingFoam*.70);"),"Foam must remain readable over the water film.");
-assert.ok(html.includes("vec3 wetColor=dryColor*vec3(.84,.82,.76)+vec3(.010,.009,.006);"),"Wet sand must darken naturally when saturated.");
+assert.ok(html.includes("vec3 wetColor=dryColor*vec3(.80,.77,.71)+vec3(.008,.009,.010);"),"Wet sand must darken naturally when saturated.");
 assert.ok(html.includes("roughness=mix(max(.70,sandRoughness),.31,humidity);"),"Wet sand must retain broad, soft highlights instead of plastic gloss.");
 assert.match(html,/mesh\.receiveShadows=false;mesh\.castShadows=false;mesh\.hasVertexAlpha=true/,"The auxiliary wet-sand layer must not introduce hard shadow bands.");
 assert.match(html,/washMaterial\.bumpTexture=M\.water\.bumpTexture\|\|albedoNormalWater/,"The moving sheet must use animated ocean normals.");
