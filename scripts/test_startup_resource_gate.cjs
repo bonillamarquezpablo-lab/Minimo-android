@@ -224,7 +224,7 @@ assert.ok(html.includes("if(foam.index!==activeTidalFoamIslandIndex)continue;") 
   html.includes("const activeFoam=tidalFoamMeshes.find(foam=>foam.index===activeTidalFoamIslandIndex)"),
   'Only the active island foam may be updated each water tick.');
 const wildlifeImporterStart=html.indexOf("const instantiateKind=async kind=>{");
-const wildlifeImporterEnd=html.indexOf("\\n  };",wildlifeImporterStart);
+const wildlifeImporterEnd=html.indexOf("\n  };",wildlifeImporterStart);
 const wildlifeImportLoop=html.indexOf("for(const kind of kinds)await instantiateKind(kind);",wildlifeImporterEnd);
 const wildlifeImporter=wildlifeImporterStart>=0&&wildlifeImporterEnd>wildlifeImporterStart?html.slice(wildlifeImporterStart,wildlifeImporterEnd):'';
 const wildlifeDownloadPosition=wildlifeImporter.indexOf("const blob=await downloadWildlifeBlob(kind);");
