@@ -206,8 +206,8 @@ jobs:
             BASE_REF="$DISPATCH_BASE_REF"
             git fetch --no-tags origin "$BASE_REF"
             BASE_SHA="$(git rev-parse FETCH_HEAD)"
-          elif [ "$GITHUB_REF" = "refs/heads/fix/main-sand-v4-06409" ]; then
-            # main is the installed release. Resolve it to an immutable SHA for this comparison.
+          elif [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            # For every candidate branch, compare with the installed main release at capture time. Resolve once to an immutable SHA.
             BASE_REF="main"
             git fetch --no-tags origin "$BASE_REF"
             BASE_SHA="$(git rev-parse FETCH_HEAD)"
