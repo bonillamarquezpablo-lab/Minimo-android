@@ -193,6 +193,10 @@ for(const marker of ['optimizerPerformance:', 'spatialSelection:', 'waterAndRefl
 const atmosphereUpdate=atmosphere.slice(atmosphere.indexOf('    update(dt, force) {'),atmosphere.indexOf('    dispose() {'));
 assert.doesNotMatch(atmosphereUpdate,/imageProcessing\\.(?:exposure|contrast)\\s*=\\s*lighting\\./,
   'Atmospheric frame updates must not mutate shared image-processing settings.');
+assert.ok(atmosphere.includes("pipeline.bloomThreshold = this.quality === 'low' ? 0.98 : 0.90;") &&
+  atmosphere.includes("this.quality === 'high' ? 0.20") &&
+  atmosphere.includes("mobileHigh ? 0.12"),
+  'Cinematic glow must remain restrained and tiered, with the low profile protected.');
 assert.ok(atmosphere.includes('const imageConfigs = new Set(') && atmosphere.includes('imageConfig.exposure = 1.055') && atmosphere.includes('imageConfig.contrast = 1.14'),
   'Image-processing settings must be applied once at setup, not rewritten every dusk frame.');
 
