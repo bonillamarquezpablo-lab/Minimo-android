@@ -100,7 +100,7 @@ assert.ok(workbenchCss.includes(".capture-lab-hero") &&
  "The comparison workspace must have a distinct responsive visual-lab layout.");
 
 assert.ok(/phase1-live\.js\?v=(?:1[2-9]|[2-9]\d+)\b/.test(html) &&
- /app\.js\?v=20261224\.(?:[5-9]|[1-9]\d+)\b/.test(html),
+ /app\.js\?v=20261225\.1\b/.test(html),
  "The live report and zone comparison scripts must use fresh cache keys.");
 assert.ok(app.includes("function getPhaseCaptureUrl") && app.includes("evidence-zone-grid") && app.includes("evidence-card-state"),"The gallery must group full-resolution pairs by island and hour.");
 
