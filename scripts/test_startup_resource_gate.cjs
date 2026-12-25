@@ -159,18 +159,18 @@ assert.ok(html.includes("status:'queued-after-entry'")&&
   html.includes("heavyTasksFinished")&&html.includes("window.requestIdleCallback(run,{timeout:12000})")&&
   html.includes("await yieldMemorySlice()")&&!html.includes("const startupMemoryTextures=new Set()"),
   'The full-scene texture/geometry memory estimate must run in idle slices after mandatory entry resources and spatial work, not during startup.');
-// The campaign screen is released only after the visible NPCs, gulls and three land animals
-// have finished loading behind the loading screen.
-assert.ok(html.includes("preloadNearbyNpcVisualUpgradesBeforeEntry(timeoutMs=120000)")&&
-  html.includes("window.__ELSN_PREENTRY_NPC_VISUALS__")&&
-  html.includes("nearbyFallbackCount===0")&&
+// The campaign is released with playable NPC bodies and AI. Their higher-detail GLB upgrades
+// are queued after entry, while the five gulls and three land animals are completed before entry.
+assert.ok(html.includes("window.__ELSN_PREENTRY_NPC_VISUALS__=Object.assign({state:'queued-after-entry',gameplayActorsReady,modelsReady:false},npcSnapshot)")&&
+  html.includes("window.__ELSN_OPTIONAL_NPC_MODELS__={state:'queued-after-entry'")&&
+  html.includes("gameplayReady:true")&&
   html.includes("fauna:'loading-before-entry'")&&
   html.includes("await loadRiggedCoastalGulls();")&&
   html.includes("await loadWildlifeModels();")&&
   html.includes("if(realGulls!==5)")&&
   html.includes("requestedWildlife!==3")&&
-  html.includes("task.npc='ready-before-entry';task.fauna='ready-before-entry'"),
-  'The loading screen must wait until nearby NPCs have real models, all five gulls are mounted and all three land animals are ready.');
+  html.includes("task.npc='queued-after-entry';task.fauna='ready-before-entry'"),
+  'The loading screen must provide playable NPC bodies, five mounted gulls and all three land animals; detailed NPC GLB upgrades remain queued after entry.');
 // The final gate checks completed resources; it does not run a second blocking import pass.
 const blockingStartupGateEnd=startupGate.indexOf("recordStartupTask('Barrera inicial de recursos'");
 const blockingStartupGate=blockingStartupGateEnd>=0?startupGate.slice(0,blockingStartupGateEnd):'';
@@ -178,10 +178,10 @@ assert.ok(!blockingStartupGate.includes("await loadWildlifeModels()")&&!blocking
   blockingStartupGate.includes("await buildSpatialSelectionOctree()")&&!blockingStartupGate.includes("await startupAudioPreload")&&
   !blockingStartupGate.includes("await startupMusicPreload")&&!blockingStartupGate.includes("forceCompilationAsync")&&html.includes("compileStartupViewMaterialVariants")&&html.includes("forceCompilationAsync(item.mesh")&&html.includes("waitForInitialViewReadiness")&&html.includes("startupCriticalMeshes")&&html.includes("scope:'active island and initial camera frustum material vertex-feature variants'")&&html.includes("completeBeforeMenu:true")&&html.includes("deferredMaterialVariants:deferredVariants.size")&&!html.includes("__ELSN_DEFERRED_WORLD_SHADER_WARMUP__"),
   'The final loading gate builds the spatial index and validates active-island/initial-view mesh variants; distant-island variants are prepared when streamed in.');
-assert.ok(html.includes("window.__ELSN_OPTIONAL_NPC_MODELS__={state:'ready-before-entry'")&&
-  html.includes("preloadNearbyNpcVisualUpgradesBeforeEntry")&&
+assert.ok(html.includes("window.__ELSN_OPTIONAL_NPC_MODELS__={state:'queued-after-entry'")&&
+  html.includes("scheduleOptionalNpcModels();")&&
   html.includes("if(!coastalReferenceMode && window.__elSinNombreBackgroundModelTasks?.fauna!=='ready-before-entry')"),
-  'NPC models must be marked ready before entry; the old post-entry wildlife route may only act as a recovery when preloading did not complete.');
+  'Detailed NPC GLB upgrades must be scheduled after entry, and the post-entry fauna recovery path must not reload fauna already completed before entry.');
 assert.ok(html.includes("if(window.__elSinNombreBackgroundModelTasks && window.__elSinNombreBackgroundModelTasks.fauna!=='ready-before-entry')")&&
   html.includes("faunaBackgroundLoad:window.__elSinNombreBackgroundModelTasks&&window.__elSinNombreBackgroundModelTasks.fauna||'not-started'"),
   'A successful pre-entry fauna load must never be reset to queued-after-entry, and diagnostics must report the actual state.');
