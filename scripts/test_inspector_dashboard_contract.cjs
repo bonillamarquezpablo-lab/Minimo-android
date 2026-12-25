@@ -73,6 +73,7 @@ assert.ok(app.includes("activeRun?.status==='in_progress'?'La prueba aún está 
 assert.ok(app.includes("activeRun?.status==='in_progress'") && app.includes("La inspección sigue en curso.") && app.includes("La inspección terminó sin imágenes publicadas."),'An empty comparison must distinguish waiting from a finished run without captures.');
 assert.ok(app.includes("activeRun?.status==='in_progress'?'El inspector aún no ha llegado al inventario del mundo."),'The radar must explain when its data is still being collected.');
 assert.ok(app.includes('function hasUsableReport(manifest)')&&app.includes('function loadLastGoodManifest')&&app.includes('function composeDisplayManifest'),'The dashboard must keep the latest finished report while a new run is active.');
+assert.ok(app.includes("r.conclusion==='success'&&r.event!=='pull_request'"), 'Last-good lookup must skip failed and pull-request runs that cannot publish a durable report.');
 assert.ok(app.includes('renderLastGoodNotice')&&html.includes('id="lastGoodNotice"'),'The dashboard must identify the source of retained data.');
 assert.ok(app.includes('function renderGauge')&&app.includes('function animateChartLines')&&app.includes('function animateCounter'),'The dashboard must animate the measured gauges, lines and counters.');
 assert.ok(app.includes("item.category==='structure'")&&app.includes("item.category==='unidentified-structure'"),'Confirmed structures and unknown geometry candidates must be separated.');
