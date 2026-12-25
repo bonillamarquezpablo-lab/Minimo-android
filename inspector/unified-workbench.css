@@ -3628,10 +3628,42 @@ html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativ
 }
 
 
-/* Mobile edge fit: keep the original cover artwork and card sizes, reduce only side gutters. */
-@media(max-width:720px){
+/* Installed-app edge fit: keep the original cover artwork and card sizes untouched. */
+@media(max-width:760px){
+  html,body{
+    width:100%;
+    max-width:100%;
+    overflow-x:hidden;
+  }
+  body.wb-inspector-immersive .app-shell{
+    width:100%;
+    max-width:none;
+    margin:0;
+    padding-top:max(0px,env(safe-area-inset-top));
+    padding-right:max(4px,env(safe-area-inset-right));
+    padding-bottom:max(0px,env(safe-area-inset-bottom));
+    padding-left:max(4px,env(safe-area-inset-left));
+    box-sizing:border-box;
+  }
+  body.wb-inspector-immersive .workbench-shell,
+  body.wb-inspector-immersive .workbench-home-page,
   body.wb-inspector-immersive .wb-inspector-cover{
-    padding-left:6px!important;
-    padding-right:6px!important;
+    width:100%;
+    max-width:none;
+    min-width:0;
+    box-sizing:border-box;
+  }
+  body.wb-inspector-immersive .wb-inspector-cover{
+    min-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  }
+}
+@media(display-mode:standalone),(display-mode:fullscreen){
+  html,body{
+    width:100%;
+    min-height:100%;
+    overflow-x:hidden;
+  }
+  body.wb-inspector-immersive .app-shell{
+    min-height:100dvh;
   }
 }
