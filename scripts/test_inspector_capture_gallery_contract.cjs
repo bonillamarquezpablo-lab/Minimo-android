@@ -176,7 +176,7 @@ console.log("Compact history index and mobile 16:9 override contract: PASS");
 assert.ok(html.indexOf('<article class="panel compare-panel capture-lab">')>=0 &&
   html.indexOf('<article class="panel compare-panel capture-lab">')<html.indexOf('<article class="panel capture-request-panel"'),
   "The verified before/after comparator must be the first workspace panel; quick capture follows it.");
-assert.ok(html.includes('unified-workbench.css?v=30') &&
+assert.ok(html.includes('unified-workbench.css?v=31') &&
   workbenchCss.includes('#comparativa .capture-compact-selectors') &&
   workbenchCss.includes('@media(max-width:760px)') &&
   workbenchCss.includes('#comparativa .capture-phase-tabs'),
