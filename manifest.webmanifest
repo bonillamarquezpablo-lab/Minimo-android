@@ -6,6 +6,14 @@
   "lang": "es",
   "start_url": "./",
   "scope": "./",
+  "shortcuts": [
+    {
+      "name": "Centro de Inspección",
+      "short_name": "Inspección",
+      "description": "Compara capturas, revisa la arena y consulta el estado del juego.",
+      "url": "./inspector/"
+    }
+  ],
   "display": "fullscreen",
   "orientation": "any",
   "background_color": "#071316",

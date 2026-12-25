@@ -17,7 +17,7 @@ assert.ok(workbench.includes("wbCaptureComparisonSlot") &&
 for(const id of ["captureIslandIndex","captureProfile","capturePhase","captureRunButton","captureRunStatus"])
  assert.ok(html.includes('id="'+id+'"'),"The one-view capture form is missing "+id);
 assert.ok(app.includes("async function launchSingleCapture")&&app.includes("capture_only:true")&&
- app.includes("CAPTURE_BRANCH='fix/main-sand-v4-06409'")&&
+ app.includes("CAPTURE_BRANCH='feat/arena-cinematic-06409'")&&
  app.includes("CAPTURE_BASELINE='main'"),
  "The capture form must dispatch a one-view request against the correct candidate and baseline.");
 assert.ok(html.includes("<h3>Comparar versiones</h3>") && html.includes('id="compareDownloadBefore"') &&
@@ -81,7 +81,7 @@ assert.ok(workbenchCss.includes(".capture-lab-hero") &&
  "The comparison workspace must have a distinct responsive visual-lab layout.");
 
 assert.ok(/phase1-live\.js\?v=12/.test(html) &&
- /app\.js\?v=20261225\.2/.test(html),
+ /app\.js\?v=20261226\.1/.test(html),
  "The live report and zone comparison scripts must use fresh cache keys.");
 assert.ok(app.includes("function getPhaseCaptureUrl") && app.includes("evidence-zone-grid") && app.includes("evidence-card-state"),"The gallery must group full-resolution pairs by island and hour.");
 
