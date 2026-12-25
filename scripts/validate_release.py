@@ -1124,18 +1124,25 @@ def main() -> None:
         fail("Los GLB de ciervo, ciervo macho y lobo deben servirse desde el paquete local, no desde GitHub Raw.")
     wildlife_prefetch_marker = "const startupCriticalModelPrefetchEntries=["
     wildlife_prefetch_launch_marker = "startupCriticalModelPrefetchEntries.forEach(([url,label])=>{void prefetchStartupCriticalModel(url,label);});"
+    wildlife_download_marker = "wildlifeDownloads=await Promise.all(kinds.map(async kind=>{"
     wildlife_import_marker = "for(const kind of kinds)await instantiateKind(kind);"
     wildlife_importer_marker = "const instantiateKind=async kind=>{"
     wildlife_importer_start = index_html.find(wildlife_importer_marker)
-    wildlife_importer_end = index_html.find("\n  };", wildlife_importer_start)
+    wildlife_importer_end = index_html.find("\\n  };", wildlife_importer_start)
+    wildlife_download_start = index_html.find(wildlife_download_marker, wildlife_importer_end)
+    wildlife_import_start = index_html.find(wildlife_import_marker, wildlife_download_start)
     wildlife_importer = index_html[wildlife_importer_start:wildlife_importer_end] if wildlife_importer_start >= 0 and wildlife_importer_end > wildlife_importer_start else ""
+    wildlife_download_stage = index_html[wildlife_download_start:wildlife_import_start] if wildlife_download_start >= 0 and wildlife_import_start > wildlife_download_start else ""
     if (wildlife_prefetch_marker not in index_html or wildlife_prefetch_launch_marker not in index_html or
-        wildlife_importer_start < 0 or wildlife_importer_end < 0 or wildlife_import_marker not in index_html or
-        "const blob=await downloadWildlifeBlob(kind);" not in wildlife_importer or
-        wildlife_importer.index("downloadWildlifeBlob(kind)") > wildlife_importer.index("instantiateWildlifeAnimal(") or
-        "RECURSO OBLIGATORIO: fauna " not in index_html or "wildlifeBlobs.delete(kind);" not in wildlife_importer or
-        "await Promise.all(kinds.map(async kind=>" in wildlife_importer):
-        fail("Los GLB de fauna deben precargarse en paralelo durante el arranque, y después descargarse/consumirse, montarse y liberar su Blob por especie antes de continuar con la siguiente.")
+        wildlife_importer_start < 0 or wildlife_importer_end < 0 or wildlife_download_start < 0 or
+        wildlife_import_start < wildlife_download_start or wildlife_import_marker not in index_html or
+        "wildlifeBlobs.get(kind)" not in wildlife_importer or "instantiateWildlifeAnimal(" not in wildlife_importer or
+        "finally{" not in wildlife_importer or "wildlifeBlobs.delete(kind);" not in wildlife_importer or
+        "await downloadWildlifeBlob(kind)" not in wildlife_download_stage or
+        "wildlifeBlobs.set(kind,blob)" not in wildlife_download_stage or
+        "instantiateWildlifeAnimal(" in wildlife_download_stage or
+        "RECURSO OBLIGATORIO: fauna " not in index_html):
+        fail("Los GLB deben precargarse y descargarse en paralelo, pero los rigs se montan uno a uno y cada Blob se libera después de su importación.") 
     if "if(realBirds.length===5)" not in index_html or "Fauna obligatoria: las gaviotas GLB no se pudieron completar antes de entrar" not in index_html or "throw err;" not in index_html or "await loadRiggedCoastalGulls();" not in index_html or "fauna:'loading-before-entry'" not in index_html:
         fail("El cargador debe completar las cinco gaviotas antes de entrar y propagar cualquier fallo para no iniciar una partida incompleta.")
     if "startupResourceGate" in index_html or "window.__ELSN_STARTUP_RESOURCE_GATE__" not in index_html or "startupResourceFailures.length" not in index_html:
