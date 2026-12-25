@@ -8212,41 +8212,32 @@ function getWorldPhaseTimingSnapshot(){
     runtime_attributes = runtime_tag_source[len("<script"):runtime_open_end].strip()
     runtime_source = runtime_tag_source[runtime_open_end + 1:-len("</script>")]
 
-    # Final safety gate after all HTML transforms: every species GLB is prefetched during loading,
-    # then consumed and imported one at a time; each compressed Blob is released in finally.
+    # Final safety gate after all HTML transforms: startup prefetches wildlife files,
+    # then consumes/imports one species at a time and releases its compressed source.
     wildlife_prefetch_marker = "const startupCriticalModelPrefetchEntries=["
     wildlife_prefetch_launch_marker = "startupCriticalModelPrefetchEntries.forEach(([url,label])=>{void prefetchStartupCriticalModel(url,label);});"
     wildlife_instantiator_marker = "const instantiateKind=async kind=>{"
-    wildlife_download_marker = "wildlifeDownloads=await Promise.all(kinds.map(async kind=>{"
-    wildlife_import_marker = "for(const kind of kinds)await instantiateKind(kind);"
+    wildlife_download_marker = "const blob=await downloadWildlifeBlob(kind);"
+    wildlife_store_marker = "wildlifeBlobs.set(kind,blob);"
+    wildlife_import_marker = "instantiateWildlifeAnimal("
+    wildlife_finally_marker = "finally{"
     wildlife_release_marker = "wildlifeBlobs.delete(kind);"
-    wildlife_download_start = runtime_source.find(wildlife_download_marker)
-    wildlife_instantiator_start = runtime_source.rfind(wildlife_instantiator_marker, 0, wildlife_download_start)
-    wildlife_instantiator_end = runtime_source.find("\n  };", wildlife_instantiator_start)
-    wildlife_import_start = runtime_source.find(wildlife_import_marker, wildlife_download_start)
-    wildlife_release_start = runtime_source.find(wildlife_release_marker, wildlife_instantiator_start)
+    wildlife_serial_loop_marker = "for(const kind of kinds)await instantiateKind(kind);"
+    wildlife_instantiator_start = runtime_source.find(wildlife_instantiator_marker)
+    wildlife_download_start = runtime_source.find(wildlife_download_marker, wildlife_instantiator_start)
+    wildlife_store_start = runtime_source.find(wildlife_store_marker, wildlife_download_start)
+    wildlife_import_start = runtime_source.find(wildlife_import_marker, wildlife_store_start)
+    wildlife_finally_start = runtime_source.find(wildlife_finally_marker, wildlife_import_start)
+    wildlife_release_start = runtime_source.find(wildlife_release_marker, wildlife_finally_start)
+    wildlife_serial_loop_start = runtime_source.find(wildlife_serial_loop_marker, wildlife_release_start)
     if (wildlife_prefetch_marker not in runtime_source or wildlife_prefetch_launch_marker not in runtime_source or
-            wildlife_download_start < 0 or wildlife_instantiator_start < 0 or
-            wildlife_instantiator_end <= wildlife_instantiator_start or
-            wildlife_release_start < wildlife_instantiator_start or wildlife_release_start >= wildlife_instantiator_end or
-            wildlife_download_start <= wildlife_instantiator_end or wildlife_import_start <= wildlife_download_start):
-        raise SystemExit(
-            "El runtime debe precargar los modelos, descargar las especies durante la carga y montar/liberar cada rig en serie "
-            f"(importer={wildlife_instantiator_start}:{wildlife_instantiator_end}, downloads={wildlife_download_start}, loop={wildlife_import_start}, release={wildlife_release_start})."
-        )
-    wildlife_species_stage = runtime_source[wildlife_instantiator_start:wildlife_instantiator_end]
-    wildlife_download_stage = runtime_source[wildlife_download_start:wildlife_import_start]
-    if ( "wildlifeBlobs.get(kind)" not in wildlife_species_stage or
-            "instantiateWildlifeAnimal(" not in wildlife_species_stage or
-            "finally{" not in wildlife_species_stage or
-            wildlife_release_marker not in wildlife_species_stage):
-        raise SystemExit("Cada rig debe importarse individualmente y liberar su Blob dentro de finally.")
-    if ("await downloadWildlifeBlob(kind)" not in wildlife_download_stage or
-            "wildlifeBlobs.set(kind,blob)" not in wildlife_download_stage or
-            "instantiateWildlifeAnimal(" in wildlife_download_stage):
-        raise SystemExit("Las descargas pueden solaparse, pero no deben importar rigs dentro de las tareas concurrentes.")
-    if "kindTrace.state='importing';" not in wildlife_species_stage or "kindTrace.state='ready';" not in wildlife_species_stage:
-        raise SystemExit("El runtime externalizado perdió la telemetría de importación secuencial de fauna.")
+            wildlife_instantiator_start < 0 or wildlife_download_start <= wildlife_instantiator_start or
+            wildlife_store_start <= wildlife_download_start or wildlife_import_start <= wildlife_store_start or
+            wildlife_finally_start <= wildlife_import_start or wildlife_release_start <= wildlife_finally_start or
+            wildlife_serial_loop_start <= wildlife_release_start):
+        raise SystemExit("El runtime debe precargar los modelos al inicio, después consumir/importar cada especie y liberar su Blob antes de continuar con la siguiente.")
+    if "wildlifeBlobs.get(kind)" not in runtime_source or "kindTrace.state='importing';" not in runtime_source or "kindTrace.state='ready';" not in runtime_source:
+        raise SystemExit("El runtime externalizado perdió la lectura de Blob o la telemetría de los rigs secuenciales.")
     if "window.__ELSN_WILDLIFE_STARTUP_TRACE__" not in runtime_source:
         raise SystemExit("El runtime externalizado perdió la telemetría de subfases de fauna.")
 
