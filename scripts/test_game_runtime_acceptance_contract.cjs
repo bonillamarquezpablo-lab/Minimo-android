@@ -17,6 +17,8 @@ const startupReadiness = fs.readFileSync('scripts/startup-readiness-core.cjs', '
 const release = fs.readFileSync('.github/workflows/deploy-pages.yml', 'utf8');
 const serviceWorker = fs.readFileSync('sw.js', 'utf8');
 const httpsServer = fs.readFileSync('scripts/start_https_static_server.py', 'utf8');
+assert.ok(smoke.includes('actual >1x1 framebuffer assertion') && smoke.includes('{timeout:15000,polling:50}') && smoke.includes('Number(resolution?.renderWidth)>1&&Number(resolution?.renderHeight)>1'),
+  'Framebuffer readiness must tolerate bounded SwiftShader main-thread stalls without weakening the real pixel-size assertion.');
 assert.ok(serviceWorker.includes("const REQUIRED_SHELL_FILES = [") &&
   serviceWorker.includes("const OPTIONAL_SHELL_FILES = SHELL_FILES.filter(file => !REQUIRED_SHELL_FILES.includes(file))") &&
   serviceWorker.includes("await cache.addAll(REQUIRED_SHELL_FILES)") &&
