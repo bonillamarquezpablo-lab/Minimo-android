@@ -730,3 +730,22 @@ h1{font-size:clamp(27px,3.4vw,42px);line-height:1.02;margin:7px 0 6px;letter-spa
     aspect-ratio:16/9;
   }
 }
+
+/* Live, camera-verified ANTES/DESPUÉS preview for the focused Island 1 capture. */
+.capture-live-preview{margin:0 0 16px;padding:clamp(14px,2.4vw,22px);border:1px solid var(--line);border-radius:18px;background:var(--panel)}
+.capture-live-preview[hidden]{display:none}
+.capture-live-preview-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:14px}
+.capture-live-preview-head h3{margin:5px 0;font-size:clamp(18px,2vw,22px)}
+.capture-live-preview-head p{margin:0;color:var(--muted);font-size:13px;line-height:1.45}
+.capture-live-status{flex:0 0 auto;padding:7px 10px;border:1px solid var(--line);border-radius:999px;color:var(--muted);font-size:10px;font-weight:850;letter-spacing:.08em}
+.capture-live-progress{height:8px;overflow:hidden;border-radius:999px;background:var(--line)}
+.capture-live-progress>span{display:block;width:0;height:100%;border-radius:inherit;background:var(--accent,#6db4ff);transition:width .25s ease}
+.capture-live-progress-text{margin:7px 0 13px;color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
+.capture-live-preview-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.capture-live-preview-grid figure{min-width:0;margin:0}
+.capture-live-preview-grid figcaption{margin-bottom:7px;color:var(--muted);font-size:11px;font-weight:850;letter-spacing:.08em}
+.capture-live-image-wrap{position:relative;overflow:hidden;aspect-ratio:16/9;border:1px solid var(--line);border-radius:12px;background:#07101b}
+.capture-live-image-wrap img{display:block;width:100%;height:100%;object-fit:contain}
+.capture-live-placeholder{position:absolute;inset:0;display:grid;place-items:center;padding:12px;color:#aab8ca;text-align:center;font-size:12px}
+.capture-live-placeholder[hidden]{display:none}
+@media(max-width:620px){.capture-live-preview-grid{grid-template-columns:1fr}.capture-live-preview-head{align-items:flex-start}}
