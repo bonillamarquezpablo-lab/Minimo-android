@@ -2,7 +2,7 @@
   'use strict';
   // Trigger the final mobile selector and command-center integration checks.
   const OWNER='bonillamarquezpablo-lab', REPO='Minimo-android', WORKFLOW='coastal-reference.yml';
-  // Capture against the installed main build and the current candidate branch.
+  // Capture against the installed main build and the current candidate branch. [24-pair Island 1 review]
   const CAPTURE_BRANCH='fix/main-sand-v4-06409';
   const CAPTURE_BASELINE='main';
   const STATUS_BRANCH='inspector-status';
