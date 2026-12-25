@@ -2054,8 +2054,8 @@
       $('phaseTime').textContent=PHASES[phaseIndex]?.time||'';
       $('beforeTag').textContent='ANTES · '+(data?.builds?.before?.build||'versión anterior');
       $('afterTag').textContent='DESPUÉS · '+(data?.builds?.after?.build||'candidata');
-      const comparison=selectedPhase?.comparison;
-      const changed=comparison?.changedPixelRatio;
+      const phaseSummaryComparison=selectedPhase?.comparison;
+      const changed=phaseSummaryComparison?.changedPixelRatio;
       $('phaseMeta').textContent='Zona '+(zones.findIndex(zone=>zone.id===selectedZone.id)+1)+' / '+zones.length+' · '+(changed!=null?number(changed*100,1)+'% de píxeles distintos':availablePhases+' horas capturadas');
       updateCompareOverlay();
       return;
