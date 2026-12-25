@@ -1297,6 +1297,19 @@ async function main() {
       'Las fuentes deben conservar el batch activo con visibilidad propia cero y todas las instancias deben estar visibles: '+JSON.stringify(instancingDiagnostics));
     assert.ok(instancingDiagnostics.rocks&&instancingDiagnostics.rocks.instances>0&&instancingDiagnostics.rocks.instanceMeshes===instancingDiagnostics.rocks.instances*2&&instancingDiagnostics.rocks.sourceGeometryMeshes===2&&instancingDiagnostics.visibleRockInstances===instancingDiagnostics.rocks.instanceMeshes&&instancingDiagnostics.rocks.sourceVisibilityStrategy==='offscreen-source-geometry',
       'Las rocas minables deben compartir dos geometrías fuente y conservar visibles sus dos instancias por depósito: '+JSON.stringify(instancingDiagnostics));
+    const npcUpgradeStartedAt=performance.now();
+    try{
+      await page.waitForFunction(()=>{
+        const state=window.__ELSN_OPTIONAL_NPC_MODELS__;
+        return state&&['ready-after-entry','optional-failed'].includes(state.state);
+      },undefined,{timeout:150000,polling:250});
+    }catch(error){
+      const state=await page.evaluate(()=>window.__ELSN_OPTIONAL_NPC_MODELS__||null);
+      manifest.npcUpgradeCompletion={state,elapsedMs:Number((performance.now()-npcUpgradeStartedAt).toFixed(1)),timedOut:true};
+      throw new Error('La mejora visual de los guardianes no terminó después de entrar en la partida. Estado: '+JSON.stringify(state)+' · '+String(error?.message||error));
+    }
+    manifest.npcUpgradeCompletion=await page.evaluate(()=>window.__ELSN_OPTIONAL_NPC_MODELS__||null);
+    manifest.npcUpgradeWaitMs=Number((performance.now()-npcUpgradeStartedAt).toFixed(1));
     const visualActorsBefore=await page.evaluate(()=>window.getGameVisualActorDiagnostics?.()||null);
     assert.ok(visualActorsBefore&&visualActorsBefore.gulls?.length===5,'Las cinco gaviotas deben estar presentes desde el primer fotograma de campaña: '+JSON.stringify(visualActorsBefore?.gulls));
     const npcVisualDiagnostics=await page.evaluate(()=>window.getGameNpcVisualDiagnostics?.()||null);
@@ -1308,7 +1321,7 @@ async function main() {
     assert.equal(visualActorsBefore.playerClub.holderEnabled,true,'El anclaje del palo no está activo.');
     assert.ok(visualActorsBefore.playerClub.visibleMeshCount>=3,'El palo inicial no tiene sus piezas visibles: '+JSON.stringify(visualActorsBefore.playerClub));
     assert.ok(visualActorsBefore.homeWarriors.length>=1,'No se registró ningún guardián humano en la escena: '+JSON.stringify(visualActorsBefore.homeWarriors));
-    assert.ok(visualActorsBefore.homeWarriors.every(actor=>actor.rootEnabled&&actor.realHuman&&actor.bodyEnabled&&actor.modelRootEnabled&&actor.visibleMeshCount>0),'Hay guardianes GLB invisibles o incompletos: '+JSON.stringify(visualActorsBefore.homeWarriors));
+    assert.ok(visualActorsBefore.homeWarriors.every(actor=>actor.rootEnabled&&(!actor.realHuman||(actor.bodyEnabled&&actor.modelRootEnabled&&actor.visibleMeshCount>0))),'Hay guardianes con raíz apagada o GLB montado incompleto; los cuerpos provisionales visibles se admiten mientras se actualiza el resto del grupo: '+JSON.stringify(visualActorsBefore.homeWarriors));
     const allWarriors=Array.isArray(npcVisualDiagnostics.warriors)?npcVisualDiagnostics.warriors:[];
     const allCivilians=Array.isArray(npcVisualDiagnostics.civilians)?npcVisualDiagnostics.civilians:[];
     const allHostileWarriors=Array.isArray(npcVisualDiagnostics.hostileEntities)?npcVisualDiagnostics.hostileEntities:[];
