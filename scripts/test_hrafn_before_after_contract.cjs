@@ -21,14 +21,14 @@ const game=fs.readFileSync('index.html','utf8');
 const focusedPlan=JSON.parse(fs.readFileSync('scripts/hrafn-focused-original-16.json','utf8'));
 const reliabilityContract=fs.readFileSync('scripts/test_capture_reliability_contract.cjs','utf8');
 assert.equal(focusedPlan.schema,1,'The focused camera plan must use the supported schema.');
-assert.ok(skipContract.includes('feat/sand-v3-microdetail-review')&&galleryContract.includes("github.ref_name == 'feat/sand-v3-microdetail-review'"),
-  'The V3 close-up run must be accepted by the audit routing and trusted Inspector publication contracts.');
+assert.ok(skipContract.includes('fix/main-sand-v4-06409')&&galleryContract.includes("CAPTURE_BRANCH='fix/main-sand-v4-06409'"),
+  'The V4 close-up run must be accepted by the audit routing and trusted Inspector publication contracts.');
 assert.ok(workflow.includes("      - 'scripts/test_inspector_dashboard_contract.cjs'")&&
   skipContract.includes("assert.ok(pushBlock.includes('scripts/test_inspector_dashboard_contract.cjs')"),
   'The dashboard cache regression must run in focused capture validation without enabling a full-world audit.');
-assert.ok(workflowContract.includes("BASELINE_COMMIT_SHA=\"c6fc592095ffd453dfbf7830421a5d7087391fc5\"")&&
-  workflowContract.includes("0.6.409 A/B candidate must use the exact installed 0.6.404 release"),
-  'The workflow suite must verify the exact installed 0.6.404 baseline for the 0.6.409 candidate.');
+assert.ok(workflowContract.includes("BASE_REF=\"main\"")&&
+  workflowContract.includes("currently installed main release to an immutable commit"),
+  'The workflow suite must verify that the installed main release is resolved to an immutable baseline for the active candidate.');
 assert.ok(workflowContract.includes("scopedPush.includes('scripts/test_inspector_dashboard_contract.cjs')")&&
   workflowContract.includes("Dashboard cache-key validation must run as an Inspector test"),
   'The dashboard cache regression must stay inside the focused Inspector trigger contract.');
