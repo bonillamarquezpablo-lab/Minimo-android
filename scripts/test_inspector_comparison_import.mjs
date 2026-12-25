@@ -305,6 +305,41 @@ try{
   assert.match(await remotePage.locator('#compareZone option').first().textContent(),/^PRIMEROS PLANOS ENLAZADOS ·/);
   await remotePage.locator('#compareRange').evaluate(el=>{el.value='63';el.dispatchEvent(new Event('input',{bubbles:true}));});
   assert.match(await remotePage.locator('#afterImage').evaluate(el=>el.style.clipPath),/63%/,'Remote published images must drive the comparison slider.');
+  const tabNavigation=await remotePage.evaluate(()=>{
+    const section=document.getElementById('comparativa');
+    const order=['evidencias','rendimiento','all','comparativas'];
+    const snapshots=[];
+    const scrollBefore=window.scrollY;
+    for(const id of order){
+      const button=section.querySelector('[data-capture-tab="'+id+'"]');
+      button.click();
+      const panels=Array.from(section.querySelectorAll('[data-capture-panel]'));
+      const active=panels.find(panel=>panel.dataset.capturePanel===id);
+      snapshots.push({
+        id,
+        selected:button.getAttribute('aria-selected')==='true',
+        visible:!!active&&!active.hidden&&getComputedStyle(active).display!=='none',
+        inactiveHidden:panels.filter(panel=>panel!==active).every(panel=>panel.hidden&&panel.inert),
+        activePanelHasOwnViewport:!!active&&getComputedStyle(active).overflowY==='auto'
+      });
+    }
+    return {
+      snapshots,
+      scrollBefore,
+      scrollAfter:window.scrollY,
+      screenLock:document.documentElement.classList.contains('elsn-capture-screen-lock'),
+      bodyOverflow:getComputedStyle(document.body).overflowY,
+      documentHeight:document.documentElement.scrollHeight,
+      viewportHeight:document.documentElement.clientHeight
+    };
+  });
+  assert.ok(tabNavigation.snapshots.every(item=>item.selected&&item.visible&&item.inactiveHidden&&item.activePanelHasOwnViewport),
+    'Each Capturas tab must replace the visible screen and hide every other screen: '+JSON.stringify(tabNavigation));
+  assert.equal(tabNavigation.scrollAfter,tabNavigation.scrollBefore,
+    'Switching Capturas tabs must not scroll the page to another section: '+JSON.stringify(tabNavigation));
+  assert.ok(tabNavigation.screenLock&&tabNavigation.bodyOverflow==='hidden'&&
+    tabNavigation.documentHeight<=tabNavigation.viewportHeight+2,
+    'Capturas must occupy one fixed app screen; only the active panel may scroll internally: '+JSON.stringify(tabNavigation));
   const remoteBox=await remotePage.locator('#compareStage').boundingBox();
   const remoteStyle=await remotePage.evaluate(()=>{
     const stage=document.getElementById('compareStage');
