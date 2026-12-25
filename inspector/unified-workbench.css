@@ -3322,7 +3322,10 @@ html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativ
   html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa{
     gap:2px!important;padding:2px!important;
   }
-  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa>.capture-page-heading,
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa>.capture-page-heading{
+    position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;
+    overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important;
+  }
   html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa>.capture-auto-status{
     display:none!important;
   }
@@ -3388,9 +3391,18 @@ html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativ
   html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-zone-trigger strong{
     display:block!important;font-size:.67rem!important;font-weight:750!important;line-height:1.15!important;
   }
-  /* The active time is already shown by the selected hour button. */
+  /* Do not repeat the selected hour; retain its comparison measurement. */
   html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-active-heading{
+    display:flex!important;align-items:center!important;justify-content:flex-end!important;
+    min-height:0!important;margin:0!important;padding:0!important;border:0!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-active-heading>div{
     display:none!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-active-heading .capture-active-meta{
+    display:inline-flex!important;align-items:center!important;max-width:100%!important;
+    padding:2px 6px!important;font-size:.50rem!important;line-height:1.15!important;
+    white-space:nowrap!important;
   }
   html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-phase-section{
     display:block!important;margin:0!important;padding:0!important;
