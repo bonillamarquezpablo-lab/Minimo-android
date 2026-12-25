@@ -4,7 +4,7 @@
   const OWNER='bonillamarquezpablo-lab', REPO='Minimo-android', WORKFLOW='coastal-reference.yml';
   // Capture against the installed main build and the current candidate branch. [24-pair Island 1 review]
   const CAPTURE_BRANCH='feat/arena-cinematic-06409';
-  const CAPTURE_BASELINE='main';
+  const CAPTURE_BASELINE='c6fc592095ffd453dfbf7830421a5d7087391fc5';
   const STATUS_BRANCH='inspector-status';
   const API='https://api.github.com/repos/'+OWNER+'/'+REPO;
   const GITHUB_WORKFLOW='https://github.com/'+OWNER+'/'+REPO+'/actions/workflows/'+WORKFLOW;
@@ -427,9 +427,11 @@
       const zones=(data.zones||[]).map(zone=>{
         const id=prefix+':'+zone.id;
         previews[id]=data.previews?.[zone.id]||zone.previews||{};
-        return {...zone,id,label:label+' · '+(zone.label||zone.id)};
+        return {...zone,id,label:label+' · '+(zone.label||zone.id),
+          captureReview:data.review||null,captureRunId:String(data.runId||''),
+          captureGeneratedAt:data.generatedAt||null};
       });
-      return {zones,previews};
+      return {zones,previews,review:data.review||null,runId:String(data.runId||''),generatedAt:data.generatedAt||null};
     };
     const latestIsSeparate=!!(latest&&String(latest.runId)!==String(recent?.runId||''));
     const latestSet=latestIsSeparate?namespace(latest,'latest','ÚLTIMA TANDA PUBLICADA'):{zones:[],previews:{}};
@@ -439,6 +441,9 @@
     const zones=[...latestSet.zones,...recentSet.zones,...detail.zones,...archive.zones];
     return {
       schema:1,runId:latest?.runId||recent?.runId||focused.runId,builds:latest?.builds||recent?.builds||focused.builds||original.builds,
+      captureReview:latestIsSeparate?latest?.review||null:(recent?.review||null),
+      captureRunId:String(latestIsSeparate?latest?.runId||'':recent?.runId||''),
+      captureGeneratedAt:latestIsSeparate?latest?.generatedAt||null:(recent?.generatedAt||null),
       zones,previews:{...latestSet.previews,...recentSet.previews,...detail.previews,...archive.previews},
       sourceSets:{
         originalRunId:String(original.runId),originalPairCount:countVerifiedComparisonPairs(original),
@@ -1159,6 +1164,7 @@
       const item={
         zoneId:id,phaseId:row.id,islandIndex:zone.islandIndex,
         view:viewLabel(zone),profile,source,
+        review:zone.captureReview||null,runId:String(zone.captureRunId||''),
         before:getPhaseCaptureUrl(zonePreviews,'before',row.id),
         after:getPhaseCaptureUrl(zonePreviews,'after',row.id),
         score:sourceRank(id)*100+(zone.islandIndex===0&&profile.includes('wet-dry-transition')?8:0)+(activeCompareZone===id?1000:0)
@@ -1193,7 +1199,9 @@
       ].filter(Boolean).join(' · ');
       return '<button class="capture-recent-card capture-island-card'+(selected?' is-selected':'')+'" type="button" data-recent-zone="'+esc(item.zoneId)+'" data-recent-phase="'+esc(item.phaseId)+'" data-island-index="'+group.index+'" aria-pressed="'+String(selected)+'" aria-label="Abrir Isla '+(group.index+1)+', '+esc(item.view)+'">'+
         '<span class="capture-recent-image"><img src="'+esc(item.after)+'" alt="Miniatura de Isla '+(group.index+1)+' · '+esc(item.view)+'" loading="lazy" decoding="async"><span>DESPUÉS · v'+esc(afterBuild)+'</span></span>'+
-        '<span class="capture-recent-card-copy"><strong>Isla '+String(group.index+1).padStart(2,'0')+'</strong><small>'+esc(item.view)+'</small><small class="capture-island-source">'+esc(summary||'Vista guardada')+'</small><small class="capture-island-version">v'+esc(beforeBuild)+' → v'+esc(afterBuild)+'</small></span>'+
+        '<span class="capture-recent-card-copy"><strong>Isla '+String(group.index+1).padStart(2,'0')+'</strong><small>'+esc(item.view)+'</small><small class="capture-island-source">'+esc(summary||'Vista guardada')+'</small>'+
+        (item.review?'<small class="capture-island-review" title="'+esc(item.review.title||item.review.label||'')+'">'+esc(item.review.label||('REV '+item.review.id))+'</small><small class="capture-island-run">LOTE #'+esc(item.runId||item.review.runId||'—')+' · '+(item.review.cameraMatching==='same-runtime-camera-replay'?'MISMA CÁMARA A/B':'CÁMARA DE REFERENCIA')+'</small>':'')+
+        '<small class="capture-island-version">v'+esc(beforeBuild)+' → v'+esc(afterBuild)+'</small></span>'+
       '</button>';
     }).join('');
     grid.querySelectorAll('[data-recent-zone]').forEach(button=>button.addEventListener('click',()=>{
@@ -1916,6 +1924,12 @@
       if(comparisonCatalogWarning)automaticStatus.textContent+=' · '+comparisonCatalogWarning;
       }
     }
+    if(automaticStatus&&publishedReady&&publishedData.captureReview?.id){
+      const review=publishedData.captureReview;
+      automaticStatus.textContent+=' · REV '+review.id+' · '+(review.title||'Revisión visual')+
+        ' · LOTE #'+(review.runId||publishedData.captureRunId||'—')+
+        ' · '+(review.status||'pendiente de revisión visual');
+    }
     if(!zones.length)renderIslandGallery(data);
     const persistence=data?.previewPersistence||manifest?.capturePersistence;
     const historyLink=$('compareHistoryLink');
@@ -1955,7 +1969,13 @@
       renderZonePicker(zones,selectedZone);
       renderIslandGallery(data);
       const island=Number.isInteger(selectedZone.islandIndex)?' · Isla '+(selectedZone.islandIndex+1):'';
-      $('compareZoneMeta').textContent=(selectedZone.label||selectedZone.id)+island+' · hora registrada y cámara comprobada frente a la solicitud';
+      const selectedReview=selectedZone.captureReview||null;
+      const reviewMeta=selectedReview?.id
+        ?' · REV '+selectedReview.id+' · '+(selectedReview.title||'Revisión visual')+
+          ' · LOTE #'+(selectedReview.runId||selectedZone.captureRunId||'—')+
+          ' · '+(selectedReview.cameraPolicy||'Cámaras A/B verificadas')
+        :'';
+      $('compareZoneMeta').textContent=(selectedZone.label||selectedZone.id)+island+reviewMeta+' · hora registrada y cámara comprobada frente a la solicitud';
       const phaseRows=selectedZone.phases||selectedPreviews?.phases||[];
       const usablePhase=row=>!!(row?.before?.cameraVerified&&row?.after?.cameraVerified&&
         getPhaseCaptureUrl(selectedPreviews,'before',row.id)&&getPhaseCaptureUrl(selectedPreviews,'after',row.id));
