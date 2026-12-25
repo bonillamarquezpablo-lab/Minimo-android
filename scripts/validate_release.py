@@ -1735,8 +1735,8 @@ def main() -> None:
         fail("El HUD inicial debe mostrar 0/13 desde el primer fotograma.")
     if "function updateIslandInvasion(dt)" not in index_html or "updateIslandInvasion(dt);" not in index_html or "islandInvasion:snapshotIslandInvasion()" not in index_html or "restoreIslandInvasion(d.islandInvasion)" not in index_html or "invasionDisembark(raider,invasionTarget)" not in index_html:
         fail("La defensa naval debe estar conectada al bucle, al desembarco y al guardado.")
-    if "float humidity=clamp(max(wet*.82,wetEdge*.86)*wetSandStrength,0.0,.90)" not in index_html or "vec3 wetColor=dryColor*vec3(.80,.77,.71)" not in index_html or "color=mix(color,wrackTint,wrackZone*wrackFragments*.045)" not in index_html:
-        fail("La arena húmeda debe quedar cálida y difusa; los restos de arribazón no pueden formar una banda oscura.")
+    if "float humidity=clamp(max(wet*.82,wetEdge*.86)*wetSandStrength,0.0,.90)" not in index_html or "vec3 wetColor=dryColor*vec3(.76,.78,.79)" not in index_html or "color=mix(color,wrackTint,wrackZone*wrackFragments*.045)" not in index_html:
+        fail("La arena húmeda debe quedar más oscura y neutra-fría; los restos de arribazón no pueden formar una banda oscura.")
     if ("washMaterial.emissiveColor=new B.Color3(0,0,0)" not in index_html
             or "const alpha=Math.min(.80,filmAlpha+whitewater*.76+trailingFoam*.70);" not in index_html
             or "const whitewater=breakStrength*leadingCellular*.64*shallowWashContact;" not in index_html
