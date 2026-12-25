@@ -114,3 +114,5 @@ assert.ok(js.includes("function node(")&&js.includes('captureSection.querySelect
 assert.ok(js.includes('window.__ELSN_CAPTURE_NAV__=id=>setCaptureView(id)')&&app.includes('window.__ELSN_CAPTURE_NAV__?.("comparativas")'),"Selecting a saved island must return to the comparison tab before opening its viewer.");
 assert.ok(css.includes("#comparativa>.capture-nav-tabs button[aria-selected=true]")&&css.includes("#comparativa .capture-workbench-view[hidden]"),"The capture workspace tabs must have a clear active state and hide inactive panels.");
 assert.ok(css.includes("#comparativa #capturePerformanceSlot>#telemetria")&&css.includes("#comparativa #captureRecentEvidenceSlot .capture-island-gallery"),"Performance and saved-image galleries must remain visible in their own tabs.");
+
+// Capture workspace regression coverage includes navigation, moved existing views and retained tools.
