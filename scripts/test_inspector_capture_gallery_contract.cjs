@@ -152,6 +152,8 @@ console.log("Compact history index and mobile 16:9 override contract: PASS");
 assert.ok(html.includes('id="captureRecentGrid"')&&app.includes("function renderIslandGallery(data)"),
   "The recent-capture strip must be a view of verified A/B comparison pairs, not a second manual screenshot vault.");
 
+assert.ok(app.includes("zone.islandIndex===0&&profile.includes('wet-dry-transition')") && app.includes("zone.islandIndex===0&&profile.includes('surf-foam')") && app.includes("zone.islandIndex===0&&profile.includes('wet-dry-transition')?8:0"),
+ "Only Island 1 may be labelled and prioritised as a beach; other island cards must keep their own saved-view labels.");
 assert.ok(app.includes("capture-island-card") && app.includes("data-island-index") && app.includes("DESPUÉS · v") && app.includes("capture-island-version") && app.includes("groups.values()"),
  "The capture gallery must group the verified comparison sets into one selectable card per island, with a real thumbnail and version pair.");
 assert.ok(html.includes("capture-island-carousel") && html.includes("GALERÍA DEL ARCHIPIÉLAGO") && html.includes("Nueva captura rápida") && html.indexOf('id="compareStage"')<html.indexOf('id="captureRecentGrid"') && html.indexOf('id="captureRecentGrid"')<html.indexOf('class="capture-request-details"'),
