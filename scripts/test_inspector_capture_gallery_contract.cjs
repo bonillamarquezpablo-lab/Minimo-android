@@ -203,7 +203,7 @@ assert.ok(app.includes("async function fetchLiveCaptureProgress(run,force=false)
  app.includes("refreshDashboard(false),liveInterval") &&
  app.includes("liveCaptureProgressRunId===runId"),
  "The Inspector must poll the lightweight live-capture feed every 3.5 seconds for the active run without accepting a mismatched run ID.");
-assert.ok(html.includes('id="compareCameraBadge"') && !html.includes('<span class="capture-stage-corner">CÁMARA SINCRONIZADA</span>') && app.includes('function hasVerifiedCommonCameraReference') && app.includes("const reference=phase?.referenceCamera||null") && app.includes("phase?.before?.cameraVerified===true&&phase?.after?.cameraVerified===true&&hasCoordinates(reference)") && app.includes("Math.abs(a-b)<=.001"),
+assert.ok(html.includes('id="compareCameraBadge"') && !html.includes('<span class="capture-stage-corner">CÁMARA SINCRONIZADA</span>') && app.includes('function hasVerifiedCommonCameraReference') && app.includes("const reference=phase?.referenceCamera||null") && app.includes("phase?.before?.cameraVerified===true&&phase?.after?.cameraVerified===true&&hasCoordinates(reference)") && app.includes("Math.abs(Number(before[key])-Number(after[key]))<=.001"),
  "The camera badge must only claim synchronization when both captures prove a shared reference or matching camera readbacks.");
 assert.ok(app.includes("matchedCameras:focused.matchedCameras===true,recentMatchedToOriginalArchive") && app.includes("recentUsesSameRuntimeCameraReplay"),
  "Merged comparison history must not claim every source set has matched cameras when recent captures are unverified.");
