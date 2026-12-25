@@ -456,8 +456,7 @@
       move(captureSection.querySelector("#liveCapturePreview"),captureTarget("captureAllLiveSlot"));
       move(captureSection.querySelector(".capture-request-details"),captureTarget("captureQuickCaptureSlot"));
       move(captureSection.querySelector(".capture-lab"),captureTarget("captureComparisonSlot"));
-      move(captureSection.querySelector("#captureRecentViews"),captureTarget("captureRecentEvidenceSlot"));
-      const evidenceGrid=document.getElementById("evidenceGrid");
+        const evidenceGrid=document.getElementById("evidenceGrid");
       const evidenceHeading=evidenceGrid?.previousElementSibling;
       const evidenceFeed=node("section","capture-evidence-feed");
       if(evidenceHeading)evidenceFeed.append(evidenceHeading);
