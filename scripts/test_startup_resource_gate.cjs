@@ -182,7 +182,7 @@ assert.ok(html.includes("window.__ELSN_OPTIONAL_NPC_MODELS__={state:'queued-afte
   html.includes("scheduleOptionalNpcModels();")&&
   html.includes("if(!coastalReferenceMode && window.__elSinNombreBackgroundModelTasks?.fauna!=='ready-before-entry')"),
   'Detailed NPC GLB upgrades must be scheduled after entry, and the post-entry fauna recovery path must not reload fauna already completed before entry.');
-assert.ok(html.includes("if(window.__elSinNombreBackgroundModelTasks && window.__elSinNombreBackgroundModelTasks.fauna!=='ready-before-entry')")&&
+assert.ok(html.includes("if(!coastalReferenceMode && window.__elSinNombreBackgroundModelTasks && window.__elSinNombreBackgroundModelTasks.fauna!=='ready-before-entry')")&&
   html.includes("faunaBackgroundLoad:window.__elSinNombreBackgroundModelTasks&&window.__elSinNombreBackgroundModelTasks.fauna||'not-started'"),
   'A successful pre-entry fauna load must never be reset to queued-after-entry, and diagnostics must report the actual state.');
 assert.ok(html.includes("await loadWildlifeModels();")&&html.includes("await loadRiggedCoastalGulls();"),
