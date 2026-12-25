@@ -56,8 +56,8 @@ assert.ok(reflectionStart>=0&&reflectionEnd>reflectionStart,'The active-island w
 const reflectionBuilder=gameSource.slice(reflectionStart,reflectionEnd);
 for(const marker of ['const meshSnapshot=scene.meshes.slice();','const batchSize=isTouchDevice?24:40;','await yieldWaterReflectionBuildFrame();',"mode:'time-sliced-180-mesh-cap'",'const MAX_WATER_REFLECTION_MESHES=180;','const appendWaterReflectionMesh=mesh=>{','if(nextRenderList.length>=MAX_WATER_REFLECTION_MESHES){reflectionLimitDiscardedMeshCount++;return false;}','nordicWaterMirror.renderList=nextRenderList'])
  assert.ok(reflectionBuilder.includes(marker),'Missing 180-mesh water-reflection guardrail: '+marker);
-assert.equal((reflectionBuilder.match(/nextRenderList\\.push\\(mesh\\)/g)||[]).length,1,'Every reflection entry must pass through the single capped append helper.');
-assert.equal((reflectionBuilder.match(/appendWaterReflectionMesh\\(mesh\\)/g)||[]).length,2,'Both sky/sun and island meshes must use the same total reflection cap.');
+assert.equal((reflectionBuilder.match(/nextRenderList\.push\(mesh\)/g)||[]).length,1,'Every reflection entry must pass through the single capped append helper.');
+assert.equal((reflectionBuilder.match(/appendWaterReflectionMesh\(mesh\)/g)||[]).length,2,'Both sky/sun and island meshes must use the same total reflection cap.');
 for(const forbidden of ['foliageMesh','thinInstanceBatch','tinyReflectionDetail','reflectionFilteredMeshCount'])
  assert.ok(!reflectionBuilder.includes(forbidden),'Water reflections must not introduce unrelated destructive detail filters: '+forbidden);
 
