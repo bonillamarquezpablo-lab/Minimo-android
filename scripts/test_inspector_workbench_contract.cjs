@@ -4,6 +4,7 @@ const assert=require("node:assert/strict");
 const html=fs.readFileSync("inspector/index.html","utf8");
 const js=fs.readFileSync("inspector/unified-workbench.js","utf8");
 const app=fs.readFileSync("inspector/app.js","utf8");
+const browserTest=fs.readFileSync("scripts/test_inspector_comparison_import.mjs","utf8");
 const css=fs.readFileSync("inspector/unified-workbench.css","utf8");
 const live=fs.readFileSync("inspector/phase1-live.js","utf8");
 new Function(js);
