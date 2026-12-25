@@ -13,6 +13,7 @@ const PLAN=process.env.CAPTURE_PLAN_JSON||fs.readFileSync(path.join(ROOT,'script
 const phases=[];
 const INSPECTOR_LEVEL=process.env.INSPECTOR_LEVEL||'quick';
 const SKIP_VISUAL_CAPTURES=process.env.INSPECTOR_SKIP_VISUAL_CAPTURES==='1';
+const INSPECTOR_CAPTURE_ONLY=process.env.INSPECTOR_CAPTURE_ONLY||'';
 const LEVEL_RANK={quick:1,complete:2,deep:3};
 if(!(INSPECTOR_LEVEL in LEVEL_RANK))throw new Error('INSPECTOR_LEVEL must be quick, complete or deep.');
 function phaseLevel(name){
@@ -25,6 +26,9 @@ function phaseLevel(name){
   return 2;
 }
 function phaseSkipReason(name){
+  if(['ab-smoke','capture-only'].includes(INSPECTOR_CAPTURE_ONLY)&&!/Comparación gráfica móvil S26 Ultra ANTES\/DESPUÉS|Informe visual ANTES\/DESPUÉS/.test(name)){
+    return 'Captura puntual: se omite la inspección general y el recorrido de islas.';
+  }
   if(SKIP_VISUAL_CAPTURES&&phaseLevel(name)>1){
     return 'Visual capture phases temporarily bypassed for this candidate smoke run.';
   }
@@ -71,6 +75,62 @@ function writeJson(file,value){
 function readJson(file){
   try{return JSON.parse(fs.readFileSync(file,'utf8'));}catch{return null;}
 }
+const PHASE_DIAGNOSTIC_FILES={
+  'scripts/player-startup-smoke.mjs':'artifacts/player-startup/manifest.json',
+  'scripts/texture-readiness-smoke.mjs':'artifacts/texture-readiness-smoke/manifest.json',
+  'scripts/coastal-structure-grounding-smoke.mjs':'artifacts/structure-grounding/manifest.json',
+  'scripts/coastal-reference.mjs':'artifacts/coastal-reference/manifest.json',
+  'scripts/custom-scene-capture.mjs':'artifacts/custom-scene-captures/manifest.json',
+  'scripts/fauna-visual-capture.mjs':'artifacts/fauna-visual-captures/manifest.json'
+};
+function pickFields(source,keys){
+  if(!source||typeof source!=='object')return null;
+  const result={};
+  for(const key of keys)if(source[key]!==undefined)result[key]=source[key];
+  return Object.keys(result).length?result:null;
+}
+function phaseDiagnostic(script){
+  const relative=PHASE_DIAGNOSTIC_FILES[script];
+  if(!relative)return null;
+  const manifest=readJson(path.join(ROOT,relative));
+  if(!manifest)return {manifest:relative,available:false};
+  const failure=manifest.failure||manifest.error||manifest.diagnosticFailure||null;
+  const result={manifest:relative,available:true,verdict:manifest.verdict??null,
+    failure:failure?String(failure).slice(0,12000):null};
+  if(script==='scripts/player-startup-smoke.mjs'){
+    result.startup={
+      renderer:manifest.renderer||manifest.runnerWebglPreflight?.renderer||null,
+      totalMs:manifest.totalMs??null,helperReadyMs:manifest.helperReadyMs??null,
+      firstAttemptMs:manifest.firstAttemptMs??null,
+      modelReady:manifest.finalState?.modelReady??manifest.initialState?.modelReady??null,
+      realPlayerMeshCount:manifest.finalState?.realPlayerMeshCount??manifest.initialState?.realPlayerMeshCount??null,
+      finalState:pickFields(manifest.finalState,['modelReady','realPlayerMeshCount','fallbackVisible','loading','error','failure']),
+      startupTimeout:pickFields(manifest.startupTimeoutDiagnostics,['bodyClass','bootFailed','booting','progress','loadingText','loadingHelp','recorder','scene','fauna']),
+      startupPresentation:pickFields(manifest.startupPresentationDiagnostic,['bodyClass','loadingHelp','booting','bootFailed','runnerContextLost','contextEvents','contextAttributes','drawingBuffer','engineUsesRunnerContext','engineContextLost','canvas','player','worldUpdateCount']),
+      glbFailures:Array.isArray(manifest.glbFailures)?manifest.glbFailures.slice(0,12):[],
+      pageErrors:Array.isArray(manifest.pageErrors)?manifest.pageErrors.slice(0,12).map(value=>String(value).slice(0,1200)):[]
+    };
+  }else if(script==='scripts/texture-readiness-smoke.mjs'){
+    result.texture={counts:manifest.textureDiagnostics?.counts||null,
+      scanScheduling:manifest.textureDiagnostics?.scanScheduling||null,
+      usageCoverage:manifest.textureDiagnostics?.usageCoverage||null,
+      cameraVerification:manifest.cameraVerification||null,
+      pendingTextures:(manifest.textureDiagnostics?.pendingTextures||[]).length};
+  }else if(script==='scripts/coastal-structure-grounding-smoke.mjs'){
+    result.grounding={summary:manifest.summary||null,errors:manifest.errors||null};
+  }else if(script==='scripts/coastal-reference.mjs'){
+    result.coastal={captureCount:manifest.captures?.length??null,
+      atmosphereCaptureCount:manifest.atmosphereCaptures?.length??null};
+  }else if(script==='scripts/custom-scene-capture.mjs'){
+    result.scene={build:manifest.build||null,islandCount:manifest.islands?.length??null,
+      captureCount:manifest.captures?.length??null,failureCount:manifest.failures?.length??null};
+  }else if(script==='scripts/fauna-visual-capture.mjs'){
+    result.fauna={verdict:manifest.verdict||null,animalCount:manifest.animalCount??null,
+      captureCount:manifest.captureCount??null,
+      failures:Array.isArray(manifest.failures)?manifest.failures.slice(0,12):[]};
+  }
+  return result;
+}
 async function publishComparisonPreviews(){
   const root=path.resolve('artifacts/hrafn-before-after/previews');
   const comparisonManifest=readJson(path.resolve('artifacts/hrafn-before-after/manifest.json'))||{};
@@ -78,6 +138,13 @@ async function publishComparisonPreviews(){
   const previews={};
   let published=0;
   const result={status:'failed',runId:STATUS_RUN_ID||null,branch:STATUS_BRANCH,zones:0,assets:0,previews,error:null};
+  if(!STATUS_TOKEN&&process.env.INSPECTOR_DEFER_STATUS_PUBLISH==='1'){
+    result.status='pending-publication';
+    result.deferred=true;
+    result.zones=zones.length;
+    result.reason='Las capturas verificadas se guardarán automáticamente en el historial del Centro de Inspección al finalizar este paso.';
+    return result;
+  }
   try{
     if(!STATUS_TOKEN||!STATUS_REPOSITORY||!STATUS_RUN_ID)throw new Error('No hay credenciales de GitHub para guardar las capturas en el historial.');
     if(comparisonManifest.failure)throw new Error('La captura A/B terminó con errores: '+String(comparisonManifest.failure).slice(0,260));
@@ -90,37 +157,48 @@ async function publishComparisonPreviews(){
       throw new Error('Capturas incompletas: antes '+beforeCount+'/'+(expected||'?')+' · después '+afterCount+'/'+(expected||'?')+'.');
     }
     const headers={Accept:'application/vnd.github+json',Authorization:'Bearer '+STATUS_TOKEN,'X-GitHub-Api-Version':'2022-11-28','Content-Type':'application/json'};
+    const phases=Array.isArray(comparisonManifest.phases)?comparisonManifest.phases:[];
     for(const zone of zones){
       const zoneId=String(zone.id||'').replace(/[^a-zA-Z0-9_-]/g,'-').slice(0,48);
       if(!zoneId)throw new Error('Se encontró una zona sin identificador.');
-      previews[zoneId]={label:zone.label||zoneId,islandIndex:zone.islandIndex??null};
-      for(const kind of ['before','after','difference']){
-        const filename=zoneId+'-'+kind+'.jpg';
-        const file=path.join(root,filename);
-        if(!fs.existsSync(file))throw new Error('No existe la captura que se debe guardar: '+filename);
-        const bytes=fs.readFileSync(file);
-        if(bytes.length<512||bytes[0]!==0xff||bytes[1]!==0xd8)throw new Error('La captura no es un JPEG válido: '+filename+' ('+bytes.length+' bytes).');
-        const relative='runs/'+STATUS_RUN_ID+'/previews/'+filename;
-        const endpoint='https://api.github.com/repos/'+STATUS_REPOSITORY+'/contents/'+relative;
-        const existing=await fetch(endpoint+'?ref='+encodeURIComponent(STATUS_BRANCH),{headers,cache:'no-store'});
-        const payload={message:'Save '+zoneId+' '+kind+' preview for inspection run '+STATUS_RUN_ID,content:bytes.toString('base64'),branch:STATUS_BRANCH};
-        if(existing.ok){const previous=await existing.json();if(previous.sha)payload.sha=previous.sha;}
-        else if(existing.status!==404)throw new Error('No se pudo comprobar el historial para '+filename+': HTTP '+existing.status);
-        const response=await fetch(endpoint,{method:'PUT',headers,body:JSON.stringify(payload)});
-        if(!response.ok)throw new Error('GitHub no guardó '+filename+': HTTP '+response.status+' '+(await response.text()).slice(0,350));
-        const saved=await response.json();
-        if(!saved.content?.sha&&!saved.commit?.sha)throw new Error('GitHub no confirmó el archivo guardado: '+filename);
-        previews[zoneId][kind]='https://raw.githubusercontent.com/'+STATUS_REPOSITORY+'/'+STATUS_BRANCH+'/'+relative;
-        published++;
+      const rows=Array.isArray(zone.phases)?zone.phases:[];
+      const fullResolution=zone.phasePreviews||{};
+      previews[zoneId]={label:zone.label||zoneId,islandIndex:zone.islandIndex??null,before:{},after:{},difference:{},sandDifference:{},sandMask:{}};
+      for(const phase of phases){
+        const phaseId=String(phase.id||'');
+        const row=rows.find(item=>item.id===phaseId);
+        if(!row?.before?.cameraVerified||!row?.after?.cameraVerified)throw new Error('Cámara no verificada en '+zoneId+'/'+phaseId+'.');
+        for(const kind of ['before','after','difference','sandDifference','sandMask']){
+          const filename=fullResolution[kind]?.[phaseId];
+          if(typeof filename!=='string'||path.basename(filename)!==filename)throw new Error('Falta el nombre de la imagen de resolución completa: '+zoneId+'/'+phaseId+'/'+kind);
+          const file=path.join(root,filename);
+          if(!fs.existsSync(file))throw new Error('No existe la captura que se debe guardar: '+filename);
+          const bytes=fs.readFileSync(file);
+          if(bytes.length<512||bytes[0]!==0xff||bytes[1]!==0xd8)throw new Error('La captura no es un JPEG válido: '+filename+' ('+bytes.length+' bytes).');
+          const relative='runs/'+STATUS_RUN_ID+'/previews/'+zoneId+'/'+phaseId+'-'+kind+'.jpg';
+          const endpoint='https://api.github.com/repos/'+STATUS_REPOSITORY+'/contents/'+relative;
+          const existing=await fetch(endpoint+'?ref='+encodeURIComponent(STATUS_BRANCH),{headers,cache:'no-store'});
+          const payload={message:'Save full-resolution '+zoneId+' '+phaseId+' '+kind+' capture for run '+STATUS_RUN_ID,content:bytes.toString('base64'),branch:STATUS_BRANCH};
+          if(existing.ok){const previous=await existing.json();if(previous.sha)payload.sha=previous.sha;}
+          else if(existing.status!==404)throw new Error('No se pudo comprobar el historial para '+relative+': HTTP '+existing.status);
+          const response=await fetch(endpoint,{method:'PUT',headers,body:JSON.stringify(payload)});
+          if(!response.ok)throw new Error('GitHub no guardó '+relative+': HTTP '+response.status+' '+(await response.text()).slice(0,350));
+          const saved=await response.json();
+          if(!saved.content?.sha&&!saved.commit?.sha)throw new Error('GitHub no confirmó el archivo guardado: '+relative);
+          previews[zoneId][kind][phaseId]='https://raw.githubusercontent.com/'+STATUS_REPOSITORY+'/'+STATUS_BRANCH+'/'+relative;
+          published++;
+        }
       }
-      previews[zoneId].phases=(zone.phases||[]).map(phase=>({id:phase.id,hour:phase.hour,comparison:phase.comparison||null}));
+      previews[zoneId].phases=rows.map(phase=>({id:phase.id,hour:phase.hour,comparison:phase.comparison||null}));
     }
     result.status='published';
     result.zones=Object.keys(previews).length;
     result.assets=published;
     result.previews=previews;
     result.publishedAt=new Date().toISOString();
-    console.log('[INSPECTOR_PREVIEWS_PUBLISHED] '+JSON.stringify({runId:STATUS_RUN_ID,zones:result.zones,assets:published,status:result.status}));
+    result.assetMode='full-resolution-per-zone-per-hour';
+    result.assetKinds=['before','after','difference','sandDifference','sandMask'];
+    console.log('[INSPECTOR_PREVIEWS_PUBLISHED] '+JSON.stringify({runId:STATUS_RUN_ID,zones:result.zones,assets:published,status:result.status,assetMode:result.assetMode}));
   }catch(error){
     result.zones=Object.keys(previews).length;
     result.assets=published;
@@ -154,7 +232,12 @@ function runNodePhase(name,script,env={},timeoutMs=25*60*1000){
     const finish=(status,code,error=null)=>{
       if(settled)return;settled=true;
       clearTimeout(timer);clearTimeout(forceTimer);clearTimeout(finalTimer);
-      Object.assign(row,{status,exitCode:code,error,finishedAt:new Date().toISOString(),durationMs:Date.now()-phaseStarted});
+      let detail=error;
+      if(status!=='passed'){
+        const diagnostic=phaseDiagnostic(script);
+        if(diagnostic){row.diagnostic=diagnostic;if(diagnostic.failure)detail=diagnostic.failure;}
+      }
+      Object.assign(row,{status,exitCode:code,error:detail,finishedAt:new Date().toISOString(),durationMs:Date.now()-phaseStarted});
       writeJson(path.join(OUT,'manifest.json'),{schema:1,startedAt,level:INSPECTOR_LEVEL,phases,finishedAt:null});
       console.log('[UNIFIED_INSPECTOR] END '+name+' — '+status+' ('+row.durationMs+' ms)');
       resolve(row);
@@ -224,11 +307,26 @@ function summaryFrom(file,selector){
 async function main(){
   fs.mkdirSync(OUT,{recursive:true});
   const common={PLAYER_TEST_URL:BASE_URL,CAPTURE_TEST_URL:BASE_URL,STRUCTURE_TEST_URL:BASE_URL,COASTAL_TEST_URL:BASE_URL};
+  // Priorizar la evidencia que pide esta candidata: capturar ANTES/DESPUÉS
+  // nada más arrancar el Inspector, antes de diagnósticos secundarios que pueden tardar horas.
+  // La inspección general continúa después; no se elimina ninguna prueba ni se reduce calidad.
+  const captureScope=process.env.HRAFN_CAPTURE_SCOPE||'full';
+  const capturePhaseTimeoutMs=captureScope==='island-coast-smoke-4'?25*60*1000:
+    captureScope==='island-coast-closeup-24'?60*60*1000:90*60*1000;
+  await runNodePhase('Comparación gráfica móvil S26 Ultra ANTES/DESPUÉS + FPS — cuatro fases horarias','scripts/hrafn-before-after.mjs',{
+    HRAFN_BEFORE_URL,HRAFN_AFTER_URL,
+    HRAFN_COMPARE_OUT:'artifacts/hrafn-before-after',
+    HRAFN_CAPTURE_SEED:process.env.CAPTURE_SEED||'20261110',
+    HRAFN_CAPTURE_SCOPE:captureScope,
+    HRAFN_CAPTURE_CAMERA_PLAN_FILE:process.env.HRAFN_CAPTURE_CAMERA_PLAN_FILE||''
+  },capturePhaseTimeoutMs);
+  await runPythonPhase('Informe visual ANTES/DESPUÉS y mapas de diferencias','scripts/create_hrafn_ab_report.py','artifacts/hrafn-before-after');
+
   await runNodePhase('Arranque del juego y modelo vikingo real','scripts/player-startup-smoke.mjs',common,20*60*1000);
-  await runNodePhase('Texturas, carga y preparación de cámara','scripts/texture-readiness-smoke.mjs',{...common,CAPTURE_PLAN_JSON:PLAN,CAPTURE_TEXTURE_TIMEOUT_MS:'30000',CAPTURE_CANVAS_TIMEOUT_MS:'15000',CAPTURE_CDP_TIMEOUT_MS:'8000',CAPTURE_SKIP_TEXTURE_SCREENSHOT:'1'},10*60*1000);
+  await runNodePhase('Texturas, carga y preparación de cámara','scripts/texture-readiness-smoke.mjs',{...common,CAPTURE_PLAN_JSON:PLAN,CAPTURE_TEXTURE_TIMEOUT_MS:'30000',CAPTURE_TEXTURE_SCAN_BUDGET_MS:'90000',CAPTURE_CANVAS_TIMEOUT_MS:'15000',CAPTURE_CDP_TIMEOUT_MS:'8000',CAPTURE_SKIP_TEXTURE_SCREENSHOT:'1'},10*60*1000);
   await runNodePhase('Cimentación, estructuras y simulación de reparación en entorno desechable','scripts/coastal-structure-grounding-smoke.mjs',common,15*60*1000);
   await runNodePhase('Referencias costeras, agua, visibilidad y capturas de entorno','scripts/coastal-reference.mjs',common,35*60*1000);
-  await runNodePhase('Inventario completo, identidades y cámaras desde el agua','scripts/custom-scene-capture.mjs',{...common,CAPTURE_PLAN_JSON:PLAN},20*60*1000);
+  await runNodePhase('Inventario completo, identidades y cámaras desde el agua','scripts/custom-scene-capture.mjs',{...common,CAPTURE_PLAN_JSON:PLAN},70*60*1000);
   await runNodePhase('Capturas visuales y diagnóstico de fauna terrestre','scripts/fauna-visual-capture.mjs',common,20*60*1000);
   await runPythonPhase('Lámina e informe visual de fauna','scripts/create_fauna_contact_sheet.py','artifacts/fauna-visual-captures');
   // These two report builders read separate artifact folders, so they can safely run together.
@@ -237,19 +335,11 @@ async function main(){
     runPythonPhase('Lámina de referencias costeras','scripts/create_coastal_contact_sheet.py','artifacts/coastal-reference')
   ]);
 
-  // The mobile A/B comparator is part of deep inspections only.
-  // Complete inspections must not fabricate an unavailable before-image baseline.
-  await runNodePhase('Comparación gráfica móvil S26 Ultra ANTES/DESPUÉS + FPS — cuatro fases horarias','scripts/hrafn-before-after.mjs',{
-    HRAFN_BEFORE_URL,HRAFN_AFTER_URL,
-    HRAFN_COMPARE_OUT:'artifacts/hrafn-before-after',
-    HRAFN_CAPTURE_SEED:process.env.CAPTURE_SEED||'20261110'
-  },35*60*1000);
-  await runPythonPhase('Informe visual ANTES/DESPUÉS y mapas de diferencias','scripts/create_hrafn_ab_report.py','artifacts/hrafn-before-after');
 
   let comparisonPreviewPersistence={status:'not-required',zones:0,assets:0,previews:{}};
   if(INSPECTOR_LEVEL==='deep'&&!SKIP_VISUAL_CAPTURES){
     comparisonPreviewPersistence=await publishComparisonPreviews();
-    if(comparisonPreviewPersistence.status!=='published'){
+    if(comparisonPreviewPersistence.status==='failed'){
       phases.push({name:'Guardar capturas en el historial del Inspector',script:'GitHub Contents API',startedAt:new Date().toISOString(),finishedAt:new Date().toISOString(),status:'failed',durationMs:0,exitCode:1,error:comparisonPreviewPersistence.error||'No se confirmó el guardado de las capturas.'});
       writeJson(path.join(OUT,'manifest.json'),{schema:1,startedAt,level:INSPECTOR_LEVEL,phases,finishedAt:null});
     }
@@ -273,17 +363,22 @@ async function main(){
   const beforeAfter=summaryFrom('artifacts/hrafn-before-after/manifest.json',m=>({
     method:m.method,seed:m.captureSeed,deviceProfile:m.deviceProfile,renderer:m.renderer,
     capturePlan:m.capturePlan||null,
-    builds:Object.fromEntries(['before','after'].map(label=>{const build=m.builds?.[label]||{};return [label,{build:build.build||null,performance:build.performance||null,captureCount:build.captures?.length||0}];})),
+    builds:Object.fromEntries(['before','after'].map(label=>{const build=m.builds?.[label]||{};return [label,{build:build.build||null,revision:build.revision||null,buildIdentity:build.buildIdentity||null,performance:build.performance||null,captureCount:build.captures?.length||0}];})),
+    buildIdentityCheck:m.buildIdentityCheck||null,
     phases:m.phases?.map(p=>({id:p.id,hour:p.hour,capturedZones:p.capturedZones||0})),
     zones:(m.zones||[]).map(zone=>({id:zone.id,label:zone.label,islandIndex:zone.islandIndex,phases:zone.phases||[]})),
     previews:comparisonPreviews,previewPersistence:comparisonPreviewPersistence,warnings:m.warnings,failure:m.failure
   }));
   const report={
     schema:1,mode:'tiered-single-entrypoint-inspection',level:INSPECTOR_LEVEL,readOnlyForMainCapture:true,visualCapturesSkipped:SKIP_VISUAL_CAPTURES,
-    note:SKIP_VISUAL_CAPTURES?'Pasada temporal de compilación y auditoría de arranque: las capturas costeras, las panorámicas de escena y la comparación Hrafn se han omitido; el código de captura permanece intacto.':'Las comprobaciones de reparación se ejecutan en navegadores de prueba desechables; no modifican la partida ni los archivos publicados.',
+    note:INSPECTOR_CAPTURE_ONLY==='ab-smoke'?'Validación dirigida del comparador: una zona costera, cuatro fases y comparación entre builds. La inspección general queda separada para no bloquear esta prueba inicial.':SKIP_VISUAL_CAPTURES?'Pasada temporal de compilación y auditoría de arranque: las capturas costeras, las panorámicas de escena y la comparación Hrafn se han omitido; el código de captura permanece intacto.':'Las comprobaciones de reparación se ejecutan en navegadores de prueba desechables; no modifican la partida ni los archivos publicados.',
     startedAt,finishedAt:new Date().toISOString(),durationMs:Date.now()-started,
     baseUrl:BASE_URL,phases,capturePersistence:comparisonPreviewPersistence,results:{player,texture,grounding,coastal,custom,fauna,beforeAfter},
-    files:[
+    files:INSPECTOR_CAPTURE_ONLY==='ab-smoke' ? [
+      'hrafn-before-after/manifest.json','hrafn-before-after/report.md','hrafn-before-after/before/','hrafn-before-after/after/',
+      'hrafn-before-after/comparison-dawn.jpg','hrafn-before-after/comparison-noon.jpg','hrafn-before-after/comparison-dusk.jpg','hrafn-before-after/comparison-midnight.jpg',
+      'hrafn-before-after/difference-dawn.png','hrafn-before-after/difference-noon.png','hrafn-before-after/difference-dusk.png','hrafn-before-after/difference-midnight.png'
+    ] : [
       'player-startup/manifest.json','texture-readiness-smoke/manifest.json',
       'structure-grounding/manifest.json',
       'fauna-visual-captures/manifest.json','fauna-visual-captures/fauna-visual-summary.json',

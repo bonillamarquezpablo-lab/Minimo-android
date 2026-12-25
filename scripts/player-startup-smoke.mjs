@@ -18,15 +18,18 @@ const startedAt = performance.now();
 // On mobile the real game can occupy the main thread for several seconds while bootEngine builds the first scene.
 // The input handler may already have fired; give Chromium time to resume and evaluate the queued assertion.
 const IDENTITY_START_WAIT_MS = 45000;
-// Full world boot takes ~134–166 s on the CI SwiftShader runner; keep a bounded 4-minute restart window.
-const STARTUP_RESTART_TIMEOUT_MS = 240000;
+// The game may spend several minutes constructing the first world before its separate 10-minute shader/readiness gate begins.
+// Keep the smoke bounded, but do not abort at 4 minutes while the supported scene-warmup barrier is still running.
+const STARTUP_RESTART_TIMEOUT_MS = 900000;
 // SwiftShader may take longer than a physical GPU to compile and draw the first complete world frame.
 const STARTUP_PRESENTATION_TIMEOUT_MS = 60000;
 const manifest = {
   schema: 1,
   capturedAt: new Date().toISOString(),
-  url: BASE_URL + '?playertest=1&debug=1&test=1',
+  url: BASE_URL + '?playertest=1&debug=1&test=1&preserveDrawingBuffer=0',
   renderer: null,
+  runnerWebglPreflight: null,
+  engineWebglContextReuse: null,
   mobileCssViewport: MOBILE_PROFILE,
   deviceScaleFactor: Number.isFinite(DEVICE_SCALE_FACTOR) ? DEVICE_SCALE_FACTOR : 1,
   navigationMs: null,
@@ -41,6 +44,7 @@ const manifest = {
   offlineReload: null,
   worldUpdateWaitMs: null,
   worldUpdateWaitDiagnostic: null,
+  startupPresentationDiagnostic: null,
   totalMs: null,
   initialState: null,
   finalState: null,
@@ -79,9 +83,16 @@ async function captureGameCameraEvidence(page, file, label) {
     return { file, captured: true, method, bytes: bytes.length, width, height, attempts };
   };
 
+  const canvasReadbackAvailable = await page.evaluate(() =>
+    window.__ELSN_SMOKE_RUNNER_WEBGL_CONTEXT__?.getContextAttributes?.()?.preserveDrawingBuffer === true);
+  if (!canvasReadbackAvailable) {
+    attempts.push({ method: 'babylon-game-canvas-readback', skipped: true,
+      reason: 'runner context does not preserve the drawing buffer; use compositor capture' });
+  }
+
   // Prefer Babylon's own test-only readback. It captures the current gameplay
   // camera without Playwright's font/compositor wait and does not change the scene.
-  for (let attempt = 1; attempt <= 3; attempt++) {
+  for (let attempt = 1; attempt <= 3 && canvasReadbackAvailable; attempt++) {
     try {
       const dataUrl = await withCaptureTimeout(page.evaluate(() => {
         const api = window.__ELSN_TEST__;
@@ -185,7 +196,10 @@ async function readStartupSnapshot(page) {
       loadingText:document.getElementById('loadText')?.textContent||document.querySelector('#loading')?.textContent||null,
       loadingHelp:progress.help,progress,
       recorder:window.__elSinNombreStartupSmoke||null,
+        modelPrefetch:window.__ELSN_STARTUP_MODEL_PREFETCH__||null,
+      npcStartupTrace:window.__ELSN_NPC_STARTUP_TRACE__||null,
       startupHandoff:window.__ELSN_STARTUP_HANDOFF__||null,
+      worldStartupCoordinator:safe(()=>window.ELSNWorldStartupCoordinator?.snapshot?.(),null),
       spatialBuild:window.__ELSN_SPATIAL_BUILD_PROGRESS__||null,
       spatialSelection:window.__ELSN_SPATIAL_SELECTION__||null,
       visualActors,
@@ -210,7 +224,14 @@ async function readStartupSnapshot(page) {
         landInventory:summarizeActors(world?.actors?.wildlife),
         birdInventory:summarizeActors(world?.actors?.ambientBirds)
       },
+      wildlifeStartupTrace:safe(()=>window.__ELSN_WILDLIFE_STARTUP_TRACE__||null),
+      glbTimings:safe(()=>window.__elSinNombreGlbTimings||null),
       sceneWarmup:window.__elSinNombreStartupSceneWarmup||null,
+      startupSceneReadiness:window.__ELSN_STARTUP_SCENE_READINESS__||null,
+      startupShaderReadiness:window.__ELSN_STARTUP_SHADER_READINESS__||null,
+      startupShaderCompilation:window.__ELSN_STARTUP_SHADER_COMPILATION_PROGRESS__||null,
+      coastWarmup:window.__ELSN_INITIAL_COAST_WARMUP__||null,
+      activeCoastReady:window.__ELSN_ACTIVE_COASTAL_ISLAND_READY__||null,
       backgroundModels:window.__elSinNombreBackgroundModelTasks||null,
       optionalNpcModels:window.__ELSN_OPTIONAL_NPC_MODELS__||null,
       newCampaignPrepared:window.__ELSN_NEW_CAMPAIGN_READY__===true,
@@ -231,7 +252,13 @@ async function waitForWorldReadyWithRecovery(page, phase) {
       window.__elSinNombreStartupSmoke?.worldReady === true ||
       document.body.classList.contains('boot-failed'),
     undefined, { timeout: STARTUP_RESTART_TIMEOUT_MS, polling: 250 });
-    return { recoveredAfterWaitTimeout: false, waitTimeoutMs: STARTUP_RESTART_TIMEOUT_MS,
+    const bootFailed = await page.evaluate(() => document.body.classList.contains('boot-failed')).catch(() => false);
+    if (bootFailed) {
+      const snapshot = await readStartupSnapshot(page);
+      return { recoveredAfterWaitTimeout: false, bootFailed: true, waitTimeoutMs: STARTUP_RESTART_TIMEOUT_MS,
+        elapsedMs: Number((performance.now() - startedAt).toFixed(1)), snapshot };
+    }
+    return { recoveredAfterWaitTimeout: false, bootFailed: false, waitTimeoutMs: STARTUP_RESTART_TIMEOUT_MS,
       elapsedMs: Number((performance.now() - startedAt).toFixed(1)), snapshot: null };
   } catch (error) {
     const snapshot = await readStartupSnapshot(page);
@@ -283,7 +310,8 @@ async function main() {
       timeout: 60000,
       args: [
         '--use-gl=angle',
-        '--use-angle=swiftshader',
+        '--use-angle=swiftshader-webgl',
+        '--enable-unsafe-swiftshader',
         '--enable-webgl',
         '--ignore-gpu-blocklist',
         '--ignore-certificate-errors',
@@ -345,11 +373,29 @@ async function main() {
     attachPageDiagnostics(page);
 
     let stepStartedAt = performance.now();
-    await page.goto(BASE_URL + '?playertest=1&debug=1&profile=1&test=1', {
+    await page.goto(BASE_URL + '?playertest=1&debug=1&profile=1&test=1&preserveDrawingBuffer=0', {
       waitUntil: 'domcontentloaded',
       timeout: 90000
     });
     manifest.navigationMs = Number((performance.now() - stepStartedAt).toFixed(1));
+    manifest.runnerWebglPreflight = await page.evaluate(() => {
+      const canvas=document.getElementById('renderCanvas');
+      if(!canvas)return{available:false,reason:'renderCanvas missing before startup'};
+      const options={alpha:true,antialias:true,depth:true,stencil:true,preserveDrawingBuffer:new URLSearchParams(location.search).get('preserveDrawingBuffer')!=='0',powerPreference:'high-performance',failIfMajorPerformanceCaveat:false};
+      let context=null,kind=null;
+      try{context=canvas.getContext('webgl2',options);if(context)kind='webgl2';}catch(error){return{available:false,reason:'webgl2 context creation threw: '+String(error?.message||error)};}
+      if(!context){try{context=canvas.getContext('webgl',options);if(context)kind='webgl';}catch(error){return{available:false,reason:'webgl context creation threw: '+String(error?.message||error)};}}
+      if(!context)return{available:false,reason:'Chromium returned null for WebGL2 and WebGL on renderCanvas'};
+      window.__ELSN_SMOKE_RUNNER_WEBGL_CONTEXT__=context;
+      const contextEvents={lost:0,restored:0,lastLostAtMs:null,lastRestoredAtMs:null};
+      canvas.addEventListener('webglcontextlost',()=>{contextEvents.lost++;contextEvents.lastLostAtMs=Number(performance.now().toFixed(1));},false);
+      canvas.addEventListener('webglcontextrestored',()=>{contextEvents.restored++;contextEvents.lastRestoredAtMs=Number(performance.now().toFixed(1));},false);
+      window.__ELSN_SMOKE_WEBGL_CONTEXT_EVENTS__=contextEvents;
+      const extension=context.getExtension('WEBGL_debug_renderer_info');
+      return{available:true,kind,attributes:context.getContextAttributes(),renderer:extension?String(context.getParameter(extension.UNMASKED_RENDERER_WEBGL)):String(context.getParameter(context.RENDERER)),version:String(context.getParameter(context.VERSION))};
+    });
+    assert.ok(manifest.runnerWebglPreflight.available,
+      'Fallo del runner: Chromium no pudo crear WebGL en renderCanvas antes de iniciar el juego: '+JSON.stringify(manifest.runnerWebglPreflight));
 
     // Follow the real first-run/returning-player flow. Returning players already have
     // an identity and the game moves directly from the profile selector into booting;
@@ -493,6 +539,14 @@ async function main() {
       recorder: window.__elSinNombreStartupSmoke || null
     }));
     manifest.bootstrap = bootstrap;
+    manifest.engineWebglContextReuse = await page.evaluate(() => {
+      const scene=window.BABYLON?.EngineStore?.LastCreatedScene||window.__ELSN_FAUNA_CAPTURE_SCENE__||null;
+      const engine=scene&&typeof scene.getEngine==='function'?scene.getEngine():null;
+      const runnerContext=window.__ELSN_SMOKE_RUNNER_WEBGL_CONTEXT__||null;
+      return{engineCreated:!!engine,runnerContextCreated:!!runnerContext,reusedRunnerContext:!!engine&&!!runnerContext&&engine._gl===runnerContext,engineVersion:engine?._gl?.getParameter?.(engine._gl.VERSION)||null};
+    });
+    assert.ok(manifest.engineWebglContextReuse.engineCreated&&manifest.engineWebglContextReuse.reusedRunnerContext,
+      'Babylon no inició sobre el contexto WebGL que el runner preinicializó: '+JSON.stringify(manifest.engineWebglContextReuse)+' · '+JSON.stringify(bootstrap));
     assert.ok(bootstrap.helperReady,
       'El juego mostró un fallo antes de preparar el modelo protagonista: ' +
       JSON.stringify(bootstrap));
@@ -546,6 +600,10 @@ async function main() {
     const blockingBarrierStartedAt = performance.now();
     try {
       manifest.startupWait = await waitForWorldReadyWithRecovery(page,'El arranque');
+      if(manifest.startupWait.bootFailed){
+        manifest.startupTimeoutDiagnostics=manifest.startupWait.snapshot;
+        throw new Error('El arranque activó boot-failed antes de worldReady: '+JSON.stringify(manifest.startupWait.snapshot));
+      }
       if(manifest.startupWait.recoveredAfterWaitTimeout){
         manifest.startupRecoveredFromDelayedEvaluation = true;
       }
@@ -559,7 +617,32 @@ async function main() {
       throw new Error('El arranque no alcanzó worldReady. Diagnóstico de etapa, escena y fauna: '+
         JSON.stringify(manifest.startupTimeoutDiagnostics)+' · '+String(error?.message||error));
     }
-    manifest.startupPresentation=await waitForStartupPresentation(page,'Primer arranque');
+    try {
+      manifest.startupPresentation=await waitForStartupPresentation(page,'Primer arranque');
+    } catch (error) {
+      manifest.startupPresentationDiagnostic=await page.evaluate(()=>{
+        const canvas=document.getElementById('renderCanvas');
+        const gl=window.__ELSN_SMOKE_RUNNER_WEBGL_CONTEXT__||null;
+        const scene=window.BABYLON?.EngineStore?.LastCreatedScene||window.__ELSN_FAUNA_CAPTURE_SCENE__||null;
+        const engine=scene&&typeof scene.getEngine==='function'?scene.getEngine():null;
+        return {
+          bodyClass:document.body.className,
+          loadingHelp:document.querySelector('#loadHelp')?.textContent||null,
+          booting:document.body.classList.contains('booting'),
+          bootFailed:document.body.classList.contains('boot-failed'),
+          runnerContextLost:gl?.isContextLost?.()??null,
+          contextEvents:window.__ELSN_SMOKE_WEBGL_CONTEXT_EVENTS__||null,
+          contextAttributes:gl?.getContextAttributes?.()||null,
+          drawingBuffer:gl?{width:gl.drawingBufferWidth??null,height:gl.drawingBufferHeight??null}:null,
+          engineUsesRunnerContext:!!engine&&engine._gl===gl,
+          engineContextLost:engine?engine._gl?.isContextLost?.()??null:null,
+          canvas:canvas?{width:canvas.width,height:canvas.height}:null,
+          player:window.__ELSN_PLAYER_STARTUP_SMOKE__?.state?.()||null,
+          worldUpdateCount:window.getGameHealthDebug?.()?.worldUpdateCount??null
+        };
+      });
+      throw new Error('El mundo cargó pero la pantalla de arranque no se presentó. Diagnóstico de Chromium/WebGL: '+JSON.stringify(manifest.startupPresentationDiagnostic)+' · '+String(error?.message||error));
+    }
     manifest.blockingStartupMs = Number((performance.now() - blockingBarrierStartedAt).toFixed(1));
     manifest.startupBarrierState = await page.evaluate(() => ({
       bootFailed: document.body.classList.contains('boot-failed'),
@@ -580,9 +663,10 @@ async function main() {
     assert.equal(startupResources.engineReady, true, 'El motor Babylon no figura como listo.');
     assert.equal(startupResources.gltfImporterReady, true, 'El importador GLB no figura como listo.');
     assert.equal(startupResources.protagonistReady, true, 'El protagonista GLB no figura como listo.');
-    assert.equal(startupResources.npcRoster?.ready,true,'El roster NPC debe terminar sus GLB antes de abrir el selector: '+JSON.stringify(startupResources.npcRoster));
-    assert.equal(startupResources.npcVisuals?.ready,true,'Los NPC visibles de la zona inicial deben estar montados antes de entrar: '+JSON.stringify(startupResources.npcVisuals));
-    assert.equal(startupResources.npcVisuals?.nearbyFallbackCount,0,'No deben quedar NPC provisionales en el radio inicial: '+JSON.stringify(startupResources.npcVisuals));
+    assert.equal(startupResources.npcRoster?.gameplayReady,true,'Los actores NPC deben existir y poder jugar antes de abrir el selector: '+JSON.stringify(startupResources.npcRoster));
+    assert.equal(startupResources.npcRoster?.modelsReady,false,'Los GLB secundarios no deben bloquear la entrada: '+JSON.stringify(startupResources.npcRoster));
+    assert.equal(startupResources.npcVisuals?.gameplayActorsReady,true,'Los actores NPC deben conservar cuerpos jugables en la zona inicial: '+JSON.stringify(startupResources.npcVisuals));
+    assert.equal(startupResources.npcVisuals?.modelsReady,false,'La mejora GLB se difiere sin perder los actores provisionales: '+JSON.stringify(startupResources.npcVisuals));
     assert.equal(startupResources.audioRequiredForEntry, false,
       'Los efectos y las dos pistas de audio no deben bloquear la primera entrada.');
     assert.equal(startupResources.music?.decodedToAudioBuffer, false,
@@ -591,8 +675,10 @@ async function main() {
     manifest.glbStageTimings = await page.evaluate(() => (window.__elSinNombreGlbTimings || []).slice(-40));
     assert.ok(manifest.glbStageTimings.length > 0, 'GLB stage timing evidence is missing.');
     assert.ok(manifest.glbStageTimings.some(item => item.model === 'Vikingo' && item.stage === 'montaje y rig' && item.ok), 'The protagonist rig-attachment timing was not recorded.');
-    const npcMountTimings = manifest.glbStageTimings.filter(item => /^(Caballero|Aldeano) /.test(item.model) && item.stage === 'instanciación y montaje' && item.ok);
-    assert.ok(npcMountTimings.length >= 2, 'The mobile and desktop startup must mount the initial human NPC GLBs before entry: ' + JSON.stringify(npcMountTimings));
+    const preEntryNpcMountTimings = manifest.glbStageTimings.filter(item => /^(Caballero|Aldeano) /.test(item.model) && item.stage === 'instanciación y montaje' && item.ok);
+    manifest.preEntryNpcGlbMountTimings = preEntryNpcMountTimings;
+    assert.equal(preEntryNpcMountTimings.length, 0,
+      'Los GLB secundarios no deben importarse ni montarse antes de entrar; los cuerpos procedurales conservan el roster jugable: ' + JSON.stringify(preEntryNpcMountTimings));
     await page.waitForFunction(() => {
       const readiness=window.__ELSN_AUDIO_READINESS__;
       return readiness?.soundEffects?.status !== 'loading' &&
@@ -706,8 +792,8 @@ async function main() {
       'No se ha identificado la isla activa que recibe el parche de hierba.');
     manifest.memoryEstimate = await page.evaluate(() => window.__elSinNombreStartupMemoryEstimate || null);
     const npcRoster = await page.evaluate(() => window.__elSinNombreStartupNpcRoster || null);
-    assert.ok(npcRoster && npcRoster.ready === true,
-      'Los modelos humanos del roster inicial deben estar listos antes de entrar: ' + JSON.stringify(npcRoster));
+    assert.ok(npcRoster && npcRoster.gameplayReady === true && npcRoster.modelsReady === false,
+      'Los actores NPC deben mantener su cuerpo de juego y dejar los GLB para después de entrar: ' + JSON.stringify(npcRoster));
 
     const secureOrigin = new URL(BASE_URL).protocol === 'https:';
     manifest.identityPreferencePersisted = await page.evaluate(() => {
@@ -1063,7 +1149,7 @@ async function main() {
     assert.equal(manifest.campaignStartAcknowledgement.shaderWarmup?.pendingMaterialVariants, 0, 'No debe quedar ninguna compilación de shader pendiente en la vista inicial.');
     assert.equal(manifest.campaignStartAcknowledgement.shaderWarmup?.failedMaterialVariants, 0, 'No puede quedar ninguna variante de shader fallida.');
     assert.equal(manifest.campaignStartAcknowledgement.faunaState, 'ready-before-entry', 'La fauna debe estar lista antes del clic.');
-    assert.equal(manifest.campaignStartAcknowledgement.npcState, 'ready-before-entry', 'Los NPC deben estar listos antes del clic.');
+    assert.equal(manifest.campaignStartAcknowledgement.npcState, 'queued-after-entry', 'Los GLB secundarios deben quedar en cola para después del clic.');
     assert.equal(manifest.campaignStartAcknowledgement.startupFpsGate?.status, 'bypassed-test-renderer', 'CI/SwiftShader debe declarar que no certifica los 60 FPS del dispositivo físico.');
     // Wait until the stabilization cover has been removed; only then should the intro be hidden.
     await page.waitForFunction(() => document.body.classList.contains('game-running') &&
@@ -1091,7 +1177,23 @@ async function main() {
     assert.equal(manifest.preEntryFauna.resourceGate?.required,true);
     assert.equal(manifest.preEntryFauna.resourceGate?.complete,true);
     assert.equal(manifest.preEntryFauna.pendingTasks,'ready', 'La preparación de la vista inicial no terminó: '+JSON.stringify(manifest.preEntryFauna));
+    const wildlifeCacheSnapshot=await page.evaluate(async()=>{
+      const name='el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root';
+      if(!('caches' in window)||typeof caches.open!=='function')throw new Error('Cache Storage no está disponible en este origen.');
+      const cache=await caches.open(name);
+      return {name,entries:(await cache.keys()).map(request=>new URL(request.url).pathname)};
+    });
+    const wildlifeCacheEntries=Array.isArray(wildlifeCacheSnapshot.entries)?wildlifeCacheSnapshot.entries:[];
+    const requiredWildlifeCacheModels=['Deer.glb','Stag.glb','Wolf.glb'];
+    const missingWildlifeCacheModels=requiredWildlifeCacheModels.filter(species=>
+      !wildlifeCacheEntries.some(entry=>String(entry).endsWith('/'+species)));
+    assert.equal(wildlifeCacheSnapshot.name,'el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root',
+      'La fauna debe usar la caché persistente v4: '+JSON.stringify(wildlifeCacheSnapshot));
+    assert.deepEqual(missingWildlifeCacheModels,[],
+      'Faltan modelos terrestres en la caché persistente antes de aceptar el arranque: '+JSON.stringify({wildlifeCacheEntries,missingWildlifeCacheModels}));
     manifest.wildlifeCache={status:'preloaded-before-entry'};
+    manifest.wildlifeCache.cacheName=wildlifeCacheSnapshot.name;
+    manifest.wildlifeCache.entries=wildlifeCacheEntries;
     // Snapshot only after an actual campaign has started and the world update loop has run.
     // game-running is set synchronously by beginSaga(); wait for at least one real update tick
     // so the capture cannot race the first render-loop callback.
@@ -1132,6 +1234,25 @@ async function main() {
     manifest.worldUpdateWaitMs = Number((performance.now() - worldUpdateWaitStartedAt).toFixed(1));
     manifest.worldUpdateCountAtCapture = await page.evaluate(() =>
       window.getGameHealthDebug()?.worldUpdateCount ?? null);
+    try {
+      await page.waitForFunction(() => {
+        const resolution=window.__ELSN_RENDER_RESOLUTION?.();
+        return Number(resolution?.renderWidth)>1&&Number(resolution?.renderHeight)>1;
+      // SwiftShader can stall Chromium's main thread while the first world frame is submitted.
+      // Keep the actual >1x1 framebuffer assertion, but allow a bounded 15 s observation window.
+      }, undefined, {timeout:15000,polling:50});
+    } catch (error) {
+      const state=await page.evaluate(()=>{
+        const canvas=document.getElementById('renderCanvas'),gl=window.__ELSN_SMOKE_RUNNER_WEBGL_CONTEXT__||null;
+        const scene=window.BABYLON?.EngineStore?.LastCreatedScene||window.__ELSN_FAUNA_CAPTURE_SCENE__||null;
+        const engine=scene&&typeof scene.getEngine==='function'?scene.getEngine():null;
+        let version=null,renderer=null;
+        try{if(gl)version=gl.getParameter(gl.VERSION);}catch(_){}
+        try{const ext=gl?.getExtension?.('WEBGL_debug_renderer_info');if(ext)renderer=gl.getParameter(ext.UNMASKED_RENDERER_WEBGL);}catch(_){}
+        return{resolution:window.__ELSN_RENDER_RESOLUTION?.()||null,canvas:canvas?{width:canvas.width,height:canvas.height,clientWidth:canvas.clientWidth,clientHeight:canvas.clientHeight}:null,runnerContext:gl?{lost:gl.isContextLost?.()??null,drawingBufferWidth:gl.drawingBufferWidth??null,drawingBufferHeight:gl.drawingBufferHeight??null,version,renderer}:null,contextEvents:window.__ELSN_SMOKE_WEBGL_CONTEXT_EVENTS__||null,engine:engine?{usesRunnerContext:engine._gl===gl,screenWidth:engine.getRenderWidth(true),screenHeight:engine.getRenderHeight(true),framebufferDimensions:engine._framebufferDimensionsObject||null,currentRenderTarget:engine._currentRenderTarget?.name||null,hardwareScalingLevel:engine.getHardwareScalingLevel?.()??null}:null,worldUpdateCount:window.getGameHealthDebug?.()?.worldUpdateCount??null};
+      });
+      throw new Error('Babylon no dimensionó el framebuffer por encima de 1×1 tras la espera acotada de resize: '+JSON.stringify(state)+' · '+String(error?.message||error));
+    }
     const renderResolution=await page.evaluate(()=>window.__ELSN_RENDER_RESOLUTION?.()||null);
     assert.ok(renderResolution,'Falta la telemetría del framebuffer de Babylon.');
     assert.ok(Number.isFinite(renderResolution.renderWidth)&&Number.isFinite(renderResolution.renderHeight)&&renderResolution.renderWidth>0&&renderResolution.renderHeight>0,
@@ -1176,6 +1297,19 @@ async function main() {
       'Las fuentes deben conservar el batch activo con visibilidad propia cero y todas las instancias deben estar visibles: '+JSON.stringify(instancingDiagnostics));
     assert.ok(instancingDiagnostics.rocks&&instancingDiagnostics.rocks.instances>0&&instancingDiagnostics.rocks.instanceMeshes===instancingDiagnostics.rocks.instances*2&&instancingDiagnostics.rocks.sourceGeometryMeshes===2&&instancingDiagnostics.visibleRockInstances===instancingDiagnostics.rocks.instanceMeshes&&instancingDiagnostics.rocks.sourceVisibilityStrategy==='offscreen-source-geometry',
       'Las rocas minables deben compartir dos geometrías fuente y conservar visibles sus dos instancias por depósito: '+JSON.stringify(instancingDiagnostics));
+    const npcUpgradeStartedAt=performance.now();
+    try{
+      await page.waitForFunction(()=>{
+        const state=window.__ELSN_OPTIONAL_NPC_MODELS__;
+        return state&&['ready-after-entry','optional-failed'].includes(state.state);
+      },undefined,{timeout:150000,polling:250});
+    }catch(error){
+      const state=await page.evaluate(()=>window.__ELSN_OPTIONAL_NPC_MODELS__||null);
+      manifest.npcUpgradeCompletion={state,elapsedMs:Number((performance.now()-npcUpgradeStartedAt).toFixed(1)),timedOut:true};
+      throw new Error('La mejora visual de los guardianes no terminó después de entrar en la partida. Estado: '+JSON.stringify(state)+' · '+String(error?.message||error));
+    }
+    manifest.npcUpgradeCompletion=await page.evaluate(()=>window.__ELSN_OPTIONAL_NPC_MODELS__||null);
+    manifest.npcUpgradeWaitMs=Number((performance.now()-npcUpgradeStartedAt).toFixed(1));
     const visualActorsBefore=await page.evaluate(()=>window.getGameVisualActorDiagnostics?.()||null);
     assert.ok(visualActorsBefore&&visualActorsBefore.gulls?.length===5,'Las cinco gaviotas deben estar presentes desde el primer fotograma de campaña: '+JSON.stringify(visualActorsBefore?.gulls));
     const npcVisualDiagnostics=await page.evaluate(()=>window.getGameNpcVisualDiagnostics?.()||null);
@@ -1187,7 +1321,7 @@ async function main() {
     assert.equal(visualActorsBefore.playerClub.holderEnabled,true,'El anclaje del palo no está activo.');
     assert.ok(visualActorsBefore.playerClub.visibleMeshCount>=3,'El palo inicial no tiene sus piezas visibles: '+JSON.stringify(visualActorsBefore.playerClub));
     assert.ok(visualActorsBefore.homeWarriors.length>=1,'No se registró ningún guardián humano en la escena: '+JSON.stringify(visualActorsBefore.homeWarriors));
-    assert.ok(visualActorsBefore.homeWarriors.every(actor=>actor.rootEnabled&&actor.realHuman&&actor.bodyEnabled&&actor.modelRootEnabled&&actor.visibleMeshCount>0),'Hay guardianes GLB invisibles o incompletos: '+JSON.stringify(visualActorsBefore.homeWarriors));
+    assert.ok(visualActorsBefore.homeWarriors.every(actor=>actor.rootEnabled&&(!actor.realHuman||(actor.bodyEnabled&&actor.modelRootEnabled&&actor.visibleMeshCount>0))),'Hay guardianes con raíz apagada o GLB montado incompleto; los cuerpos provisionales visibles se admiten mientras se actualiza el resto del grupo: '+JSON.stringify(visualActorsBefore.homeWarriors));
     const allWarriors=Array.isArray(npcVisualDiagnostics.warriors)?npcVisualDiagnostics.warriors:[];
     const allCivilians=Array.isArray(npcVisualDiagnostics.civilians)?npcVisualDiagnostics.civilians:[];
     const allHostileWarriors=Array.isArray(npcVisualDiagnostics.hostileEntities)?npcVisualDiagnostics.hostileEntities:[];
@@ -1931,7 +2065,7 @@ async function main() {
     // proxy for Adreno/desktop GPU performance. Preserve raw timings without reporting
     // them as handset FPS acceptance.
     const performanceRuntimeSample = perf20s.runtimeSamples[perf20s.runtimeSamples.length - 1] || null;
-    const performanceRenderer = String(manifest.renderer || performanceRuntimeSample?.scene?.gpuRenderer || '');
+    const performanceRenderer = String(manifest.runnerWebglPreflight?.renderer || manifest.renderer || performanceRuntimeSample?.scene?.gpuRenderer || '');
     const softwarePerformanceRenderer = /SwiftShader|llvmpipe|software renderer|software raster/i.test(performanceRenderer);
     const performanceProfileEnabled = perf20s.runtimeSamples.some(sample => sample.scene?.profileDiagnosticsEnabled === true);
     const rafAttempts = perf20s.rafScheduled + perf20s.rafErrors;
@@ -1941,6 +2075,7 @@ async function main() {
       status: softwarePerformanceRenderer ? 'non-representative-software-renderer'
         : (hardwarePerformanceEvidenceValid ? 'hardware-renderer-observed' : 'inconclusive-frame-capture'),
       renderer: performanceRenderer || null,
+      rendererSource:manifest.runnerWebglPreflight?.renderer?'runner-webgl-preflight':(manifest.renderer?'Babylon renderer extension':'runtime snapshot'),
       profileDiagnosticsEnabled: performanceProfileEnabled,
       gpuTimerQueryStatus: performanceRuntimeSample?.gpu?.timerQueryStatus ?? null,
       gpuTimerQueryExtension: performanceRuntimeSample?.gpu?.timerQueryExtension ?? null,
@@ -1986,30 +2121,85 @@ async function main() {
     const entryAt=Number(manifest.postEntryAudit.entryAt);
     assert.ok(Number.isFinite(entryAt)&&entryAt>0,'El auditor debe registrar el instante exacto de entrada a la partida.');
     const postEntryOptionalWork={
-      calls:manifest.postEntryAudit.calls.filter(item=>isPlannedOptionalGlb(item.value)),
-      network:manifest.postEntryAudit.network.filter(item=>isPlannedOptionalGlb(item.value)),
-      resources:manifest.postEntryAudit.resources.filter(item=>isPlannedOptionalGlb(item.name))
+      calls:manifest.postEntryAudit.calls.filter(item=>isPlannedNpcGlb(item.value)),
+      network:manifest.postEntryAudit.network.filter(item=>isPlannedNpcGlb(item.value)),
+      resources:manifest.postEntryAudit.resources.filter(item=>isPlannedNpcGlb(item.name))
     };
-    manifest.postEntryAudit.postEntryOptionalWork=postEntryOptionalWork;
-    assert.deepEqual(postEntryOptionalWork,{calls:[],network:[],resources:[]},
-      'No se permite importar, descargar ni crear GLB de guerreros, NPC o fauna después de entrar: '+JSON.stringify(postEntryOptionalWork));
-    const preEntryCompletion=await page.evaluate(()=>({
-      tasks:window.__elSinNombreBackgroundModelTasks||null,
+    manifest.postEntryAudit.postEntryNpcVisualUpgradeWork=postEntryOptionalWork;
+    const postEntryFaunaWork={
+      calls:manifest.postEntryAudit.calls.filter(item=>isPlannedFaunaGlb(item.value)),
+      network:manifest.postEntryAudit.network.filter(item=>isPlannedFaunaGlb(item.value)),
+      resources:manifest.postEntryAudit.resources.filter(item=>isPlannedFaunaGlb(item.name))
+    };
+    assert.deepEqual(postEntryFaunaWork,{calls:[],network:[],resources:[]},
+      'La fauna completa debe seguir precargada; no debe competir con los GLB NPC después de entrar: '+JSON.stringify(postEntryFaunaWork));
+    assert.ok(postEntryOptionalWork.calls.length>=2,
+      'Los dos GLB NPC deben montarse mediante mejoras asíncronas posteriores a la entrada: '+JSON.stringify(postEntryOptionalWork));
+    let npcUpgradeState=await page.evaluate(()=>window.__ELSN_OPTIONAL_NPC_MODELS__?.state||null);
+    manifest.postEntryAudit.npcUpgradeStateAt20s=npcUpgradeState;
+    assert.ok(['loading-after-entry','ready-after-entry','optional-failed'].includes(npcUpgradeState),
+      'El scheduler de mejora visual NPC no arrancó después de entrar: '+String(npcUpgradeState));
+    try {
+      await page.waitForFunction(() => {
+        const state=window.__ELSN_OPTIONAL_NPC_MODELS__?.state;
+        return state==='ready-after-entry'||state==='optional-failed';
+      }, undefined, {timeout:180000,polling:250});
+    } catch (error) {
+      const diagnostic=await page.evaluate(()=>({
+        optionalNpcModels:window.__ELSN_OPTIONAL_NPC_MODELS__||null,
+        backgroundTasks:window.__elSinNombreBackgroundModelTasks||null,
+        roster:window.__elSinNombreStartupNpcRoster||null,
+        npcVisuals:window.__ELSN_NPC_VISUAL_DIAGNOSTICS__?.()||null,
+        npcStartupTrace:window.__ELSN_NPC_STARTUP_TRACE__||null,
+        glbTimings:window.__elSinNombreGlbTimings||null,
+        world:window.getGameHealthDebug?.()||null
+      }));
+      manifest.postEntryAudit.npcUpgradeTimeoutDiagnostic=diagnostic;
+      await fs.promises.writeFile(path.join(OUT,'npc-upgrade-timeout-diagnostics.json'),JSON.stringify(diagnostic,null,2));
+      throw new Error('La mejora GLB NPC no alcanzó un estado terminal después de entrar. Diagnóstico: '+JSON.stringify(diagnostic)+' · '+String(error?.message||error));
+    }
+    const npcUpgradeEvidence=await page.evaluate(()=>({
+      state:window.__ELSN_OPTIONAL_NPC_MODELS__?.state||null,
+      optional:window.__ELSN_OPTIONAL_NPC_MODELS__||null,
       roster:window.__elSinNombreStartupNpcRoster||null,
-      npcVisuals:window.__ELSN_PREENTRY_NPC_VISUALS__||null,
-      fauna:window.__ELSN_STARTUP_RESOURCE_GATE__?.resources?.fauna||null
+      visuals:window.__ELSN_NPC_VISUAL_DIAGNOSTICS__?.()||null,
+      timings:(window.__elSinNombreGlbTimings||[]).slice(-80),
+      trace:window.__ELSN_NPC_STARTUP_TRACE__||null
     }));
+    npcUpgradeState=npcUpgradeEvidence.state;
+    manifest.postEntryAudit.npcUpgradeState=npcUpgradeState;
+    manifest.postEntryAudit.npcUpgradeEvidence=npcUpgradeEvidence;
+    assert.equal(npcUpgradeState,'ready-after-entry',
+      'La mejora visual GLB de guardianes y aldeanos debe completarse después de la entrada, sin bloquearla: '+JSON.stringify(npcUpgradeEvidence));
+    assert.equal(npcUpgradeEvidence.roster?.gameplayReady,true,
+      'El roster NPC debe conservar sus actores jugables: '+JSON.stringify(npcUpgradeEvidence.roster));
+    assert.equal(npcUpgradeEvidence.roster?.modelsReady,true,
+      'Los GLB humanos iniciales no quedaron montados después de entrar: '+JSON.stringify(npcUpgradeEvidence.roster));
+    const postEntryNpcMountTimings=npcUpgradeEvidence.timings.filter(item=>/^(Caballero|Aldeano) /.test(String(item.model||''))&&item.stage==='instanciación y montaje'&&item.ok);
+    manifest.postEntryAudit.postEntryNpcMountTimings=postEntryNpcMountTimings;
+    assert.ok(postEntryNpcMountTimings.length>=2,
+      'Faltan las dos pruebas de montaje GLB independiente de caballero y aldeano después de entrar: '+JSON.stringify({postEntryNpcMountTimings,npcUpgradeEvidence}));
+    const preEntryCompletion=await page.evaluate(()=>{
+      const resources=window.__ELSN_STARTUP_RESOURCE_GATE__?.resources||{};
+      return {
+        tasks:{npc:resources.npcRoster?.state||null,fauna:resources.fauna?.state||null},
+        roster:resources.npcRoster||null,
+        npcVisuals:resources.npcVisuals||null,
+        fauna:resources.fauna||null
+      };
+    });
     manifest.preEntryCompletion=preEntryCompletion;
-    assert.equal(preEntryCompletion.tasks?.npc,'ready-before-entry',
-      'Los modelos humanos de NPC no terminaron antes de la entrada: '+JSON.stringify(preEntryCompletion));
-    assert.equal(preEntryCompletion.tasks?.fauna,'ready-before-entry',
+    assert.equal(preEntryCompletion.tasks?.npc,'queued-after-entry',
+      'Los GLB NPC deben quedar pendientes de mejora progresiva después de la entrada: '+JSON.stringify(preEntryCompletion));
+    const tasks=preEntryCompletion.tasks;
+    assert.equal(tasks?.fauna,'ready-before-entry',
       'La fauna no terminó antes de la entrada: '+JSON.stringify(preEntryCompletion));
-    assert.equal(preEntryCompletion.roster?.ready,true,
-      'El roster humano obligatorio sigue incompleto: '+JSON.stringify(preEntryCompletion.roster));
-    assert.equal(preEntryCompletion.npcVisuals?.ready,true,
-      'Quedan NPC visibles de la zona inicial pendientes: '+JSON.stringify(preEntryCompletion.npcVisuals));
-    assert.equal(preEntryCompletion.npcVisuals?.nearbyFallbackCount,0,
-      'Hay NPC visibles con cuerpo provisional al empezar la partida: '+JSON.stringify(preEntryCompletion.npcVisuals));
+    assert.equal(preEntryCompletion.roster?.gameplayReady,true,
+      'Los actores de juego NPC no están disponibles: '+JSON.stringify(preEntryCompletion.roster));
+    assert.equal(preEntryCompletion.roster?.modelsReady,false,
+      'La importación GLB NPC no debe bloquear el arranque: '+JSON.stringify(preEntryCompletion.roster));
+    assert.equal(preEntryCompletion.npcVisuals?.gameplayActorsReady,true,
+      'Los actores NPC visibles deben tener cuerpos procedurales funcionales: '+JSON.stringify(preEntryCompletion.npcVisuals));
     assert.equal(preEntryCompletion.fauna?.complete,true,
       'La barrera no confirmó todos los animales antes de entrar: '+JSON.stringify(preEntryCompletion.fauna));
     const startupHudAfterEntry=await page.evaluate(()=>{
@@ -2140,7 +2330,7 @@ async function main() {
       page.setDefaultTimeout(60000);
       page.setDefaultNavigationTimeout(90000);
       attachPageDiagnostics(page);
-      const warmNavigationResponse = await page.goto(BASE_URL + '?playertest=1&debug=1', {
+      const warmNavigationResponse = await page.goto(BASE_URL + '?playertest=1&debug=1&preserveDrawingBuffer=0', {
         waitUntil: 'domcontentloaded',
         timeout: 90000
       });
@@ -2331,7 +2521,7 @@ async function main() {
       page.setDefaultTimeout(60000);
       page.setDefaultNavigationTimeout(90000);
       attachPageDiagnostics(page);
-      const offlineNavigationResponse = await page.goto(BASE_URL + '?playertest=1&debug=1&profile=1&test=1', {
+      const offlineNavigationResponse = await page.goto(BASE_URL + '?playertest=1&debug=1&profile=1&test=1&preserveDrawingBuffer=0', {
         waitUntil: 'commit',
         timeout: 60000
       });

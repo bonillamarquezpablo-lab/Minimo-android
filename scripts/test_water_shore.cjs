@@ -3,6 +3,69 @@ const fs=require('node:fs');
 const assert=require('node:assert/strict');
 const html=fs.readFileSync('index.html','utf8');
 const buildSite=fs.readFileSync('scripts/build_site.py','utf8');
+
+// Coastal reference acceptance: dark wind-driven Atlantic water and natural sand relief.
+// These are material-only changes; geometry, foam simulation and quality tiers stay intact.
+// The V2 sand albedo uses deterministic wrapped multiscale noise, fine grain and scattered micro-pebbles.
+const sandTextureBlock=html.match(/function makeLivingCoastalSandTexture\(\)\{[\s\S]*?return tex;\n \}/);
+assert.ok(sandTextureBlock,"The living coastal sand texture builder must remain a single auditable block.");
+assert.match(sandTextureBlock[0],/ctx\.fillStyle='#a4927b';ctx\.fillRect\(0,0,size,size\)/,
+  "The V2 sand must start from a uniform mineral base instead of a directional colour gradient.");
+assert.doesNotMatch(sandTextureBlock[0],/createLinearGradient/,
+  "A diagonal background gradient creates a visible repeat seam.");
+assert.match(sandTextureBlock[0],/repeatMark/,
+  "Every fine grain, pebble and fiber must wrap safely across all four texture edges.");
+assert.match(sandTextureBlock[0],/fine mineral grains/);
+assert.match(sandTextureBlock[0],/sparse pebbles/);
+assert.match(sandTextureBlock[0],/repeatingWaveBands:false/);
+assert.doesNotMatch(sandTextureBlock[0],/bezierCurveTo|createLinearGradient/,
+  "V2 sand must not introduce directional ripple bands or non-periodic gradients.");
+assert.match(sandTextureBlock[0],/tileable:true/,
+  "The runtime material must report that its wrapped texture builder is active.");
+assert.ok(buildSite.includes("const size=isPerformanceMode?(isConstrainedMobile?512:768):1024;"),
+  "The site builder must recognize the canonical seamless sand texture source marker.");
+assert.ok(buildSite.includes("const size=isPerformanceMode?(isConstrainedMobile?512:768):(highHeadroomQualityMobile?2048:1024);"),
+  "The build-time high-headroom selector must promote capable phones to 2K.");
+assert.match(sandTextureBlock[0],/const size=isPerformanceMode\?\(isConstrainedMobile\?512:768\):1024;/,
+  "The source must retain the canonical marker for the high-headroom 2K sand tier.");
+
+assert.ok(html.includes('const texCoastalSandFallback=makeLivingCoastalSandTexture();') &&
+  html.includes('let texCoastalSand=texCoastalSandFallback;'),
+  'The seamless procedural texture must remain available as a safe fallback until the shipped 2K PBR maps load.');
+assert.match(html,/const coastalPbrTexturesPromise=Promise\.allSettled/);
+assert.match(html,/source:'ambientCG Ground 060 2K JPG'/);
+for(const file of ['sand-color.jpg','sand-normal-gl.jpg','sand-roughness.jpg']){
+  assert.ok(html.includes('./assets/textures/'+file),'The live beach must load the shipped PBR map '+file);
+}
+assert.match(html,/seaGradient\.addColorStop\(0,'#183b43'\)/,
+  'Open water must use the deep blue-green tone from the supplied reference.');
+assert.match(html,/seaGradient\.addColorStop\(\.34,'#102e37'\)/,
+  'The ocean body must retain the darker blue-green trough colour.');
+assert.match(html,/len=18\+Math\.random\(\)\*76/,
+  'Water albedo must include broader irregular wind-shaped wave shoulders.');
+assert.match(html,/len=24\+Math\.random\(\)\*112/,
+  'Water albedo must include sparse long capillary reflections.');
+assert.match(html,/windRillCrest=smoothstep\(\.57,\.91,windRill\)/,
+  'Dry beach relief must preserve broken wind-ripple crests.');
+assert.match(html,/windRillTrough=1\.0-smoothstep\(\.08,\.43,windRill\)/,
+  'Dry beach relief must preserve soft ripple troughs.');
+assert.match(html,/vec3 wetColor=dryColor\*vec3\(\.80,\.77,\.71\)/,
+  'The wet sand must remain naturally darker than dry sand.');
+assert.match(html,/function makeCoastalSandNormalMap\(source\)/,
+  'V2 sand must generate a matching normal map from its own albedo.');
+assert.match(html,/const texCoastalSandNormalFallback=makeCoastalSandNormalMap\(texCoastalSandFallback\)/,
+  'The procedural fallback must retain a matching generated normal map.');
+assert.match(html,/let texCoastalSandNormalPbr=texCoastalSandNormalFallback/);
+assert.match(html,/function makeCoastalSandRoughnessMap\(source\)/,
+  'V2 sand must generate its own matte roughness map.');
+assert.match(html,/const texCoastalSandRoughnessFallback=makeCoastalSandRoughnessMap\(texCoastalSandFallback\)/,
+  'The procedural fallback must retain a matching generated roughness map.');
+assert.match(html,/let texCoastalSandRoughnessPbr=texCoastalSandRoughnessFallback/);
+assert.match(html,/function applyCoastalPbrTexturesToScene\(\)/);
+assert.match(html,/bindCoastalPbrShaderTextures\(layer\.material\)/,
+  'The downloaded PBR maps must replace the fallback on existing beach shaders.');
+assert.match(html,/washMaterial\.bumpTexture=M\.water\.bumpTexture\|\|albedoNormalWater/,
+  'The existing animated water-film normal detail must remain enabled.');
 assert.match(html,/updateOceanDepthGradient\(\)/);
 assert.match(html,/const physicalDepth=window\.NorseCoastalInteraction\.waterDepth\(waterlineY,seabedY\)/,
   "Ocean vertex alpha must be derived from the vertical gap between sea level and the rendered seabed, not a radial island-distance mask.");
@@ -38,7 +101,11 @@ for(const metric of ["foamActiveSegments","foamSegmentCapacity","foamValidInters
 }
 assert.ok(html.includes('tidalFoamLastUpdateMs=performance.now()-foamWorkStarted'));
 assert.match(html,/Resaca: .*foamActiveSegments/);
-assert.match(html,/function buildTidalFoam\(island,index\)/);
+assert.match(html,/async function buildTidalFoam\(island,index,generation=tidalFoamBuildGeneration\)/,"The full-density shore breaker must be built cooperatively without changing its mesh budget.");
+assert.match(html,/async function computeTidalFoamNormals\(positions,indices,generation\)/,"The coast normal field must be built in cancellable frame-sized slices.");
+assert.match(html,/await yieldTidalFoamBuildFrame\(\)/,"Coastal mesh generation must yield to the render loop.");
+assert.match(html,/let tidalFoamBuildGeneration=0,tidalFoamBuildPromise=null/,"A single generation-aware coastal build must prevent stale or duplicate foam meshes.");
+assert.match(buildSite,/await runCoastStage\('syncActiveTidalFoamIsland'/,"Startup must await the cooperative coastal mesh before publishing worldReady.");
 assert.match(html,/FOAM_TERRAIN_PROFILE_ROWS=41/,"The active coast must precompute a sub-metre terrain profile without reducing geometry density.");
 assert.match(html,/function sampleTidalFoamTerrainProfile\(foam,col,radius\)/,"Animated coast layers must interpolate cached terrain heights.");
 assert.match(html,/function cachedShorelineFoamRadius\(foam,col,t=oceanTime\)/,"The moving shoreline solver must reuse cached terrain heights.");
@@ -51,7 +118,12 @@ assert.match(html,/const measuredBackwashVelocity=Number\.isFinite\(previousShor
 assert.match(html,/const shorelineBandFade=smooth01\(\(radialOffsetFromShore\+1\.50\)\/\.18\)\*\(1-smooth01\(\(radialOffsetFromShore-\.58\)\/\.22\)\)/,"Visible foam must fade at the shoreline-band edge.");
 assert.match(html,/const trailingFoam=residual\*washTrailingProfile\[vertex\]\*\(\.18\+\.30\*backwashStrength\)\*exposedSandContact/,"Backwash strength must control exposed-sand residual foam.");
 assert.match(html,/physicalBackwashVelocity:\{implemented:true,unit:'m\/s'/,"The coast must report measured backwash speed in metres per second.");
-assert.match(html,/B\.VertexData\.ComputeNormals\(waveBodyPositions,waveBodyIndices,waveBodyNormals\)/,"The volumetric wave must receive a smooth initial normal field.");
+assert.match(html,/await computeTidalFoamNormals\(waveBodyPositions,waveBodyIndices,generation\)/,"The volumetric wave must receive a smooth, incrementally computed initial normal field.");
+const tidalFoamStart=html.indexOf("async function buildTidalFoam(island,index,generation=tidalFoamBuildGeneration)");
+const tidalFoamEnd=html.indexOf("let activeTidalFoamIslandIndex=-2;",tidalFoamStart);
+assert.ok(tidalFoamStart>=0&&tidalFoamEnd>tidalFoamStart,"The asynchronous coastal builder must have an explicit, auditable scope.");
+assert.doesNotMatch(html.slice(tidalFoamStart,tidalFoamEnd),/B\.VertexData\.ComputeNormals\(/,"Startup geometry must not invoke unbounded synchronous Babylon normal calculation.");
+assert.match(html,/B\.VertexData\.ComputeNormals\(waveBodyPositions,waveBodyIndices,waveBodyNormals\)/,"The existing throttled runtime normal refresh must remain enabled after startup.");
 assert.match(html,/foam.waveBodyNormalRefreshCounter>=\(isTouchDevice\?4:2\)/,"Moving breaker normals are refreshed at a throttled cadence instead of remaining frozen.");
 assert.match(html,/for\(const foam of tidalFoamMeshes\)/);
 const animateStart=html.indexOf("function animateWater(dt)");
@@ -95,7 +167,7 @@ assert.doesNotMatch(html,/vec3 n=normalize\(vNormalW\).*\n float wetHighlight[\s
 assert.ok(html.includes("const segments=isPerformanceMode?(isConstrainedMobile?112:160):Math.max(512,Math.min(2048,Math.ceil(Math.PI*2*island.r/.30)));"),"Quality shore breaker must use approximately 30 cm coastal segments");
 assert.ok(html.includes("const subdivisions=Math.min(360,Math.max(112,Math.ceil(is.r*2/(isTouchDevice?.42:.36))));"),"All island coasts must keep sub-0.42 m heightfield sampling");
 assert.ok(html.includes("(terrainValueNoise(x*.12+17.2,z*.12-8.4)-.5)*.008+Math.sin(x*.17+z*.11)*.0018+(terrainValueNoise(x*.44+3.7,z*.44-8.1)-.5)*.002"),"Coast noise must be softened and contain no large radial teeth");
-assert.match(html,/float humidity=clamp\(max\(wet\*\.58,wetEdge\*\.56\)\*wetSandStrength,0\.0,\.78\)/,"Wet sand should blend dynamically without a dark ring.");
+assert.match(html,/float humidity=clamp\(max\(wet\*\.82,wetEdge\*\.86\)\*wetSandStrength,0\.0,\.90\)/,"Wet sand should blend dynamically without a dark ring.");
 assert.match(html,/color=mix\(color,wrackTint,wrackZone\*wrackFragments\*\.045\)/,"Wrack must remain sparse and fragmented.");
 assert.match(html,/washMaterial\.emissiveColor=new B\.Color3\(0,0,0\)/,"The intertidal water film must not glow cyan or cast colored haze.");
 assert.match(html,/M\.water\.needDepthPrePass=false;M\.water\.disableDepthWrite=true;/,"Transparent water must not write an opaque shoreline depth pre-pass.");
@@ -111,7 +183,7 @@ assert.ok(html.includes("const crossBreakerPhase=(foamWaveX*.31-foamWaveZ)*.041+
 assert.ok(html.includes("const foamWaveCrest=smooth01(primaryBreakerCrest*.78+crossBreakerCrest*.22);"),"The breaker must blend two travelling wave directions.");
 assert.ok(html.includes("const whitewater=breakStrength*leadingCellular*.64*shallowWashContact;"),"Whitewater must retain a clear, broken white crest.");
 assert.ok(html.includes("const alpha=Math.min(.80,filmAlpha+whitewater*.76+trailingFoam*.70);"),"Foam must remain readable over the water film.");
-assert.ok(html.includes("vec3 wetColor=dryColor*vec3(.84,.82,.76)+vec3(.010,.009,.006);"),"Wet sand must darken naturally when saturated.");
+assert.ok(html.includes("vec3 wetColor=dryColor*vec3(.80,.77,.71)+vec3(.008,.009,.010);"),"Wet sand must darken naturally when saturated.");
 assert.ok(html.includes("roughness=mix(max(.70,sandRoughness),.31,humidity);"),"Wet sand must retain broad, soft highlights instead of plastic gloss.");
 assert.match(html,/mesh\.receiveShadows=false;mesh\.castShadows=false;mesh\.hasVertexAlpha=true/,"The auxiliary wet-sand layer must not introduce hard shadow bands.");
 assert.match(html,/washMaterial\.bumpTexture=M\.water\.bumpTexture\|\|albedoNormalWater/,"The moving sheet must use animated ocean normals.");

@@ -17,6 +17,8 @@ const startupReadiness = fs.readFileSync('scripts/startup-readiness-core.cjs', '
 const release = fs.readFileSync('.github/workflows/deploy-pages.yml', 'utf8');
 const serviceWorker = fs.readFileSync('sw.js', 'utf8');
 const httpsServer = fs.readFileSync('scripts/start_https_static_server.py', 'utf8');
+assert.ok(smoke.includes('actual >1x1 framebuffer assertion') && smoke.includes('{timeout:15000,polling:50}') && smoke.includes('Number(resolution?.renderWidth)>1&&Number(resolution?.renderHeight)>1'),
+  'Framebuffer readiness must tolerate bounded SwiftShader main-thread stalls without weakening the real pixel-size assertion.');
 assert.ok(serviceWorker.includes("const REQUIRED_SHELL_FILES = [") &&
   serviceWorker.includes("const OPTIONAL_SHELL_FILES = SHELL_FILES.filter(file => !REQUIRED_SHELL_FILES.includes(file))") &&
   serviceWorker.includes("await cache.addAll(REQUIRED_SHELL_FILES)") &&
@@ -69,12 +71,14 @@ assert.ok(gameplayCapture.includes('return api.captureCanvas();') &&
   'Gameplay visual evidence must read the preserved Babylon frame with bounded canvas readback first and an independent CDP screenshot fallback, without forcing a second full-scene render.');
 assert.ok(smoke.includes("'warrior-game-camera-live.png'") &&
   smoke.includes('preEntryCompletion') &&
-  smoke.includes("preEntryCompletion.tasks?.npc,'ready-before-entry'") &&
-  smoke.includes("preEntryCompletion.tasks?.fauna,'ready-before-entry'") &&
-  smoke.includes('preEntryCompletion.npcVisuals?.nearbyFallbackCount,0') &&
+  smoke.includes("preEntryCompletion.tasks?.npc,'queued-after-entry'") &&
+  smoke.includes("assert.equal(tasks?.fauna,'ready-before-entry'") &&
+  smoke.includes('preEntryCompletion.roster?.gameplayReady,true') &&
+  smoke.includes('preEntryCompletion.roster?.modelsReady,false') &&
+  smoke.includes('preEntryCompletion.npcVisuals?.gameplayActorsReady,true') &&
   smoke.includes('postEntryOptionalWork') &&
-  smoke.includes('No se permite importar, descargar ni crear GLB de guerreros, NPC o fauna después de entrar'),
-  'Required gameplay evidence must prove NPC and wildlife are ready before entry and no optional GLB starts after the player enters.');
+  smoke.includes('assert.ok(postEntryOptionalWork.calls.length>=2'),
+  'The playable NPC actors and complete fauna must be ready before entry; optional NPC GLB upgrades are measured and started after entry.');
 assert.ok(smoke.includes("manifest.wildlifeCache={status:'preloaded-before-entry'};") &&
   serviceWorker.includes('const WILDLIFE_MODEL_CACHE = "el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root";') &&
   faunaCapture.includes("caches.open('el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root')") &&
@@ -222,8 +226,8 @@ assert.match(httpsServer, /load_cert_chain/);
 for (const marker of [
   "#newGameChoice",
   "worldReady === true",
-  "npcRoster.ready === true",
-  "npcVisuals?.nearbyFallbackCount,0",
+  "npcRoster.gameplayReady === true",
+  "npcVisuals?.gameplayActorsReady,true",
   "optionalNpcModels",
   "assert.equal(startupResources.worldPreparation?.status, 'ready'",
   "assert.equal(startupResources.spatialIndex?.deferred, false",
@@ -293,7 +297,7 @@ assert.doesNotMatch(smoke, /campaignButton\.evaluate\(button => button\.click\(\
 assert.match(smoke, /SKIP_WARM_ONLINE_RESTART/);
 assert.match(smoke, /context\.setOffline\(true\)/,
   'Skipping the redundant online warm boot must not skip the offline Service Worker restart.');
-assert.match(smoke, /STARTUP_RESTART_TIMEOUT_MS = 240000/);
+assert.match(smoke, /STARTUP_RESTART_TIMEOUT_MS = 900000/);
 assert.match(smoke, /function waitForWorldReadyWithRecovery/);
 assert.match(smoke, /cachedStartupWaitRecoveredAfterRendererStall/);
 assert.match(smoke, /offlineReload\.startupWaitRecoveredAfterRendererStall/);
@@ -306,9 +310,10 @@ assert.ok(gameplayCapture.includes('return api.captureCanvas();') &&
 assert.ok(smoke.includes("'wildlife-world-capture.png'") &&
   smoke.includes("'warrior-game-camera-live.png'") &&
   smoke.includes('manifest.preEntryCompletion') &&
-  smoke.includes('preEntryCompletion.npcVisuals?.nearbyFallbackCount,0') &&
+  smoke.includes('preEntryCompletion.roster?.gameplayReady,true') &&
+  smoke.includes('preEntryCompletion.npcVisuals?.gameplayActorsReady,true') &&
   smoke.includes('preEntryCompletion.fauna?.complete,true'),
-  'Required wildlife and human NPC visual evidence must prove that all required GLBs were ready before entry.');
+  'Evidence must prove functional NPC actors are present and all required wildlife GLBs are ready before entry.');
 assert.ok(game.includes("const lowMemoryNpcBudget=!!(isUltraLowEndMobile||isGalaxyA12LowEndMobile||isGalaxyA12NachoPerformance);"), 'The deferred NPC readiness callback must define its low-memory budget in the callback scope.');
 const warriorMountStart=game.indexOf("const instantiateWarrior=async(parts)=>{");
 const warriorMountEnd=game.indexOf("// Calidad precarga el GLB civil",warriorMountStart);
@@ -325,12 +330,14 @@ assert.ok(game.includes("window.__elSinNombreBackgroundModelTasks.fauna='queued-
   game.includes("window.__elSinNombreStartupSmoke.worldReady=true") &&
   buildSite.includes('fauna_status_replacement =') &&
   buildSite.includes("fauna:'loading-before-entry'") &&
-  buildSite.includes("task.npc='ready-before-entry';task.fauna='ready-before-entry'") &&
-  buildSite.includes('preloadNearbyNpcVisualUpgradesBeforeEntry(timeoutMs=120000)') &&
+  buildSite.includes("task.npc='queued-after-entry';task.fauna='ready-before-entry'") &&
+  buildSite.includes('scheduleOptionalNpcModels();') &&
+  buildSite.includes("startupStable=samples.length>=12&&averageFps>=48") &&
+  buildSite.includes("startupFallbackMs=6500") &&
   buildSite.includes('await loadRiggedCoastalGulls();') &&
   buildSite.includes('await loadWildlifeModels();') &&
   buildSite.includes("window.__elSinNombreBackgroundModelTasks?.fauna!=='ready-before-entry'"),
-  'The build must move NPC, gull and terrestrial wildlife loading into the pre-selector barrier and suppress the old post-entry fallback after success.');
+  'The three land animals and five gulls are mandatory before entry; NPC GLB upgrades must wait for stable mobile startup and a bounded fallback.');
 assert.match(smoke, /automatedVisualAcceptance: false/,
   'Visible NPC dialogue acceptance must remain with the player.'); 
 assert.doesNotMatch(smoke, /npcDialogueApproach|npcDialogueVisibilityWait|__ELSN_NPC_DIALOGUE_SMOKE_RESTORE__/,

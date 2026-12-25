@@ -7,7 +7,7 @@
 <meta name="description" content="Centro de inspección de EL SIN NOMBRE: informes, rendimiento, mundo, personajes y pruebas.">
 <title>Inspector Center · EL SIN NOMBRE</title>
 <link rel="stylesheet" href="style.css?v=phase1-live-9">
-<link rel="stylesheet" href="unified-workbench.css?v=28">
+<link rel="stylesheet" href="unified-workbench.css?v=30">
 </head>
 <body>
 <div class="app-shell">
@@ -297,20 +297,81 @@
 
     <section class="section" id="comparativa">
       <div class="section-heading capture-page-heading">
-        <div><div class="section-kicker">CAPTURAS GUARDADAS</div><h2>Capturas</h2><p>Haz una captura puntual y consulta aquí todo lo que hayas guardado.</p></div>
+        <div><div class="section-kicker">CAPTURAS GUARDADAS</div><h2>Capturas</h2><p>Las comparaciones nuevas se guardan automáticamente aquí. No tienes que importar archivos.</p></div>
         <span class="section-index">ANTES / DESPUÉS</span>
       </div>
-      <nav class="capture-nav-tabs" aria-label="Secciones de capturas">
-        <a href="#comparativa" aria-current="page">Todas</a>
-        <a href="#compareStage">Comparativas</a>
-        <a href="#evidenceGrid">Evidencias</a>
-        <a href="#telemetria">Rendimiento</a>
+      <p class="capture-import-status capture-auto-status" id="compareImportStatus" role="status" aria-live="polite">Las capturas se cargan automáticamente. El ZIP solo es un respaldo opcional.</p>
+      <nav class="capture-nav-tabs" role="tablist" aria-label="Secciones de capturas">
+        <button type="button" role="tab" id="captureTabAll" aria-controls="captureViewAll" aria-selected="false" tabindex="-1" data-capture-tab="all">TODAS</button>
+        <button type="button" role="tab" id="captureTabCompare" aria-controls="captureViewCompare" aria-selected="true" tabindex="0" data-capture-tab="comparativas">COMPARATIVAS</button>
+        <button type="button" role="tab" id="captureTabEvidence" aria-controls="captureViewEvidence" aria-selected="false" tabindex="-1" data-capture-tab="evidencias">EVIDENCIAS</button>
+        <button type="button" role="tab" id="captureTabPerformance" aria-controls="captureViewPerformance" aria-selected="false" tabindex="-1" data-capture-tab="rendimiento">RENDIMIENTO</button>
       </nav>
+      <div class="capture-shortcut-bar" aria-label="Accesos rápidos">
+        <button type="button" data-capture-open-quick><span aria-hidden="true">＋</span> Nueva captura</button>
+        <button type="button" data-capture-open-tab="comparativas"><span aria-hidden="true">◫</span> Comparar versiones</button>
+      </div>
+      <div class="capture-workbench-views" id="captureWorkbenchViews">
+        <section class="capture-workbench-view" id="captureViewAll" role="tabpanel" aria-labelledby="captureTabAll" data-capture-panel="all" hidden>
+          <div class="capture-all-overview">
+            <div class="capture-all-heading">
+              <div><span class="capture-lab-kicker">CENTRO DE CAPTURAS</span><h3>Todo el material, en un solo sitio</h3><p>Abre directamente la comparación, las evidencias o las mediciones. Las capturas nuevas llegan aquí automáticamente.</p></div>
+            </div>
+            <div class="capture-all-actions">
+              <button type="button" data-capture-open-tab="comparativas"><strong>Comparativas</strong><small>Antes y después</small></button>
+              <button type="button" data-capture-open-tab="evidencias"><strong>Evidencias</strong><small>Imágenes guardadas</small></button>
+              <button type="button" data-capture-open-tab="rendimiento"><strong>Rendimiento</strong><small>FPS y mediciones</small></button>
+            </div>
+          </div>
+          <div id="captureAllLiveSlot"></div>
+          <div id="captureQuickCaptureSlot"></div>
+        </section>
+        <section class="capture-workbench-view" id="captureViewCompare" role="tabpanel" aria-labelledby="captureTabCompare" data-capture-panel="comparativas">
+          <div id="captureComparisonSlot"></div>
+        </section>
+        <section class="capture-workbench-view" id="captureViewEvidence" role="tabpanel" aria-labelledby="captureTabEvidence" data-capture-panel="evidencias" hidden>
+          <div id="captureEvidenceSlot"></div>
+          <div id="captureRecentEvidenceSlot"></div>
+        </section>
+        <section class="capture-workbench-view" id="captureViewPerformance" role="tabpanel" aria-labelledby="captureTabPerformance" data-capture-panel="rendimiento" hidden>
+          <div id="capturePerformanceSlot"></div>
+        </section>
+      </div>
+      <article class="capture-live-preview" id="liveCapturePreview" hidden aria-labelledby="liveCaptureTitle">
+        <header class="capture-live-preview-head">
+          <div>
+            <span class="capture-lab-kicker">CAPTURA AUTOMÁTICA · ISLA 1</span>
+            <h3 id="liveCaptureTitle">Comparación en directo</h3>
+            <p id="liveCapturePairLabel">Esperando la primera pareja de imágenes verificadas…</p>
+          </div>
+          <span class="capture-live-status" id="liveCaptureStatus">EN ESPERA</span>
+        </header>
+        <div class="capture-live-progress" role="progressbar" aria-label="Progreso de capturas" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <span id="liveCaptureProgressBar"></span>
+        </div>
+        <div class="capture-live-progress-text" id="liveCaptureProgressText">0% · ANTES 0 · DESPUÉS 0</div>
+        <div class="capture-live-preview-grid">
+          <figure>
+            <figcaption>ANTES · 0.6.404</figcaption>
+            <div class="capture-live-image-wrap">
+              <img id="liveBeforePreview" alt="Captura ANTES de la misma cámara" loading="lazy">
+              <span class="capture-live-placeholder" id="liveBeforePlaceholder">Esperando imagen verificada…</span>
+            </div>
+          </figure>
+          <figure>
+            <figcaption>DESPUÉS · 0.6.409</figcaption>
+            <div class="capture-live-image-wrap">
+              <img id="liveAfterPreview" alt="Captura DESPUÉS de la misma cámara" loading="lazy">
+              <span class="capture-live-placeholder" id="liveAfterPlaceholder">Esperando imagen verificada…</span>
+            </div>
+          </figure>
+        </div>
+      </article>
       <article class="panel compare-panel capture-lab">
         <header class="capture-lab-hero">
           <div class="capture-lab-heading">
             <span class="capture-lab-kicker">COMPARACIÓN VISUAL</span>
-            <h3>Antes / después</h3>
+            <h3>Visor de comparación: antes / después</h3>
           </div>
           <div class="capture-lab-identity">
             <span class="capture-overall-status" id="compareOverallStatus">Esperando capturas</span>
@@ -434,7 +495,6 @@
           <div class="capture-import-copy">
             <strong id="compareImportTitle">Comparación con tus capturas originales</strong>
             <p>Las 104 parejas originales y las 16 tomas cercanas se cargan automáticamente. El ZIP queda como respaldo opcional.</p>
-            <p class="capture-import-status" id="compareImportStatus" role="status" aria-live="polite">Aún no has importado el paquete de comparación.</p>
           </div>
           <div class="capture-import-actions">
             <label class="capture-tool-button capture-import-pick" for="compareImportZip">Abrir ZIP de respaldo</label>
@@ -455,13 +515,17 @@
           </div>
           <aside class="compare-controls capture-inspector-panel">
             <div class="capture-delta-feature">
-              <span>PIXELES DIFERENTES</span>
+              <span id="compareChangedHeading">Imagen completa · píxeles diferentes</span>
               <strong id="compareChangedRatio">—</strong>
               <small id="compareChangedPixels">Sin medición disponible</small>
             </div>
             <div class="capture-detail-list">
-              <div><span>Sincronización de cámara</span><strong id="compareCameraStatus">Pendiente</strong></div>
-              <div><span>Variación media de color</span><strong id="compareMeanDelta">—</strong></div>
+              <div><span id="compareSandHeading">Arena · diferencia dentro de la máscara mineral</span><strong id="compareSandChangedRatio">—</strong></div>
+              <div><span>Arena · píxeles modificados / máscara</span><strong id="compareSandChangedPixels">Sin medición de arena</strong></div>
+              <div><span>Cobertura de la máscara de arena</span><strong id="compareSandCoverage">—</strong></div>
+              <div><span>Variación media de color · arena</span><strong id="compareSandMeanDelta">—</strong></div>
+              <div><span>Lectura de cámara</span><strong id="compareCameraStatus">Pendiente</strong></div>
+              <div><span>Variación media de color · imagen completa</span><strong id="compareMeanDelta">—</strong></div>
               <div><span>Cambio de detalle visual</span><strong id="compareEdgeDelta">—</strong></div>
               <div><span>Estado de esta captura</span><strong id="compareCaptureStatus">Pendiente de datos</strong></div>
               <div><span>Referencia</span><strong id="compareVersionPair">Antes → Después</strong></div>
@@ -476,6 +540,17 @@
       <article class="panel capture-request-panel" aria-labelledby="captureRequestTitle">
         <div class="capture-request-heading">
           <div><span class="capture-lab-kicker">CAPTURA RÁPIDA</span><h3 id="captureRequestTitle">Nueva captura</h3><p>Elige isla, vista y hora. Solo se captura esa selección.</p></div>
+        </div>
+        <div class="capture-closeup-request">
+          <div class="capture-closeup-copy">
+            <span class="capture-lab-kicker">COMPARACIÓN COMPLETA DE ARENA</span>
+            <strong>Isla 1 · versión instalada frente a Arena V4</strong>
+            <p>Genera 24 parejas: 24 imágenes ANTES y 24 DESPUÉS, con seis encuadres cercanos y cuatro momentos del día.</p>
+          </div>
+          <div class="capture-request-actions">
+            <button class="primary" id="captureCloseup24Button" type="button">Comparar 24 parejas</button>
+            <span id="captureCloseup24Status" role="status" aria-live="polite">24 parejas de la isla 1 · versiones detectadas automáticamente</span>
+          </div>
         </div>
         <div class="capture-request-fields">
           <label>Isla
@@ -569,14 +644,14 @@
     <button class="guide-finish" id="guideFinish" type="button">Terminar guía</button>
   </aside>
 </div>
-<script src="app.js?v=20261224.4" defer></script>
+<script src="app.js?v=20261225.2" defer></script>
 <script type="module" src="phase1-live.js?v=12"></script>
 <script src="explorer-patrol.js?v=2" defer></script>
 <script src="../scripts/diagnostic-triage-core.js?v=1" defer></script>
 <script src="../scripts/npc-agent-core.js" defer></script>
 <script src="../scripts/npc-agent-runtime.js" defer></script>
 <script src="npc-agents.js?v=4" defer></script>
-<script src="unified-workbench.js?v=28" defer></script>
+<script src="unified-workbench.js?v=30" defer></script>
 <script src="game-history.js?v=3" defer></script>
 </body>
 </html>

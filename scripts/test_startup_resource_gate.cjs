@@ -106,7 +106,7 @@ assert.ok(html.includes("glbTimings:glbTimingRecords.slice(-40)") &&
   html.includes("recordGlbTiming('Aldeano ") &&
   html.includes("instanciación y montaje"),
   'Startup diagnostics must expose bounded per-model humanoid import/rig timings without running the Inspector.');
-assert.ok(html.includes("setWaterState:({time,tide})=>") &&
+assert.ok(html.includes("setWaterState:({time,tide,freeze=false})=>") &&
   html.includes("tidalFoamAccumulator=Math.max(tidalFoamAccumulator,TIDAL_FOAM_UPDATE_STEP)") &&
   html.includes("animateWater(0)"),
   'The island inspector must set the GPU water clock through the current shoreline update path.');
@@ -138,11 +138,12 @@ const startupGate=startupGateStart>=0&&startupGateEnd>startupGateStart?html.slic
 assert.ok(startupGate.includes("id:'initial-coast'")&&startupGate.includes("id:'active-island-coast'")&&startupGate.includes("id:'initial-view'")&&
   startupGate.includes("coastalLoadMode:'active-island-plus-nearby-streaming'")&&
   startupGate.includes("fauna:{required:!coastalReferenceMode")&&
-  startupGate.includes("npcVisuals:window.__ELSN_PREENTRY_NPC_VISUALS__||null")&&
+  startupGate.includes("npcVisuals:window.__ELSN_PREENTRY_NPC_VISUALS__?{...window.__ELSN_PREENTRY_NPC_VISUALS__}:null")&&
   startupGate.includes("startupResourceSnapshot.fauna.complete!==true")&&
-  startupGate.includes("startupResourceSnapshot.npcVisuals.nearbyFallbackCount!==0")&&
+  startupGate.includes("startupResourceSnapshot.npcRoster.gameplayReady!==true")&&
+  startupGate.includes("startupResourceSnapshot.npcVisuals.gameplayActorsReady!==true")&&
   startupGate.includes("audioRequiredForEntry:false"),
-  'La barrera debe esperar la costa, la primera vista, los NPC y la fauna de la isla inicial sin precargar las otras doce islas.');
+  'La barrera debe esperar la costa, la primera vista, los cuerpos jugables de los NPC y la fauna inicial; la mejora de los modelos NPC puede continuar después de entrar.');
 assert.ok(startupGate.includes("criticalReadiness=window.__ELSN_STARTUP_SCENE_READINESS__") &&
   startupGate.includes("criticalReadiness.checkedStartupMeshes") &&
   startupGate.includes("criticalReadiness.notReadyMeshCount") &&
@@ -158,18 +159,18 @@ assert.ok(html.includes("status:'queued-after-entry'")&&
   html.includes("heavyTasksFinished")&&html.includes("window.requestIdleCallback(run,{timeout:12000})")&&
   html.includes("await yieldMemorySlice()")&&!html.includes("const startupMemoryTextures=new Set()"),
   'The full-scene texture/geometry memory estimate must run in idle slices after mandatory entry resources and spatial work, not during startup.');
-// The campaign screen is released only after the visible NPCs, gulls and three land animals
-// have finished loading behind the loading screen.
-assert.ok(html.includes("preloadNearbyNpcVisualUpgradesBeforeEntry(timeoutMs=120000)")&&
-  html.includes("window.__ELSN_PREENTRY_NPC_VISUALS__")&&
-  html.includes("nearbyFallbackCount===0")&&
+// The campaign is released with playable NPC bodies and AI. Their higher-detail GLB upgrades
+// are queued after entry, while the five gulls and three land animals are completed before entry.
+assert.ok(html.includes("window.__ELSN_PREENTRY_NPC_VISUALS__=Object.assign({state:'queued-after-entry',gameplayActorsReady,modelsReady:false},npcSnapshot)")&&
+  html.includes("window.__ELSN_OPTIONAL_NPC_MODELS__={state:'queued-after-entry'")&&
+  html.includes("gameplayReady:true")&&
   html.includes("fauna:'loading-before-entry'")&&
   html.includes("await loadRiggedCoastalGulls();")&&
   html.includes("await loadWildlifeModels();")&&
   html.includes("if(realGulls!==5)")&&
   html.includes("requestedWildlife!==3")&&
-  html.includes("task.npc='ready-before-entry';task.fauna='ready-before-entry'"),
-  'The loading screen must wait until nearby NPCs have real models, all five gulls are mounted and all three land animals are ready.');
+  html.includes("task.npc='queued-after-entry';task.fauna='ready-before-entry'"),
+  'The loading screen must provide playable NPC bodies, five mounted gulls and all three land animals; detailed NPC GLB upgrades remain queued after entry.');
 // The final gate checks completed resources; it does not run a second blocking import pass.
 const blockingStartupGateEnd=startupGate.indexOf("recordStartupTask('Barrera inicial de recursos'");
 const blockingStartupGate=blockingStartupGateEnd>=0?startupGate.slice(0,blockingStartupGateEnd):'';
@@ -177,11 +178,11 @@ assert.ok(!blockingStartupGate.includes("await loadWildlifeModels()")&&!blocking
   blockingStartupGate.includes("await buildSpatialSelectionOctree()")&&!blockingStartupGate.includes("await startupAudioPreload")&&
   !blockingStartupGate.includes("await startupMusicPreload")&&!blockingStartupGate.includes("forceCompilationAsync")&&html.includes("compileStartupViewMaterialVariants")&&html.includes("forceCompilationAsync(item.mesh")&&html.includes("waitForInitialViewReadiness")&&html.includes("startupCriticalMeshes")&&html.includes("scope:'active island and initial camera frustum material vertex-feature variants'")&&html.includes("completeBeforeMenu:true")&&html.includes("deferredMaterialVariants:deferredVariants.size")&&!html.includes("__ELSN_DEFERRED_WORLD_SHADER_WARMUP__"),
   'The final loading gate builds the spatial index and validates active-island/initial-view mesh variants; distant-island variants are prepared when streamed in.');
-assert.ok(html.includes("window.__ELSN_OPTIONAL_NPC_MODELS__={state:'ready-before-entry'")&&
-  html.includes("preloadNearbyNpcVisualUpgradesBeforeEntry")&&
+assert.ok(html.includes("window.__ELSN_OPTIONAL_NPC_MODELS__={state:'queued-after-entry'")&&
+  html.includes("scheduleOptionalNpcModels();")&&
   html.includes("if(!coastalReferenceMode && window.__elSinNombreBackgroundModelTasks?.fauna!=='ready-before-entry')"),
-  'NPC models must be marked ready before entry; the old post-entry wildlife route may only act as a recovery when preloading did not complete.');
-assert.ok(html.includes("if(window.__elSinNombreBackgroundModelTasks && window.__elSinNombreBackgroundModelTasks.fauna!=='ready-before-entry')")&&
+  'Detailed NPC GLB upgrades must be scheduled after entry, and the post-entry fauna recovery path must not reload fauna already completed before entry.');
+assert.ok(html.includes("if(!coastalReferenceMode && window.__elSinNombreBackgroundModelTasks && window.__elSinNombreBackgroundModelTasks.fauna!=='ready-before-entry')")&&
   html.includes("faunaBackgroundLoad:window.__elSinNombreBackgroundModelTasks&&window.__elSinNombreBackgroundModelTasks.fauna||'not-started'"),
   'A successful pre-entry fauna load must never be reset to queued-after-entry, and diagnostics must report the actual state.');
 assert.ok(html.includes("await loadWildlifeModels();")&&html.includes("await loadRiggedCoastalGulls();"),
@@ -222,12 +223,21 @@ assert.ok(html.includes("function setCoastalIslandSystemsVisible(index,visible)"
 assert.ok(html.includes("if(foam.index!==activeTidalFoamIslandIndex)continue;") &&
   html.includes("const activeFoam=tidalFoamMeshes.find(foam=>foam.index===activeTidalFoamIslandIndex)"),
   'Only the active island foam may be updated each water tick.');
-assert.ok(html.includes("const instantiateKind=async kind=>{") &&
-  html.includes("const blob=await downloadWildlifeBlob(kind);") &&
-  html.includes("for(const kind of kinds)await instantiateKind(kind);") &&
-  html.includes("wildlifeBlobs.delete(kind);") &&
-  !html.includes("await Promise.all(kinds.map(async kind=>"),
-  'Wildlife GLBs must download, import, and release one species at a time in both graphics profiles.');
+const wildlifeImporterStart=html.indexOf("const instantiateKind=async kind=>{");
+const wildlifeImporterEnd=html.indexOf("\n  };",wildlifeImporterStart);
+const wildlifeImportLoop=html.indexOf("for(const kind of kinds)await instantiateKind(kind);",wildlifeImporterEnd);
+const wildlifeImporter=wildlifeImporterStart>=0&&wildlifeImporterEnd>wildlifeImporterStart?html.slice(wildlifeImporterStart,wildlifeImporterEnd):'';
+const wildlifeDownloadPosition=wildlifeImporter.indexOf("const blob=await downloadWildlifeBlob(kind);");
+const wildlifeStorePosition=wildlifeImporter.indexOf("wildlifeBlobs.set(kind,blob);");
+const wildlifeImportPosition=wildlifeImporter.indexOf("instantiateWildlifeAnimal(");
+assert.ok(html.includes("const startupCriticalModelPrefetchEntries=[") &&
+  html.includes("...Object.entries(WILDLIFE_MODEL_DEFS).map(([kind,definition])=>[") &&
+  html.includes("startupCriticalModelPrefetchEntries.forEach(([url,label])=>{void prefetchStartupCriticalModel(url,label);});") &&
+  wildlifeDownloadPosition>=0 && wildlifeStorePosition>wildlifeDownloadPosition &&
+  wildlifeImportPosition>wildlifeStorePosition &&
+  wildlifeImporter.includes("finally{") && wildlifeImporter.includes("wildlifeBlobs.delete(kind);") &&
+  wildlifeImportLoop>wildlifeImporterEnd,
+  'All wildlife files must be prefetched during loading; then each species is consumed and imported in sequence, with its compressed Blob released before the next species.');
 assert.ok(html.includes("let player=null;") &&
   html.includes("player=makeViking('PabloTheNameless',false)") &&
   html.includes("function getActorWorldFocusPosition(){") &&
@@ -235,15 +245,18 @@ assert.ok(html.includes("let player=null;") &&
   html.includes("const focus=getActorWorldFocusPosition();"),
   'Water and coast render callbacks must safely wait for player initialization instead of throwing a temporal-dead-zone ReferenceError.');
 assert.ok(html.includes("targetFps:60,minimumPlayableFps:50") &&
-  html.includes("requiredStableFrames:60") &&
+  html.includes("requiredStableFrames:120") &&
+  html.includes("requiredTargetStableFrames:120") &&
   html.includes("maxTotalWaitMs:12000") &&
   html.includes("hardTimeoutMs:30000") &&
-  html.includes("const minimumPlayableFps=Number(entryWarmup.minimumPlayableFps)||50,stabilityFrameBudgetMs=1000/minimumPlayableFps;") &&
+  html.includes("const minimumPlayableFps=Number(entryWarmup.minimumPlayableFps)||50,stabilityFrameBudgetMs=1000/minimumPlayableFps,targetFrameBudgetMs=1000/(Number(entryWarmup.targetFps)||60);") &&
   html.includes("const stableFrame=rawFrameMs<=stabilityFrameBudgetMs+.10&&lastRenderCpuMs<=stabilityFrameBudgetMs+.10;") &&
+  html.includes("const targetStableFrame=rawFrameMs<=targetFrameBudgetMs+.10&&lastRenderCpuMs<=targetFrameBudgetMs+.10;") &&
   html.includes("entryWarmup.lastObservedFps>=minimumPlayableFps") &&
   html.includes("finishGameplayEntryWarmup('stable-playable-fps')") &&
-  html.includes("finishGameplayEntryWarmup('bounded-timeout')") &&
+  html.includes("finishGameplayEntryWarmup('stable-playable-floor')") &&
+  html.includes("finishGameplayEntryWarmup('bounded-timeout-below-target')") &&
   html.includes("finishGameplayEntryWarmup('render-stalled-timeout')") &&
   !html.includes("(entryWarmup.waitingItems===null||entryWarmup.waitingItems===0)"),
-  'The game should unlock after 60 consecutive frames at 50 FPS, or after a bounded 12-second wait once a real frame has rendered; a renderer that never draws must fail explicitly after 30 seconds.');
+  'The entry gate should require 120 consecutive frames at the 60 FPS target or 50 FPS playable floor; after 12 seconds it may open only if real frames were rendered, and a renderer with no frames must fail after 30 seconds.');
 console.log('STARTUP RESOURCE GATE OK: full initial-island grass/coast, safe pre-player startup, sequential fauna imports, stable 50 FPS gameplay entry with a 60 FPS target.');

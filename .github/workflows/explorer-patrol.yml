@@ -21,7 +21,7 @@ on:
       - fix/coast-startup-timeout-0.6.364
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: explorer-patrol-v2-${{ github.ref }}
@@ -32,6 +32,10 @@ jobs:
     name: Recorrido aislado por las 13 islas
     runs-on: ubuntu-latest
     timeout-minutes: 35
+    outputs:
+      report_available: ${{ steps.report.outputs.available }}
+    permissions:
+      contents: read
     steps:
       - name: Checkout exact test candidate
         uses: actions/checkout@v4
@@ -53,7 +57,9 @@ jobs:
         run: |
           node --check scripts/explorer-patrol.mjs
           node --check scripts/publish-explorer-patrol.mjs
+          node --check scripts/validate_explorer_patrol_report.mjs
           node scripts/test_explorer_patrol.mjs
+          node scripts/test_explorer_patrol_report.mjs
 
       - name: Compute the stable external asset cache fingerprint
         id: asset_cache_fingerprint
@@ -100,6 +106,10 @@ jobs:
           PATROL_TEST_URL: http://127.0.0.1:4175/
         run: node scripts/explorer-patrol.mjs
 
+      - name: Validate physical patrol route coverage and specialist evidence
+        if: always()
+        run: node scripts/validate_explorer_patrol_report.mjs
+
       - name: Stop isolated game server
         if: always()
         run: |
@@ -107,20 +117,49 @@ jobs:
             kill "$(cat /tmp/elsn-patrol-http.pid)" 2>/dev/null || true
           fi
 
-      - name: Publish JSON to Inspector Center status branch
-        if: always() && hashFiles('artifacts/explorer-patrol/report.json') != ''
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          GITHUB_REPOSITORY: ${{ github.repository }}
-          GITHUB_RUN_ID: ${{ github.run_id }}
-          PATROL_STATUS_BRANCH: inspector-status
-        run: node scripts/publish-explorer-patrol.mjs
+      - name: Detect whether the patrol produced a publishable report
+        id: report
+        if: always()
+        run: |
+          if [ -s artifacts/explorer-patrol/report.json ] && [ -s artifacts/explorer-patrol/validation.json ] && \
+             node -e "const v=JSON.parse(require('node:fs').readFileSync('artifacts/explorer-patrol/validation.json','utf8'));process.exit(v.valid===true?0:1)"; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Upload patrol report
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: explorer-patrol-${{ github.run_id }}
-          path: artifacts/explorer-patrol/report.json
+          path: |
+            artifacts/explorer-patrol/report.json
+            artifacts/explorer-patrol/validation.json
           if-no-files-found: warn
           retention-days: 30
+
+  publish-report:
+    name: Publish patrol report after approval
+    if: always() && github.event_name != 'pull_request' && needs.patrol.outputs.report_available == 'true'
+    needs: [patrol]
+    runs-on: ubuntu-latest
+    environment:
+      name: inspector-status-publish
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Download the completed patrol report
+        uses: actions/download-artifact@v4
+        with:
+          name: explorer-patrol-${{ github.run_id }}
+          path: artifacts/explorer-patrol
+
+      - name: Publish JSON to Inspector Center status branch
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          PATROL_STATUS_BRANCH: inspector-status
+        run: node scripts/publish-explorer-patrol.mjs
