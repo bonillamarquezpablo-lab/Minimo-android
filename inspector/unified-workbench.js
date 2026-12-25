@@ -300,12 +300,12 @@
       </section>
       <section class="wb-primary-panel" id="wbTabPartida" role="tabpanel" aria-labelledby="wbTabButtonPartida" data-wb-panel="partida">
         <button class="wb-back-home" type="button" data-wb-home><span aria-hidden="true">←</span> Volver al centro</button>
-        <div class="wb-pane-intro"><span class="wb-pane-kicker">PRUEBA EN VIVO</span><h3>Partida y medición</h3><p>Abre el juego y juega. Medimos automáticamente; marca los tirones y finaliza para guardar el informe.</p></div>
+        <div class="wb-pane-intro"><span class="wb-pane-kicker">PRUEBA EN VIVO</span><h3>Partida y medición</h3><p>Abre el juego, registra los tirones y termina para guardar el informe.</p></div>
         <div id="wbGameSessionSlot"></div>
       </section>
       <section class="wb-primary-panel" id="wbTabInforme" role="tabpanel" aria-labelledby="wbTabButtonInforme" data-wb-panel="informe" hidden>
         <button class="wb-back-home" type="button" data-wb-home><span aria-hidden="true">←</span> Volver al centro</button>
-        <div class="wb-pane-intro"><span class="wb-pane-kicker">INFORME DE LA SESIÓN MEDIDA</span><h3>Informe de tu partida del Inspector</h3><p>Aquí aparece el informe generado al terminar la partida que has probado desde el apartado Partida. Incluye las muestras, incidencias, métricas y límites de medición de esa misma sesión.</p></div>
+        <div class="wb-pane-intro"><span class="wb-pane-kicker">INFORME DE LA SESIÓN MEDIDA</span><h3>Informe de tu partida del Inspector</h3><p>Resumen, incidencias y métricas de la última partida medida.</p></div>
         <section class="wb-live-session-report" id="wbLiveSessionReport" aria-live="polite">
           <div class="wb-live-report-state" id="wbLiveReportState">Todavía no hay una sesión finalizada desde este Inspector.</div>
           <div class="wb-live-report-content" id="wbLiveReportContent"></div>
@@ -323,12 +323,12 @@
       </section>
       <section class="wb-primary-panel" id="wbTabHerramientas" role="tabpanel" aria-labelledby="wbTabButtonHerramientas" data-wb-panel="herramientas" hidden>
         <button class="wb-back-home" type="button" data-wb-home><span aria-hidden="true">←</span> Volver al centro</button>
-        <div class="wb-pane-intro"><span class="wb-pane-kicker">SISTEMAS AVANZADOS</span><h3>Más herramientas</h3><p>Todos los sistemas siguen aquí. Abre solamente el bloque que necesites.</p></div>
+        <div class="wb-pane-intro"><span class="wb-pane-kicker">SISTEMAS AVANZADOS</span><h3>Más herramientas</h3><p>Abre solo el bloque que necesites.</p></div>
         <div id="wbSingleToolGroups" class="wb-single-tool-groups"></div><div id="wbToolsFooterSlot"></div>
       </section>
       <section class="wb-primary-panel" id="wbTabHistoria" role="tabpanel" aria-labelledby="wbTabButtonHistoria" data-wb-panel="historia" hidden>
         <button class="wb-back-home" type="button" data-wb-home><span aria-hidden="true">←</span> Volver al centro</button>
-        <div class="wb-pane-intro"><span class="wb-pane-kicker">MEMORIA DEL PROYECTO</span><h3>Historia y actualizaciones</h3><p>El recorrido de EL SIN NOMBRE, desde sus primeros cambios hasta la versión actual. Cada entrada enlaza al cambio original.</p></div>
+        <div class="wb-pane-intro"><span class="wb-pane-kicker">MEMORIA DEL PROYECTO</span><h3>Historia y actualizaciones</h3><p>Versiones y cambios del proyecto. Cada entrada conserva el enlace original.</p></div>
         <div class="wb-history-root" id="wbGameHistoryRoot"><p class="wb-history-status" id="wbGameHistoryStatus" role="status" aria-live="polite">El historial se carga al abrir este apartado.</p><div class="wb-history-list" id="wbGameHistoryList"></div><button class="wb-history-older" id="wbGameHistoryMore" type="button" hidden>Cargar actualizaciones anteriores</button></div>
       </section>`;
     page.querySelector("#wbReportArchiveSlot").append(legacyReportPage());
