@@ -215,11 +215,15 @@ assert.ok(wildlifeGate.includes("id:'initial-coast'")&&wildlifeGate.includes("id
   'The final startup resource gate requires the full preloaded fauna roster and completes spatial indexing under the loading screen; audio and remote coast work remain outside the critical path.');
 assert.ok(builder.includes('fauna_status_replacement =')&&
   builder.includes("fauna:'loading-before-entry'")&&
-  builder.includes("task.npc='ready-before-entry';task.fauna='ready-before-entry'")&&
+  builder.includes("task.fauna='ready-before-entry'")&&
   builder.includes('await loadRiggedCoastalGulls();')&&
   builder.includes('await loadWildlifeModels();')&&
-  builder.includes("if(!coastalReferenceMode && window.__elSinNombreBackgroundModelTasks?.fauna!=='ready-before-entry')"),
-  'The full wildlife roster and visible NPC GLBs must finish during the loading screen; the post-entry fauna path is guarded from running after successful pre-entry loading.');
+  builder.includes("if(!coastalReferenceMode && window.__elSinNombreBackgroundModelTasks?.fauna!=='ready-before-entry'")&&
+  builder.includes("npc:'queued-after-entry'")&&
+  builder.includes("if(window.__ELSN_OPTIONAL_NPC_MODELS__?.state==='queued-after-entry'&&typeof scheduleOptionalNpcModels==='function')scheduleOptionalNpcModels();")&&
+  builder.includes("startupStable=samples.length>=12&&averageFps>=48")&&
+  builder.includes("startupFallbackMs=6500"),
+  'Three land animals and five gulls must finish before entry; NPC GLB upgrades run after entry only when mobile startup stability allows it.');
 assert.ok(html.includes('prepareWildlifeSpawnSpecsNearPlayer')&&html.includes('spawn-points-ready')&&
   html.includes('const distance=11+((attempt*5+kindIndex*3)%13)*1.45')&&
   html.includes('canWildlifeMove(x,z,definition.collisionRadius)'),
