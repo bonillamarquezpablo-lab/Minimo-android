@@ -1131,8 +1131,8 @@
     };
     const viewLabel=zone=>{
       const profile=String(zone.cameraProfile||zone.id||'');
-      if(profile.includes('wet-dry-transition'))return 'Arena húmeda y seca';
-      if(profile.includes('surf-foam'))return 'Espuma y rompiente';
+      if(zone.islandIndex===0&&profile.includes('wet-dry-transition'))return 'Arena húmeda y seca';
+      if(zone.islandIndex===0&&profile.includes('surf-foam'))return 'Espuma y rompiente';
       let label=String(zone.label||zone.id||'Vista de costa');
       const prefixes=[
         'NUEVAS · ISLA 01 · ','NUEVAS · ISLA 1 · ','RECIENTES · ENCUADRES INDEPENDIENTES · ',
@@ -1161,7 +1161,7 @@
         view:viewLabel(zone),profile,source,
         before:getPhaseCaptureUrl(zonePreviews,'before',row.id),
         after:getPhaseCaptureUrl(zonePreviews,'after',row.id),
-        score:sourceRank(id)*100+(profile.includes('wet-dry-transition')?8:0)+(activeCompareZone===id?1000:0)
+        score:sourceRank(id)*100+(zone.islandIndex===0&&profile.includes('wet-dry-transition')?8:0)+(activeCompareZone===id?1000:0)
       };
       if(!groups.has(zone.islandIndex))groups.set(zone.islandIndex,{index:zone.islandIndex,views:[],preferred:null});
       const group=groups.get(zone.islandIndex);
