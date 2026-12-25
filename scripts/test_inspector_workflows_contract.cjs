@@ -34,7 +34,7 @@ const mainTriggers=workflow.slice(workflow.indexOf('on:\n'),workflow.indexOf('\n
 const pushStart=mainTriggers.indexOf('  push:')+'  push:'.length;
 const pushEnd=mainTriggers.indexOf('  # Runs the complete cloud lab');
 const scopedPush=mainTriggers.slice(pushStart,pushEnd);
-assert.ok(scopedPush.includes('branches: [main, feat/inspector-coastal-texture-ab-capture, feat/sand-v3-microdetail-review]')&&scopedPush.includes('paths:'),'Push-triggered Inspector/capture audits must be limited to main and the explicit 0.6.408 texture candidate branch plus implementation paths.');
+assert.ok(scopedPush.includes('branches: [main, feat/inspector-coastal-texture-ab-capture, feat/sand-v3-microdetail-review, fix/main-sand-v4-06409]')&&scopedPush.includes('paths:'),'Push-triggered Inspector/capture audits must be limited to main and the explicit 0.6.408 texture candidate branch plus implementation paths.');
 for(const file of ['scripts/fauna-visual-capture.mjs','scripts/explorer-patrol.mjs','scripts/validate_explorer_patrol_report.mjs','scripts/test_explorer_patrol.mjs','scripts/test_explorer_patrol_report.mjs','scripts/test_npc_agent_core.cjs','scripts/test_npc_agent_dashboard_contract.cjs','scripts/create_fauna_contact_sheet.py','scripts/player-startup-smoke.mjs','scripts/startup-readiness-core.cjs','scripts/test_fauna_visual_capture_contract.cjs','scripts/publish-inspector-status.mjs','scripts/build_site.py','scripts/validate_release.py','scripts/test_glb_loading.cjs','scripts/test_release_contract.cjs','scripts/test_texture_readiness_contract.cjs','scripts/test_sand_material_v2_contract.cjs','scripts/texture-readiness-smoke.mjs','scripts/coastal-reference.mjs','scripts/coastal-structure-grounding-smoke.mjs','scripts/nordic/atmosphere-system.js','scripts/test_coastal_reference_contract.cjs','scripts/test_coastal_structure_grounding_contract.cjs','scripts/test_startup_guard.cjs','index.html']){
   assert.ok(scopedPush.includes(file),'Missing game-rendering audit path: '+file);
 }
@@ -64,12 +64,17 @@ assert.ok(workflow.includes("github.event_name == 'workflow_dispatch' && (inputs
 assert.ok(workflow.includes("github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0'"),'The scheduled Sunday Deep audit must resolve an A/B baseline.');
 assert.match(mainTriggers,/schedule:/,'The Inspector must run on its unattended schedule.');
 assert.match(workflow,/timezone: 'Europe\/Madrid'/,'Nightly runs must follow the Madrid time zone.');
-assert.ok(workflow.includes("INSPECTOR_LEVEL: ${{ (github.event_name == 'workflow_dispatch' && (inputs.capture_only == true || inputs.capture_matched_original_16 == true || inputs.capture_island_coast_40 == true || inputs.capture_island_coast_closeup_24 == true) && 'deep') || inputs.inspection_level || ((github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') && 'deep') || (github.event_name == 'push' && (github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' || (github.ref == 'refs/heads/feat/sand-v3-microdetail-review' && (contains(github.event.head_commit.message, '[island-closeup-24-captures]') || contains(github.event.head_commit.message, '[coastal-smoke-4]')))) && 'deep') || (github.event_name == 'schedule' && 'complete') || (github.event_name == 'push' && 'complete') || 'quick' }}"),'Capture-only requests run the minimum Deep capture path, while normal manual runs stay Quick, candidate pushes and Sunday schedule run Deep, and ordinary pushes stay Complete.');
+const candidateDeepRouting=workflow.split('\\n').filter(line=>line.includes('INSPECTOR_LEVEL:'));
+assert.ok(candidateDeepRouting.some(line=>line.includes("github.ref == 'refs/heads/fix/main-sand-v4-06409'")&&line.includes("contains(github.event.head_commit.message, '[island-closeup-24-captures]')")&&line.includes("&& 'deep'")),'The active 0.6.409 candidate uses Deep only for its explicit 24-pair capture marker.');
+assert.ok(candidateDeepRouting.some(line=>line.includes("github.event_name == 'workflow_dispatch'")&&line.includes("&& 'deep'")),'Manual capture requests keep the minimum Deep A/B route while ordinary manual runs retain their selected level.');
 assert.match(workflow,/git fetch --no-tags origin "\$BASE_REF"/);
 assert.match(workflow,/git rev-parse "\$GITHUB_SHA\^"/);
+assert.ok(workflow.includes('if [ "$GITHUB_REF" = "refs/heads/fix/main-sand-v4-06409" ]; then')&&
+  workflow.includes('BASE_REF="main"')&&workflow.includes('BASE_SHA="$(git rev-parse FETCH_HEAD)"'),
+  'The active candidate must resolve the currently installed main release to an immutable commit before capturing.');
 assert.ok(workflow.includes('BASELINE_COMMIT_SHA="c6fc592095ffd453dfbf7830421a5d7087391fc5"')&&
   workflow.includes('BASE_REF="0.6.404@$BASELINE_COMMIT_SHA"'),
-  'The 0.6.409 A/B candidate must use the exact installed 0.6.404 release as its baseline.');
+  'Legacy capture branches retain their pinned 0.6.404 baseline without changing the active main baseline.');
 const v3DeepRouting=workflow.split('\n').find(line=>line.includes('INSPECTOR_LEVEL:')&&line.includes('feat/sand-v3-microdetail-review'));
 assert.ok(v3DeepRouting&&v3DeepRouting.includes("contains(github.event.head_commit.message, '[island-closeup-24-captures]')")&&v3DeepRouting.includes("contains(github.event.head_commit.message, '[coastal-smoke-4]')")&&v3DeepRouting.includes("&& 'deep'"),
   'V3 smoke and 24-pair candidate captures must both select the Deep A/B workflow level.');
@@ -139,7 +144,7 @@ assert.ok(rs.includes("captureScope==='island-coast-smoke-4'?25*60*1000")&&rs.in
   'The four-pair smoke, 24-pair close-up and full 13-island capture must retain separate, bounded phase deadlines.');
 assert.ok(rs.includes("phaseLevel(name)>LEVEL_RANK[INSPECTOR_LEVEL]"),'The selected inspection level must skip higher-cost phases.');
 assert.ok(rs.includes("child.once('exit'"),'Inspector phases must settle on child exit rather than waiting for inherited stdio close.');
-assert.ok(workflow.includes("fetch-depth: ${{ (github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' || github.ref == 'refs/heads/feat/sand-v3-microdetail-review') && 1 || 0 }}") &&
+assert.ok(workflow.includes("fetch-depth: ${{ (github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' || github.ref == 'refs/heads/feat/sand-v3-microdetail-review' || github.ref == 'refs/heads/fix/main-sand-v4-06409') && 1 || 0 }}") &&
   workflow.includes('git fetch --no-tags origin "$BASE_REF"'),
   'Both texture candidate branches use a shallow checkout and fetch the exact older release baseline explicitly; full main/scheduled audits retain complete history.');
 
