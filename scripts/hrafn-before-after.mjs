@@ -565,8 +565,8 @@ async function buildComparisonShots(page) {
   const closeupMode=captureScope==='full'||captureScope==='island-coast-closeup-24'||captureScope==='island-coast-smoke-4';
   const viewProfiles=[
     // Close, raised views: sand must fill enough of the frame to judge the material, not appear as a distant strip.
-    {id:'surf-foam',label:'Espuma y rompiente',cameraHeight:4.2,targetHeight:.08,cameraOffsetMeters:7.5,targetOffsetMeters:-.6,closeupCameraOffsetMeters:-1.2,closeupTargetOffsetMeters:2.8,closeupCameraHeight:1.15},
-    {id:'wet-dry-transition',label:'Arena húmeda y seca',cameraHeight:7.5,targetHeight:.08,cameraOffsetMeters:6.0,targetOffsetMeters:-5.0,closeupCameraOffsetMeters:-1.2,closeupTargetOffsetMeters:1.4,closeupCameraHeight:.95}
+    {id:'surf-foam',label:'Espuma y rompiente',cameraHeight:4.2,targetHeight:.08,cameraOffsetMeters:7.5,targetOffsetMeters:-.6,closeupCameraOffsetMeters:-3.2,closeupTargetOffsetMeters:3.0,closeupCameraHeight:1.05},
+    {id:'wet-dry-transition',label:'Arena húmeda y seca',cameraHeight:7.5,targetHeight:.08,cameraOffsetMeters:6.0,targetOffsetMeters:-5.0,closeupCameraOffsetMeters:-2.8,closeupTargetOffsetMeters:0.15,closeupCameraHeight:1.0}
   ];
   const selectedIslandNumber=Number.parseInt(process.env.HRAFN_CAPTURE_ISLAND_INDEX||'1',10);
   if(closeupMode&&selectedIslandNumber!==1){
