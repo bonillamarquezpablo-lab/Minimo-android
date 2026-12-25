@@ -117,7 +117,7 @@ assert.match(game,/dryColor\*=1\.0\+\(sandDetailAlbedo-\.5\)\*1\.05\*dryDetailFa
 assert.match(game,/sandRoughness=mix\(sandRoughness,sandDetailRoughness,\.38\*sandDetailFade\)/);
 assert.match(game,/tangentNormal\.xy\+=sandDetailNormal\*1\.18\*dryDetailFade/,'The close-up sand keeps stronger visible microrelief without adding geometry or frame work.');
 assert.match(game,/float humidity=clamp\(max\(wet\*\.82,wetEdge\*\.86\)\*wetSandStrength,0\.0,\.90\)/,'Wet and dry sand must have enough contrast to read clearly in gameplay.');
-assert.match(game,/vec3 wetColor=dryColor\*vec3\(\.76,\.74,\.69\)/,'Wet sand must darken and cool naturally instead of barely changing tone.');
+assert.match(game,/vec3 wetColor=dryColor\*vec3\(\.80,\.77,\.71\)/,'Wet sand must darken and cool naturally instead of barely changing tone.');
 assert.match(game,/dryColor\*=1\.0\+\(sandDetailAlbedo-\.5\)\*1\.05\*dryDetailFade/,'The multi-scale grain must remain visible at the close inspection distance.');
 assert.match(game,/material\.setFloat\('shoreFoamStrength',\.95\)/,'Shore foam on the sand must not be excessively faint.');
 assert.match(game,/normalA\.y=-normalA\.y[\s\S]*normalB\.y=-normalB\.y[\s\S]*normalC\.y=-normalC\.y/);
