@@ -504,8 +504,8 @@ assert.match(workflow,/required_frame_flags = \("sceneReadyWaitMs", "frameEndSig
 // The focused capture batch must see the sand and foam at inspection distance.
 assert.match(capture,/\{id:'surf-foam'[^\n]*closeupCameraOffsetMeters:-3\.2,closeupTargetOffsetMeters:0\.6,closeupCameraHeight:1\.05/,
   'Foam comparison must use the lower, closer shoreline framing so the sand and break are inspectable.');
-assert.match(capture,/\{id:'wet-dry-transition'[^\n]*closeupCameraOffsetMeters:-2\.8,closeupTargetOffsetMeters:0\.15,closeupCameraHeight:1\.0/,
-  'Wet/dry comparison must frame the real wet/dry seam more closely from the landward side.');
+assert.match(capture,/\{id:'wet-dry-transition'[^\n]*closeupCameraOffsetMeters:-5\.5,closeupTargetOffsetMeters:0\.7,closeupCameraHeight:4\.2/,
+  'Wet/dry comparison must frame both the dry and wet sand bands from the landward side.');
 assert.match(capture,/const shoreRadius=island\.r\*\.92/);
 assert.match(capture,/targetRadialDistance=closeupMode\?shoreRadius\+profile\.closeupTargetOffsetMeters/);
 assert.match(capture,/cameraRadialDistance=closeupMode\?shoreRadius\+profile\.closeupCameraOffsetMeters/);
