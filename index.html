@@ -9728,6 +9728,7 @@ function createRealWeapon(type='axe'){
   requestedWaterReflectionIslandIndex=islandIndex;
   const meshSnapshot=scene.meshes.slice();
   const nextRenderList=[];
+  let reflectionLimitDiscardedMeshCount=0;
   const island=islandIndex>=0?land[islandIndex]:null;
   // Keep each reflection scan slice small enough to yield before a long frame can starve
   // the coastal-startup deadline; every eligible mesh still enters the same render list.
@@ -9751,7 +9752,7 @@ function createRealWeapon(type='axe'){
        const center=bounds&&bounds.boundingBox?bounds.boundingBox.centerWorld:(mesh.getAbsolutePosition&&mesh.getAbsolutePosition());
        if(!center)continue;
        const dx=center.x-island.x,dz=center.z-island.z,reach=island.r+26;
-       if(dx*dx+dz*dz<reach*reach)nextRenderList.push(mesh);
+       if(dx*dx+dz*dz<reach*reach){if(nextRenderList.length<180)nextRenderList.push(mesh);else reflectionLimitDiscardedMeshCount++;}
       }catch(_){}
      }
      await yieldWaterReflectionBuildFrame();
@@ -9762,7 +9763,7 @@ function createRealWeapon(type='axe'){
     requestedWaterReflectionIslandIndex=-2;
     console.info('Nordic water reflection island updated',{
      islandIndex,reflectedMeshes:nextRenderList.length,
-     scannedMeshes:meshSnapshot.length,durationMs:Number((performance.now()-startedAt).toFixed(1)),
+     scannedMeshes:meshSnapshot.length,reflectionLimitDiscardedMeshCount,durationMs:Number((performance.now()-startedAt).toFixed(1)),
      mode:'time-sliced-no-quality-reduction'
     });
     return true;
