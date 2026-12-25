@@ -372,22 +372,16 @@
       liveCapturePollTimer=null;liveCapturePollKey='';
       return;
     }
-    const liveInterval=run.status==='in_progress'?3500:60000;
+    const liveInterval=run.status==='in_progress'?3500:0;
     const pollKey=runId+':'+run.status;
     if(liveCapturePollKey===pollKey&&liveCapturePollTimer)return;
     if(liveCapturePollTimer)window.clearInterval(liveCapturePollTimer);
+    liveCapturePollTimer=null;
     liveCapturePollKey=pollKey;
-    const refreshLive=async()=>{
-      if(liveCapturePollBusy||document.visibilityState!=='visible')return;
-      liveCapturePollBusy=true;
-      try{
-        const snapshot=await fetchLiveCaptureProgress(run);
-        if(snapshot)renderLiveCapturePreview();
-      }finally{liveCapturePollBusy=false;}
-    };
     if(liveCaptureProgressRunId===runId&&liveCaptureProgressData)renderLiveCapturePreview();
-    refreshLive();
-    liveCapturePollTimer=window.setInterval(refreshLive,liveInterval);
+    if(liveInterval>0){
+      liveCapturePollTimer=window.setInterval(()=>refreshDashboard(false),liveInterval);
+    }
   }
   async function fetchComparisonIndex(runId){
     const id=String(runId||'');
@@ -1937,7 +1931,7 @@
       renderZonePicker(zones,selectedZone);
       renderIslandGallery(data);
       const island=Number.isInteger(selectedZone.islandIndex)?' · Isla '+(selectedZone.islandIndex+1):'';
-      $('compareZoneMeta').textContent=(selectedZone.label||selectedZone.id)+island+' · cámara y hora sincronizadas en ambos builds';
+      $('compareZoneMeta').textContent=(selectedZone.label||selectedZone.id)+island+' · hora registrada y cámara comprobada frente a la solicitud';
       const phaseRows=selectedZone.phases||selectedPreviews?.phases||[];
       const usablePhase=row=>!!(row?.before?.cameraVerified&&row?.after?.cameraVerified&&
         getPhaseCaptureUrl(selectedPreviews,'before',row.id)&&getPhaseCaptureUrl(selectedPreviews,'after',row.id));
@@ -1957,7 +1951,9 @@
       const ready=!!cameraVerified(selectedPhase)&&!!phaseBeforeUrl&&!!phaseAfterUrl;
       const setCompareText=(id,value)=>{const target=$(id);if(target)target.textContent=value;};
       const phaseIndexForHeading=PHASES.findIndex(phase=>phase.id===activePhase);
-      const phaseComparison=selectedPhase?.comparison||{};
+      const comparison=selectedPhase?.comparison||{};
+      const phaseComparison=comparison;
+      const sandRegion=comparison?.sandRegion?.status==='measured'&&Number.isFinite(Number(comparison?.sandRegion?.changedPixelRatio))?comparison.sandRegion:null;
       const measuredZoneRatios=phaseRows.map(row=>row?.comparison?.changedPixelRatio).filter(value=>value!==null&&value!==undefined&&Number.isFinite(Number(value))).map(Number);
       const zoneAverage=selectedZone.averageChangedPixelRatio!==null&&selectedZone.averageChangedPixelRatio!==undefined
         ?Number(selectedZone.averageChangedPixelRatio)
@@ -1968,9 +1964,15 @@
       setCompareText('compareCaptureState',availablePhases===phaseRows.length&&phaseRows.length>0?'Completa':availablePhases>0?'Parcial':'Pendiente');
       setCompareText('compareCaptureStateNote',availablePhases+' de '+phaseRows.length+' horas verificadas');
       setCompareText('compareOverallStatus',ready?'COMPARACIÓN DISPONIBLE':availablePhases?'EVIDENCIA PARCIAL':'ESPERANDO CAPTURAS');
+      setCompareText('compareChangedHeading','Imagen completa · píxeles diferentes');
+      setCompareText('compareSandHeading','Arena · diferencia dentro de la máscara mineral');
       setCompareText('compareChangedRatio',phaseComparison.changedPixelRatio!==null&&phaseComparison.changedPixelRatio!==undefined?number(Number(phaseComparison.changedPixelRatio)*100,1)+'%':'—');
       setCompareText('compareChangedPixels',phaseComparison.changedPixels!==null&&phaseComparison.changedPixels!==undefined?number(phaseComparison.changedPixels,0)+' de '+number(phaseComparison.totalPixels,0)+' píxeles':'Sin medición disponible');
-      setCompareText('compareCameraStatus',cameraVerified(selectedPhase)?'Verificada en ambos builds':'Pendiente de verificar');
+      setCompareText('compareSandChangedRatio',sandRegion?number(Number(sandRegion.changedPixelRatio)*100,1)+'%':'Sin medición disponible');
+      setCompareText('compareSandChangedPixels',sandRegion?number(sandRegion.changedPixels,0)+' de '+number(sandRegion.maskPixelCount,0)+' píxeles de la máscara':'Sin medición de arena');
+      setCompareText('compareSandCoverage',sandRegion?number(sandRegion.maskCoveragePct,1)+'% de la imagen':'—');
+      setCompareText('compareSandMeanDelta',sandRegion?number(sandRegion.meanAbsoluteRgbDelta,2)+' / 255 RGB':'—');
+      setCompareText('compareCameraStatus',cameraVerified(selectedPhase)?'Lectura válida en ambos builds; sin referencia externa':'Pendiente de verificar');
       setCompareText('compareMeanDelta',phaseComparison.meanAbsoluteRgbDelta!==null&&phaseComparison.meanAbsoluteRgbDelta!==undefined?number(phaseComparison.meanAbsoluteRgbDelta,2)+' / 255 RGB':'—');
       setCompareText('compareEdgeDelta',phaseComparison.edgeEnergyDeltaPct!==null&&phaseComparison.edgeEnergyDeltaPct!==undefined?(Number(phaseComparison.edgeEnergyDeltaPct)>0?'+':'')+number(phaseComparison.edgeEnergyDeltaPct,1)+'%':'—');
       setCompareText('compareCaptureStatus',ready?'Lista · cámara verificada':'No disponible para esta hora');
