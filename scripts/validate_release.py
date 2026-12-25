@@ -795,7 +795,9 @@ def main() -> None:
         "const meshSnapshot=scene.meshes.slice();",
         "const batchSize=isTouchDevice?24:40;",
         "await yieldWaterReflectionBuildFrame();",
-        "mode:'time-sliced-no-quality-reduction'",
+        "const MAX_WATER_REFLECTION_MESHES=180;",
+        "if(nextRenderList.length>=MAX_WATER_REFLECTION_MESHES){reflectionLimitDiscardedMeshCount++;return false;}",
+        "mode:'time-sliced-180-mesh-cap'",
         "nordicWaterMirror.renderList=nextRenderList",
     )
     missing_mobile_gpu_budget = [marker for marker in mobile_gpu_budget_markers if marker not in index_html]
@@ -1078,7 +1080,7 @@ def main() -> None:
         fail("La hierba instanciada debe actualizarse en ambos perfiles y limitarse a la isla activa.")
     if "function syncNordicWaterReflectionIsland()" not in index_html or "syncNordicWaterReflectionIsland();" not in index_html or "activeWaterReflectionIslandIndex" not in index_html:
         fail("El espejo del agua debe actualizarse solo con la isla activa.")
-    if "const mirrorSize=isTouchDevice?(isConstrainedMobile?384:640):1024" not in index_html or "nordicWaterMirror.updateSamplingMode(B.Texture.TRILINEAR_SAMPLINGMODE)" not in index_html or "anisotropicFilteringLevel=Math.min(8,maxAnisotropy)" not in index_html or "const meshSnapshot=scene.meshes.slice();" not in index_html or "const batchSize=isTouchDevice?24:40;" not in index_html or "await yieldWaterReflectionBuildFrame();" not in index_html or "mode:'time-sliced-no-quality-reduction'" not in index_html or "nordicWaterMirror.renderList=nextRenderList" not in index_html or "nordicWaterMirror.refreshRate=isTouchDevice?12:8" not in index_html:
+    if "const mirrorSize=isTouchDevice?(isConstrainedMobile?384:640):1024" not in index_html or "nordicWaterMirror.updateSamplingMode(B.Texture.TRILINEAR_SAMPLINGMODE)" not in index_html or "anisotropicFilteringLevel=Math.min(8,maxAnisotropy)" not in index_html or "const meshSnapshot=scene.meshes.slice();" not in index_html or "const batchSize=isTouchDevice?24:40;" not in index_html or "await yieldWaterReflectionBuildFrame();" not in index_html or "const MAX_WATER_REFLECTION_MESHES=180;" not in index_html or "if(nextRenderList.length>=MAX_WATER_REFLECTION_MESHES){reflectionLimitDiscardedMeshCount++;return false;}" not in index_html or "mode:'time-sliced-180-mesh-cap'" not in index_html or "nordicWaterMirror.renderList=nextRenderList" not in index_html or "nordicWaterMirror.refreshRate=isTouchDevice?12:8" not in index_html:
         fail("El reflejo de Calidad debe conservar la resolución, el presupuesto visual y la cadencia originales.")
     if "renderPipeline.samples=Math.max(1,Math.min(qualityLabEnabled?qualityLabRequestedMsaa:(isTouchDevice?(highHeadroomQualityMobile?2:1):4),maxSamples))" not in index_html or "renderPipeline.sharpen.edgeAmount=.34" not in index_html or "shadowMap.refreshRate=isConstrainedMobile?14:(isPerformanceMode?10:(highHeadroomQualityMobile?10:4))" not in index_html:
         fail("El perfil móvil de gama alta debe usar MSAA nativo, nitidez moderada, sombras cacheadas y reflejos filtrados.")
