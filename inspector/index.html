@@ -306,6 +306,36 @@
         <a href="#evidenceGrid">Evidencias</a>
         <a href="#telemetria">Rendimiento</a>
       </nav>
+      <article class="capture-live-preview" id="liveCapturePreview" hidden aria-labelledby="liveCaptureTitle">
+        <header class="capture-live-preview-head">
+          <div>
+            <span class="capture-lab-kicker">CAPTURA AUTOMÁTICA · ISLA 1</span>
+            <h3 id="liveCaptureTitle">Comparación en directo</h3>
+            <p id="liveCapturePairLabel">Esperando la primera pareja de imágenes verificadas…</p>
+          </div>
+          <span class="capture-live-status" id="liveCaptureStatus">EN ESPERA</span>
+        </header>
+        <div class="capture-live-progress" role="progressbar" aria-label="Progreso de capturas" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <span id="liveCaptureProgressBar"></span>
+        </div>
+        <div class="capture-live-progress-text" id="liveCaptureProgressText">0% · ANTES 0 · DESPUÉS 0</div>
+        <div class="capture-live-preview-grid">
+          <figure>
+            <figcaption>ANTES · 0.6.404</figcaption>
+            <div class="capture-live-image-wrap">
+              <img id="liveBeforePreview" alt="Captura ANTES de la misma cámara" loading="lazy">
+              <span class="capture-live-placeholder" id="liveBeforePlaceholder">Esperando imagen verificada…</span>
+            </div>
+          </figure>
+          <figure>
+            <figcaption>DESPUÉS · 0.6.409</figcaption>
+            <div class="capture-live-image-wrap">
+              <img id="liveAfterPreview" alt="Captura DESPUÉS de la misma cámara" loading="lazy">
+              <span class="capture-live-placeholder" id="liveAfterPlaceholder">Esperando imagen verificada…</span>
+            </div>
+          </figure>
+        </div>
+      </article>
       <article class="panel compare-panel capture-lab">
         <header class="capture-lab-hero">
           <div class="capture-lab-heading">
