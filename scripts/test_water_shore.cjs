@@ -49,8 +49,8 @@ assert.match(html,/windRillCrest=smoothstep\(\.57,\.91,windRill\)/,
   'Dry beach relief must preserve broken wind-ripple crests.');
 assert.match(html,/windRillTrough=1\.0-smoothstep\(\.08,\.43,windRill\)/,
   'Dry beach relief must preserve soft ripple troughs.');
-assert.match(html,/vec3 wetColor=dryColor\*vec3\(\.80,\.77,\.71\)/,
-  'The wet sand must remain naturally darker than dry sand.');
+assert.match(html,/vec3 wetColor=dryColor\*vec3\(\.74,\.78,\.84\)\+vec3\(\.006,\.009,\.014\)/,
+  'The wet sand must remain darker and cooler than dry sand, with a subtle damp-sand tint.');
 assert.match(html,/function makeCoastalSandNormalMap\(source\)/,
   'V2 sand must generate a matching normal map from its own albedo.');
 assert.match(html,/const texCoastalSandNormalFallback=makeCoastalSandNormalMap\(texCoastalSandFallback\)/,
