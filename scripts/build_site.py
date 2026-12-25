@@ -8216,32 +8216,27 @@ function getWorldPhaseTimingSnapshot(){
     runtime_attributes = runtime_tag_source[len("<script"):runtime_open_end].strip()
     runtime_source = runtime_tag_source[runtime_open_end + 1:-len("</script>")]
 
-    # Final safety gate after all HTML transforms: the three wildlife files are
-    # prefetched concurrently during loading, then consumed/imported one at a time.
-    # Each compressed Blob must be released before the next species is mounted.
+    # Final safety gate after all HTML transforms: wildlife models are prefetched
+    # during loading, then consumed and mounted one species at a time.
     wildlife_prefetch_marker = "const startupCriticalModelPrefetchEntries=["
     wildlife_prefetch_launch_marker = "startupCriticalModelPrefetchEntries.forEach(([url,label])=>{void prefetchStartupCriticalModel(url,label);});"
     wildlife_instantiator_marker = "const instantiateKind=async kind=>{"
     wildlife_import_marker = "for(const kind of kinds)await instantiateKind(kind);"
-    wildlife_blob_release_marker = "wildlifeBlobs.delete(kind);"
     wildlife_instantiator_start = runtime_source.find(wildlife_instantiator_marker)
-    wildlife_import_start = runtime_source.find(wildlife_import_marker, wildlife_instantiator_start)
-    wildlife_release_start = runtime_source.find(wildlife_blob_release_marker, wildlife_instantiator_start)
-    wildlife_instantiator_end = runtime_source.find("\n  };", wildlife_instantiator_start)
+    wildlife_download_at = runtime_source.find("const blob=await downloadWildlifeBlob(kind);", wildlife_instantiator_start)
+    wildlife_store_at = runtime_source.find("wildlifeBlobs.set(kind,blob);", wildlife_instantiator_start)
+    wildlife_import_at = runtime_source.find("instantiateWildlifeAnimal(", wildlife_instantiator_start)
+    wildlife_finally_at = runtime_source.find("finally{", wildlife_instantiator_start)
+    wildlife_release_at = runtime_source.find("wildlifeBlobs.delete(kind);", wildlife_instantiator_start)
+    wildlife_import_loop_at = runtime_source.find(wildlife_import_marker, wildlife_instantiator_start)
     if (wildlife_prefetch_marker not in runtime_source or wildlife_prefetch_launch_marker not in runtime_source or
-            wildlife_instantiator_start < 0 or wildlife_import_start < wildlife_instantiator_start or
-            wildlife_release_start < wildlife_instantiator_start or
-            wildlife_instantiator_end < wildlife_release_start or wildlife_import_start < wildlife_instantiator_end):
-        raise SystemExit("El runtime debe precargar la fauna durante el arranque, montarla especie a especie y liberar cada Blob antes de continuar.")
-    wildlife_species_stage = runtime_source[wildlife_instantiator_start:wildlife_instantiator_end]
-    if ("await downloadWildlifeBlob(kind)" not in wildlife_species_stage or
-            "wildlifeBlobs.set(kind,blob)" not in wildlife_species_stage or
-            "instantiateWildlifeAnimal(" not in wildlife_species_stage or
-            "finally{" not in wildlife_species_stage or
-            "wildlifeBlobs.delete(kind);" not in wildlife_species_stage):
-        raise SystemExit("Cada especie debe descargarse/consumirse, montarse y liberar su Blob dentro de la misma tarea.")
+            wildlife_instantiator_start < 0 or wildlife_download_at < wildlife_instantiator_start or
+            wildlife_store_at <= wildlife_download_at or wildlife_import_at <= wildlife_store_at or
+            wildlife_finally_at <= wildlife_import_at or wildlife_release_at <= wildlife_finally_at or
+            wildlife_import_loop_at <= wildlife_release_at):
+        raise SystemExit("El runtime debe precargar los modelos durante el arranque, y después descargar, guardar, importar y liberar cada especie antes de continuar.")
     if "await Promise.all(kinds.map(async kind=>" in runtime_source:
-        raise SystemExit("La importación y la retención de Blob de la fauna deben permanecer secuenciales.")
+        raise SystemExit("La retención e importación de los GLB terrestres debe permanecer secuencial.")
     if "kindTrace.state='importing';" not in runtime_source or "kindTrace.state='ready';" not in runtime_source:
         raise SystemExit("El runtime externalizado perdió la telemetría de importación secuencial de fauna.")
     if "window.__ELSN_WILDLIFE_STARTUP_TRACE__" not in runtime_source:
