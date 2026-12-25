@@ -248,9 +248,11 @@ assert.ok(buildSite.includes("highHeadroomQualityMobile?2048:1024"),"High-headro
 assert.ok(indexHtml.includes("const meshSnapshot=scene.meshes.slice();") &&
   indexHtml.includes("const batchSize=isTouchDevice?24:40;") &&
   indexHtml.includes("await yieldWaterReflectionBuildFrame();") &&
-  indexHtml.includes("mode:'time-sliced-no-quality-reduction'") &&
+  indexHtml.includes("const MAX_WATER_REFLECTION_MESHES=180;") &&
+  indexHtml.includes("if(nextRenderList.length>=MAX_WATER_REFLECTION_MESHES){reflectionLimitDiscardedMeshCount++;return false;}") &&
+  indexHtml.includes("mode:'time-sliced-180-mesh-cap'") &&
   indexHtml.includes("nordicWaterMirror.renderList=nextRenderList"),
-  "Water reflections must keep every original scene detail while building their full list in small time-sliced batches.");
+  "Water reflections must cap the complete active-island render list at 180 entries and build it in small time-sliced batches.");
 assert.ok(buildSite.includes("renderPipeline.sharpen.edgeAmount=.34") && buildSite.includes("renderPipeline.samples=Math.max(1,Math.min(qualityLabEnabled?qualityLabRequestedMsaa:(isTouchDevice?(highHeadroomQualityMobile?2:1):4),maxSamples))"),"Mobile quality uses native 2x MSAA and restrained sharpening.");
 assert.ok(buildSite.includes("nordicWaterMirror.refreshRate=isTouchDevice?12:8"),"Mobile water reflections must be throttled to protect frame time.");
 assert.ok(buildSite.includes("highHeadroomQualityMobile,reportedMemory"),"The atmosphere system must receive the detected flagship GPU tier.");
