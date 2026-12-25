@@ -3331,7 +3331,7 @@ html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativ
     margin:0 0 2px!important;padding:2px!important;border-radius:8px!important;
   }
   html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa>.capture-nav-tabs button{
-    min-height:25px!important;padding:3px 1px!important;font-size:.48rem!important;
+    min-height:29px!important;padding:4px 2px!important;font-size:.54rem!important;
   }
   html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureViewCompare{
     padding:0!important;
@@ -3359,10 +3359,10 @@ html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativ
     display:flex!important;align-items:baseline!important;gap:4px!important;text-align:center!important;
   }
   html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-build-pair small{
-    font-size:.48rem!important;letter-spacing:.04em!important;
+    font-size:.52rem!important;letter-spacing:.04em!important;
   }
   html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-build-pair strong{
-    font-size:.66rem!important;line-height:1!important;
+    font-size:.71rem!important;line-height:1!important;
   }
   /* Keep the selector, but remove labels repeated by the selected value itself. */
   html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-zone-select-inline{
@@ -3386,7 +3386,7 @@ html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativ
     display:block!important;min-width:0!important;
   }
   html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-zone-trigger strong{
-    display:block!important;font-size:.61rem!important;font-weight:750!important;line-height:1.15!important;
+    display:block!important;font-size:.67rem!important;font-weight:750!important;line-height:1.15!important;
   }
   /* The active time is already shown by the selected hour button. */
   html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-active-heading{
@@ -3400,10 +3400,10 @@ html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativ
   }
   html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-phase-compact .capture-phase-card{
     display:flex!important;align-items:center!important;justify-content:center!important;
-    min-width:0!important;min-height:29px!important;padding:3px 1px!important;
+    min-width:0!important;min-height:31px!important;padding:4px 1px!important;
   }
   html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-phase-compact .capture-phase-card-copy strong{
-    font-size:.57rem!important;line-height:1!important;
+    font-size:.62rem!important;line-height:1!important;
   }
   /* Preserve all three viewer actions without the extra instructions above them. */
   html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-viewer-toolbar{
@@ -3414,11 +3414,11 @@ html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativ
     display:none!important;
   }
   html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-viewer-tools{
-    display:flex!important;justify-content:flex-end!important;gap:4px!important;width:100%!important;
+    display:flex!important;justify-content:flex-start!important;gap:4px!important;width:100%!important;
   }
   html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-tool-button,
   html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-save-menu>summary{
-    min-height:27px!important;padding:4px 7px!important;font-size:.52rem!important;
+    min-height:30px!important;padding:4px 8px!important;font-size:.57rem!important;
   }
   html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-compare-stage{
     width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;
@@ -3447,11 +3447,11 @@ html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativ
   }
   html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-presets button,
   html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-reset-button{
-    min-height:23px!important;padding:3px 6px!important;font-size:.48rem!important;
+    min-height:26px!important;padding:3px 7px!important;font-size:.53rem!important;
   }
   html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-difference-toggle{
     display:inline-flex!important;align-items:center!important;gap:3px!important;
-    font-size:.46rem!important;white-space:nowrap!important;
+    font-size:.51rem!important;white-space:nowrap!important;
   }
   /* More island previews fit in the horizontal gallery, with their labels intact. */
   html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-recent-section{
@@ -3464,10 +3464,10 @@ html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativ
     display:none!important;
   }
   html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-recent-heading h3{
-    margin:0!important;font-size:.68rem!important;line-height:1!important;
+    margin:0!important;font-size:.72rem!important;line-height:1!important;
   }
   html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-recent-heading>span{
-    font-size:.46rem!important;
+    font-size:.50rem!important;
   }
   html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-recent-grid.capture-island-carousel{
     display:grid!important;grid-auto-flow:column!important;grid-auto-columns:minmax(94px,26vw)!important;
@@ -3481,16 +3481,16 @@ html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativ
     aspect-ratio:16/9!important;border-radius:5px!important;
   }
   html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-island-card .capture-recent-image>span{
-    right:2px!important;bottom:2px!important;padding:2px 3px!important;font-size:.34rem!important;
+    right:2px!important;bottom:2px!important;padding:2px 3px!important;font-size:.39rem!important;
   }
   html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-island-card .capture-recent-card-copy{
     display:grid!important;gap:1px!important;
   }
   html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-island-card .capture-recent-card-copy strong{
-    font-size:.55rem!important;line-height:1.05!important;
+    font-size:.62rem!important;line-height:1.05!important;
   }
   html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-island-card .capture-recent-card-copy small{
-    font-size:.42rem!important;line-height:1.05!important;
+    font-size:.48rem!important;line-height:1.05!important;
   }
   html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-island-card .capture-recent-card-copy .capture-island-version{
     display:none!important;
@@ -3501,6 +3501,6 @@ html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativ
   }
   html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-selection-details>summary,
   html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-metrics>summary{
-    min-height:26px!important;padding:4px 7px!important;font-size:.49rem!important;
+    min-height:28px!important;padding:5px 8px!important;font-size:.53rem!important;
   }
 }
