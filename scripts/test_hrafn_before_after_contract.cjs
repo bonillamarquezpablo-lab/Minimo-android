@@ -502,7 +502,7 @@ assert.match(workflow,/required_frame_flags = \("sceneReadyWaitMs", "frameEndSig
 
 // A verified UI/camera test pass permits the bounded Island 1 shoreline recapture.
 // The focused capture batch must see the sand and foam at inspection distance.
-assert.match(capture,/\{id:'surf-foam'[^\n]*closeupCameraOffsetMeters:-3\.2,closeupTargetOffsetMeters:\.6,closeupCameraHeight:1\.05/,
+assert.match(capture,/\{id:'surf-foam'[^\n]*closeupCameraOffsetMeters:-3\.2,closeupTargetOffsetMeters:0\.6,closeupCameraHeight:1\.05/,
   'Foam comparison must use the lower, closer shoreline framing so the sand and break are inspectable.');
 assert.match(capture,/\{id:'wet-dry-transition'[^\n]*closeupCameraOffsetMeters:-2\.8,closeupTargetOffsetMeters:0\.15,closeupCameraHeight:1\.0/,
   'Wet/dry comparison must frame the real wet/dry seam more closely from the landward side.');
