@@ -105,7 +105,7 @@ const captureStatusPosition=html.indexOf('id="compareImportStatus"');
 const captureBackupPosition=html.indexOf('<details class="capture-selection-details">');
 assert.ok(captureStatusPosition>=0&&captureBackupPosition>captureStatusPosition,"The automatic capture status must stay visible above the collapsed optional ZIP backup.");
 assert.ok(html.includes("Las comparaciones nuevas se guardan automáticamente aquí. No tienes que importar archivos."),"The Capturas introduction must explain that new comparisons are loaded automatically, not taken manually.");
-assert.ok(js.includes("const automaticStatus=$('compareImportStatus')")&&js.includes("publishedReady"),"The visible capture status must be updated from the verified published comparison.");
+assert.ok(app.includes("const automaticStatus=$('compareImportStatus')")&&app.includes("publishedReady"),"The visible capture status must be updated from the verified published comparison.");
 
 assert.ok(html.includes('data-capture-tab="all"')&&html.includes('data-capture-tab="comparativas"')&&html.includes('data-capture-tab="evidencias"')&&html.includes('data-capture-tab="rendimiento"'),"Capturas must expose the four compact workspace tabs.");
 for(const marker of ["captureAllLiveSlot","captureQuickCaptureSlot","captureComparisonSlot","captureEvidenceSlot","captureRecentEvidenceSlot","capturePerformanceSlot"])
