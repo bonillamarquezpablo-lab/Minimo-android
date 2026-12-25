@@ -22,7 +22,7 @@ assert.match(smoke,/externalWaitLimitMs:EXTERNAL_READINESS_WAIT_MS/,'A stalled r
 assert.match(smoke,/attempting direct frame capture/,'The smoke must preserve a camera frame when render readiness does not converge.');
 assert.match(smoke,/capture boat-approach frame after scene audit/,'The offshore camera image must be saved before texture readiness or diagnostics can hang.');
 assert.match(smoke,/capturePng\(page,true,false\)/,'The offshore frame must be preserved through the bounded post-failure capture path.');assert.match(smoke,/capturePng\(page,true,false\)/);assert.match(smoke,/playwright-composited-page/);assert.match(smoke,/page\.screenshot\(\{type:'png',fullPage:false,animations:'disabled'\}\)/);assert.match(smoke,/playwright-composited-page-retry/);assert.match(smoke,/await delay\(12000\)/);assert.match(smoke,/productionDataModified:false/);assert.ok(smoke.includes('SCRIPT_STARTED_AT'));assert.ok(smoke.includes('const requestMeta=new WeakMap(),requestStarted=new WeakMap();'));assert.ok(!smoke.includes('navigationStarted'));
-assert.match(workflow,/timeout-minutes: 180/);
+assert.match(workflow,/timeout-minutes: 360/,'The focused capture workflow retains the current six-hour ceiling for exact baseline builds and bounded texture inspection.');
 assert.match(workflow,/node scripts\/run-unified-inspector\.mjs/);
 assert.match(workflow,/texture-readiness-smoke\.mjs/);
 assert.match(smoke,/http-error/);
