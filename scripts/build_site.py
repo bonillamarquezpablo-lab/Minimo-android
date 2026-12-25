@@ -4769,20 +4769,20 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
    try{
     for(const item of specs){
      const spec=item.spec,modelStarted=performance.now(),animal=await instantiateWildlifeAnimal(spec.kind,spec.x,spec.z,spec.size,item.sourceIndex,spec.homeIslandIndex);
-     if(!animal)throw new Error('RECURSO OBLIGATORIO: no se pudo montar '+spec.kind+' en la isla '+spec.homeIslandIndex+'.');
-     wildlifeReadinessRecords.push({kind:spec.kind,state:'ready',island:spec.homeIslandIndex,meshes:animal.meshCount,skinnedVertices:animal.skinnedVertexCount,skinningMode:animal.skinningMode||'unknown',skinRoots:animal.skinRoots||[],bones:animal.skeletonBoneCount,textures:animal.textureReadiness.count,textureWaitMs:animal.textureReadiness.waitedMs});
+     if(!animal)throw new Error('RECURSO OBLIGATORIO: no se pudo montar '+spec.kind+' en la isla '+spec.homeIslandIndex+'.');\\n   wildlifeReadinessRecords.push({kind:spec.kind,state:'ready',island:spec.homeIslandIndex,meshes:animal.meshCount,skinnedVertices:animal.skinnedVertexCount,skinningMode:animal.skinningMode||'unknown',skinRoots:animal.skinRoots||[],bones:animal.skeletonBoneCount,textures:animal.textureReadiness.count,textureWaitMs:animal.textureReadiness.waitedMs});
      ambientFauna.push(animal);loaded++;completedSpecs++;trace.loaded=loaded;
      kindTrace.state='ready';kindTrace.meshes=animal.meshCount;kindTrace.skinnedVertices=animal.skinnedVertexCount;kindTrace.bones=animal.skeletonBoneCount;kindTrace.textures=animal.textureReadiness.count;
      recordStartupTask('Fauna GLB '+spec.kind+' #'+item.sourceIndex,modelStarted,performance.now(),'ready',{island:spec.homeIslandIndex});
      if(completedSpecs<wildlifeSpawnSpecs.length)await yieldStartupFrame();
     }
    }finally{
+    // Drop this species' compressed source before downloading the next species.
     wildlifeBlobs.delete(kind);
    }
   };
   try{
-   // Keep the complete animal pipeline sequential: one species download, one rig import,
-   // one safe spawn, then the next species. This bounds peak compressed-GLB memory on mobile.
+   // Download, import, mount and release one species before starting the next.
+   // This bounds peak compressed-GLB memory without changing render quality.
    for(const kind of kinds)await instantiateKind(kind);
    if(loaded!==wildlifeSpawnSpecs.length)throw new Error('RECURSO OBLIGATORIO: fauna incompleta '+loaded+'/'+wildlifeSpawnSpecs.length+'.');
    trace.state='ready';trace.finishedAt=new Date().toISOString();trace.loaded=loaded;
@@ -8206,24 +8206,27 @@ function getWorldPhaseTimingSnapshot(){
     runtime_attributes = runtime_tag_source[len("<script"):runtime_open_end].strip()
     runtime_source = runtime_tag_source[runtime_open_end + 1:-len("</script>")]
 
-    # Final safety gate after all HTML transforms: network downloads may overlap,
-    # but the expensive Babylon GLB rig imports must remain strictly sequential.
+    # Final safety gate after all HTML transforms: every species must be downloaded,
+    # imported, and have its compressed source Blob released before the next species.
     # This validates the generated runtime (not only the HTML template) before publishing.
-    wildlife_download_marker = "const wildlifeDownloads=await Promise.all(kinds.map(async kind=>{"
     wildlife_instantiator_marker = "const instantiateKind=async kind=>{"
     wildlife_import_marker = "for(const kind of kinds)await instantiateKind(kind);"
     wildlife_blob_release_marker = "wildlifeBlobs.delete(kind);"
-    wildlife_download_start = runtime_source.find(wildlife_download_marker)
-    wildlife_instantiator_start = runtime_source.find(wildlife_instantiator_marker, wildlife_download_start)
+    wildlife_instantiator_start = runtime_source.find(wildlife_instantiator_marker)
     wildlife_import_start = runtime_source.find(wildlife_import_marker, wildlife_instantiator_start)
     wildlife_release_start = runtime_source.find(wildlife_blob_release_marker, wildlife_instantiator_start)
-    if (wildlife_download_start < 0 or wildlife_instantiator_start < wildlife_download_start or
-            wildlife_import_start < wildlife_instantiator_start or
-            wildlife_release_start < wildlife_instantiator_start or wildlife_release_start >= wildlife_import_start):
-        raise SystemExit("El runtime externalizado debe descargar la fauna en paralelo, liberar cada Blob dentro de su importación y ejecutar el bucle de rigs en serie.")
-    wildlife_download_stage = runtime_source[wildlife_download_start:wildlife_instantiator_start]
-    if "await downloadWildlifeBlob(kind)" not in wildlife_download_stage or "instantiateWildlifeAnimal(" in wildlife_download_stage:
-        raise SystemExit("La descarga paralela de fauna no debe importar ni montar rigs dentro de sus tareas concurrentes.")
+    wildlife_instantiator_end = runtime_source.find("};", wildlife_instantiator_start)
+    if (wildlife_instantiator_start < 0 or wildlife_import_start < wildlife_instantiator_start or
+            wildlife_release_start < wildlife_instantiator_start or
+            wildlife_release_start >= wildlife_instantiator_end or wildlife_instantiator_end >= wildlife_import_start):
+        raise SystemExit("El runtime externalizado debe completar cada especie y liberar su Blob antes de iniciar la siguiente.")
+    wildlife_species_stage = runtime_source[wildlife_instantiator_start:wildlife_instantiator_end]
+    if ("await downloadWildlifeBlob(kind)" not in wildlife_species_stage or
+            "wildlifeBlobs.set(kind,blob)" not in wildlife_species_stage or
+            "instantiateWildlifeAnimal(" not in wildlife_species_stage):
+        raise SystemExit("La descarga, el montaje y la liberación de cada especie deben ejecutarse dentro de la misma tarea secuencial.")
+    if "await Promise.all(kinds.map(async kind=>" in runtime_source:
+        raise SystemExit("La carga de fauna no puede descargar varias especies a la vez.")
     if "kindTrace.state='importing';" not in runtime_source or "kindTrace.state='ready';" not in runtime_source:
         raise SystemExit("El runtime externalizado perdió la telemetría de importación secuencial de fauna.")
     if "window.__ELSN_WILDLIFE_STARTUP_TRACE__" not in runtime_source:
