@@ -3,7 +3,7 @@
   "runId": "51713605211",
   "status": "running",
   "startedAt": "2026-12-25T03:02:00.594Z",
-  "updatedAt": "2026-12-25T03:14:15.190Z",
+  "updatedAt": "2026-12-25T03:14:19.629Z",
   "capturePlan": {
     "scope": "island-coast-closeup-24",
     "framesPerBuild": 24,
@@ -16,7 +16,7 @@
     ]
   },
   "progress": {
-    "updatedAt": "2026-12-25T03:14:15.139Z",
+    "updatedAt": "2026-12-25T03:14:19.578Z",
     "stage": "after",
     "beforeVerified": 24,
     "afterVerified": 20,
@@ -29,7 +29,7 @@
       "coast-island-01-wet-dry-transition-view-03/midnight"
     ],
     "percent": 91.7,
-    "elapsedMs": 734545,
+    "elapsedMs": 738984,
     "averageCaptureMs": 7236,
     "remainingFrames": 4,
     "estimatedRemainingMs": 28944,
@@ -821,6 +821,47 @@
       "beforeUrl": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/live/runs/51713605211/coast-island-01-surf-foam-view-03/dusk-before.jpg",
       "afterUrl": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/live/runs/51713605211/coast-island-01-surf-foam-view-03/dusk-after.jpg",
       "updatedAt": "2026-12-25T03:14:06.833Z"
+    },
+    {
+      "zoneId": "coast-island-01-surf-foam-view-03",
+      "phaseId": "midnight",
+      "islandIndex": 0,
+      "zoneLabel": "Isla 01 — Espuma y rompiente — encuadre 3/3",
+      "hour": 0,
+      "cameraVerified": true,
+      "camera": {
+        "x": 47.86625237952689,
+        "y": 1.05,
+        "z": 20.318018681442243,
+        "targetX": 53.573382470932025,
+        "targetY": 0.08,
+        "targetZ": 22.740551678075743
+      },
+      "cameraFingerprint": "0f115d865166aa5a6db03a18963802de832cecfd02063caf14cb63a8132ca3ff",
+      "plannedCameraFingerprint": "cb1db8f2e2f3c7700eaefb03abc2752860f2d1134d363434d5dc27004fabb835",
+      "cameraReadback": {
+        "source": "game-owned-capture-camera",
+        "sceneName": "game-scene",
+        "activeCameraName": "thirdPerson",
+        "activeCameraMatchesCapture": true,
+        "captureLocked": true,
+        "cameraMode": "free",
+        "camera": {
+          "x": 47.86625,
+          "y": 1.05,
+          "z": 20.31802
+        },
+        "target": {
+          "x": 53.57338,
+          "y": 0.08,
+          "z": 22.74055
+        },
+        "requestedAtMs": 310879,
+        "renderedFrames": 24
+      },
+      "beforeUrl": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/live/runs/51713605211/coast-island-01-surf-foam-view-03/midnight-before.jpg",
+      "afterUrl": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/live/runs/51713605211/coast-island-01-surf-foam-view-03/midnight-after.jpg",
+      "updatedAt": "2026-12-25T03:14:19.578Z"
     }
   ],
   "builds": {
