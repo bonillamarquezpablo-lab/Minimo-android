@@ -223,19 +223,21 @@ assert.ok(html.includes("function setCoastalIslandSystemsVisible(index,visible)"
 assert.ok(html.includes("if(foam.index!==activeTidalFoamIslandIndex)continue;") &&
   html.includes("const activeFoam=tidalFoamMeshes.find(foam=>foam.index===activeTidalFoamIslandIndex)"),
   'Only the active island foam may be updated each water tick.');
-const wildlifeDownloadsStart=html.indexOf("const wildlifeDownloads=await Promise.all(kinds.map(async kind=>{");
-const wildlifeImporterStart=html.indexOf("const instantiateKind=async kind=>{",wildlifeDownloadsStart);
-const wildlifeImporterEnd=html.indexOf("\n  try{\n   // Network requests overlap during loading",wildlifeImporterStart);
-const wildlifeDownloads=wildlifeDownloadsStart>=0&&wildlifeImporterStart>wildlifeDownloadsStart?html.slice(wildlifeDownloadsStart,wildlifeImporterStart):'';
+const wildlifeImporterStart=html.indexOf("const instantiateKind=async kind=>{");
+const wildlifeImporterEnd=html.indexOf("\\n  };",wildlifeImporterStart);
+const wildlifeImportLoop=html.indexOf("for(const kind of kinds)await instantiateKind(kind);",wildlifeImporterEnd);
 const wildlifeImporter=wildlifeImporterStart>=0&&wildlifeImporterEnd>wildlifeImporterStart?html.slice(wildlifeImporterStart,wildlifeImporterEnd):'';
-assert.ok(wildlifeDownloads.includes("await downloadWildlifeBlob(kind)") &&
-  wildlifeDownloads.includes("wildlifeBlobs.set(kind,blob)") &&
-  !wildlifeDownloads.includes("instantiateWildlifeAnimal(") &&
-  wildlifeImporter.includes("const blob=wildlifeBlobs.get(kind);") &&
-  wildlifeImporter.includes("instantiateWildlifeAnimal(") &&
+const wildlifeDownloadPosition=wildlifeImporter.indexOf("const blob=await downloadWildlifeBlob(kind);");
+const wildlifeStorePosition=wildlifeImporter.indexOf("wildlifeBlobs.set(kind,blob);");
+const wildlifeImportPosition=wildlifeImporter.indexOf("instantiateWildlifeAnimal(");
+assert.ok(html.includes("const startupCriticalModelPrefetchEntries=[") &&
+  html.includes("...Object.entries(WILDLIFE_MODEL_DEFS).map(([kind,definition])=>[") &&
+  html.includes("startupCriticalModelPrefetchEntries.forEach(([url,label])=>{void prefetchStartupCriticalModel(url,label);});") &&
+  wildlifeDownloadPosition>=0 && wildlifeStorePosition>wildlifeDownloadPosition &&
+  wildlifeImportPosition>wildlifeStorePosition &&
   wildlifeImporter.includes("finally{") && wildlifeImporter.includes("wildlifeBlobs.delete(kind);") &&
-  html.includes("for(const kind of kinds)await instantiateKind(kind);"),
-  'Wildlife files may download concurrently, but GLB rigs must import one species at a time and release each compressed Blob before the next import.');
+  wildlifeImportLoop>wildlifeImporterEnd,
+  'All wildlife files must be prefetched during loading; then each species is consumed and imported in sequence, with its compressed Blob released before the next species.');
 assert.ok(html.includes("let player=null;") &&
   html.includes("player=makeViking('PabloTheNameless',false)") &&
   html.includes("function getActorWorldFocusPosition(){") &&
