@@ -223,11 +223,14 @@ assert.ok(html.includes("function setCoastalIslandSystemsVisible(index,visible)"
 assert.ok(html.includes("if(foam.index!==activeTidalFoamIslandIndex)continue;") &&
   html.includes("const activeFoam=tidalFoamMeshes.find(foam=>foam.index===activeTidalFoamIslandIndex)"),
   'Only the active island foam may be updated each water tick.');
-assert.ok(html.includes("const instantiateKind=async kind=>{") &&
-  html.includes("const blob=await downloadWildlifeBlob(kind);") &&
+const wildlifeImporterStart=html.indexOf("const instantiateKind=async kind=>{");
+const wildlifeImporterEnd=html.indexOf("\n  try{\n   // Keep the complete animal pipeline sequential:",wildlifeImporterStart);
+const wildlifeImporter=wildlifeImporterStart>=0&&wildlifeImporterEnd>wildlifeImporterStart?html.slice(wildlifeImporterStart,wildlifeImporterEnd):'';
+assert.ok(wildlifeImporter.includes("const blob=await downloadWildlifeBlob(kind);") &&
+  wildlifeImporter.indexOf("downloadWildlifeBlob(kind)")<wildlifeImporter.indexOf("instantiateWildlifeAnimal(") &&
+  wildlifeImporter.includes("finally{") && wildlifeImporter.includes("wildlifeBlobs.delete(kind);") &&
   html.includes("for(const kind of kinds)await instantiateKind(kind);") &&
-  html.includes("wildlifeBlobs.delete(kind);") &&
-  !html.includes("await Promise.all(kinds.map(async kind=>"),
+  !html.includes("const wildlifeDownloads=await Promise.all(kinds.map(async kind=>{"),
   'Wildlife GLBs must download, import, and release one species at a time in both graphics profiles.');
 assert.ok(html.includes("let player=null;") &&
   html.includes("player=makeViking('PabloTheNameless',false)") &&
