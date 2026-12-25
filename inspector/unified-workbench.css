@@ -3141,19 +3141,19 @@ body.capture-zoom-open{overflow:hidden!important;overscroll-behavior:none!import
 #comparativa .capture-evidence-feed>.panel-title{margin:0;padding:0 0 8px;border-bottom:1px solid rgba(190,157,98,.18)}
 #comparativa .capture-evidence-feed>.panel-title h3{margin:0;color:#e7d8b9;font-size:.9rem}
 #comparativa .capture-evidence-feed #evidenceGrid{width:100%;min-width:0}
-#comparativa #captureRecentEvidenceSlot .capture-island-gallery{
+#comparativa #captureComparisonSlot .capture-island-gallery{
   margin:0;padding:12px;border:1px solid rgba(190,157,98,.28);
   border-radius:13px;background:rgba(10,18,22,.86);
 }
-#comparativa #captureRecentEvidenceSlot .capture-recent-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
-#comparativa #captureRecentEvidenceSlot .capture-recent-heading h3{margin:3px 0;color:#e8d8b7;font-size:1rem}
-#comparativa #captureRecentEvidenceSlot .capture-island-gallery-hint{margin:4px 0 8px}
-#comparativa #captureRecentEvidenceSlot .capture-recent-grid.capture-island-carousel{
+#comparativa #captureComparisonSlot .capture-recent-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#comparativa #captureComparisonSlot .capture-recent-heading h3{margin:3px 0;color:#e8d8b7;font-size:1rem}
+#comparativa #captureComparisonSlot .capture-island-gallery-hint{margin:4px 0 8px}
+#comparativa #captureComparisonSlot .capture-recent-grid.capture-island-carousel{
   display:grid;grid-auto-flow:column;grid-auto-columns:minmax(145px,36vw);
   grid-template-columns:none;gap:8px;overflow-x:auto;overflow-y:hidden;
   padding:2px 0 7px;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;
 }
-#comparativa #captureRecentEvidenceSlot .capture-recent-card{scroll-snap-align:start}
+#comparativa #captureComparisonSlot .capture-recent-card{scroll-snap-align:start}
 #comparativa #capturePerformanceSlot>#telemetria{
   display:grid;gap:12px;margin:0;padding:12px;border:1px solid rgba(190,157,98,.28);
   border-radius:13px;background:rgba(10,18,22,.86);
@@ -3178,7 +3178,7 @@ body.capture-zoom-open{overflow:hidden!important;overscroll-behavior:none!import
   #comparativa .capture-all-actions button{min-height:56px;padding:8px 6px}
   #comparativa .capture-all-actions strong{font-size:.62rem}
   #comparativa .capture-all-actions small{font-size:.52rem}
-  #comparativa #captureRecentEvidenceSlot .capture-recent-grid.capture-island-carousel{grid-auto-columns:minmax(132px,43vw)}
+  #comparativa #captureComparisonSlot .capture-recent-grid.capture-island-carousel{grid-auto-columns:minmax(132px,43vw)}
   #comparativa #capturePerformanceSlot>#telemetria{padding:9px}
 }
 @media(max-width:360px){
