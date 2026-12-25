@@ -2064,6 +2064,7 @@ body.wb-inspector-immersive .workbench-home-page{
   box-shadow:0 0 0 4px rgba(0,0,0,.4),0 0 20px rgba(211,174,99,.28);
 }
 #comparativa .capture-stage-corner{color:#d0b77f}
+#comparativa .capture-stage-corner.is-unverified{color:#edc27a;border-color:rgba(237,194,122,.68);background:rgba(43,31,16,.92)}
 #comparativa .capture-empty-state{
   min-height:300px;
   border:1px dashed rgba(190,157,98,.32);
