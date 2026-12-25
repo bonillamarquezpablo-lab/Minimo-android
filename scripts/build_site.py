@@ -4755,14 +4755,18 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
   window.__ELSN_WILDLIFE_STARTUP_TRACE__=trace;
   if(wildlifeSpawnSpecs.length!==3||!['deer','stag','wolf'].every(kind=>wildlifeSpawnSpecs.some(spec=>spec.kind===kind)))throw new Error('La preparación no conservó las tres especies terrestres; se esperaban ciervo, venado y lobo: '+JSON.stringify(spawnPreparation));
   const kinds=[...new Set(wildlifeSpawnSpecs.map(spec=>spec.kind))];
-  let loaded=0,completedSpecs=0,wildlifeDownloads=[];
+  let loaded=0,completedSpecs=0;
   const instantiateKind=async kind=>{
-   const kindTrace=wildlifeDownloads.find(item=>item.kind===kind)?.kindTrace;
-   const blob=wildlifeBlobs.get(kind);
-   if(!blob||!kindTrace)throw new Error('RECURSO OBLIGATORIO: falta el GLB descargado de '+kind+'.');
-   kindTrace.state='importing';
-   const specs=wildlifeSpawnSpecs.map((spec,sourceIndex)=>({spec,sourceIndex})).filter(item=>item.spec.kind===kind);
+   const kindTrace={kind,state:'downloading',requested:wildlifeSpawnSpecs.filter(spec=>spec.kind===kind).length};
+   trace.species.push(kindTrace);
    try{
+    const blob=await downloadWildlifeBlob(kind);
+    wildlifeBlobs.set(kind,blob);
+    startupWildlifeCompressedBytes+=blob.size;
+    trace.downloadedBytes=startupWildlifeCompressedBytes;
+    kindTrace.state='downloaded';kindTrace.bytes=blob.size;
+    kindTrace.state='importing';
+    const specs=wildlifeSpawnSpecs.map((spec,sourceIndex)=>({spec,sourceIndex})).filter(item=>item.spec.kind===kind);
     for(const item of specs){
      const spec=item.spec,modelStarted=performance.now(),animal=await instantiateWildlifeAnimal(spec.kind,spec.x,spec.z,spec.size,item.sourceIndex,spec.homeIslandIndex);
      if(!animal)throw new Error('RECURSO OBLIGATORIO: no se pudo montar '+spec.kind+' en la isla '+spec.homeIslandIndex+'.');
@@ -4773,25 +4777,17 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
      if(completedSpecs<wildlifeSpawnSpecs.length)await yieldStartupFrame();
     }
     kindTrace.state='ready';
+   }catch(error){
+    kindTrace.state='failed';kindTrace.error=String(error&&error.message||error).slice(0,180);
+    throw error;
    }finally{
-    // One imported rig is complete; release its compressed source before the next species import.
+    // One species' compressed source is released before the next species is consumed.
     wildlifeBlobs.delete(kind);
    }
   };
 
   try{
-   // Network requests overlap during loading, but only one GLB rig is imported at a time.
-   // Release each compressed source after its species is mounted to bound scene-decoder memory.
-   wildlifeDownloads=await Promise.all(kinds.map(async kind=>{
-    const kindTrace={kind,state:'downloading',requested:wildlifeSpawnSpecs.filter(spec=>spec.kind===kind).length};
-    trace.species.push(kindTrace);
-    const blob=await downloadWildlifeBlob(kind);
-    wildlifeBlobs.set(kind,blob);
-    startupWildlifeCompressedBytes+=blob.size;
-    trace.downloadedBytes=startupWildlifeCompressedBytes;
-    kindTrace.state='downloaded';kindTrace.bytes=blob.size;
-    return {kind,kindTrace};
-   }));
+   // Startup prefetch overlaps network requests while loading; consume and import one species at a time.
    for(const kind of kinds)await instantiateKind(kind);
    if(loaded!==wildlifeSpawnSpecs.length)throw new Error('RECURSO OBLIGATORIO: fauna incompleta '+loaded+'/'+wildlifeSpawnSpecs.length+'.');
    trace.state='ready';trace.finishedAt=new Date().toISOString();trace.loaded=loaded;
