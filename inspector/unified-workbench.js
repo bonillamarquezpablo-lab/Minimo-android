@@ -469,6 +469,7 @@
     const setCaptureView=(id,focus=false)=>{
       if(!capturePanels.some(panel=>panel.dataset.capturePanel===id))return false;
       captureSection.dataset.activeView=id;
+      document.body.dataset.inspectorCaptureView=id;
       captureTabs.forEach(tab=>{
         const active=tab.dataset.captureTab===id;
         tab.setAttribute("aria-selected",String(active));
@@ -480,7 +481,9 @@
         panel.hidden=hidden;
         panel.setAttribute("aria-hidden",String(hidden));
         panel.inert=hidden;
+        if(!hidden)panel.scrollTop=0;
       });
+      captureSection.scrollTop=0;
       try{sessionStorage.setItem("elsn-capture-workspace-tab",id);}catch(_){}
       return true;
     };
@@ -523,6 +526,7 @@
         dashboard.inert=!isHome;
       }
       document.body.dataset.inspectorScreen=id;
+      document.documentElement.classList.toggle("elsn-capture-screen-lock",id==="capturas");
       buttons.forEach(button=>{
         const active=!isHome&&button.dataset.wbTab===id;
         button.setAttribute("aria-pressed",String(active));
