@@ -1545,7 +1545,7 @@ def main() -> None:
         fail("El avance del agua no puede simularse pintando el suelo de la playa.")
     if "function clamp01(value)" in index_html and index_html.find("updateOceanDepthGradient();",index_html.find("function smooth01")) < index_html.find("const terrainHashCache="):
         fail("El mapa de profundidad no puede inicializarse antes de las funciones y datos del terreno.")
-    if "mediumGrain=noise21(worldXZ*2.15" not in index_html or "microGrain=noise21(worldXZ*17.5" not in index_html:
+    if "mediumGrain=noise21(worldXZ*2.45" not in index_html or "microGrain=noise21(worldXZ*22.0" not in index_html or "mineralGrain=noise21(worldXZ*39.0" not in index_html:
         fail("La arena debe conservar variación de grano a tres escalas en coordenadas mundiales.")
     if "function relaxGround(dt)" not in index_html or "relaxGround(relaxStep);" not in index_html:
         fail("El terreno deformado no recupera su forma gradualmente.")
