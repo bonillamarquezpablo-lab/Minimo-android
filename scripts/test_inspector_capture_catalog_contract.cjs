@@ -7,7 +7,7 @@ const html=fs.readFileSync('inspector/index.html','utf8');
 const publisher=fs.readFileSync('scripts/publish-inspector-status.mjs','utf8');
 const manifest=JSON.parse(fs.readFileSync('manifest.webmanifest','utf8'));
 
-assert.ok(app.includes("const CAPTURE_BRANCH='feat/arena-cinematic-06409'") && app.includes("const CAPTURE_BASELINE='main'"),
+assert.ok(app.includes("const CAPTURE_BRANCH='feat/arena-cinematic-06409'") && app.includes("const CAPTURE_BASELINE='c6fc592095ffd453dfbf7830421a5d7087391fc5'"),
   'The 24-pair capture action must compare the exact 0.6.409 candidate against installed main 0.6.404.');
 assert.ok(app.includes('capture_island_coast_closeup_24:true') && app.includes('before_ref:CAPTURE_BASELINE'),
   'The Inspector button must dispatch the 24-pair Island 1 run against the exact baseline.');
@@ -43,4 +43,27 @@ assert.ok(app.includes("const newestAvailable=availableLatest||availableRecent")
   'A new capture batch must open directly on the wet/dry sand transition view when available.');
 assert.ok(html.includes('app.js?v=20261226.1'),
   'The deployed page must request a fresh app.js URL so browsers do not keep the previous gallery code.');
+
+assert.ok(app.includes("captureReview:data.review||null") &&
+          app.includes("captureRunId:String(data.runId||'')") &&
+          app.includes("REV '+review.id") &&
+          app.includes("LOTE #'+(review.runId||publishedData.captureRunId||'—')"),
+  'The latest verified batch must show its visual review ID and exact GitHub run in the Inspector, not blend into accepted historical captures.');
+assert.ok(app.includes("captureReview:latestIsSeparate?latest?.review||null:null") &&
+          app.includes("review:zone.captureReview||null") &&
+          app.includes("MISMA CÁMARA A/B"),
+  'Each latest capture card must carry its own review metadata and distinguish A/B camera replay from old archive linkage.');
+assert.ok(publisher.includes("function buildCaptureReview(comparison)") &&
+          publisher.includes("c6fc592095ffd453dfbf7830421a5d7087391fc5") &&
+          publisher.includes("review:comparison?.captureReview||null"),
+  'The publisher must attach review metadata only to the exact 0.6.404 to 0.6.409 Island 1 comparison.');
+assert.ok(publisher.includes("const preservedRecent=previousLatest") &&
+          publisher.includes("if(preservedRecent)catalog.recent=preservedRecent") &&
+          !publisher.includes("catalog.recent={runId:RUN_ID,indexPath:indexPath"),
+  'Publishing a new review must keep the previously accepted batch as RECENT instead of replacing it with the new batch.');
+assert.ok(html.includes('app.js?v=20261226.2') &&
+          html.includes('REV R01 · COMPARACIÓN VISUAL') &&
+          html.includes('pendiente de tu revisión visual'),
+  'The deployed Inspector must expose the R01 review label and refresh its cached application script.');
+
 console.log('Inspector automatic latest-capture catalogue and sand-first gallery contract: PASS');
