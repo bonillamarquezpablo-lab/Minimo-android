@@ -55,6 +55,8 @@ jobs:
         run: node --check inspector/npc-agents.js && node scripts/test_npc_agent_dashboard_contract.cjs
       - name: Validate persistent screenshot gallery
         run: node --check inspector/phase1-live.js && node scripts/test_inspector_capture_gallery_contract.cjs
+      - name: Validate visual review labels and accepted capture history
+        run: node scripts/test_inspector_capture_catalog_contract.cjs
       - name: Validate the unified Inspector workspace
         run: node --check inspector/unified-workbench.js && node scripts/test_inspector_workbench_contract.cjs
       - name: Validate dashboard script and security contract
