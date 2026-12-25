@@ -380,7 +380,16 @@
     liveCapturePollKey=pollKey;
     if(liveCaptureProgressRunId===runId&&liveCaptureProgressData)renderLiveCapturePreview();
     if(liveInterval>0){
-      liveCapturePollTimer=window.setInterval(()=>refreshDashboard(false),liveInterval);
+      const refreshLive=async()=>{
+        if(liveCapturePollBusy||document.visibilityState!=='visible')return;
+        liveCapturePollBusy=true;
+        try{
+          const snapshot=await fetchLiveCaptureProgress(run);
+          if(snapshot)renderLiveCapturePreview();
+        }finally{liveCapturePollBusy=false;}
+      };
+      refreshLive();
+      liveCapturePollTimer=window.setInterval(refreshLive,liveInterval);
     }
   }
   async function fetchComparisonIndex(runId){
