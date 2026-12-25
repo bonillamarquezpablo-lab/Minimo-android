@@ -4297,6 +4297,7 @@ varying vec2 vUV;varying vec3 vNormalW;varying vec3 vWorldPos;varying vec4 vColo
 uniform sampler2D sandSampler;uniform sampler2D sandRoughSampler;uniform sampler2D sandNormalSampler;uniform sampler2D sandDetailSampler;uniform sampler2D beachStateSampler;
 uniform float beachTime;uniform float shoreFoamStrength;uniform float drySandStrength;uniform float wetSandStrength;uniform float shorelineSmoothness;uniform vec3 cameraPos;
 vec2 rotateUv(vec2 p,float a){float c=cos(a),s=sin(a);return vec2(c*p.x-s*p.y,s*p.x+c*p.y);}
+vec2 unrotateSandNormal(vec2 n,float a){return rotateUv(n,-a);}
 float hash21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float noise21(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);float a=hash21(i),b=hash21(i+vec2(1.0,0.0)),c=hash21(i+vec2(0.0,1.0)),d=hash21(i+vec2(1.0,1.0));return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}
 void main(void){
@@ -4326,7 +4327,7 @@ void main(void){
   sandDetailRoughness=mix(sandDetailA.b,sandDetailB.b,.34);
   vec2 detailNormalA=vec2(sandDetailA.a*2.0-1.0,(1.0-sandDetailA.g)*2.0-1.0);
   vec2 detailNormalB=vec2(sandDetailB.a*2.0-1.0,(1.0-sandDetailB.g)*2.0-1.0);
-  sandDetailNormal=mix(detailNormalA,detailNormalB,.34);
+  sandDetailNormal=mix(unrotateSandNormal(detailNormalA,.37),unrotateSandNormal(detailNormalB,-.91),.34);
  }
  vec4 state=texture2D(beachStateSampler,vUV);
  float wet=clamp(state.r,0.0,1.0),foam=clamp(state.g,0.0,1.0),water=clamp(state.b,0.0,1.0);
@@ -4371,6 +4372,7 @@ void main(void){
  sandRoughness=mix(sandRoughness,sandDetailRoughness,.38*sandDetailFade);
  vec3 normalA=texture2D(sandNormalSampler,sandUvA).xyz*2.0-1.0,normalB=texture2D(sandNormalSampler,sandUvB).xyz*2.0-1.0,normalC=texture2D(sandNormalSampler,sandUvC).xyz*2.0-1.0;
  normalA.y=-normalA.y;normalB.y=-normalB.y;normalC.y=-normalC.y;
+ normalA.xy=unrotateSandNormal(normalA.xy,.31);normalB.xy=unrotateSandNormal(normalB.xy,-.57);normalC.xy=unrotateSandNormal(normalC.xy,.83);
  vec3 tangentNormal=normalize(normalA*.48+normalB*.34+normalC*.18),baseNormal=normalize(vNormalW);
  
  tangentNormal.xy+=sandDetailNormal*1.18*dryDetailFade;
@@ -4378,7 +4380,7 @@ void main(void){
  vec3 tangent=normalize(referenceTangent-baseNormal*dot(referenceTangent,baseNormal)),bitangent=normalize(cross(baseNormal,tangent));
  tangentNormal.xy*=1.08;
  vec3 mappedNormal=normalize(tangent*tangentNormal.x+bitangent*tangentNormal.y+baseNormal*tangentNormal.z);
- vec3 n=normalize(mix(baseNormal,mappedNormal,mix(.80,.54,humidity)*sandDetailFade));
+ vec3 n=normalize(mix(baseNormal,mappedNormal,mix(.80,.54,humidity)));
  vec3 lightDir=normalize(vec3(-.36,.90,.25)),viewDir=normalize(cameraPos-vWorldPos),halfDir=normalize(lightDir+viewDir);
  float ndl=max(0.0,dot(n,lightDir)),roughness=mix(max(.70,sandRoughness),.31,humidity);
  float specular=pow(max(0.0,dot(n,halfDir)),mix(18.0,112.0,1.0-roughness))*mix(.012,.20,humidity);
