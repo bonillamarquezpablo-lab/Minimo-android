@@ -3517,3 +3517,97 @@ html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativ
     min-height:28px!important;padding:5px 8px!important;font-size:.53rem!important;
   }
 }
+
+
+/* Mobile home refinement: keep the five Inspector destinations, remove the tall cover-card whitespace. */
+@media(max-width:560px){
+  body.wb-inspector-immersive .wb-inspector-cover{
+    min-height:0!important;
+    padding:clamp(28px,5vh,42px) 2px 12px!important;
+  }
+  .wb-inspector-cover-heading h2{
+    margin:0!important;
+    font-size:clamp(1.05rem,4.4vw,1.25rem)!important;
+    line-height:1.12!important;
+    letter-spacing:.02em!important;
+  }
+  .wb-cover-primary{
+    gap:7px!important;
+    margin:18px auto 0!important;
+  }
+  .wb-cover-card{
+    min-height:120px!important;
+    height:120px!important;
+    padding:10px 5px 8px!important;
+    border-radius:11px!important;
+    justify-content:flex-end!important;
+  }
+  .wb-cover-card:before{
+    inset:4px!important;
+    border-radius:7px!important;
+  }
+  .wb-cover-card-ornament{
+    top:8px!important;
+    left:8px!important;
+    right:8px!important;
+    height:12px!important;
+  }
+  .wb-cover-card-icon{
+    display:block!important;
+    width:48%!important;
+    min-height:0!important;
+    max-height:45px!important;
+    height:45px!important;
+    flex:0 0 45px!important;
+    margin:4px auto 5px!important;
+  }
+  .wb-cover-card-divider{
+    flex:0 0 1px!important;
+    margin:0 0 5px!important;
+  }
+  .wb-cover-card-divider:after{
+    width:6px!important;
+    height:6px!important;
+  }
+  .wb-cover-card-label{
+    padding:0 0 2px!important;
+    font-size:clamp(.72rem,2.8vw,.84rem)!important;
+    line-height:1.08!important;
+    letter-spacing:.015em!important;
+  }
+  .wb-cover-card-subtitle{
+    display:none!important;
+  }
+  .wb-cover-tools{
+    margin:10px auto 0!important;
+    border-radius:9px!important;
+  }
+  .wb-cover-tools summary{
+    min-height:39px!important;
+    padding:7px 34px!important;
+    font-size:.82rem!important;
+    letter-spacing:.03em!important;
+  }
+  .wb-cover-tools summary:before{
+    inset:3px!important;
+    border-radius:6px!important;
+  }
+  .wb-cover-tools summary i{
+    right:13px!important;
+    width:8px!important;
+    height:8px!important;
+  }
+  .wb-cover-history{
+    width:100%!important;
+    margin:10px auto 0!important;
+    padding:8px 12px!important;
+    gap:7px!important;
+    font-size:.76rem!important;
+    line-height:1.15!important;
+    border-radius:7px!important;
+  }
+  .wb-cover-history svg{
+    width:17px!important;
+    height:17px!important;
+  }
+}
