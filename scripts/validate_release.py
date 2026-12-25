@@ -1128,7 +1128,7 @@ def main() -> None:
     wildlife_import_marker = "for(const kind of kinds)await instantiateKind(kind);"
     wildlife_importer_marker = "const instantiateKind=async kind=>{"
     wildlife_importer_start = index_html.find(wildlife_importer_marker)
-    wildlife_importer_end = index_html.find("\\n  };", wildlife_importer_start)
+    wildlife_importer_end = index_html.find("\n  };", wildlife_importer_start)
     wildlife_download_start = index_html.find(wildlife_download_marker, wildlife_importer_end)
     wildlife_import_start = index_html.find(wildlife_import_marker, wildlife_download_start)
     wildlife_importer = index_html[wildlife_importer_start:wildlife_importer_end] if wildlife_importer_start >= 0 and wildlife_importer_end > wildlife_importer_start else ""
