@@ -322,16 +322,19 @@
     }catch(_){return null;}
     finally{window.clearTimeout(timeout);}
   }
-  function renderLiveCapturePreview(live){
+  function renderLiveCapturePreview(){
+    const live=liveCaptureProgressData;
     const panel=$('liveCapturePreview');
     if(!panel)return;
     const validStatus=['running','completed'].includes(String(live?.status||''));
-    const livePairs=Array.isArray(live?.livePairs)?live.livePairs:[];
+    const livePairs=Array.isArray(live.livePairs)?live.livePairs:[];
     const latest=[...livePairs].reverse().find(pair=>
       pair?.cameraVerified===true&&pair?.cameraReadback?.activeCameraMatchesCapture===true&&
       safeComparisonUrl(pair.beforeUrl)&&safeComparisonUrl(pair.afterUrl)
     );
-    const progress=live?.progress||{};
+    const beforeUrl=latest?safeComparisonUrl(latest.beforeUrl):'';
+    const afterUrl=latest?safeComparisonUrl(latest.afterUrl):'';
+    const progress=live.progress||{};
     const percent=Math.max(0,Math.min(100,Number(progress.percent)||0));
     const before=Math.max(0,Number(progress.beforeVerified)||0);
     const after=Math.max(0,Number(progress.afterVerified)||0);
@@ -350,8 +353,8 @@
         if(placeholder)placeholder.hidden=false;
       }
     };
-    setPreview('liveBeforePreview','liveBeforePlaceholder',latest?.beforeUrl,'Captura ANTES · '+(latest?.zoneLabel||'Isla 1'));
-    setPreview('liveAfterPreview','liveAfterPlaceholder',latest?.afterUrl,'Captura DESPUÉS · '+(latest?.zoneLabel||'Isla 1'));
+    setPreview('liveBeforePreview','liveBeforePlaceholder',beforeUrl,'Captura ANTES · '+(latest?.zoneLabel||'Isla 1'));
+    setPreview('liveAfterPreview','liveAfterPlaceholder',afterUrl,'Captura DESPUÉS · '+(latest?.zoneLabel||'Isla 1'));
     $('liveCaptureStatus').textContent=live.status==='running'?'CAPTURANDO':'COMPLETADO';
     $('liveCapturePairLabel').textContent=latest
       ?(latest.zoneLabel||latest.zoneId||'Isla 1')+' · '+(PHASES.find(phase=>phase.id===latest.phaseId)?.label||latest.phaseId||'Hora no indicada')
@@ -379,10 +382,10 @@
       liveCapturePollBusy=true;
       try{
         const snapshot=await fetchLiveCaptureProgress(run);
-        if(snapshot)renderLiveCapturePreview(snapshot);
+        if(snapshot)renderLiveCapturePreview();
       }finally{liveCapturePollBusy=false;}
     };
-    if(liveCaptureProgressRunId===runId&&liveCaptureProgressData)renderLiveCapturePreview(liveCaptureProgressData);
+    if(liveCaptureProgressRunId===runId&&liveCaptureProgressData)renderLiveCapturePreview();
     refreshLive();
     liveCapturePollTimer=window.setInterval(refreshLive,liveInterval);
   }
@@ -661,7 +664,7 @@
       renderRadar(displayManifest);
       renderTelemetry(displayManifest);
       const liveCapture=await liveCapturePromise;
-      if(liveCapture)renderLiveCapturePreview(liveCapture);
+      if(liveCapture)renderLiveCapturePreview();
       if(liveCapture?.status==='running'&&liveCapture.progress){
         const live=liveCapture.progress;
         const percent=Math.max(0,Math.min(100,Number(live.percent)||0));
