@@ -3,7 +3,7 @@
   "runId": "51713605211",
   "status": "running",
   "startedAt": "2026-12-25T03:02:00.594Z",
-  "updatedAt": "2026-12-25T03:12:58.040Z",
+  "updatedAt": "2026-12-25T03:13:02.699Z",
   "capturePlan": {
     "scope": "island-coast-closeup-24",
     "framesPerBuild": 24,
@@ -16,7 +16,7 @@
     ]
   },
   "progress": {
-    "updatedAt": "2026-12-25T03:12:57.985Z",
+    "updatedAt": "2026-12-25T03:13:02.653Z",
     "stage": "after",
     "beforeVerified": 24,
     "afterVerified": 14,
@@ -35,7 +35,7 @@
       "coast-island-01-wet-dry-transition-view-03/midnight"
     ],
     "percent": 79.2,
-    "elapsedMs": 657391,
+    "elapsedMs": 662059,
     "averageCaptureMs": 7383,
     "remainingFrames": 10,
     "estimatedRemainingMs": 73830,
@@ -581,6 +581,47 @@
       "beforeUrl": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/live/runs/51713605211/coast-island-01-wet-dry-transition-view-02/dawn-before.jpg",
       "afterUrl": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/live/runs/51713605211/coast-island-01-wet-dry-transition-view-02/dawn-after.jpg",
       "updatedAt": "2026-12-25T03:12:50.093Z"
+    },
+    {
+      "zoneId": "coast-island-01-wet-dry-transition-view-02",
+      "phaseId": "noon",
+      "islandIndex": 0,
+      "zoneLabel": "Isla 01 — Arena húmeda y seca — encuadre 2/3",
+      "hour": 12,
+      "cameraVerified": true,
+      "camera": {
+        "x": 37.05239533417509,
+        "y": 1,
+        "z": 37.052395334175095,
+        "targetX": 39.138360338675405,
+        "targetY": 0.08,
+        "targetZ": 39.13836033867541
+      },
+      "cameraFingerprint": "70b0f87c129f61154ca5c130f93768bc1b5e58268ef52cad39bbb40affb2edde",
+      "plannedCameraFingerprint": "70b0f87c129f61154ca5c130f93768bc1b5e58268ef52cad39bbb40affb2edde",
+      "cameraReadback": {
+        "source": "game-owned-capture-camera",
+        "sceneName": "game-scene",
+        "activeCameraName": "thirdPerson",
+        "activeCameraMatchesCapture": true,
+        "captureLocked": true,
+        "cameraMode": "free",
+        "camera": {
+          "x": 37.0524,
+          "y": 1,
+          "z": 37.0524
+        },
+        "target": {
+          "x": 39.13836,
+          "y": 0.08,
+          "z": 39.13836
+        },
+        "requestedAtMs": 265346.6,
+        "renderedFrames": 24
+      },
+      "beforeUrl": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/live/runs/51713605211/coast-island-01-wet-dry-transition-view-02/noon-before.jpg",
+      "afterUrl": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/live/runs/51713605211/coast-island-01-wet-dry-transition-view-02/noon-after.jpg",
+      "updatedAt": "2026-12-25T03:13:02.653Z"
     }
   ],
   "builds": {
