@@ -1192,7 +1192,10 @@
       activePhase=button.dataset.recentPhase||'dawn';
       document.querySelectorAll('[data-phase]').forEach(item=>item.setAttribute('aria-pressed',String(item.dataset.phase===activePhase)));
       renderCompare(progressData);
-      requestAnimationFrame(()=>$('compareStage')?.scrollIntoView({behavior:'smooth',block:'center'}));
+      requestAnimationFrame(()=>{
+        const comparePanel=document.getElementById('captureViewCompare');
+        if(comparePanel)comparePanel.scrollTop=0;
+      });
     }));
   }
 
