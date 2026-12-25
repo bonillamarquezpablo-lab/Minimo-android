@@ -1238,7 +1238,9 @@ async function main() {
       await page.waitForFunction(() => {
         const resolution=window.__ELSN_RENDER_RESOLUTION?.();
         return Number(resolution?.renderWidth)>1&&Number(resolution?.renderHeight)>1;
-      }, undefined, {timeout:3000,polling:50});
+      // SwiftShader can stall Chromium's main thread while the first world frame is submitted.
+      // Keep the actual >1x1 framebuffer assertion, but allow a bounded 15 s observation window.
+      }, undefined, {timeout:15000,polling:50});
     } catch (error) {
       const state=await page.evaluate(()=>{
         const canvas=document.getElementById('renderCanvas'),gl=window.__ELSN_SMOKE_RUNNER_WEBGL_CONTEXT__||null;
