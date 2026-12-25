@@ -1187,11 +1187,12 @@
       '</button>';
     }).join('');
     grid.querySelectorAll('[data-recent-zone]').forEach(button=>button.addEventListener('click',()=>{
+      window.__ELSN_CAPTURE_NAV__?.("comparativas");
       activeCompareZone=button.dataset.recentZone||'';
       activePhase=button.dataset.recentPhase||'dawn';
       document.querySelectorAll('[data-phase]').forEach(item=>item.setAttribute('aria-pressed',String(item.dataset.phase===activePhase)));
       renderCompare(progressData);
-      $('compareStage')?.scrollIntoView({behavior:'smooth',block:'center'});
+      requestAnimationFrame(()=>$('compareStage')?.scrollIntoView({behavior:'smooth',block:'center'}));
     }));
   }
 
