@@ -712,7 +712,7 @@ jobs:
     name: 'Guardar automáticamente informes y capturas en el historial'
     needs: unified-inspector
     # Publish verified captures only from trusted project branches; PR runs remain read-only.
-    if: always() && github.event_name != 'pull_request' && (github.ref_name == 'main' || github.ref_name == 'feat/inspector-single-view-capture' || github.ref_name == 'feat/inspector-coastal-texture-ab-capture' || github.ref_name == 'feat/sand-v3-microdetail-review' || github.ref_name == 'fix/main-sand-v4-06409')
+    if: always() && github.event_name != 'pull_request' && (github.ref_name == 'main' || github.ref_name == 'feat/inspector-single-view-capture' || github.ref_name == 'feat/inspector-coastal-texture-ab-capture' || github.ref_name == 'feat/sand-v3-microdetail-review' || github.ref_name == 'fix/main-sand-v4-06409' || github.ref_name == 'feat/arena-cinematic-06409')
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
