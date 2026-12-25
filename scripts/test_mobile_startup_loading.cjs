@@ -72,25 +72,37 @@ assert.ok(build.includes('let playerHumanLoadPromise=Promise.resolve(null);') &&
 assert.ok(build.includes('ensureIslandTerrain(index)') && build.includes('await ensureIslandTerrain(initialTerrainIslandIndex)') && build.includes('scheduleIslandContentStreaming(index)') && build.includes('releaseDistantIslandTerrain(focus)') && build.includes('terrainReadyForInitialIsland') && build.includes('terrainFarLodsReady') && build.includes('window.__ELSN_FAR_TERRAIN_WARMUP__=') && build.includes('isFarLod?28:Math.min(360') && build.includes('syncActiveBeachIsland();') && build.includes('syncActiveTidalFoamIsland();'), 'The first island beach and foam must be prepared before player entry.');
 assert.ok(build.includes('if(nextIndex>=0&&bestRatioSquared<=4)scheduleIslandContentStreaming(nextIndex);') && !build.includes('if(bestIndex>=0&&bestRatioSquared<=4)scheduleIslandContentStreaming(bestIndex);'), 'Active-island streaming must use the index calculated by syncActiveBeachIsland; an undefined index must never abort startup.');
  assert.ok(build.includes('const startupCriticalMeshes=[];\n   const compileStartupViewMaterialVariants=async()=>{')&&build.includes('for(let index=0;index<startupCriticalMeshes.length;index++)'), 'The shared startup mesh list must be declared in the outer readiness scope, not hidden inside the compiler.');
-assert.ok(build.includes('compileStartupViewMaterialVariants')&&build.includes('forceCompilationAsync(item.mesh,{useInstances:item.useInstances})')&&build.includes('waitForInitialViewReadiness')&&build.includes('const variants=[],seen=new Map(),deferredVariants=new Set();')&&build.includes('completeBeforeMenu:true')&&build.includes('deferredMaterialVariants:deferredVariants.size')&&build.includes('pendingMaterialVariants:0')&&build.includes("scope:'active island and initial camera frustum material vertex-feature variants'")&&build.includes('belongsToInitialView=mesh=>')&&!build.includes('startDeferredShaderWarmup')&&!build.includes('__ELSN_DEFERRED_WORLD_SHADER_WARMUP__'), 'The active island and initial camera shader variants must be compiled before the selector; distant island variants remain deferred until streaming.');
+assert.ok(build.includes('compileStartupViewMaterialVariants')&&build.includes('forceCompilationAsync(item.mesh,{useInstances:item.useInstances})')&&build.includes('waitForInitialViewReadiness')&&build.includes('const variants=[],seen=new Map(),deferredVariants=new Set();')&&build.includes('completeBeforeMenu:true')&&build.includes('deferredMaterialVariants:deferredVariants.size')&&build.includes('pendingMaterialVariants:0')&&build.includes("scope:'active island and initial camera frustum material vertex-feature variants'")&&
+  build.includes('belongsToInitialView=(mesh,islandIndexHint=knownMeshIslandIndex(mesh))=>')&&
+  build.includes('if(islandIndexHint!==null)return islandIndexHint===activeIslandIndex;')&&
+  build.includes('if(islandIndexHint!==null&&islandIndexHint!==activeIslandIndex){deferMeshFromStartup(mesh);continue;}')&&
+  build.includes("mesh.isEnabled(false)!==false")&&
+  !build.includes('startDeferredShaderWarmup')&&!build.includes('__ELSN_DEFERRED_WORLD_SHADER_WARMUP__'), 'The active island and initial camera shader variants must be compiled before the selector; distant island variants remain deferred until streaming.');
 assert.ok(build.includes('syncNordicWaterReflectionIsland();'), 'The active island reflection list must be prepared before the first rendered gameplay frame.');
 assert.ok(build.includes('civilianWarmupPromise=civilianTotal&&!isMobilePeakMemorySensitive'),'The mobile startup must not prefetch both NPC GLBs simultaneously on iOS/Adreno 650.');
 assert.ok(build.includes('wildlifeBlobs.delete(kind)'),'Each wildlife GLB source must be released after all its actors are instantiated.');
 assert.ok(build.includes('npcStartupPromise=startNpcHumanModels();'),'Protagonist and NPC GLB imports must be staged on memory-sensitive mobile devices.');
-assert.ok(build.includes('async function prepareAmbientSmokePuffs()') && build.includes("await prepareAmbientSmokePuffs();"),'All existing ambient smoke pools must be prepared before releasing the loading screen.');
+const smokeWarmupStart=build.indexOf('smoke_warmup_replacement = ');
+const smokeWarmupEnd=build.indexOf('if html.count(smoke_warmup_marker)',smokeWarmupStart);
+const smokeWarmup=smokeWarmupStart>=0&&smokeWarmupEnd>smokeWarmupStart?build.slice(smokeWarmupStart,smokeWarmupEnd):'';
+assert.ok(smokeWarmup.includes("state:'building-during-loading'") && smokeWarmup.includes("const smokeWarmupPromise=prepareAmbientSmokePuffs()") && smokeWarmup.includes("Promise.resolve(smokeWarmupPromise).then(") && smokeWarmup.includes("const reflectionWarmupPromise=syncNordicWaterReflectionIsland()") && smokeWarmup.includes("Promise.resolve(reflectionWarmupPromise).then(") && !smokeWarmup.includes("await prepareAmbientSmokePuffs()") && !smokeWarmup.includes("await reflectionWarmupPromise") && smokeWarmup.includes("structureAudit:'runtime-cadence'"), 'Smoke pools and water reflections must prewarm asynchronously during loading, while the full structure audit remains on runtime cadence and none may block worldReady.');
 assert.ok(build.includes('function getAmbientSmokeMaterial(isFire)') && build.includes("M.smoke.clone('AmbientFireSmokeShared')") && build.includes("M.smoke.clone('AmbientChimneySmokeShared')") && build.includes('const material=getAmbientSmokeMaterial(source.fire===true);'),'Ambient smoke must reuse two appearance-matched materials instead of cloning one material per puff.');
-assert.ok(build.includes('habitableAuditAccumulator=0') && build.includes('const initialHabitableAuditStartedAt=performance.now();'), 'The initial building integrity audit must run before the loading screen closes.');
-assert.ok(build.includes("recordStartupTask('Auditoría inicial de asentamientos'"), 'The initial audit work must be included in startup timing and diagnostics.');
 assert.ok(build.includes('if((index+1)%2===0&&index+1<smokeEmitters.length)await yieldStartupFrame();'),'Ambient smoke pool creation must yield between small batches with a bounded frame wait to avoid a long task.');
 assert.ok(index.includes('function getInitialNpcVisualBudget()')&&
   index.includes('const initialNpcBudget=getInitialNpcVisualBudget();')&&
-  build.includes('npcStartupPromise=startNpcHumanModels();')&&build.includes('await npcStartupPromise;')&&
-  build.includes('preloadNearbyNpcVisualUpgradesBeforeEntry(timeoutMs=120000)')&&
-  build.includes('nearbyNpcPreEntryActive?150:2600')&&build.includes('distance>115')&&
-  build.includes("fauna:'loading-before-entry'")&&build.includes('await loadRiggedCoastalGulls();')&&build.includes('gullsRequired:true')&&build.includes('gullsRequired:true')&&
-  build.includes('await loadWildlifeModels();')&&build.includes("task.fauna='ready-before-entry'")&&
-  build.includes('startupResourceSnapshot.fauna.complete!==true')&&build.includes('startupResourceSnapshot.npcVisuals.nearbyFallbackCount!==0'),
-  'Mobile startup must complete protagonist, NPCs visible around the initial area, gulls and terrestrial wildlife before the selector is released.');
+  build.includes('await playerHumanLoadPromise;')&&
+  build.includes("let npcStartupPromise=Promise.resolve(0);")&&
+  build.includes('npcStartupPromise=startNpcHumanModels();')&&
+  build.includes("state.state='loading-after-entry'")&&
+  build.includes("state.state=roster.modelsReady?'ready-after-entry':'optional-failed'")&&
+  build.includes("state:'queued-after-entry',gameplayActorsReady,modelsReady:false")&&
+  build.includes("if(!gameStarted||document.hidden){setTimeout(poll,1200);return;}")&&
+  build.includes("fauna:'loading-before-entry'")&&build.includes('await loadRiggedCoastalGulls();')&&
+  build.includes('gullsRequired:true')&&build.includes('await loadWildlifeModels();')&&
+  build.includes("task.fauna='ready-before-entry'")&&
+  build.includes('startupResourceSnapshot.fauna.complete!==true')&&
+  !build.includes('startupResourceSnapshot.npcVisuals.nearbyFallbackCount!==0'),
+  'Mobile startup must gate entry on the protagonist, gameplay-ready procedural NPC actors, five gulls and three terrestrial animals; authentic NPC GLB visuals must upgrade after entry.');
 assert.ok(index.includes('function scheduleNearbyNpcVisualUpgrades(delayMs=0)')&&
   index.includes('requestIdleCallback(dispatchRun,{timeout:8000})')&&
   index.includes('idleFallbackTimer=setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),9000)')&&
@@ -105,10 +117,13 @@ assert.ok(build.includes('idleFallbackTimer=setTimeout(dispatchRun,1500)')&&
 
 const beginSagaAt=index.indexOf('function beginSaga(){');
 const beginSagaSource=beginSagaAt>=0?index.slice(beginSagaAt,beginSagaAt+900):'';
-assert.ok(beginSagaSource.includes('gameStarted=true;')&&!beginSagaSource.includes('scheduleNearbyNpcVisualUpgrades(')&&
-  build.includes('preloadNearbyNpcVisualUpgradesBeforeEntry(timeoutMs=120000)')&&
-  build.includes('startupResourceSnapshot.npcVisuals.nearbyFallbackCount!==0'),
-  'Nearby NPC GLB upgrades must be completed before the selector; the campaign handoff must not launch any post-click visual import queue.');
+assert.ok(beginSagaSource.includes('gameStarted=true;')&&
+  !beginSagaSource.includes('scheduleNearbyNpcVisualUpgrades(')&&
+  !beginSagaSource.includes('startNpcHumanModels(')&&
+  build.includes("if(window.__ELSN_OPTIONAL_NPC_MODELS__?.state==='queued-after-entry'&&typeof scheduleOptionalNpcModels==='function')scheduleOptionalNpcModels();")&&
+  build.includes("state:'queued-after-entry',gameplayActorsReady,modelsReady:false")&&
+  !build.includes('startupResourceSnapshot.npcVisuals.nearbyFallbackCount!==0'),
+  'The campaign handoff must start the bounded post-entry NPC upgrade queue; procedural actors remain active until their GLB visuals mount.');
 assert.ok(recorder.includes('modelLoading')&&recorder.includes('startupDiagnostics: report.startupDiagnostics || null')&&
   recorder.includes('npcVisuals:sample.modelLoading.npcVisuals||null'),
   'Emergency reports must keep model-load and real-versus-fallback actor evidence even when the page is closed early.');
