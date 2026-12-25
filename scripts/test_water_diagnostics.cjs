@@ -52,7 +52,10 @@ assert.match(reflectionBuilder,/const meshSnapshot=scene\.meshes\.slice\(\)/,'Re
 assert.match(reflectionBuilder,/const batchSize=isTouchDevice\?24:40/,'Reflection work must be split into bounded batches for touch devices and desktop.');
 assert.match(reflectionBuilder,/await yieldWaterReflectionBuildFrame\(\)/,'Reflection batches must yield to the render loop.');
 assert.match(reflectionBuilder,/nordicWaterMirror\.renderList=nextRenderList/,'The completed reflection list must be swapped atomically; partial lists are not exposed.');
-assert.match(reflectionBuilder,/mode:'time-sliced-no-quality-reduction'/,'The reflection optimization must retain the full original selection rules.');
+assert.match(reflectionBuilder,/const MAX_WATER_REFLECTION_MESHES=180;/,'The active-island reflection list must have a strict 180-mesh budget.');
+assert.match(reflectionBuilder,/if\(nextRenderList\.length>=MAX_WATER_REFLECTION_MESHES\)\{reflectionLimitDiscardedMeshCount\+\+;return false;\}/,'The reflection budget must cap the complete render list, including sky and sun.');
+assert.match(reflectionBuilder,/appendWaterReflectionMesh\(mesh\)/,'All reflected scene objects must pass through the shared capped append helper.');
+assert.match(reflectionBuilder,/mode:'time-sliced-180-mesh-cap'/,'The reflection diagnostic mode must identify the bounded, time-sliced list.');
 const build=fs.readFileSync('scripts/build_site.py','utf8');
 assert.match(build,/const runCoastStage=async\(name,work\)=>/,'Generated startup must understand asynchronous coast stages.');
 assert.match(build,/await runCoastStage\('syncNordicWaterReflectionIsland'/,'Startup must wait for the full incremental reflection list before shader warmup.');
