@@ -85,7 +85,7 @@ assert.ok(capture.includes("Math.abs(Number(a)-Number(b))<=.01")&&capture.includ
   'Camera replay must be verified to within one centimetre and fingerprint the actual Babylon readback.');
 
 assert.ok(capture.includes("previousRunId>Number(runId)")&&capture.includes("HRAFN_LIVE_PROGRESS_STALE_RUN"),
-  'An older capture must never overwrite the live progress pointer of a newer run.');assert.ok(app.includes("const CAPTURE_BRANCH='feat/sand-v3-microdetail-review';"),
+  'An older capture must never overwrite the live progress pointer of a newer run.');assert.ok(app.includes("const CAPTURE_BRANCH='fix/main-sand-v4-06409';"),
   'The Inspector must start manual capture runs on the V3 branch that owns the current camera and sand candidate.');
 assert.ok(focusedPlan.zones.every(zone=>zone.phases.every(phase=>cameraFields.every(field=>Number.isFinite(phase.camera?.[field])))),
   'Every focused phase must carry the six original camera coordinates.');
