@@ -108,11 +108,11 @@ assert.ok(html.includes("Las comparaciones nuevas se guardan automáticamente aq
 assert.ok(app.includes("const automaticStatus=$('compareImportStatus')")&&app.includes("publishedReady"),"The visible capture status must be updated from the verified published comparison.");
 
 assert.ok(html.includes('data-capture-tab="all"')&&html.includes('data-capture-tab="comparativas"')&&html.includes('data-capture-tab="evidencias"')&&html.includes('data-capture-tab="rendimiento"'),"Capturas must expose the four compact workspace tabs.");
-for(const marker of ["captureAllLiveSlot","captureQuickCaptureSlot","captureComparisonSlot","captureEvidenceSlot","captureRecentEvidenceSlot","capturePerformanceSlot"])
+for(const marker of ["captureAllLiveSlot","captureQuickCaptureSlot","captureComparisonSlot","captureEvidenceSlot","capturePerformanceSlot"])
   assert.ok(html.includes('id="'+marker+'"'),"Capture workspace slot missing: "+marker);
-assert.ok(js.includes("function node(")&&js.includes('captureSection.querySelector(".capture-request-details")')&&js.includes('move(sections.get("telemetria"),captureTarget("capturePerformanceSlot"))'),"The existing capture request and performance tools must be moved into the tabbed workspace, not removed.");
+assert.ok(js.includes("function node(")&&js.includes('captureSection.querySelector(".capture-request-details")')&&js.includes('move(sections.get("telemetria"),captureTarget("capturePerformanceSlot"))')&&!js.includes('move(captureSection.querySelector("#captureRecentViews")'),"The capture request and performance tools must be moved without separating the island carousel from its comparison viewer.");
 assert.ok(js.includes('window.__ELSN_CAPTURE_NAV__=id=>setCaptureView(id)')&&app.includes('window.__ELSN_CAPTURE_NAV__?.("comparativas")'),"Selecting a saved island must return to the comparison tab before opening its viewer.");
 assert.ok(css.includes("#comparativa>.capture-nav-tabs button[aria-selected=true]")&&css.includes("#comparativa .capture-workbench-view[hidden]"),"The capture workspace tabs must have a clear active state and hide inactive panels.");
-assert.ok(css.includes("#comparativa #capturePerformanceSlot>#telemetria")&&css.includes("#comparativa #captureRecentEvidenceSlot .capture-island-gallery"),"Performance and saved-image galleries must remain visible in their own tabs.");
+assert.ok(css.includes("#comparativa #capturePerformanceSlot>#telemetria")&&css.includes("#comparativa #captureComparisonSlot .capture-island-gallery"),"Performance metrics must remain in their tab and the island carousel must stay directly below the comparison viewer.");
 
 // Capture workspace regression coverage includes navigation, moved existing views and retained tools.
