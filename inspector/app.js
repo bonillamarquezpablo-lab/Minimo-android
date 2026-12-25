@@ -2,8 +2,9 @@
   'use strict';
   // Trigger the final mobile selector and command-center integration checks.
   const OWNER='bonillamarquezpablo-lab', REPO='Minimo-android', WORKFLOW='coastal-reference.yml';
-  const CAPTURE_BRANCH='feat/sand-v3-microdetail-review';
-  const CAPTURE_BASELINE='c6fc592095ffd453dfbf7830421a5d7087391fc5';
+  // Capture against the installed main build and the current candidate branch.
+  const CAPTURE_BRANCH='fix/main-sand-v4-06409';
+  const CAPTURE_BASELINE='main';
   const STATUS_BRANCH='inspector-status';
   const API='https://api.github.com/repos/'+OWNER+'/'+REPO;
   const GITHUB_WORKFLOW='https://github.com/'+OWNER+'/'+REPO+'/actions/workflows/'+WORKFLOW;
