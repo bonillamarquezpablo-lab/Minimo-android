@@ -23,7 +23,7 @@ const reusableState = { sunDirection: { x: 0, y: 0, z: 0 } };
 assert.equal(Atmosphere.computeSolarState(12, reusableState), reusableState, 'Solar state must support allocation-free updates.');
 assert.ok(duskLighting.hemisphereIntensity >= 0.56 && duskLighting.hemisphereIntensity <= 0.70 &&
   near(duskLighting.exposure, 1.035) && near(deepNightLighting.exposure, 1.035) &&
-  near(duskLighting.contrast, 1.10) && near(deepNightLighting.contrast, 1.10),
+  near(duskLighting.contrast, 1.14) && near(deepNightLighting.contrast, 1.14),
   'Atmosphere lighting may change through sun/moon/ambient values, while shared image-processing settings stay stable to avoid scene-wide material invalidation.');
 assert.ok(deepNightLighting.hemisphereIntensity >= 0.26 && deepNightLighting.hemisphereIntensity <= 0.30,
   'Night ambient fill must remain low enough for silhouettes and moonlight to read naturally.');
@@ -175,7 +175,7 @@ assert.ok(source.includes('this.sunLight.setEnabled(true)'), 'The one directiona
 const updateBody = source.slice(source.indexOf('    update(dt, force) {'), source.indexOf('    dispose() {'));
 assert.doesNotMatch(updateBody, /imageProcessing\.(?:exposure|contrast)\s*=\s*lighting\./,
   'The frame update must not mutate shared image-processing configuration.');
-assert.ok(source.includes('const imageConfigs = new Set(') && source.includes('imageConfig.exposure = 1.035') && source.includes('imageConfig.contrast = 1.10'),
+assert.ok(source.includes('const imageConfigs = new Set(') && source.includes('imageConfig.exposure = 1.035') && source.includes('imageConfig.contrast = 1.14'),
   'Image-processing values must be applied once to unique configuration objects during setup.');
 assert.doesNotMatch(updateBody, /new B\.(?:Vector3|Color3|Color4)|B\.Color3\.Lerp/, 'Atmosphere updates must reuse frame-hot vectors and colours.');
 assert.ok(source.includes("this._visualUpdateInterval = this.isTouchDevice"), "Mobile atmosphere visual updates must be paced to avoid redundant work.");
@@ -183,6 +183,7 @@ assert.ok(source.includes("this._visualUpdateAccumulator += delta") && source.in
 assert.ok(source.includes("force !== true && this._visualUpdateAccumulator"), "Forced time/weather changes must still update the atmosphere immediately.");
 assert.ok(source.includes('advanceElapsed(this.elapsedSeconds, delta, this.speed)'), 'Clouds, aurora and hearth animation must share the day clock speed.');
 assert.ok(source.includes('TONEMAPPING_ACES') && source.includes('imageConfig.toneMappingEnabled = true'), 'The unified post-process must enable ACES tone mapping.');
+assert.ok(source.includes("pipeline.bloomThreshold = this.quality === 'low' ? 0.99 : 0.96;") && source.includes("this._horizonDuskColor = new this.B.Color3(0.48, 0.22, 0.29)") && source.includes("this._dayAmbientColor = new this.B.Color3(0.70, 0.80, 0.94)"), 'Cinematic Nordic grading must preserve highlight detail and warm/cool separation.');
 assert.ok(source.includes('B.ShadowGenerator.QUALITY_LOW') && source.includes('previous.usePercentageCloserFiltering = true'), 'Low graphics mode must retain shadows with reduced PCF cost.');
 assert.ok(source.includes('never hardware ray tracing'), 'The WebGL runtime must explicitly describe its lighting effects as approximations.');
 assert.ok(source.includes("this.highHeadroomQualityMobile = !!o.highHeadroomQualityMobile;") && source.includes("this.quality === 'mobile-high'"), 'Flagship touch devices must use the dedicated mobile-high tier.');
