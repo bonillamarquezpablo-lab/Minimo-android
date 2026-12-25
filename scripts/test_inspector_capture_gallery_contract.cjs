@@ -24,7 +24,7 @@ assert.ok(app.includes("async function launchSingleCapture")&&app.includes("capt
  app.includes("CAPTURE_BRANCH='fix/main-sand-v4-06409'")&&
  app.includes("CAPTURE_BASELINE='main'"),
  "The capture form must dispatch a one-view request against the correct candidate and baseline.");
-assert.ok(html.includes("<h3>Visor de comparación: antes / después</h3>") && html.includes('id="compareDownloadBefore"') &&
+assert.ok(html.includes("<h3>Comparar versiones</h3>") && html.includes('id="compareDownloadBefore"') &&
  workbench.includes("wbCaptureComparisonSlot") &&
  html.includes("compareZone") && html.includes("compareRange"),
  "Capturas must retain one clear visual-lab heading and its real zone/time comparison controls.");
@@ -38,6 +38,8 @@ assert.ok(workbenchCss.includes(".wb-inspector-cover[hidden]") && workbenchCss.i
  "The cover must truly disappear and the mobile work area must use the available screen width.");
 assert.ok(workbenchCss.includes(".capture-empty-state{") && workbenchCss.includes("min-height:185px") && workbenchCss.includes(".capture-phase-tabs"),
  "The waiting state and time-of-day controls must be compact on mobile.");
+assert.ok(workbenchCss.includes(".capture-page-heading{") && workbenchCss.includes("clip:rect(0,0,0,0)") && workbenchCss.includes(".capture-active-heading .capture-active-meta") && workbenchCss.includes("display:inline-flex!important"),
+ "Mobile compaction must keep the section title accessible and preserve the selected zone's difference metric.");
 
 assert.ok(!html.includes('id="captureGameScreenshot"') &&
  !html.includes('id="captureVaultGrid"') &&
