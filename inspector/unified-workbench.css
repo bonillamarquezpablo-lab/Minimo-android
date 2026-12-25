@@ -3237,7 +3237,7 @@ html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativ
   flex:0 0 auto;min-height:0;margin:0;padding:5px 8px;font-size:.57rem;line-height:1.25;
 }
 html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa>.capture-nav-tabs{
-  position:relative!important;inset:auto!important;z-index:2;display:grid;flex:0 0 auto;
+  position:static!important;inset:auto!important;z-index:2;display:grid;flex:0 0 auto;
   grid-template-columns:repeat(4,minmax(0,1fr));width:100%;min-width:0;gap:3px;
   margin:0;padding:3px;overflow:hidden;
 }
