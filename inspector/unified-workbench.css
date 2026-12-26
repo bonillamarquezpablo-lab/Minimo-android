@@ -3971,3 +3971,14 @@ html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativ
 
 /* Allow horizontal touch comparison without losing vertical page scrolling or pinch zoom. */
 #comparativa .capture-compare-stage{touch-action:pan-y pinch-zoom}
+
+
+/* Capture controls: give the comparison range a stable, generous pointer target. */
+#comparativa .capture-slider-panel input[type="range"]{
+  display:block;width:100%;min-height:42px!important;cursor:ew-resize!important;
+  touch-action:pan-y;accent-color:#d5b777;
+}
+#comparativa .capture-slider-panel input[type="range"]::-webkit-slider-thumb{cursor:grab}
+#comparativa .capture-slider-panel input[type="range"]:active::-webkit-slider-thumb{cursor:grabbing}
+#comparativa .capture-slider-panel input[type="range"]::-moz-range-thumb{cursor:grab}
+#comparativa .capture-slider-panel input[type="range"]:active::-moz-range-thumb{cursor:grabbing}
