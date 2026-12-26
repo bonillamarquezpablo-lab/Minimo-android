@@ -63,9 +63,9 @@ permissions:
   contents: write
 
 concurrency:
-  # Manual runs are isolated by selected branch and exact commit.
-  group: scene-capture-s26-graphics-${{ github.event.pull_request.number || github.ref }}-${{ github.sha }}
-  cancel-in-progress: false
+  # One active Inspector per branch prevents parallel writes colliding in shared capture history.
+  group: scene-capture-s26-graphics-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   unified-inspector:
