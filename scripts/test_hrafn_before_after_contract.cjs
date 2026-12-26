@@ -18,7 +18,7 @@ for(const token of [
   'ANGLE SwiftShader','expandCapturePlan','createZoneInspectionShots','api.setCamera(camera)',
   'api.setWaterState({time:hour,tide})','api.sceneViewSnapshot()','cameraVerified',
   'scripts/scene-capture-plan.json','framesPerBuild','manifest.zones',
-  "focus:'coast'",'const shoreRadius=Math.max(4,islandRadius*.95),shoreAngle=Math.PI/4','zone.radiusMeters=Math.max(14,islandRadius*.54);','zone.cameraDistanceMeters=Math.max(16,islandRadius*.60);',
+  "focus:'coast'",'const islandRadius=Number(island?.r),shoreAngle=Math.PI/4;','const shoreRadius=Math.max(4,islandRadius*.95);','zone.radiusMeters=Math.max(14,islandRadius*.54);','zone.cameraDistanceMeters=Math.max(16,islandRadius*.60);',
   "zone.label=(zone.label||request.label||request.id)+' — costa desde mar abierto'",
   "process.env.HRAFN_CAPTURE_ISLANDS||''",'const selectedZones=requestedIslands.size','expanded.zones.filter(zone=>zone.absolute!==true&&Number.isInteger(zone.islandIndex)&&requestedIslands.has(zone.islandIndex))','HRAFN_CAPTURE_ISLANDS',
   "scope: 'capture-batch'", "cameraMatching: 'same-runtime-camera-replay'", "selectedProfiles: ['coastline-light-depth-shadows']"
