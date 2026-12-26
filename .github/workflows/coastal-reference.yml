@@ -140,6 +140,9 @@ jobs:
           BASELINE_BUILT=0
           for attempt in $(seq 1 32); do
             git worktree add --detach "$RUNNER_TEMP/hrafn-before-source" "$BASELINE_SHA"
+            if [ -d "$GITHUB_WORKSPACE/.asset-cache" ] && [ ! -e "$RUNNER_TEMP/hrafn-before-source/.asset-cache" ]; then
+              ln -s "$GITHUB_WORKSPACE/.asset-cache" "$RUNNER_TEMP/hrafn-before-source/.asset-cache"
+            fi
             BASELINE_VERSION="$(tr -d '[:space:]' < "$RUNNER_TEMP/hrafn-before-source/VERSION")"
             if [ "$BASELINE_VERSION" = "$CANDIDATE_VERSION" ] && [ -z "$DISPATCH_BASE_REF" ]; then
               echo "Skipping automatically discovered baseline $BASELINE_SHA: it is the same game release $BASELINE_VERSION as the candidate."
