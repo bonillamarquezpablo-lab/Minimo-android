@@ -61,6 +61,7 @@ for zone in zones:
     after_previews = []
     difference_previews = []
     phase_stats = []
+    phase_previews = {"before": {}, "after": {}, "difference": {}}
     before_size = None
 
     for phase in phases:
@@ -108,6 +109,20 @@ for zone in zones:
         after_previews.append(fit_preview(after))
         difference_previews.append(fit_preview(enhanced))
 
+        # Keep one full-resolution JPEG for every side and difference map.
+        # The Inspector gallery consumes these phase-specific assets directly;
+        # compact strips remain available for the report overview.
+        for kind, image in (("before", before), ("after", after), ("difference", enhanced)):
+            phase_filename = zone_id + "-" + phase_id + "-" + kind + ".jpg"
+            image.convert("RGB").save(
+                preview_dir / phase_filename,
+                format="JPEG",
+                quality=90,
+                optimize=True,
+                progressive=True
+            )
+            phase_previews[kind][phase_id] = phase_filename
+
         report_lines.append(
             "| " + zone_label + " · " + phase_id + " | " +
             str(zone.get("islandIndex", "—")) + " | " + str(phase.get("hour")) +
@@ -134,6 +149,7 @@ for zone in zones:
         "difference": save_strip(difference_previews, zone_id + "-difference.jpg")
     }
     zone["previews"] = zone_previews
+    zone["phasePreviews"] = phase_previews
     comparison_name = "comparison-" + zone_id + ".jpg"
     # A compact report sheet: first row BEFORE, second row AFTER, four hours left to right.
     first = Image.new("RGB", (before_previews[0].width * 4, before_previews[0].height * 2), "#07101b")
