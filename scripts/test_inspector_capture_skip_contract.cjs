@@ -16,7 +16,7 @@ const pushStart=triggers.indexOf('  push:')+'  push:'.length;
 const pushEnd=triggers.indexOf('  # Runs the complete cloud lab');
 const pushBlock=triggers.slice(pushStart,pushEnd);
 assert.ok(
-  pushBlock.includes('branches: [main, feat/inspector-coastal-texture-ab-capture, feat/sand-v3-microdetail-review, fix/main-sand-v4-06409]')&&pushBlock.includes('paths:'),
+  pushBlock.includes('branches: [main, feat/inspector-coastal-texture-ab-capture, feat/sand-v3-microdetail-review, fix/main-sand-v4-06409, feat/arena-cinematic-06409]')&&pushBlock.includes('paths:'),
   'Automatic full audits must remain scoped to main and the explicit texture-candidate branch.'
 );
 
