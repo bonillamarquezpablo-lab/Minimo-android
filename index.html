@@ -15188,6 +15188,17 @@ function update(dt){
    },
    render:()=>scene.render(),
    captureCanvas:()=>{const targetCanvas=document.getElementById('renderCanvas');if(!targetCanvas)throw new Error('Render canvas is missing');return targetCanvas.toDataURL('image/png');},
+   captureCanvasBlob:()=>new Promise(resolve=>{
+    const targetCanvas=document.getElementById('renderCanvas');
+    if(!targetCanvas||typeof targetCanvas.toBlob!=='function'){resolve(null);return;}
+    try{targetCanvas.toBlob(blob=>{
+     if(!blob){resolve(null);return;}
+     const reader=new FileReader();
+     reader.onload=()=>resolve(typeof reader.result==='string'?reader.result:null);
+     reader.onerror=()=>resolve(null);
+     reader.readAsDataURL(blob);
+    },'image/png');}catch(error){resolve(null);}
+   }),
    snapshot:()=>window.__elSinNombreWaterDebugSnapshot?.()||null,
    retryViking:()=>loadHumanViking(),
    inspectScene:async({inventoryLimit=5000,offshoreLimit=500}={})=>{
