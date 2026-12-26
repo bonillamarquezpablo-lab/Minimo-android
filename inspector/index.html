@@ -10,7 +10,7 @@
 <link rel="manifest" href="../manifest.webmanifest">
 <title>Inspector Center · EL SIN NOMBRE</title>
 <link rel="stylesheet" href="style.css?v=phase1-live-9">
-<link rel="stylesheet" href="unified-workbench.css?v=31&installed=fullscreen-edge-v1">
+<link rel="stylesheet" href="unified-workbench.css?v=34&installed=phase-selector-beside-carousel-below-full-frame-v4">
 </head>
 <body>
 <div class="app-shell">
@@ -386,6 +386,55 @@
           </div>
         </header>
 
+        <div class="capture-visual-column">
+          <div class="compare-stage capture-compare-stage" id="compareStage" hidden>
+            <img id="beforeImage" alt="Escena ANTES">
+            <img id="afterImage" class="after-layer" alt="Escena DESPUÉS">
+            <img id="differenceImage" class="difference-layer" alt="Mapa de diferencias">
+            <span class="compare-tag before" id="beforeTag">ANTES</span><span class="compare-tag after" id="afterTag">DESPUÉS</span><span class="compare-divider" id="compareDivider"></span>
+            <span class="capture-stage-corner" id="compareCameraBadge" aria-live="polite" aria-label="Verificando referencia de cámara">VERIFICANDO CÁMARA</span>
+          </div>
+          <div class="empty-state capture-empty-state" id="compareEmpty">
+            <div>
+              <strong id="compareEmptyTitle">Esperando capturas</strong>
+              <p id="compareEmptyMessage">Las imágenes aparecen al terminar una inspección profunda.</p>
+              <button class="capture-tool-button" id="compareRetry" type="button" hidden>Reintentar carga</button>
+              <a class="capture-archive-link" id="compareArchiveLink" href="#" target="_blank" rel="noopener" hidden>Ver archivos completos de esta inspección</a>
+            </div>
+          </div>
+          <p class="capture-asset-status" id="compareAssetStatus" role="status" aria-live="polite">Esperando imágenes guardadas.</p>
+        </div>
+        <aside class="capture-side-controls" aria-label="Controles de comparación">
+          <div class="capture-viewer-toolbar">
+            <div><span class="capture-viewer-label">VISOR</span><strong>Desliza para comparar las dos versiones</strong></div>
+            <div class="capture-viewer-tools">
+              <details class="capture-save-menu" id="compareDownloadMenu">
+                <summary>Guardar imagen</summary>
+                <div class="capture-save-menu-content">
+                  <button class="capture-tool-button" id="compareDownloadBefore" type="button" disabled>Descargar ANTES</button>
+                  <button class="capture-tool-button" id="compareDownloadAfter" type="button" disabled>Descargar DESPUÉS</button>
+                  <button class="capture-tool-button" id="compareDownloadDifference" type="button" disabled>Descargar diferencias</button>
+                  <p id="compareSaveStatus" role="status" aria-live="polite">Las descargas se activan al cargar las imágenes.</p>
+                  <a class="capture-archive-link" id="compareHistoryLink" href="#" target="_blank" rel="noopener" hidden>Abrir historial permanente de capturas</a>
+                </div>
+              </details>
+              <button class="capture-tool-button" id="compareSideBySide" type="button" aria-pressed="false">Lado a lado</button>
+              <button class="capture-tool-button" id="compareFullscreen" type="button" aria-label="Ampliar comparación a pantalla completa">⛶ <span>Ampliar</span></button>
+            </div>
+          </div>
+          <div class="capture-slider-panel">
+            <div class="capture-slider-heading"><strong>Comparación</strong><span>ANTES <b>↔</b> DESPUÉS</span></div>
+            <input id="compareRange" type="range" min="0" max="100" value="50" aria-label="Deslizador de comparación antes y después">
+            <div class="capture-slider-actions">
+              <div class="capture-presets" role="group" aria-label="Posición del barrido">
+                <button type="button" data-compare-preset="0">0%</button>
+                <button type="button" data-compare-preset="50" aria-pressed="true">50%</button>
+                <button type="button" data-compare-preset="100">100%</button>
+              </div>
+              <button class="capture-reset-button" id="compareReset" type="button">Restablecer</button>
+              <label class="capture-difference-toggle" for="differenceToggle"><input class="switch" id="differenceToggle" type="checkbox"> Mapa de diferencias</label>
+            </div>
+          </div>
           <div class="capture-zone-select capture-zone-select-inline" aria-labelledby="captureZoneTitle">
             <div class="capture-zone-copy">
               <span class="capture-step-index">CAMBIAR ZONA</span>
@@ -413,12 +462,10 @@
               </div>
             </div>
           </div>
-
         <div class="capture-active-heading">
           <div><h4><span id="phaseName">Amanecer</span> <small id="phaseTime">06:00</small></h4></div>
           <span class="capture-active-meta" id="phaseMeta">0 / 4 horas disponibles</span>
         </div>
-
           <section class="capture-phase-section capture-phase-compact" aria-labelledby="capturePhaseTitle">
             <div class="capture-section-heading">
               <div><span class="capture-step-index">HORA</span><h4 id="capturePhaseTitle">Momento del día</h4></div>
@@ -431,57 +478,9 @@
               <button class="phase-tab capture-phase-card" data-phase="midnight" type="button" aria-pressed="false"><span class="phase-thumb"><img alt="" loading="lazy"><span class="phase-placeholder">Pendiente</span><svg class="sky-art midnight" viewBox="0 0 120 52" aria-hidden="true"><path d="M0 40 Q30 35 60 40 T120 40" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="2"/><path d="M63 8a13 13 0 1 0 13 18A11 11 0 0 1 63 8Z" fill="#bed4f9"/></svg></span><span class="capture-phase-card-copy"><strong>Noche</strong><small>00:00</small></span><span class="capture-phase-state">04</span></button>
             </div>
           </section>
+        </aside>
 
-        <div class="capture-visual-column">
-          <div class="capture-viewer-toolbar">
-            <div><span class="capture-viewer-label">VISOR</span><strong>Desliza para comparar las dos versiones</strong></div>
-            <div class="capture-viewer-tools">
-              <details class="capture-save-menu" id="compareDownloadMenu">
-                <summary>Guardar imagen</summary>
-                <div class="capture-save-menu-content">
-                  <button class="capture-tool-button" id="compareDownloadBefore" type="button" disabled>Descargar ANTES</button>
-                  <button class="capture-tool-button" id="compareDownloadAfter" type="button" disabled>Descargar DESPUÉS</button>
-                  <button class="capture-tool-button" id="compareDownloadDifference" type="button" disabled>Descargar diferencias</button>
-                  <p id="compareSaveStatus" role="status" aria-live="polite">Las descargas se activan al cargar las imágenes.</p>
-                  <a class="capture-archive-link" id="compareHistoryLink" href="#" target="_blank" rel="noopener" hidden>Abrir historial permanente de capturas</a>
-                </div>
-              </details>
-              <button class="capture-tool-button" id="compareSideBySide" type="button" aria-pressed="false">Lado a lado</button>
-              <button class="capture-tool-button" id="compareFullscreen" type="button" aria-label="Ampliar comparación a pantalla completa">⛶ <span>Ampliar</span></button>
-            </div>
-          </div>
-          <div class="compare-stage capture-compare-stage" id="compareStage" hidden>
-            <img id="beforeImage" alt="Escena ANTES">
-            <img id="afterImage" class="after-layer" alt="Escena DESPUÉS">
-            <img id="differenceImage" class="difference-layer" alt="Mapa de diferencias">
-            <span class="compare-tag before" id="beforeTag">ANTES</span><span class="compare-tag after" id="afterTag">DESPUÉS</span><span class="compare-divider" id="compareDivider"></span>
-            <span class="capture-stage-corner" id="compareCameraBadge" aria-live="polite" aria-label="Verificando referencia de cámara">VERIFICANDO CÁMARA</span>
-          </div>
-          <div class="empty-state capture-empty-state" id="compareEmpty">
-            <div>
-              <strong id="compareEmptyTitle">Esperando capturas</strong>
-              <p id="compareEmptyMessage">Las imágenes aparecen al terminar una inspección profunda.</p>
-              <button class="capture-tool-button" id="compareRetry" type="button" hidden>Reintentar carga</button>
-              <a class="capture-archive-link" id="compareArchiveLink" href="#" target="_blank" rel="noopener" hidden>Ver archivos completos de esta inspección</a>
-            </div>
-          </div>
-          <p class="capture-asset-status" id="compareAssetStatus" role="status" aria-live="polite">Esperando imágenes guardadas.</p>
-          <div class="capture-slider-panel">
-            <div class="capture-slider-heading"><strong>Comparación</strong><span>ANTES <b>↔</b> DESPUÉS</span></div>
-            <input id="compareRange" type="range" min="0" max="100" value="50" aria-label="Deslizador de comparación antes y después">
-            <div class="capture-slider-actions">
-              <div class="capture-presets" role="group" aria-label="Posición del barrido">
-                <button type="button" data-compare-preset="0">0%</button>
-                <button type="button" data-compare-preset="50" aria-pressed="true">50%</button>
-                <button type="button" data-compare-preset="100">100%</button>
-              </div>
-              <button class="capture-reset-button" id="compareReset" type="button">Restablecer</button>
-              <label class="capture-difference-toggle" for="differenceToggle"><input class="switch" id="differenceToggle" type="checkbox"> Mapa de diferencias</label>
-            </div>
-          </div>
-        </div>
-
-        <section class="capture-recent-section capture-island-gallery" id="captureRecentViews" aria-labelledby="captureRecentTitle">
+<section class="capture-recent-section capture-island-gallery" id="captureRecentViews" aria-labelledby="captureRecentTitle">
           <div class="capture-recent-heading">
             <div><span class="capture-lab-kicker">GALERÍA DEL ARCHIPIÉLAGO</span><h3 id="captureRecentTitle">Elige una isla</h3></div>
             <span id="captureRecentMeta" aria-live="polite">Cargando islas…</span>
@@ -654,7 +653,7 @@
 <script src="../scripts/npc-agent-core.js" defer></script>
 <script src="../scripts/npc-agent-runtime.js" defer></script>
 <script src="npc-agents.js?v=4" defer></script>
-<script src="unified-workbench.js?v=30" defer></script>
+<script src="unified-workbench.js?v=31" defer></script>
 <script src="game-history.js?v=3" defer></script>
 </body>
 </html>
