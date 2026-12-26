@@ -467,13 +467,18 @@ try{
   assert.ok(touchDraggedPosition>65&&touchDraggedPosition<80,
     'A horizontal finger drag must move the before/after divider continuously: '+touchDraggedPosition);
 
-  // A vertical finger gesture on the comparison must still scroll the document.
-  await remotePage.locator('#compareStage').scrollIntoViewIfNeeded();
-  const scrollBeforeTouch=await remotePage.evaluate(()=>window.scrollY);
+  // A vertical finger gesture on the comparison must still scroll its real mobile workbench pane.
+  const compareScrollPanel=remotePage.locator('#captureViewCompare');
+  await compareScrollPanel.evaluate(el=>{el.scrollTop=0;});
+  const scrollBeforeTouch=await compareScrollPanel.evaluate(el=>({
+    top:el.scrollTop,maxTop:el.scrollHeight-el.clientHeight
+  }));
+  assert.ok(scrollBeforeTouch.maxTop>20,
+    'The mobile comparison pane must retain vertical overflow for touch scrolling: '+JSON.stringify(scrollBeforeTouch));
   await touchSwipe('#compareStage',.5,.5,.78,.22);
-  const scrollAfterTouch=await remotePage.evaluate(()=>window.scrollY);
-  assert.ok(scrollAfterTouch>scrollBeforeTouch+10,
-    'A vertical finger gesture must continue scrolling the page instead of being trapped by the comparison: '+JSON.stringify({scrollBeforeTouch,scrollAfterTouch}));
+  const scrollAfterTouch=await compareScrollPanel.evaluate(el=>el.scrollTop);
+  assert.ok(scrollAfterTouch>scrollBeforeTouch.top+10,
+    'A vertical finger gesture must continue scrolling the comparison pane instead of being trapped by the divider: '+JSON.stringify({scrollBeforeTouch,scrollAfterTouch}));
   await touchSession.detach();
   await remoteContext.close();
 
