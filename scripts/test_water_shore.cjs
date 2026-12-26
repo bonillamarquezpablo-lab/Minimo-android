@@ -3,6 +3,7 @@ const fs=require('node:fs');
 const assert=require('node:assert/strict');
 const html=fs.readFileSync('index.html','utf8');
 const buildSite=fs.readFileSync('scripts/build_site.py','utf8');
+const atmosphere=fs.readFileSync('scripts/nordic/atmosphere-system.js','utf8');
 assert.match(html,/updateOceanDepthGradient\(\)/);
 assert.match(html,/const physicalDepth=window\.NorseCoastalInteraction\.waterDepth\(waterlineY,seabedY\)/,
   "Ocean vertex alpha must be derived from the vertical gap between sea level and the rendered seabed, not a radial island-distance mask.");
@@ -121,6 +122,12 @@ assert.ok(html.includes("float contactOcclusion=cavity*(.20+.62*grazing);"),"Con
 assert.ok(html.includes("float directionalOcclusion=clamp(max(0.0,dot(slope,lightDir.xz))*grazing*.34,0.0,.12);"),"Directional self-shadow must respond to the real solar direction.");
 assert.ok(html.includes("float microShadow=clamp(contactOcclusion+directionalOcclusion,0.0,.22);"),"Combined micro-shadows must stay bounded to prevent black bands.");
 assert.match(html,/if\(sun&&sun\.direction\)layer\.material\.setVector3\(\x27beachLightDir\x27,sun\.direction\.scale\(-1\)\)/,"The beach shader must refresh its solar direction as the sun moves.");
+assert.ok(html.includes("uniform float beachSolarEnergy;") && html.includes("'beachSolarEnergy'"), "The beach shader must receive its daylight energy as a uniform.");
+assert.ok(html.includes("float causticLattice=clamp(.5+.5*(causticA*causticB+.26*causticC),0.0,1.0);") && html.includes("float causticRidge=pow(causticLattice,7.0);"), "The shore must render animated, broken caustic ridges without a new texture or mesh.");
+assert.ok(html.includes("float causticSun=clamp(beachSolarEnergy,0.0,1.0)*smoothstep(.07,.46,lightDir.y);") && html.includes("float causticWater=smoothstep(.055,.54,water);"), "Caustics must fade with low solar elevation and actual water coverage.");
+assert.match(html,/const solarState=atmosphere&&typeof atmosphere\.getState==='function'\?atmosphere\.getState\(\):null/,"The shoreline must read the shared atmosphere clock rather than inventing a second sun cycle.");
+assert.ok(html.includes("layer.material.setFloat('beachSolarEnergy',solarEnergy)"), "The active beach material must receive a coalesced solar-energy uniform.");
+assert.ok(atmosphere.includes("const mobileHighGodRays = this.quality === 'mobile-high' && this.isTouchDevice;") && atmosphere.includes("const ratio = mobileHighGodRays ? 0.18 : 0.55;") && atmosphere.includes("const samples = mobileHighGodRays ? 16 : 64;"), "God rays must use a reduced resolution and sample count on high-headroom phones only.");
 assert.match(html,/mesh\.receiveShadows=false;mesh\.castShadows=false;mesh\.hasVertexAlpha=true/,"The auxiliary wet-sand layer must not introduce hard shadow bands.");
 assert.match(html,/washMaterial\.bumpTexture=M\.water\.bumpTexture\|\|albedoNormalWater/,"The moving sheet must use animated ocean normals.");
 assert.match(html,/washMaterial\.diffuseFresnelParameters/,"The water film must have a grazing-angle Fresnel response.");
