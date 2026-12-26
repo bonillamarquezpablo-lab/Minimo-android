@@ -316,6 +316,15 @@ async function main(){
     const sourceComparison=readJson(path.resolve('artifacts/hrafn-before-after/manifest.json'))||
       manifest.results?.beforeAfter||{};
     sourceComparison.captureReview=buildCaptureReview(sourceComparison);
+    if(sourceComparison.captureReview){
+      console.log('[INSPECTOR_CAPTURE_REVIEW_ATTACHED] '+JSON.stringify({
+        id:sourceComparison.captureReview.id,
+        runId:sourceComparison.captureReview.runId,
+        baseline:sourceComparison.captureReview.baseline,
+        candidate:sourceComparison.captureReview.candidate,
+        pairCount:sourceComparison.captureReview.pairCount
+      }));
+    }
     const comparisonIndex=buildPublishedComparisonIndex(sourceComparison,persistence);
     const indexPath='runs/'+RUN_ID+'-comparison.json';
     await putFile(indexPath,Buffer.from(JSON.stringify(comparisonIndex,null,2)),
