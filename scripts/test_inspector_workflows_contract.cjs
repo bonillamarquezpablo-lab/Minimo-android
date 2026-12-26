@@ -41,7 +41,7 @@ assert.match(workflow,/git rev-parse "\$GITHUB_SHA\^"/);
 assert.match(workflow,/for attempt in \$\(seq 1 32\); do/);
 assert.match(workflow,/CANDIDATE_VERSION=/);
 assert.match(workflow,/BASELINE_VERSION=/);
-assert.match(workflow,/Skipping baseline .*same game release/);
+assert.match(workflow,/Skipping automatically discovered baseline .*same game release/);
 assert.match(workflow,/No distinct buildable baseline found in the 32-commit recovery window/);
 assert.match(workflow,/node scripts\/test_graphics_quality_contract\.cjs/);
 const specialistStep=workflow.split('      - name: Run autonomous specialist NPCs')[1].split('\n      - name:')[0];
