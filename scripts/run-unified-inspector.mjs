@@ -13,6 +13,7 @@ const PLAN=process.env.CAPTURE_PLAN_JSON||fs.readFileSync(path.join(ROOT,'script
 const phases=[];
 const INSPECTOR_LEVEL=process.env.INSPECTOR_LEVEL||'quick';
 const SKIP_VISUAL_CAPTURES=process.env.INSPECTOR_SKIP_VISUAL_CAPTURES==='1';
+const CAPTURE_AB_ONLY=process.env.CAPTURE_AB_ONLY==='1';
 const LEVEL_RANK={quick:1,complete:2,deep:3};
 if(!(INSPECTOR_LEVEL in LEVEL_RANK))throw new Error('INSPECTOR_LEVEL must be quick, complete or deep.');
 function phaseLevel(name){
@@ -25,6 +26,9 @@ function phaseLevel(name){
   return 2;
 }
 function phaseSkipReason(name){
+  if(CAPTURE_AB_ONLY&&!/Comparación gráfica móvil S26 Ultra ANTES\/DESPUÉS|Informe visual ANTES\/DESPUÉS/.test(name)){
+    return 'Ejecución aislada: solo A/B costero y su informe; se omiten los diagnósticos generales.';
+  }
   if(SKIP_VISUAL_CAPTURES&&phaseLevel(name)>1){
     return 'Visual capture phases temporarily bypassed for this candidate smoke run.';
   }
@@ -242,7 +246,8 @@ async function main(){
   await runNodePhase('Comparación gráfica móvil S26 Ultra ANTES/DESPUÉS + FPS — cuatro fases horarias','scripts/hrafn-before-after.mjs',{
     HRAFN_BEFORE_URL,HRAFN_AFTER_URL,
     HRAFN_COMPARE_OUT:'artifacts/hrafn-before-after',
-    HRAFN_CAPTURE_SEED:process.env.CAPTURE_SEED||'20261110'
+    HRAFN_CAPTURE_SEED:process.env.CAPTURE_SEED||'20261110',
+    HRAFN_CAPTURE_ISLANDS:process.env.HRAFN_CAPTURE_ISLANDS||''
   },35*60*1000);
   await runPythonPhase('Informe visual ANTES/DESPUÉS y mapas de diferencias','scripts/create_hrafn_ab_report.py','artifacts/hrafn-before-after');
 
