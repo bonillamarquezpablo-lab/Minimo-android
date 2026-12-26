@@ -213,7 +213,7 @@ try{
 
   // A separate browser profile proves that a trusted, published Inspector run
   // loads its captures directly from inspector-status without selecting a ZIP.
-  const remoteContext=await browser.newContext({viewport:{width:393,height:852},isMobile:true,deviceScaleFactor:1});
+  const remoteContext=await browser.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true,deviceScaleFactor:1});
   const remotePage=await remoteContext.newPage();
   remotePage.on('pageerror',error=>pageErrors.push(String(error)));
   const remoteRunId=9099,zoneId='coast-island-01-close-up';
@@ -401,7 +401,7 @@ try{
       viewportWidth:document.documentElement.clientWidth,
       compareWidth:compare?.scrollWidth,
       compareClientWidth:compare?.clientWidth,
-      galleryBeforeOptions:!!(gallery&&options&&gallery.compareDocumentPosition(options)&Node.DOCUMENT_POSITION_FOLLOWING),
+      compareTouchAction:getComputedStyle(stage).touchAction,\n      galleryBeforeOptions:!!(gallery&&options&&gallery.compareDocumentPosition(options)&Node.DOCUMENT_POSITION_FOLLOWING),
       optionsClosed:options?.open===false
     };
   });
@@ -416,6 +416,64 @@ try{
     'The Capturas page must not create horizontal scrolling on a phone: '+JSON.stringify(remoteStyle));
   assert.ok(remoteStyle.galleryBeforeOptions&&remoteStyle.optionsClosed,
     'The island carousel must follow the selected image and secondary controls must start collapsed: '+JSON.stringify(remoteStyle));
+  assert.equal(remoteStyle.compareTouchAction,'pan-y pinch-zoom',
+    'The mobile comparison must reserve horizontal gestures for the divider while preserving vertical scroll and pinch zoom: '+JSON.stringify(remoteStyle));
+
+  // Exercise actual touch input through Chromium's input pipeline, not synthetic DOM events.
+  const touchSession=await remoteContext.newCDPSession(remotePage);
+  async function touchSwipe(selector,startX,endX,startY,endY){
+    const target=remotePage.locator(selector);
+    await target.scrollIntoViewIfNeeded();
+    const box=await target.boundingBox();
+    assert.ok(box&&box.width>80&&box.height>30,'Touch target must have a usable visible area: '+selector);
+    const from={x:box.x+box.width*startX,y:box.y+box.height*startY};
+    const to={x:box.x+box.width*endX,y:box.y+box.height*endY};
+    await touchSession.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{id:1,...from}]});
+    for(let step=1;step<=12;step++){
+      const progress=step/12;
+      await touchSession.send('Input.dispatchTouchEvent',{
+        type:'touchMove',
+        touchPoints:[{id:1,x:from.x+(to.x-from.x)*progress,y:from.y+(to.y-from.y)*progress}]
+      });
+    }
+    await touchSession.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    await remotePage.waitForTimeout(120);
+  }
+
+  // A finger swipe must move the native horizontal carousel without selecting a photo.
+  const mobileGallery=remotePage.locator('#captureRecentGrid');
+  await mobileGallery.scrollIntoViewIfNeeded();
+  const mobileGalleryBefore=await mobileGallery.evaluate(el=>({
+    left:el.scrollLeft,width:el.clientWidth,scrollWidth:el.scrollWidth,
+    selected:el.querySelector('.capture-island-card.is-selected')?.getAttribute('data-recent-zone')
+  }));
+  assert.ok(mobileGalleryBefore.scrollWidth>mobileGalleryBefore.width+40,
+    'The mobile photo carousel must have horizontal overflow for a finger swipe: '+JSON.stringify(mobileGalleryBefore));
+  await touchSwipe('#captureRecentGrid',.82,.22,.5,.5);
+  const mobileGalleryAfter=await mobileGallery.evaluate(el=>({
+    left:el.scrollLeft,selected:el.querySelector('.capture-island-card.is-selected')?.getAttribute('data-recent-zone')
+  }));
+  assert.ok(mobileGalleryAfter.left>mobileGalleryBefore.left+20,
+    'A horizontal finger swipe must scroll the photo carousel: '+JSON.stringify({mobileGalleryBefore,mobileGalleryAfter}));
+  assert.equal(mobileGalleryAfter.selected,mobileGalleryBefore.selected,
+    'A finger swipe must not accidentally select another island: '+JSON.stringify({mobileGalleryBefore,mobileGalleryAfter}));
+
+  // A horizontal finger drag over the actual comparison stage must move its divider continuously.
+  await remotePage.locator('#compareStage').scrollIntoViewIfNeeded();
+  await remotePage.locator('#compareRange').evaluate(el=>{el.value='20';el.dispatchEvent(new Event('input',{bubbles:true}));});
+  await touchSwipe('#compareStage',.22,.74,.5,.5);
+  const touchDraggedPosition=Number(await remotePage.locator('#compareRange').inputValue());
+  assert.ok(touchDraggedPosition>65&&touchDraggedPosition<80,
+    'A horizontal finger drag must move the before/after divider continuously: '+touchDraggedPosition);
+
+  // A vertical finger gesture on the comparison must still scroll the document.
+  await remotePage.locator('#compareStage').scrollIntoViewIfNeeded();
+  const scrollBeforeTouch=await remotePage.evaluate(()=>window.scrollY);
+  await touchSwipe('#compareStage',.5,.5,.78,.22);
+  const scrollAfterTouch=await remotePage.evaluate(()=>window.scrollY);
+  assert.ok(scrollAfterTouch>scrollBeforeTouch+10,
+    'A vertical finger gesture must continue scrolling the page instead of being trapped by the comparison: '+JSON.stringify({scrollBeforeTouch,scrollAfterTouch}));
+  await touchSession.detach();
   await remoteContext.close();
 
   if(pageErrors.length)throw new Error('Inspector browser errors: '+pageErrors.join(' | '));
