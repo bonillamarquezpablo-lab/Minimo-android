@@ -65,9 +65,9 @@ permissions:
   contents: write
 
 concurrency:
-  # One active Inspector per branch serializes writes to shared capture history; newer runs wait their turn.
+  # Keep only the newest candidate run on this branch; obsolete captures must not hold the Inspector queue.
   group: scene-capture-s26-graphics-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   unified-inspector:
