@@ -9,7 +9,7 @@ const workflow=fs.readFileSync('.github/workflows/coastal-reference.yml','utf8')
 const app=fs.readFileSync('inspector/app.js','utf8');
 const html=fs.readFileSync('inspector/index.html','utf8');
 for(const token of [
-  'HRAFN_BEFORE_URL','HRAFN_AFTER_URL',"id: 'dawn'","id: 'noon'","id: 'dusk'","id: 'midnight'",
+  'HRAFN_BEFORE_URL','HRAFN_AFTER_URL','HRAFN_BEFORE_REVISION','HRAFN_AFTER_REVISION','revisionFor(label)',"id: 'dawn'","id: 'noon'","id: 'dusk'","id: 'midnight'",
   'captureCanvas()','clock.pause()','clock.setTime(hour)','__ELSN_CAPTURE_SEED__',
   'typeof window.__ELSN_TEST__.prepareCaptureFrame === \'function\'','worldReady === true','#chooseQuality',
   '#continueUnnamed','#newGameChoice','sampleGraphicsPerformance','medianFps','medianFrameP95Ms',
@@ -33,9 +33,9 @@ assert.doesNotMatch(capture,/api\.render\(\)/,'The A/B capture must not force an
 assert.match(capture,/60000, label\+' '\+shot\.zoneId\+' '\+phase\.id\+' lectura del lienzo'/);
 assert.match(capture,/await page\.waitForTimeout\(750\)/);
 assert.match(capture,/if\(shots\.length>120\)/);
-assert.match(capture,/if\(manifest\.builds\.before\.build&&manifest\.builds\.after\.build&&manifest\.builds\.before\.build===manifest\.builds\.after\.build\)/);
-assert.match(capture,/Comparación rechazada: antes y después apuntan al mismo build/);
-assert.match(capture,/manifest\.builds\.before\.build!=='0\.6\.404'\|\|manifest\.builds\.after\.build!=='0\.6\.409'/);
+assert.match(capture,/beforeRevision===afterRevision/);
+assert.match(capture,/\^\[a-f0-9\]\{40\}\$/);
+assert.doesNotMatch(capture,/manifest\.builds\.before\.build!==\s*'0\.6\.404'/,'The A/B comparator must allow a source-code comparison when both commits share the same release version.');
 assert.match(capture,/cameraReadback/);
 assert.match(capture,/framesPerBuild:expected/);
 assert.match(planner,/export function createZoneInspectionShots/);
@@ -71,7 +71,7 @@ assert.ok(html.includes('id="compareZone"')&&html.includes('id="compareRange"')&
 for(const token of [
   'Build the baseline game in an isolated worktree','git rev-parse "$GITHUB_SHA^"',
   'for attempt in $(seq 1 32); do','No distinct buildable baseline found in the 32-commit recovery window',
-  '4176','HRAFN_BEFORE_URL:','HRAFN_AFTER_URL: http://127.0.0.1:4175/','artifacts/hrafn-before-after/'
+  '4176','HRAFN_BEFORE_URL:','HRAFN_AFTER_URL: http://127.0.0.1:4175/','HRAFN_BEFORE_REVISION: ${{ steps.baseline.outputs.sha }}','HRAFN_AFTER_REVISION: ${{ github.sha }}','artifacts/hrafn-before-after/'
 ])assert.ok(workflow.includes(token),'Workflow missing exact parent baseline/mobile A/B wiring: '+token);
 assert.doesNotMatch(workflow,/feature\/unified-atmosphere-system/);
 assert.doesNotMatch(workflow,/manual-game-test-no-inspector|pull_request\.number\s*[!=]=\s*121/);
