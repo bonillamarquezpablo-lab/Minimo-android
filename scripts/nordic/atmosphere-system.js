@@ -264,7 +264,7 @@
       console.info('Norse AtmosphereSystem ready', {
         version: 1, quality: this.quality, timeOfDay: this.timeOfDay,
         dayDurationSeconds: this.dayDurationSeconds, weather: this.weather,
-        godRays: !!this.godRays, cascadedShadows: this.shadowMode === 'csm',
+        godRays: !!this.godRays, godRaysActive: !!this._godRaysAttached, cascadedShadows: this.shadowMode === 'csm',
         ssao: !!this.ssaoPipeline, ssr: !!this.ssrPipeline
       });
     }
@@ -363,6 +363,7 @@
         night: Number(s.night.toFixed(3)),
         shadowMode: this.shadowMode || 'standard',
         godRays: !!this.godRays,
+        godRaysActive: !!this._godRaysAttached,
         ssao: !!this.ssaoPipeline,
         ssr: !!this.ssrPipeline,
         visualUpdateIntervalMs: Number((this._visualUpdateInterval * 1000).toFixed(2))
