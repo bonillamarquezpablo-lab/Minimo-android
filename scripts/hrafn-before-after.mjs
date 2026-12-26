@@ -93,11 +93,12 @@ async function captureZoneFrame(page, shot, phase, label) {
     }
     api.stop();
     api.render();
-    const dataUrl=typeof api.captureCanvasBlob==='function'
-      ?await api.captureCanvasBlob()
-      :api.captureCanvas();
+    // Use the exact same synchronous canvas readback in the legacy baseline and
+    // current candidate. Avoid toBlob() here: its asynchronous encoder can stall on
+    // a large preserved WebGL drawing buffer under SwiftShader.
+    const dataUrl=api.captureCanvas();
     if(typeof dataUrl!=='string'||!dataUrl.startsWith('data:image/png;base64,')){
-      throw new Error('La lectura del lienzo detenido no devolvió un PNG válido.');
+      throw new Error('La lectura síncrona del lienzo detenido no devolvió un PNG válido.');
     }
     return {clockState,cameraReadback,cameraVerified,renderPaused:true,
       frameReady:true,frameStrategy:'shared-stop-render-canvas',dataUrl};
