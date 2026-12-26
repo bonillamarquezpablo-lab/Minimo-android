@@ -2,11 +2,11 @@
   "schema": 1,
   "project": "EL SIN NOMBRE",
   "kind": "autonomous-specialist-agent-report",
-  "generatedAt": "2026-12-26T22:59:43.799Z",
+  "generatedAt": "2026-12-26T23:11:12.678Z",
   "run": {
-    "id": "52020682207",
-    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/52020682207",
-    "commit": "09b5f19d43c3c297f89edbe20b2b002cd9303fbe",
+    "id": "52021403161",
+    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/52021403161",
+    "commit": "cf90fe364544b801cc65da94e9f961f8578e3f65",
     "ref": "refs/heads/fix/beach-depth-shadows-0410"
   },
   "summary": {
@@ -56,14 +56,14 @@
         {
           "status": "measured",
           "metric": "afterFps",
-          "value": 2,
+          "value": 1,
           "unit": "fps",
           "evidence": "Hrafn before/after report"
         },
         {
           "status": "compared",
           "metric": "fpsDeltaPercent",
-          "value": 100,
+          "value": null,
           "unit": "%",
           "evidence": "Same-run before/after comparison"
         }
