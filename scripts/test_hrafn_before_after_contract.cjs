@@ -32,7 +32,7 @@ assert.match(capture,/hardwareConcurrency/);
 assert.match(capture,/captureZoneFrame/);
 assert.ok(capture.includes("typeof api.stop!=='function'||typeof api.render!=='function'||typeof api.captureCanvas!=='function'") &&
   capture.includes('api.stop();') && capture.includes('api.render();') &&
-  capture.includes("typeof api.captureCanvasBlob==='function'") && capture.includes('api.captureCanvas()'),
+  capture.includes('const dataUrl=api.captureCanvas();') && !capture.includes('api.captureCanvasBlob()'),
   'Large WebGL captures must stop the continuous loop and read one exact full-resolution Babylon canvas frame.');
 assert.ok(!capture.includes('page.screenshot(') && !capture.includes('Page.captureScreenshot') &&
   capture.includes("frameStrategy:'shared-stop-render-canvas'") &&
@@ -48,7 +48,7 @@ assert.ok(buildSite.includes('named_frame_loop_marker = "const gameRenderFrame=(
 assert.match(capture,/typeof clock\.pause !== 'function'/);
 assert.ok(capture.includes("typeof api.stop!=='function'||typeof api.render!=='function'||typeof api.captureCanvas!=='function'") &&
   capture.includes('api.stop();') && capture.includes('api.render();') &&
-  capture.includes("typeof api.captureCanvasBlob==='function'") &&
+  capture.includes('const dataUrl=api.captureCanvas();') && !capture.includes('api.captureCanvasBlob()') &&
   capture.includes("frameStrategy:'shared-stop-render-canvas'") &&
   capture.includes('data:image/png;base64,') &&
   capture.includes('renderPaused:true') &&
