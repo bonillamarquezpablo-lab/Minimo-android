@@ -94,12 +94,15 @@ for(const marker of [".wb-five-heading",".wb-primary-nav",".wb-primary-tab",".wb
   assert.ok(css.includes(marker),"The compact single-screen Inspector styling is missing: "+marker);
 assert.ok(html.includes("unified-workbench.css?v=32") && html.includes("unified-workbench.js?v=31"),"The installed-app shortcut and touch controls must use fresh cache keys.");
 
-assert.ok((js.match(/data-wb-open-installed-app/g)||[]).length===5 && js.includes('href="https://bonillamarquezpablo-lab.github.io/Minimo-android/"'),"Every Inspector section must expose a same-origin production link to the installed game.");
-assert.ok(!js.includes('data-wb-open-installed-app') || !js.includes('data-wb-open-installed-app href="https://bonillamarquezpablo-lab.github.io/Minimo-android/" target='),"The installed-game link must reuse the current app window rather than force a new browser tab.");
 const pwaManifest=JSON.parse(fs.readFileSync("manifest.webmanifest","utf8"));
-assert.ok(pwaManifest.shortcuts.some(shortcut=>shortcut.name==="Abrir juego"&&shortcut.url==="./"),"The installed app must expose a long-press shortcut to launch the game.");
-assert.ok(css.includes(".wb-open-installed-game") && css.includes("min-height:44px") && css.includes("position:sticky!important;top:0!important;z-index:25!important"),"The installed-game shortcut and comparison actions must remain easy to reach on touch screens.");
-assert.ok(css.includes(".capture-viewer-toolbar{\n  position:sticky;") && css.includes("min-height:52px") && css.includes(".capture-tool-button{\n  flex:0 0 auto;\n  min-height:44px"),"The comparison action bar and its controls must remain reachable on wide screens as well as mobile.");
+assert.ok(pwaManifest.scope==="./" && pwaManifest.start_url==="./","The game and Inspector must remain in the same root PWA scope.");
+assert.ok(html.includes('<link rel="manifest" href="../manifest.webmanifest">'),"The Inspector must reuse the same installed-app manifest as the game.");
+assert.ok(pwaManifest.shortcuts.some(shortcut=>shortcut.name==="Centro de Inspección"&&shortcut.url==="./inspector/"),"The installed app must expose a direct shortcut to the Inspector.");
+assert.ok(!pwaManifest.shortcuts.some(shortcut=>shortcut.name==="Abrir juego"),"Do not add a separate game-launch action to the Inspector correction.");
+assert.ok(pwaManifest.launch_handler?.client_mode==="navigate-existing","Incoming in-scope links must navigate the existing installed app window when supported.");
+assert.ok((js.match(/data-wb-home/g)||[]).length===5 && !js.includes("wb-open-installed-game"),"All five Inspector screens must keep their original back navigation without injecting a separate game link.");
+assert.ok(css.includes("position:sticky!important;top:0!important;z-index:25!important") && css.includes("min-height:52px") && css.includes("min-height:44px"),"The comparison action bar must remain easy to reach in DeX and on mobile.");
+assert.ok(css.includes(".capture-viewer-toolbar{\n  position:sticky;") && css.includes(".capture-tool-button{\n  flex:0 0 auto;\n  min-height:44px"),"The comparison toolbar must also be sticky and touch-friendly on wide screens.");
 
 console.log("Five-tab Inspector navigation, expandable existing tools and full report preservation: PASS");
 
