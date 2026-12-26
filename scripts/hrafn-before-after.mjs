@@ -87,28 +87,38 @@ async function captureZoneFrame(page, shot, phase, label) {
   // Capture after a normal game frame has had time to present the new view and lighting.
   // Let the normal render loop present the new camera and lighting; never force an extra full-scene render.
   await page.waitForTimeout(750);
-  const captureResult = await withTimeout(page.evaluate(() => {
-    const api = window.__ELSN_TEST__;
-    if (!api || typeof api.captureCanvas !== 'function') throw new Error('La API de captura del juego no está disponible.');
-    let dataUrl=null,canvasError=null;
-    try{dataUrl=api.captureCanvas();}catch(error){canvasError=String(error?.message||error);}
-    return {dataUrl,canvasError};
-  }), 60000, label+' '+shot.zoneId+' '+phase.id+' lectura del lienzo');
-  const match=/^data:image\/png;base64,([A-Za-z0-9+/]+={0,2})$/.exec(captureResult.dataUrl||'');
+  let captureResult=null,canvasReadbackError=null,compositorError=null;
+  try{
+    captureResult=await withTimeout(page.evaluate(async()=>{
+      const api=window.__ELSN_TEST__;
+      if(!api||typeof api.captureCanvas!=='function')throw new Error('La API de captura del juego no está disponible.');
+      // Prefer asynchronous toBlob/FileReader so large midday frames do not
+      // block the render thread with synchronous canvas.toDataURL().
+      const dataUrl=typeof api.captureCanvasBlob==='function'
+        ?await api.captureCanvasBlob()
+        :api.captureCanvas();
+      return {dataUrl,canvasError:dataUrl?null:'La lectura asíncrona del lienzo no devolvió PNG.'};
+    }),30000,label+' '+shot.zoneId+' '+phase.id+' lectura asíncrona del lienzo');
+  }catch(error){canvasReadbackError=String(error?.message||error);}
+  const match=/^data:image\\/png;base64,([A-Za-z0-9+/]+={0,2})$/.exec(captureResult?.dataUrl||'');
   let bytes=match?Buffer.from(match[1],'base64'):null;
-  let method='game-canvas-readback';
+  let method='game-canvas-async-readback';
   const valid=value=>Buffer.isBuffer(value)&&value.length>10000&&value.subarray(0,8).toString('hex')==='89504e470d0a1a0a';
   if(!valid(bytes)){
-    const session=await withTimeout(page.context().newCDPSession(page),5000,'CDP session creation');
+    let session=null;
     try{
+      session=await withTimeout(page.context().newCDPSession(page),5000,'CDP session creation');
       const shotResult=await withTimeout(session.send('Page.captureScreenshot',{
         format:'png',fromSurface:true,captureBeyondViewport:false,optimizeForSpeed:true
-      }),15000,label+' '+shot.zoneId+' '+phase.id+' compositor capture');
+      }),20000,label+' '+shot.zoneId+' '+phase.id+' compositor fallback');
       bytes=Buffer.from(shotResult.data||'','base64');method='cdp-composited-frame';
-    }finally{await withTimeout(session.detach(),2000,'CDP session detach').catch(()=>{});}
+    }catch(error){compositorError=String(error?.message||error);}
+    finally{if(session)await withTimeout(session.detach(),2000,'CDP session detach').catch(()=>{});}
   }
-  if(!valid(bytes))throw new Error(label+' '+shot.zoneId+' '+phase.id+': no se obtuvo un PNG válido. '+(captureResult.canvasError||'Lectura vacía.'));
-  return {bytes,method,...prepared};
+  if(!valid(bytes)){
+    throw new Error(label+' '+shot.zoneId+' '+phase.id+': no se obtuvo un PNG válido. Canvas: '+(canvasReadbackError||captureResult?.canvasError||'sin lectura válida')+'. Compositor: '+(compositorError||'sin imagen válida')+'.');
+  }
+  return {bytes,method,canvasReadbackError,...prepared};
 }
 
 async function buildComparisonShots(page) {
