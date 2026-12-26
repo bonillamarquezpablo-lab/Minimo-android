@@ -44,6 +44,9 @@ assert.match(publisher,/capture\.sha256/,'Partial PNG publication must verify th
 assert.match(publisher,/completeness:'partial'/);
 assert.ok(publisher.includes("const runPath='runs/'+RUN_ID+'.json';"),
   'The protected job must persist the completed run manifest.');
+assert.match(workflow,/artifacts\/autonomous-agents\//,'The protected status payload must retain the specialist report.');
+assert.ok(publisher.includes("runs/'+RUN_ID+'-agents.json'") && publisher.includes("'latest-agents.json'"),
+  'The protected publisher must preserve run-specific and latest specialist reports.');
 assert.match(dashboard,/function publicationApprovalPending\(run=activeRun\)/);
 assert.match(dashboard,/PRUEBAS TERMINADAS · PUBLICACIÓN PENDIENTE/);
 console.log('Protected Inspector publication gate contract: OK');
