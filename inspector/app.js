@@ -2375,7 +2375,7 @@
   });
   $('compareFlickerToggle')?.addEventListener('click',()=>{
     compareFlicker=!compareFlicker;
-    if(compareFlicker){differenceVisible=false;$('differenceToggle').checked=false;}
+    if(compareFlicker){comparisonMode='wipe';differenceVisible=false;$('differenceToggle').checked=false;}
     updateCompareOverlay();
   });
   $('compareOpacityRange')?.addEventListener('input',event=>{
