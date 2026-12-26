@@ -99,6 +99,7 @@ assert.ok(!js.includes('data-wb-open-installed-app') || !js.includes('data-wb-op
 const pwaManifest=JSON.parse(fs.readFileSync("manifest.webmanifest","utf8"));
 assert.ok(pwaManifest.shortcuts.some(shortcut=>shortcut.name==="Abrir juego"&&shortcut.url==="./"),"The installed app must expose a long-press shortcut to launch the game.");
 assert.ok(css.includes(".wb-open-installed-game") && css.includes("min-height:44px") && css.includes("position:sticky!important;top:0!important;z-index:25!important"),"The installed-game shortcut and comparison actions must remain easy to reach on touch screens.");
+assert.ok(css.includes(".capture-viewer-toolbar{\n  position:sticky;") && css.includes("min-height:52px") && css.includes(".capture-tool-button{\n  flex:0 0 auto;\n  min-height:44px"),"The comparison action bar and its controls must remain reachable on wide screens as well as mobile.");
 
 console.log("Five-tab Inspector navigation, expandable existing tools and full report preservation: PASS");
 
