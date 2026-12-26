@@ -2,18 +2,18 @@
   "schema": 1,
   "project": "EL SIN NOMBRE",
   "kind": "autonomous-specialist-agent-report",
-  "generatedAt": "2026-12-26T22:35:46.414Z",
+  "generatedAt": "2026-12-26T22:40:36.564Z",
   "run": {
-    "id": "52018047366",
-    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/52018047366",
-    "commit": "824563f196a0c1b4045632521d276a3beffe190a",
+    "id": "52018187242",
+    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/52018187242",
+    "commit": "8287a3bf1aae7795ff80debd61eabf9d5ef067b6",
     "ref": "refs/heads/fix/beach-depth-shadows-0410"
   },
   "summary": {
     "inspectionLevel": "deep",
-    "phases": 11,
-    "passed": 2,
-    "failed": 0,
+    "phases": 12,
+    "passed": 0,
+    "failed": 3,
     "skipped": 9,
     "unknown": 0,
     "evidenceMissing": [
@@ -51,23 +51,8 @@
         "draw calls",
         "startup"
       ],
-      "status": "evidence-found",
-      "findings": [
-        {
-          "status": "measured",
-          "metric": "afterFps",
-          "value": 0,
-          "unit": "fps",
-          "evidence": "Hrafn before/after report"
-        },
-        {
-          "status": "compared",
-          "metric": "fpsDeltaPercent",
-          "value": null,
-          "unit": "%",
-          "evidence": "Same-run before/after comparison"
-        }
-      ],
+      "status": "insufficient-data",
+      "findings": [],
       "guardrail": "Never recommend lowering visual quality or removing gameplay systems as a first-line fix."
     },
     {
@@ -122,12 +107,58 @@
         "artifacts",
         "regression gates"
       ],
-      "status": "passed-or-skipped",
-      "findings": [],
+      "status": "issues-found",
+      "findings": [
+        {
+          "status": "failed-phase",
+          "phase": "Comparación gráfica móvil S26 Ultra ANTES/DESPUÉS + FPS — cuatro fases horarias",
+          "result": "failed",
+          "durationMs": 204163,
+          "error": "exit=1 signal=none"
+        },
+        {
+          "status": "failed-phase",
+          "phase": "Informe visual ANTES/DESPUÉS y mapas de diferencias",
+          "result": "failed",
+          "durationMs": 36,
+          "error": "exit=1 signal=none"
+        },
+        {
+          "status": "failed-phase",
+          "phase": "Guardar capturas en el historial del Inspector",
+          "result": "failed",
+          "durationMs": 0,
+          "error": "La captura A/B terminó con errores: ReferenceError: islandRadius is not defined\n    at buildComparisonShots (file:///home/runner/work/Minimo-android/Minimo-android/scripts/hrafn-before-after.mjs:175:32)\n    at async file:///home/runner/work/Minimo-android/Minimo-android/scripts/hrafn-before-afte"
+        }
+      ],
       "guardrail": "Skipped phases are not passes. Missing test evidence never counts as a successful validation."
     }
   ],
   "tasks": [
+    {
+      "id": "investigate-scripts-hrafn-before-after-mjs",
+      "priority": "P1",
+      "owner": "npc-validation",
+      "title": "Investigar fase fallida: Comparación gráfica móvil S26 Ultra ANTES/DESPUÉS + FPS — cuatro fases horarias",
+      "evidence": "exit=1 signal=none",
+      "nextAction": "Reproducir la fase aislada, revisar sus logs y añadir una prueba de regresión antes de modificar el juego."
+    },
+    {
+      "id": "investigate-scripts-create-hrafn-ab-report-py",
+      "priority": "P1",
+      "owner": "npc-validation",
+      "title": "Investigar fase fallida: Informe visual ANTES/DESPUÉS y mapas de diferencias",
+      "evidence": "exit=1 signal=none",
+      "nextAction": "Reproducir la fase aislada, revisar sus logs y añadir una prueba de regresión antes de modificar el juego."
+    },
+    {
+      "id": "investigate-github-contents-api",
+      "priority": "P1",
+      "owner": "npc-validation",
+      "title": "Investigar fase fallida: Guardar capturas en el historial del Inspector",
+      "evidence": "La captura A/B terminó con errores: ReferenceError: islandRadius is not defined\n    at buildComparisonShots (file:///home/runner/work/Minimo-android/Minimo-android/scripts/hrafn-before-after.mjs:175:32)\n    at async file:///home/runner/work/Minimo-android/Minimo-android/scripts/hrafn-before-afte",
+      "nextAction": "Reproducir la fase aislada, revisar sus logs y añadir una prueba de regresión antes de modificar el juego."
+    },
     {
       "id": "collect-warrior-visual-evidence",
       "priority": "P2",
@@ -135,6 +166,14 @@
       "title": "Recoger evidencia visual de todos los guerreros y aldeanos cercanos",
       "evidence": "El informe de sesión no incluye getGameNpcVisualDiagnostics.",
       "nextAction": "Ejecutar la inspección bajo demanda y conservar la imagen de la cámara del juego junto al inventario de cuerpos, mallas y animaciones."
+    },
+    {
+      "id": "collect-performance-evidence",
+      "priority": "P2",
+      "owner": "npc-performance",
+      "title": "Completar evidencia de rendimiento comparable",
+      "evidence": "No se ha localizado una métrica FPS válida en el manifiesto Hrafn.",
+      "nextAction": "Comprobar el contrato del perfilador y mantener separados los resultados emulados de los obtenidos en Adreno."
     },
     {
       "id": "collect-visual-evidence",
