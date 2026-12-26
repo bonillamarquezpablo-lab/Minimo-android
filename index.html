@@ -4063,6 +4063,7 @@ void main(void){
   material.backFaceCulling=false;material.alpha=1;material.transparencyMode=B.Material.MATERIAL_ALPHABLEND;material.disableDepthWrite=false;
   mesh.material=material;mesh.isPickable=false;mesh.receiveShadows=false;mesh.castShadows=false;mesh.hasVertexAlpha=true;
   mesh.metadata=Object.assign({},mesh.metadata||{},{livingBeachSurface:true,islandIndex:index,wetnessSimulation:true,coastalStateMap:true,shaderFoamLace:true});
+  // Visual acceptance gate: verify real sun shadows over the live wet/dry beach surface.
   // ShaderMaterial is intentionally custom and does not inherit Babylon's light/shadow
   // includes. Add one native shadow-only receiver over the active coast mesh so trees,
   // rocks and buildings cast real directional shadows onto sand without replacing its PBR shader.
