@@ -2,25 +2,27 @@
   "schema": 1,
   "project": "EL SIN NOMBRE",
   "kind": "autonomous-specialist-agent-report",
-  "generatedAt": "2026-12-26T17:54:00.305Z",
+  "generatedAt": "2026-12-26T17:55:23.954Z",
   "run": {
-    "id": "51984689465",
-    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/51984689465",
-    "commit": "fcd5fbe3ddc533fa17f607344a8d24fc66450310",
+    "id": "51985765740",
+    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/51985765740",
+    "commit": "8e78334e5d44e9db7ec4e7a2924c04004537aada",
     "ref": "refs/heads/fix/beach-depth-shadows-0410"
   },
   "summary": {
-    "inspectionLevel": "deep",
-    "phases": 10,
+    "inspectionLevel": null,
+    "phases": 0,
     "passed": 0,
     "failed": 0,
-    "skipped": 9,
-    "unknown": 1,
+    "skipped": 0,
+    "unknown": 0,
     "evidenceMissing": [
+      "artifacts/unified-inspector/manifest.json",
       "artifacts/player-startup/manifest.json",
       "artifacts/texture-readiness-smoke/manifest.json",
       "artifacts/structure-grounding/manifest.json",
-      "artifacts/custom-scene-captures/manifest.json"
+      "artifacts/custom-scene-captures/manifest.json",
+      "artifacts/hrafn-before-after/manifest.json"
     ],
     "faunaVerdict": null,
     "faunaFailures": 0,
@@ -107,15 +109,8 @@
         "artifacts",
         "regression gates"
       ],
-      "status": "incomplete-evidence",
-      "findings": [
-        {
-          "status": "unknown-phase-status",
-          "phase": "Comparación gráfica móvil S26 Ultra ANTES/DESPUÉS + FPS — cuatro fases horarias",
-          "result": "running",
-          "error": null
-        }
-      ],
+      "status": "no-run-data",
+      "findings": [],
       "guardrail": "Skipped phases are not passes. Missing test evidence never counts as a successful validation."
     }
   ],
