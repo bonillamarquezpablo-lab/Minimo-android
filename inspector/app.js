@@ -1142,6 +1142,7 @@
     grid.addEventListener('pointerup',finish);
     grid.addEventListener('pointercancel',e=>{finish(e);suppress=false;});
     grid.addEventListener('lostpointercapture',finish);
+    grid.addEventListener('pointerleave',e=>{if(drag&&drag.id===e.pointerId&&e.buttons===0)finish(e);});
     grid.addEventListener('click',e=>{if(suppress){e.preventDefault();e.stopImmediatePropagation();suppress=false;}},true);
     grid.addEventListener('pointerdown',()=>{suppress=false;},true);
     grid.addEventListener('dragstart',e=>e.preventDefault());
@@ -2207,8 +2208,8 @@
     $('compareDivider').style.left=comparePosition+'%';
     $('compareDivider').hidden=sideBySide;
     $('compareRange').value=String(comparePosition);
-    $('compareRange').disabled=sideBySide||!stage.dataset.ready;
-    document.querySelectorAll('[data-compare-preset]').forEach(button=>{button.disabled=sideBySide||!stage.dataset.ready;});
+    $('compareRange').disabled=sideBySide||stage.dataset.ready!=='true';
+    document.querySelectorAll('[data-compare-preset]').forEach(button=>{button.disabled=sideBySide||stage.dataset.ready!=='true';});
     const modeButton=$('compareSideBySide');
     if(modeButton){modeButton.setAttribute('aria-pressed',String(sideBySide));modeButton.textContent=sideBySide?'Volver al barrido':'Lado a lado';}
     stage.classList.toggle('show-difference',differenceVisible&&!!$('differenceImage').getAttribute('src'));
@@ -2262,7 +2263,7 @@
     updateCompareOverlay();
   }
   compareStagePointer?.addEventListener('pointerdown',event=>{
-    if(compareStagePointer.hidden||!event.isPrimary||event.button!==0||event.target.closest('button,a,input'))return;
+    if(compareStagePointer.hidden||compareStagePointer.dataset.ready!=='true'||comparisonMode!=='wipe'||!event.isPrimary||event.button!==0||event.target.closest('button,a,input'))return;
     event.preventDefault();
     comparePointerId=event.pointerId;
     compareStagePointer.classList.add('is-dragging');
