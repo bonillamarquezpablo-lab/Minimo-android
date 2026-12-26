@@ -261,7 +261,7 @@ jobs:
           node scripts/run-unified-inspector.mjs
 
       - name: Publish A/B captures and register the comparison in Inspector Center
-        if: always() && hashFiles('artifacts/unified-inspector/manifest.json') != ''
+        if: success() && hashFiles('artifacts/unified-inspector/manifest.json') != ''
         env:
           INSPECTOR_GITHUB_TOKEN: ${{ github.token }}
           INSPECTOR_STATUS_BRANCH: inspector-status
