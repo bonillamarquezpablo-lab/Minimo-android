@@ -4194,3 +4194,131 @@ html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativ
   }
 }
 
+
+
+/* Precision tools: a closed popover keeps the original workspace footprint unchanged. */
+html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #captureComparisonSlot .capture-viewer-tools{
+  position:relative!important;align-items:center!important;gap:5px!important;
+}
+#captureComparisonSlot .capture-precision-menu{
+  position:relative!important;display:inline-flex!important;flex:0 0 auto!important;
+  min-width:0!important;margin:0!important;padding:0!important;border:0!important;
+  background:transparent!important;box-shadow:none!important;
+}
+#captureComparisonSlot .capture-precision-menu>summary{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  gap:4px!important;min-height:30px!important;padding:5px 8px!important;
+  border:1px solid rgba(190,157,98,.24)!important;border-radius:6px!important;
+  background:rgba(9,15,18,.86)!important;color:#cbb989!important;
+  font-size:.59rem!important;font-weight:750!important;line-height:1!important;
+  letter-spacing:.025em!important;cursor:pointer!important;list-style:none!important;
+  white-space:nowrap!important;user-select:none!important;
+}
+#captureComparisonSlot .capture-precision-menu>summary::-webkit-details-marker{display:none!important}
+#captureComparisonSlot .capture-precision-menu>summary::marker{content:""}
+#captureComparisonSlot .capture-precision-menu[open]>summary{
+  border-color:rgba(202,171,105,.65)!important;color:#f0d7a1!important;
+  background:rgba(57,46,27,.72)!important;
+}
+#captureComparisonSlot .capture-precision-popover{
+  position:absolute!important;z-index:40!important;top:calc(100% + 6px)!important;
+  right:0!important;display:grid!important;gap:7px!important;
+  width:min(300px,calc(100vw - 34px))!important;padding:9px!important;
+  border:1px solid rgba(190,157,98,.36)!important;border-radius:9px!important;
+  background:rgba(9,15,18,.98)!important;box-shadow:0 14px 32px rgba(0,0,0,.48)!important;
+  color:#e4d7b8!important;backdrop-filter:blur(14px);
+}
+#captureComparisonSlot .capture-precision-row{
+  display:flex!important;align-items:center!important;justify-content:space-between!important;
+  gap:8px!important;min-width:0!important;
+}
+#captureComparisonSlot .capture-precision-label,
+#captureComparisonSlot .capture-precision-opacity>span{
+  color:#aaa08d!important;font-size:.57rem!important;font-weight:750!important;
+  letter-spacing:.035em!important;white-space:nowrap!important;
+}
+#captureComparisonSlot .capture-precision-zoom,
+#captureComparisonSlot .capture-precision-actions{
+  display:flex!important;align-items:center!important;gap:4px!important;min-width:0!important;
+}
+#captureComparisonSlot .capture-precision-zoom button,
+#captureComparisonSlot .capture-precision-actions button{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  min-width:29px!important;min-height:27px!important;padding:4px 7px!important;
+  border:1px solid rgba(190,157,98,.24)!important;border-radius:5px!important;
+  background:rgba(25,36,39,.92)!important;color:#e6d6b3!important;
+  font:700 .57rem/1 system-ui,sans-serif!important;white-space:nowrap!important;
+}
+#captureComparisonSlot .capture-precision-zoom output{
+  min-width:36px!important;color:#e2c98e!important;text-align:center!important;
+  font-size:.58rem!important;font-variant-numeric:tabular-nums!important;
+}
+#captureComparisonSlot .capture-precision-zoom button:disabled,
+#captureComparisonSlot .capture-precision-actions button:disabled{
+  opacity:.35!important;cursor:not-allowed!important;
+}
+#captureComparisonSlot .capture-precision-actions button[aria-pressed="true"]{
+  border-color:rgba(212,180,111,.7)!important;background:rgba(86,65,33,.62)!important;
+  color:#ffe2a5!important;
+}
+#captureComparisonSlot .capture-precision-opacity{
+  display:grid!important;grid-template-columns:1fr auto!important;align-items:center!important;
+  gap:4px 8px!important;padding-top:6px!important;
+  border-top:1px solid rgba(190,157,98,.14)!important;
+}
+#captureComparisonSlot .capture-precision-opacity output{
+  color:#e2c98e!important;font-size:.58rem!important;font-variant-numeric:tabular-nums!important;
+}
+#captureComparisonSlot .capture-precision-opacity input{
+  grid-column:1/-1!important;width:100%!important;min-height:18px!important;margin:0!important;
+  accent-color:#c8a86a!important;
+}
+#captureComparisonSlot .capture-precision-hint{
+  margin:0!important;color:#7e8d92!important;font-size:.52rem!important;line-height:1.35!important;
+}
+#compareStage img{
+  transition:transform .15s ease,opacity .12s ease;
+  will-change:transform;
+}
+#compareStage.is-panning img{transition:none!important}
+#compareStage.is-detail-zoom{cursor:grab!important;touch-action:none!important}
+#compareStage.is-panning{cursor:grabbing!important}
+#compareStage.is-flickering #beforeImage{
+  animation:capture-ab-before .9s steps(1,end) infinite!important;
+}
+#compareStage.is-flickering #afterImage{
+  animation:capture-ab-after .9s steps(1,end) infinite!important;
+}
+#compareStage.is-flickering #differenceImage{display:none!important}
+@keyframes capture-ab-before{
+  0%,49.99%{opacity:1}
+  50%,100%{opacity:0}
+}
+@keyframes capture-ab-after{
+  0%,49.99%{opacity:0}
+  50%,100%{opacity:1}
+}
+@media(prefers-reduced-motion:reduce){
+  #compareStage img{transition:none!important}
+  #compareStage.is-flickering #beforeImage{animation-duration:1.2s!important}
+  #compareStage.is-flickering #afterImage{animation-duration:1.2s!important}
+}
+@media(max-width:899px){
+  #captureComparisonSlot .capture-precision-menu>summary{
+    min-height:27px!important;padding:4px 6px!important;font-size:.54rem!important;
+  }
+  #captureComparisonSlot .capture-precision-popover{
+    position:fixed!important;top:auto!important;right:12px!important;bottom:calc(env(safe-area-inset-bottom,0px) + 60px)!important;
+    width:min(300px,calc(100vw - 24px))!important;
+  }
+  #captureComparisonSlot .capture-precision-zoom button,
+  #captureComparisonSlot .capture-precision-actions button{min-height:30px!important}
+}
+@media(hover:hover) and (pointer:fine){
+  #captureComparisonSlot .capture-viewer-toolbar .capture-precision-menu>summary{
+    transition:background .14s ease,border-color .14s ease,color .14s ease;
+  }
+  #captureComparisonSlot .capture-viewer-toolbar .capture-precision-menu>summary:hover{
+    border-color:rgba(205,174,108,.55)!important;color:#f3dfb2!important;
+  }
+}
