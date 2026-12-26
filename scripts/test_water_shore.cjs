@@ -117,7 +117,10 @@ assert.ok(html.includes("vec3 noise21Grad(vec2 p)")&&html.includes("vec3 sandHei
 assert.ok(html.includes("vec3 reliefField=sandHeightGrad(worldXZ);"),"Sand relief must be sampled once per fragment rather than through repeated finite differences.");
 assert.ok(html.includes("vec3 reliefGradient=vec3(slope.x,0.0,slope.y);")&&html.includes("dot(reliefGradient,tangent)")&&html.includes("dot(reliefGradient,bitangent)"),"Relief gradients must be projected into the local tangent frame to avoid directional artifacts around the coast.");
 assert.ok(html.includes("float directionalOcclusion=clamp(max(0.0,dot(slope,lightDir.xz))*grazing*.22,0.0,.08);"),"Micro-shadows must respond to the real light direction.");
-assert.ok(html.includes("float microShadow=clamp(cavity*grazing*.24+directionalOcclusion,0.0,.12);"),"Micro-shadows must remain bounded to avoid black bands.");
+assert.ok(html.includes("float contactOcclusion=cavity*(.20+.62*grazing);"),"Contact occlusion must preserve visible sand depth even under high sun.");
+assert.ok(html.includes("float directionalOcclusion=clamp(max(0.0,dot(slope,lightDir.xz))*grazing*.34,0.0,.12);"),"Directional self-shadow must respond to the real solar direction.");
+assert.ok(html.includes("float microShadow=clamp(contactOcclusion+directionalOcclusion,0.0,.22);"),"Combined micro-shadows must stay bounded to prevent black bands.");
+assert.match(html,/if\(sun&&sun\.direction\)layer\.material\.setVector3\(\x27beachLightDir\x27,sun\.direction\.scale\(-1\)\)/,"The beach shader must refresh its solar direction as the sun moves.");
 assert.match(html,/mesh\.receiveShadows=false;mesh\.castShadows=false;mesh\.hasVertexAlpha=true/,"The auxiliary wet-sand layer must not introduce hard shadow bands.");
 assert.match(html,/washMaterial\.bumpTexture=M\.water\.bumpTexture\|\|albedoNormalWater/,"The moving sheet must use animated ocean normals.");
 assert.match(html,/washMaterial\.diffuseFresnelParameters/,"The water film must have a grazing-angle Fresnel response.");
