@@ -81,7 +81,7 @@ assert.ok(workbenchCss.includes(".capture-lab-hero") &&
  "The comparison workspace must have a distinct responsive visual-lab layout.");
 
 assert.ok(/phase1-live\.js\?v=12/.test(html) &&
- /app\.js\?v=20261226\.2/.test(html),
+ /app\.js\?v=20261226\.3/.test(html),
  "The live report and zone comparison scripts must use fresh cache keys.");
 assert.ok(app.includes("function getPhaseCaptureUrl") && app.includes("evidence-zone-grid") && app.includes("evidence-card-state"),"The gallery must group full-resolution pairs by island and hour.");
 
@@ -176,11 +176,22 @@ console.log("Compact history index and mobile 16:9 override contract: PASS");
 assert.ok(html.indexOf('<article class="panel compare-panel capture-lab">')>=0 &&
   html.indexOf('<article class="panel compare-panel capture-lab">')<html.indexOf('<article class="panel capture-request-panel"'),
   "The verified before/after comparator must be the first workspace panel; quick capture follows it.");
-assert.ok(html.includes('unified-workbench.css?v=34') &&
+assert.ok(html.includes('unified-workbench.css?v=35') &&
   workbenchCss.includes('#comparativa .capture-compact-selectors') &&
   workbenchCss.includes('@media(max-width:760px)') &&
   workbenchCss.includes('#comparativa .capture-phase-tabs'),
   "The compact mobile-first capture layout must ship with a fresh CSS cache key.");
+
+assert.ok(html.includes('<details class="capture-import-status capture-auto-status capture-auto-details" id="captureAutoDetails">') &&
+  html.includes('id="compareImportStatus"') && html.includes('id="compareImportDetails"'),
+  "The capture header must show a compact live summary and retain the full audit in an expandable details panel.");
+assert.ok(!html.includes('CAPTURAS GUARDADAS') &&
+  html.includes('Elige una isla y una hora para comparar.'),
+  "The capture header must remove redundant explanatory text and keep one short instruction.");
+assert.ok(workbenchCss.includes('#comparativa>details.capture-auto-details>summary') &&
+  workbenchCss.includes('text-overflow:ellipsis!important') &&
+  workbenchCss.includes('>p#compareImportDetails'),
+  "The audit summary must stay on one compact line while expanded details remain readable.");
 
 
 assert.ok(html.includes('id="captureRecentGrid"') &&

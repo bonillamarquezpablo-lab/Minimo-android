@@ -9,7 +9,7 @@ const liveDiagnostics=fs.readFileSync('inspector/phase1-live.js','utf8');
 new vm.Script(app,{filename:'inspector/app.js'});
 const sectionOrder=['control','telemetria','radar','comparativa'].map(id=>html.indexOf('<section class="section" id="'+id+'">'));
 assert.ok(sectionOrder.every((position,index)=>position>=0&&(index===0||position>sectionOrder[index-1])),'The actual page sections must follow the guided-tour order: operations, graphs, island radar, comparison.');
-for(const [id,label] of [['control','PRUEBAS DEL JUEGO'],['telemetria','HISTORIAL DE MEDICIONES'],['radar','MAPA DEL ARCHIPIÉLAGO'],['comparativa','CAPTURAS GUARDADAS']]){
+for(const [id,label] of [['control','PRUEBAS DEL JUEGO'],['telemetria','HISTORIAL DE MEDICIONES'],['radar','MAPA DEL ARCHIPIÉLAGO'],['comparativa','Capturas']]){
  const start=html.indexOf('<section class="section" id="'+id+'">');
  const next=html.indexOf('</section>',start);
  assert.ok(html.slice(start,next).includes(label),'Incorrect visual section number for '+id);
@@ -47,7 +47,7 @@ assert.ok(app.includes("window.addEventListener('pageshow',()=>{if(document.visi
 assert.ok(app.includes("function readApiCache(url)")&&app.includes("sessionStorage.setItem(API_CACHE_PREFIX+url"),'A recent public run list must be reusable after a page reload.');
 assert.ok(app.includes("const metadataInterval=activeRun?.status==='in_progress'?(listCache?45000:60000):activeRun?.status==='queued'?90000:(listCache?120000:180000)")&&app.includes("const jobsInterval=run.status==='in_progress'?(jobsCache?45000:60000):run.status==='queued'?90000:180000"),'Run metadata and job details must use state-aware refresh intervals to limit public API traffic.');
 assert.ok(app.includes("setTimeout(()=>controller.abort(),6000)")&&app.includes("const candidates=(latestRuns||[]).filter")&&app.includes(".slice(0,5)"),'Progress-manifest fallbacks must be bounded and must not stall the dashboard refresh.');
-assert.ok(html.includes('app.js?v=20261226.2'),'The dashboard JavaScript cache key must advance when the connection logic changes.');
+assert.ok(html.includes('app.js?v=20261226.3'),'The dashboard JavaScript cache key must advance when the connection logic changes.');
 assert.ok(app.includes("$('progressValue').textContent=queued?'—':indeterminate?'↻':percent===null?'—':percent+'%'"),'The progress ring must distinguish queued, indeterminate and measured progress without showing a false zero.');
 assert.ok(app.includes("runningGuide.title")&&app.includes("runningGuide.detail")&&app.includes('Tiempo en esta fase'),'The status panel must explain the active phase and elapsed time.');
 assert.ok(app.includes("v!==null&&v!==undefined&&v!==''")&&app.includes("raw===null||raw===undefined||raw===''"),'Missing telemetry values must remain unavailable, never be plotted as zero.');

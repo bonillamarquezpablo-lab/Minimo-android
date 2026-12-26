@@ -318,15 +318,24 @@ try{
   await remotePage.goto(base+'/inspector/index.html',{waitUntil:'domcontentloaded',timeout:30000});
   await remotePage.locator('#wbTabButtonCapturas').click();
   await remotePage.locator('#wbTabCapturas').waitFor({state:'visible',timeout:15000});
-  await remotePage.waitForFunction(()=>document.getElementById('compareImportStatus')?.textContent.includes('Archivo original: 104 parejas'),null,{timeout:30000});
+  await remotePage.waitForFunction(()=>document.getElementById('compareImportDetails')?.textContent.includes('Archivo original: 104 parejas'),null,{timeout:30000});
   await remotePage.waitForFunction(()=>{
     const stage=document.getElementById('compareStage');
     const before=document.getElementById('beforeImage'),after=document.getElementById('afterImage');
     return stage?.dataset.ready==='true'&&before?.naturalWidth===1704&&after?.naturalWidth===1704;
   },null,{timeout:30000});
   assert.equal(await remotePage.locator('#compareZone option').count(),30,'The original 104 set and the matched 16 close-ups must appear together without a ZIP.');
-  assert.match(await remotePage.locator('#compareImportStatus').textContent(),/Archivo original: 104 parejas/);
-  assert.match(await remotePage.locator('#compareImportStatus').textContent(),/Primeros planos enlazados: 16 parejas/);
+  assert.match(await remotePage.locator('#compareImportDetails').textContent(),/Archivo original: 104 parejas/);
+  assert.match(await remotePage.locator('#compareImportDetails').textContent(),/Primeros planos enlazados: 16 parejas/);
+  const compactStatusText=await remotePage.locator('#compareImportStatus').textContent();
+  assert.match(compactStatusText,/vistas guardadas/);
+  assert.doesNotMatch(compactStatusText,/Archivo original|LOTE #|REV /);
+  assert.ok(compactStatusText.trim().length<90,
+    'The visible capture status must contain only a short summary: '+compactStatusText);
+  assert.equal(await remotePage.locator('#captureAutoDetails').evaluate(el=>el.open),false,
+    'The technical audit must start collapsed so it does not occupy the comparison viewport.');
+  assert.ok(await remotePage.locator('#captureAutoDetails summary').count()===1,
+    'The short status must remain available as the details disclosure control.');
   assert.match(await remotePage.locator('#compareZone option').first().textContent(),/^PRIMEROS PLANOS ENLAZADOS ·/);
   await remotePage.locator('#compareRange').evaluate(el=>{el.value='63';el.dispatchEvent(new Event('input',{bubbles:true}));});
   assert.match(await remotePage.locator('#afterImage').evaluate(el=>el.style.clipPath),/63%/,'Remote published images must drive the comparison slider.');

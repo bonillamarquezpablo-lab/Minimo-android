@@ -10,7 +10,7 @@
 <link rel="manifest" href="../manifest.webmanifest">
 <title>Inspector Center · EL SIN NOMBRE</title>
 <link rel="stylesheet" href="style.css?v=phase1-live-9">
-<link rel="stylesheet" href="unified-workbench.css?v=34&installed=phase-selector-beside-carousel-below-full-frame-v4">
+<link rel="stylesheet" href="unified-workbench.css?v=35&installed=compact-capture-status-details-v1">
 </head>
 <body>
 <div class="app-shell">
@@ -300,10 +300,16 @@
 
     <section class="section" id="comparativa">
       <div class="section-heading capture-page-heading">
-        <div><div class="section-kicker">CAPTURAS GUARDADAS</div><h2>Capturas</h2><p>Las comparaciones nuevas se guardan automáticamente aquí. No tienes que importar archivos.</p></div>
-        <span class="section-index">ANTES / DESPUÉS</span>
+        <div><h2>Capturas</h2><p>Elige una isla y una hora para comparar.</p></div>
       </div>
-      <p class="capture-import-status capture-auto-status" id="compareImportStatus" role="status" aria-live="polite">Las capturas se cargan automáticamente. El ZIP solo es un respaldo opcional.</p>
+      <details class="capture-import-status capture-auto-status capture-auto-details" id="captureAutoDetails">
+        <summary>
+          <span class="capture-auto-dot" aria-hidden="true"></span>
+          <span id="compareImportStatus" role="status" aria-live="polite">Preparando comparaciones…</span>
+          <span class="capture-auto-details-hint">Ver detalles</span>
+        </summary>
+        <p id="compareImportDetails">Las capturas se cargan automáticamente. El archivo ZIP solo es un respaldo opcional.</p>
+      </details>
       <nav class="capture-nav-tabs" role="tablist" aria-label="Secciones de capturas">
         <button type="button" role="tab" id="captureTabAll" aria-controls="captureViewAll" aria-selected="false" tabindex="-1" data-capture-tab="all">TODAS</button>
         <button type="button" role="tab" id="captureTabCompare" aria-controls="captureViewCompare" aria-selected="true" tabindex="0" data-capture-tab="comparativas">COMPARATIVAS</button>
@@ -646,7 +652,7 @@
     <button class="guide-finish" id="guideFinish" type="button">Terminar guía</button>
   </aside>
 </div>
-<script src="app.js?v=20261226.2" defer></script>
+<script src="app.js?v=20261226.3" defer></script>
 <script type="module" src="phase1-live.js?v=12"></script>
 <script src="explorer-patrol.js?v=2" defer></script>
 <script src="../scripts/diagnostic-triage-core.js?v=1" defer></script>
