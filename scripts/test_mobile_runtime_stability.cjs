@@ -445,7 +445,11 @@ assert.ok(validator.includes('"bootstrapAttempts++<80" in dialogue_runtime_sourc
 assert.ok(builder.includes('const targetFrameRate=isPerformanceMode?30:60;'), 'The Quality diagnostics must target 60 FPS stability target.');
 assert.ok(builder.includes('GULL_HIERARCHY_REPAIR_INTERVAL_SECONDS=3') && builder.includes('GULL_VISUAL_SAMPLE_INTERVAL_SECONDS=.25') && builder.includes('b.__elsnGullHierarchyCache') && builder.includes('visualSampleDue'), 'Gull hierarchy recovery and visible-mesh diagnostics must be cached and sampled at bounded intervals.');
 assert.ok(builder.includes('const vxAngle=-major*sinA-major*.15*sin2') && builder.includes('const axAngle=-major*cosA-major*.3*cos2'), 'Gull flight must use analytic route derivatives rather than allocate finite-difference point objects each frame.');
-assert.ok(builder.includes('frame_loop_replacement = frame_loop_marker') && builder.includes('frame_clock_replacement = frame_clock_marker') &&
+assert.ok((builder.includes('frame_loop_replacement = frame_loop_marker') ||
+  (builder.includes('frame_loop_replacement = frame_maintenance_timing_code +') &&
+   builder.includes('frame_loop_marker = named_frame_loop_marker') &&
+   builder.includes('engine.runRenderLoop(gameRenderFrame);'))) &&
+  builder.includes('frame_clock_replacement = frame_clock_marker') &&
   dialogueRuntime.includes('renderingGroupId=2') && dialogueRuntime.includes('function positionBubbleAtLiveAnchor(slot,npc,scene)') &&
   dialogueRuntime.includes('slot.mesh.parent=null') && dialogueRuntime.includes('liveAttachmentFrames') &&
   dialogueRuntime.includes('scene.onBeforeRenderObservable.add'),
