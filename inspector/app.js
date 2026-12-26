@@ -1910,8 +1910,10 @@
     const data=publishedReady?publishedData:(importedComparison||publishedData);
     const previews=data?.previews||{},zones=Array.isArray(data?.zones)?data.zones:[];
     const automaticStatus=$('compareImportStatus');
+    const automaticDetails=$('compareImportDetails');
     if(automaticStatus&&publishedReady){
       const verifiedPairs=countVerifiedComparisonPairs(publishedData);
+      let detailText='';
       if(publishedData.sourceSets){
         const recentSummary=publishedData.sourceSets.recentPairCount
           ?' · Nuevos primeros planos: '+publishedData.sourceSets.recentPairCount+' parejas (encuadre independiente; no emparejado con las cámaras antiguas)'
@@ -1919,15 +1921,17 @@
         const latestSummary=publishedData.sourceSets.latestPairCount
           ?' · Última tanda automática: '+publishedData.sourceSets.latestPairCount+' parejas'
           :'';
-        automaticStatus.textContent='Archivo original: '+publishedData.sourceSets.originalPairCount+' parejas · Primeros planos enlazados: '+publishedData.sourceSets.focusedPairCount+' parejas'+recentSummary+latestSummary+' · '+zones.length+' zonas cargadas · '+(publishedData.builds?.before?.build||'ANTES')+' → '+(publishedData.builds?.after?.build||'DESPUÉS')+'. Todo listo; no hace falta importar ningún ZIP.';
+        detailText='Archivo original: '+publishedData.sourceSets.originalPairCount+' parejas · Primeros planos enlazados: '+publishedData.sourceSets.focusedPairCount+' parejas'+recentSummary+latestSummary+' · '+zones.length+' zonas cargadas · '+(publishedData.builds?.before?.build||'ANTES')+' → '+(publishedData.builds?.after?.build||'DESPUÉS')+'. Todo listo; no hace falta importar ningún ZIP.';
       }else{
-        automaticStatus.textContent='Comparación cargada automáticamente · '+zones.length+' zonas · '+verifiedPairs+' parejas verificadas · '+(publishedData.builds?.before?.build||'ANTES')+' → '+(publishedData.builds?.after?.build||'DESPUÉS')+'. No hace falta importar el ZIP.';
-      if(comparisonCatalogWarning)automaticStatus.textContent+=' · '+comparisonCatalogWarning;
+        detailText='Comparación cargada automáticamente · '+zones.length+' zonas · '+verifiedPairs+' parejas verificadas · '+(publishedData.builds?.before?.build||'ANTES')+' → '+(publishedData.builds?.after?.build||'DESPUÉS')+'. No hace falta importar el ZIP.';
       }
+      if(comparisonCatalogWarning)detailText+=' · '+comparisonCatalogWarning;
+      automaticStatus.textContent=zones.length+' vistas guardadas · '+verifiedPairs+' parejas verificadas';
+      if(automaticDetails)automaticDetails.textContent=detailText;
     }
-    if(automaticStatus&&publishedReady&&publishedData.captureReview?.id){
+    if(automaticDetails&&publishedReady&&publishedData.captureReview?.id){
       const review=publishedData.captureReview;
-      automaticStatus.textContent+=' · REV '+review.id+' · '+(review.title||'Revisión visual')+
+      automaticDetails.textContent+=' · REV '+review.id+' · '+(review.title||'Revisión visual')+
         ' · LOTE #'+(review.runId||publishedData.captureRunId||'—')+
         ' · '+(review.status||'pendiente de revisión visual');
     }
