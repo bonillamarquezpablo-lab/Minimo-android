@@ -20,6 +20,7 @@ on:
       - 'scripts/test_capture_reliability_contract.cjs'
       - 'scripts/test_inspector_capture_skip_contract.cjs'
       - 'scripts/test_inspector_workflows_contract.cjs'
+      - 'scripts/test_inspector_capture_catalog_contract.cjs'
       - 'scripts/test_texture_readiness_contract.cjs'
       - 'scripts/texture-readiness-smoke.mjs'
       - 'VERSION'
