@@ -28,7 +28,7 @@ assert.match(capture,/SM-S948B/);
 assert.match(capture,/deviceMemory/);
 assert.match(capture,/hardwareConcurrency/);
 assert.match(capture,/captureZoneFrame/);
-assert.ok(capture.includes("typeof api.captureCanvasBlob==='function'")&&capture.includes('page.screenshot(')&&capture.includes('compositor CDP fallback'),'Large WebGL captures must prefer a full-resolution composited browser frame, then use async toBlob and CDP recovery.');
+assert.ok(capture.includes("typeof api.captureCanvasBlob==='function'")&&capture.includes('page.screenshot(')&&capture.includes('compositor fallback via CDP'),'Large WebGL captures must prefer a full-resolution composited browser frame, then use async toBlob and CDP recovery.');
 assert.ok(capture.includes("page.screenshot({")&&capture.includes("type:'png',scale:'device',fullPage:false")&&capture.includes("method='playwright-composited-device-frame'"),'The compositor must be tried first at the full physical device scale.');
 assert.ok((capture.match(/width:result.width,height:result.height/g)||[]).length===2,'Before and after records must persist the actual full-resolution PNG dimensions for Inspector validation.');
 assert.ok(capture.includes('const expectedWidth=Number(prepared.cameraReadback?.viewport?.width)')&&capture.includes('dimensions.width===expectedWidth&&dimensions.height===expectedHeight'),'Every capture method must be checked against the exact physical game canvas resolution.');
