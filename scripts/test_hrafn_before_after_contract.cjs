@@ -2,6 +2,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const capture=fs.readFileSync('scripts/hrafn-before-after.mjs','utf8');
+const game=fs.readFileSync('index.html','utf8');
 const report=fs.readFileSync('scripts/create_hrafn_ab_report.py','utf8');
 const planner=fs.readFileSync('scripts/scene-capture-inspection.mjs','utf8');
 const inspector=fs.readFileSync('scripts/run-unified-inspector.mjs','utf8');
@@ -32,11 +33,12 @@ assert.ok(capture.includes("typeof api.captureCanvasBlob==='function'")&&capture
 assert.ok(capture.includes("page.screenshot({")&&capture.includes("type:'png',scale:'device',fullPage:false")&&capture.includes("method='playwright-composited-device-frame'"),'The compositor must be tried first at the full physical device scale.');
 assert.ok((capture.match(/width:result.width,height:result.height/g)||[]).length===2,'Before and after records must persist the actual full-resolution PNG dimensions for Inspector validation.');
 assert.ok(capture.includes('const expectedWidth=Number(prepared.cameraReadback?.viewport?.width)')&&capture.includes('dimensions.width===expectedWidth&&dimensions.height===expectedHeight'),'Every capture method must be checked against the exact physical game canvas resolution.');
-assert.ok(fs.readFileSync('index.html','utf8').includes('captureCanvasBlob:()=>new Promise(resolve=>')&&fs.readFileSync('index.html','utf8').includes("targetCanvas.toBlob(blob=>"),'The game must expose a non-blocking WebGL PNG capture API.');
+assert.ok(game.includes('captureCanvasBlob:()=>new Promise(resolve=>')&&game.includes("targetCanvas.toBlob(blob=>")&&game.includes('const gameRenderFrame=()=>{')&&game.includes('waitForCaptureFrame:()=>new Promise(resolve=>')&&game.includes('pauseForCapture:()=>{engine.stopRenderLoop()')&&game.includes('resumeAfterCapture:()=>{last=performance.now();engine.runRenderLoop(gameRenderFrame)'), 'The game must expose async PNG capture and pause/resume the existing Babylon render loop without changing scene quality.');
 assert.match(capture,/typeof clock\.pause !== 'function'/);
 assert.doesNotMatch(capture,/api\.render\(\)/,'The A/B capture must not force an extra synchronous full-scene render.');
-assert.ok(capture.includes("30000,label+' '+shot.zoneId+' '+phase.id+' lectura asíncrona del lienzo"),'The capture timeout must leave room for asynchronous PNG encoding.');
-assert.match(capture,/await page\.waitForTimeout\(750\)/);
+assert.ok(capture.includes("20000,label+' '+shot.zoneId+' '+phase.id+' lectura asíncrona del lienzo"),'The capture timeout must leave room for asynchronous PNG encoding.');
+assert.ok(capture.includes('await api.waitForCaptureFrame()')&&capture.includes('api.pauseForCapture()')&&capture.includes('api.resumeAfterCapture()'),'The capture must pause only after the prepared scene frame and resume the original render loop.');
+assert.match(capture,/await page\.waitForTimeout\(120\)/);
 assert.match(capture,/if\(shots\.length>120\)/);
 assert.match(capture,/beforeRevision===afterRevision/);
 assert.match(capture,/\^\[a-f0-9\]\{40\}\$/);
