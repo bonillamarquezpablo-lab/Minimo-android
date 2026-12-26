@@ -1117,6 +1117,36 @@
     }
     return '';
   }
+  function enableGalleryDrag(grid){
+    if(!grid)return;
+    let drag=null,suppress=false;
+    grid.addEventListener('pointerdown',e=>{
+      if(!e.isPrimary||e.button!==0||e.pointerType!=='mouse')return;
+      drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:grid.scrollLeft,moved:false};
+    });
+    grid.addEventListener('pointermove',e=>{
+      if(!drag||drag.id!==e.pointerId)return;
+      const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+      if(!drag.moved){
+        if(Math.hypot(dx,dy)<6)return;
+        drag.moved=true;suppress=true;grid.classList.add('is-mouse-dragging');
+        try{grid.setPointerCapture(e.pointerId);}catch(_){}
+      }
+      e.preventDefault();grid.scrollLeft=drag.left-dx;
+    });
+    const finish=e=>{
+      if(!drag||drag.id!==e.pointerId)return;
+      drag=null;grid.classList.remove('is-mouse-dragging');
+      try{if(grid.hasPointerCapture(e.pointerId))grid.releasePointerCapture(e.pointerId);}catch(_){}
+    };
+    grid.addEventListener('pointerup',finish);
+    grid.addEventListener('pointercancel',e=>{finish(e);suppress=false;});
+    grid.addEventListener('lostpointercapture',finish);
+    grid.addEventListener('click',e=>{if(suppress){e.preventDefault();e.stopImmediatePropagation();suppress=false;}},true);
+    grid.addEventListener('pointerdown',()=>{suppress=false;},true);
+    grid.addEventListener('dragstart',e=>e.preventDefault());
+  }
+  enableGalleryDrag($('captureRecentGrid'));
   function renderIslandGallery(data){
     const grid=$('captureRecentGrid');
     const meta=$('captureRecentMeta');
@@ -2232,14 +2262,15 @@
     updateCompareOverlay();
   }
   compareStagePointer?.addEventListener('pointerdown',event=>{
-    if(compareStagePointer.hidden||!event.isPrimary||event.button!==0)return;
+    if(compareStagePointer.hidden||!event.isPrimary||event.button!==0||event.target.closest('button,a,input'))return;
+    event.preventDefault();
     comparePointerId=event.pointerId;
     compareStagePointer.classList.add('is-dragging');
     try{compareStagePointer.setPointerCapture(event.pointerId);}catch(_){}
     setComparePositionFromPointer(event);
   });
   compareStagePointer?.addEventListener('pointermove',event=>{
-    if(comparePointerId===event.pointerId)setComparePositionFromPointer(event);
+    if(comparePointerId===event.pointerId){event.preventDefault();setComparePositionFromPointer(event);}
   });
   const stopComparePointer=event=>{
     if(comparePointerId!==event.pointerId)return;
@@ -2249,6 +2280,7 @@
   };
   compareStagePointer?.addEventListener('pointerup',stopComparePointer);
   compareStagePointer?.addEventListener('pointercancel',stopComparePointer);
+  compareStagePointer?.addEventListener('dragstart',event=>event.preventDefault());
   compareStagePointer?.addEventListener('lostpointercapture',event=>{
     if(comparePointerId===event.pointerId){comparePointerId=null;compareStagePointer.classList.remove('is-dragging');}
   });

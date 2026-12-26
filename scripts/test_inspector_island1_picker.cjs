@@ -78,4 +78,20 @@ assert.ok(css.includes('.capture-zone-menu{position:absolute')&&
  'The picker must be a compact, scrollable panel inside the page, not a full-screen overlay.');
 assert.ok(!/\.capture-zone-menu\s*\{[^}]*position:\s*fixed/s.test(css),
  'The picker must never become a full-screen fixed dialog.');
+assert.ok(app.includes('function enableGalleryDrag(grid)') &&
+ app.includes("grid.setPointerCapture(e.pointerId)") &&
+ app.includes("grid.scrollLeft=drag.left-dx") &&
+ app.includes("grid.classList.add('is-mouse-dragging')"),
+ 'The photo carousel must support continuous pointer-captured mouse dragging.');
+assert.ok(app.includes("grid.addEventListener('click',e=>{if(suppress)") &&
+ app.includes("e.stopImmediatePropagation()"),
+ 'A drag must not trigger an accidental island-card click.');
+assert.ok(app.includes("compareStagePointer.setPointerCapture(event.pointerId)") &&
+ app.includes("comparePointerId===event.pointerId") &&
+ app.includes("setComparePositionFromPointer(event)"),
+ 'The before/after comparison must track the pointer while the mouse is held.');
+assert.ok(css.includes('cursor:grab') && css.includes('cursor:grabbing') &&
+ css.includes('capture-island-carousel img{pointer-events:none;-webkit-user-drag:none}') &&
+ css.includes('.capture-compare-stage img{pointer-events:none;-webkit-user-drag:none}'),
+ 'Mouse drag cursors and native image-drag prevention must be present.');
 console.log('PASS: new Island 1 comparisons are prioritized and the mobile zone picker is compact, searchable and grouped.');
