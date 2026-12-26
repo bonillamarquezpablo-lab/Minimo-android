@@ -1122,8 +1122,8 @@
     let drag=null,suppress=false,momentumFrame=0;
     const stopMomentum=()=>{if(momentumFrame){cancelAnimationFrame(momentumFrame);momentumFrame=0;}};
     grid.addEventListener('pointerdown',e=>{
-      if(!e.isPrimary||e.button!==0||e.pointerType!=='mouse')return;
-      stopMomentum();drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:grid.scrollLeft,lastX:e.clientX,lastAt:performance.now(),velocity:0,moved:false};
+      if(!e.isPrimary||e.button!==0||!['mouse','touch','pen'].includes(e.pointerType))return;
+      stopMomentum();drag={id:e.pointerId,type:e.pointerType,x:e.clientX,y:e.clientY,left:grid.scrollLeft,lastX:e.clientX,lastAt:performance.now(),velocity:0,moved:false};
     });
     grid.addEventListener('pointermove',e=>{
       if(!drag||drag.id!==e.pointerId)return;
