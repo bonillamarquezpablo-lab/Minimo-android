@@ -257,7 +257,7 @@ async function main(){
   let comparisonPreviewPersistence={status:'not-required',zones:0,assets:0,previews:{}};
   if(INSPECTOR_LEVEL==='deep'&&!SKIP_VISUAL_CAPTURES){
     comparisonPreviewPersistence=await publishComparisonPreviews();
-    if(comparisonPreviewPersistence.status!=='published'){
+    if(comparisonPreviewPersistence.status==='failed'){
       phases.push({name:'Guardar capturas en el historial del Inspector',script:'GitHub Contents API',startedAt:new Date().toISOString(),finishedAt:new Date().toISOString(),status:'failed',durationMs:0,exitCode:1,error:comparisonPreviewPersistence.error||'No se confirmó el guardado de las capturas.'});
       writeJson(path.join(OUT,'manifest.json'),{schema:1,startedAt,level:INSPECTOR_LEVEL,phases,finishedAt:null});
     }
