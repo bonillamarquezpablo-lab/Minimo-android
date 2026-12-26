@@ -123,8 +123,8 @@ assert.match(game,/material\.setFloat\('shoreFoamStrength',\.95\)/,'Shore foam o
 assert.match(game,/normalA\.y=-normalA\.y[\s\S]*normalB\.y=-normalB\.y[\s\S]*normalC\.y=-normalC\.y/);
 assert.match(game,/forceIrradianceInFragment=true/);
 assert.match(game,/sandDetailFade=1\.0-smoothstep\(16\.0,54\.0,detailDistance\)/);
-assert.match(game,/vec3 n=normalize\(mix\(baseNormal,mappedNormal,mix\(\.80,\.54,humidity\)\)\)/);
-assert.match(game,/color\*=\.64\+\.36\*ndl/);
+assert.match(game,/vec3 n=normalize\(mix\(baseNormal,mappedNormal,mix\(\.84,\.58,humidity\)\)\)/);
+assert.match(game,/color\*=\.62\+\.38\*ndl/);
 assert.match(game,/unrotateSandNormal\(normalA\.xy,\.31\)/,'Normal A must follow its rotated UV frame.');
 assert.match(game,/unrotateSandNormal\(normalB\.xy,-\.57\)/,'Normal B must follow its rotated UV frame.');
 assert.match(game,/unrotateSandNormal\(normalC\.xy,\.83\)/,'Normal C must follow its rotated UV frame.');
