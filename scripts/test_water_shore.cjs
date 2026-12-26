@@ -193,7 +193,7 @@ assert.match(html,/const livingBeachLayers=new Array\(land.length\)/,"Beach shad
 assert.doesNotMatch(html,/land\.forEach\(buildLivingBeachLayer\)/,"Do not allocate high-resolution beach materials and state textures for all thirteen islands at startup.");
 assert.doesNotMatch(html,/buildCoastalSeabed\(is,i\);/,"Do not allocate thirteen high-resolution seabed meshes at startup.");
 assert.match(html,/coastalSeabedMeshes\[index\]=mesh/,"Seabeds must be stored by island for lazy creation.");
-assert.match(html,/livingBeachLayers\[index\]=\{mesh,material,island,index/,"Only the requested island receives a living beach layer.");
+assert.match(html,/livingBeachLayers\[index\]=\{mesh,material,shadowReceiver,shadowMaterial,island,index/,"Only the requested island receives a living beach layer.");
 assert.match(html,/function ensureActiveCoastalIslandSystems\(index\)/,"The active island must construct its beach and seabed on demand.");
 assert.match(html,/function disposeActiveCoastalIslandSystems\(index\)/,"Leaving an island must release its old beach and seabed resources.");
 assert.match(html,/if\(previousIndex>=0&&previousIndex!==nextIndex\)disposeActiveCoastalIslandSystems\(previousIndex\)/,"Switching islands must dispose inactive coastal resources.");
