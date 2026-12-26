@@ -174,7 +174,7 @@ assert.ok(css.includes("#comparativa .capture-compare-stage") &&
  "The exact 16:9 override must win over legacy mobile stage-height rules.");
 console.log("Compact history index and mobile 16:9 override contract: PASS");
 
-assert.ok(html.includes('compact-advanced.css?v=1') && html.includes('compact-advanced.js?v=1'),
+assert.ok(html.includes('compact-advanced.css?v=2') && html.includes('compact-advanced.js?v=2'),
  "The compact advanced workbench assets must load with the capture screen.");
 assert.doesNotThrow(()=>new Function(compactJs),"The additive precision controls must remain valid JavaScript.");
 for(const feature of ["capture-precision-tools","Zoom sincronizado","Lupa A/B","Opacidad DESPUÉS","data-zoom-reset","preloadNear","capture-ab-loupe","setPointerCapture"])
