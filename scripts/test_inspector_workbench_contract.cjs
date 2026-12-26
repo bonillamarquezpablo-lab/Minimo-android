@@ -92,7 +92,14 @@ assert.ok(css.includes(".wb-live-control-stack") && css.includes(".wb-live-secon
 assert.ok(js.includes("for(const group of groups)") && js.includes("wb-single-tool-group"),"Existing world, performance, character and test tools must remain accessible in one expandable tool area.");
 for(const marker of [".wb-five-heading",".wb-primary-nav",".wb-primary-tab",".wb-primary-panel",".wb-game-advanced",".wb-history-entry"])
   assert.ok(css.includes(marker),"The compact single-screen Inspector styling is missing: "+marker);
-assert.ok(html.includes("unified-workbench.css?v=31") && html.includes("unified-workbench.js?v=30"),"The simplified Inspector assets must use fresh cache keys.");
+assert.ok(html.includes("unified-workbench.css?v=32") && html.includes("unified-workbench.js?v=31"),"The installed-app shortcut and touch controls must use fresh cache keys.");
+
+assert.ok((js.match(/data-wb-open-installed-app/g)||[]).length===5 && js.includes('href="https://bonillamarquezpablo-lab.github.io/Minimo-android/"'),"Every Inspector section must expose a same-origin production link to the installed game.");
+assert.ok(!js.includes('data-wb-open-installed-app') || !js.includes('data-wb-open-installed-app href="https://bonillamarquezpablo-lab.github.io/Minimo-android/" target='),"The installed-game link must reuse the current app window rather than force a new browser tab.");
+const pwaManifest=JSON.parse(fs.readFileSync("manifest.webmanifest","utf8"));
+assert.ok(pwaManifest.shortcuts.some(shortcut=>shortcut.name==="Abrir juego"&&shortcut.url==="./"),"The installed app must expose a long-press shortcut to launch the game.");
+assert.ok(css.includes(".wb-open-installed-game") && css.includes("min-height:44px") && css.includes("position:sticky!important;top:0!important;z-index:25!important"),"The installed-game shortcut and comparison actions must remain easy to reach on touch screens.");
+
 console.log("Five-tab Inspector navigation, expandable existing tools and full report preservation: PASS");
 
 assert.ok(html.includes('id="liveGameFrameWrap" hidden') && css.includes(".wb-primary-panel[hidden]{display:none!important}"),"The game frame must remain collapsed until the player starts a measurement and inactive main tabs must stay hidden.");
