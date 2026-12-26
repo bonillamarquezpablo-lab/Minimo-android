@@ -2,11 +2,11 @@
   "schema": 1,
   "project": "EL SIN NOMBRE",
   "kind": "autonomous-specialist-agent-report",
-  "generatedAt": "2026-12-26T18:05:44.545Z",
+  "generatedAt": "2026-12-26T18:06:06.362Z",
   "run": {
-    "id": "51982341317",
-    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/51982341317",
-    "commit": "be283bb4ea57378f5205562c3fb226d5edf15b61",
+    "id": "51982074748",
+    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/51982074748",
+    "commit": "3bc175a1ac0417699c8f0ea5744105d2c93d9bd8",
     "ref": "refs/heads/fix/beach-depth-shadows-0410"
   },
   "summary": {
@@ -170,21 +170,21 @@
           "status": "failed-phase",
           "phase": "Texturas, carga y preparación de cámara",
           "result": "failed",
-          "durationMs": 143468,
+          "durationMs": 151816,
           "error": "exit=2 signal=none"
         },
         {
           "status": "failed-phase",
           "phase": "Cimentación, estructuras y simulación de reparación en entorno desechable",
           "result": "failed",
-          "durationMs": 88266,
+          "durationMs": 90166,
           "error": "exit=2 signal=none"
         },
         {
           "status": "failed-phase",
           "phase": "Referencias costeras, agua, visibilidad y capturas de entorno",
           "result": "failed",
-          "durationMs": 88863,
+          "durationMs": 110695,
           "error": "exit=1 signal=none"
         },
         {
@@ -198,21 +198,21 @@
           "status": "failed-phase",
           "phase": "Lámina de referencias costeras",
           "result": "failed",
-          "durationMs": 41,
+          "durationMs": 50,
           "error": "exit=1 signal=none"
         },
         {
           "status": "failed-phase",
           "phase": "Comparación gráfica móvil S26 Ultra ANTES/DESPUÉS + FPS — cuatro fases horarias",
           "result": "failed",
-          "durationMs": 217654,
+          "durationMs": 273124,
           "error": "exit=1 signal=none"
         },
         {
           "status": "failed-phase",
           "phase": "Informe visual ANTES/DESPUÉS y mapas de diferencias",
           "result": "failed",
-          "durationMs": 43,
+          "durationMs": 53,
           "error": "exit=1 signal=none"
         },
         {
