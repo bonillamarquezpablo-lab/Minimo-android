@@ -320,6 +320,7 @@ async function main(){
       console.log('[INSPECTOR_CAPTURE_REVIEW_ATTACHED] '+JSON.stringify({
         id:sourceComparison.captureReview.id,
         label:sourceComparison.captureReview.label,
+        reviewType:'VISUAL_AB_COMPARISON',
         scope:sourceComparison.captureReview.scope,
         status:sourceComparison.captureReview.status,
         runId:sourceComparison.captureReview.runId,
