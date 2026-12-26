@@ -4036,9 +4036,11 @@ void main(void){
  float fresnel=pow(1.0-max(0.0,dot(n,viewDir)),5.0);
  float cavity=clamp(-h*4.6,0.0,.28)*(1.0-humidity*.48);
  float grazing=1.0-abs(dot(baseNormal,lightDir));
- float directionalOcclusion=clamp(max(0.0,dot(slope,lightDir.xz))*grazing*.22,0.0,.08);
- float microShadow=clamp(cavity*grazing*.24+directionalOcclusion,0.0,.12);
- color*=mix(.78,1.02,ndl)*(1.0-microShadow);
+ // Keep contact occlusion visible at high sun; reserve the grazing term for directional self-shadow.
+ float contactOcclusion=cavity*(.20+.62*grazing);
+ float directionalOcclusion=clamp(max(0.0,dot(slope,lightDir.xz))*grazing*.34,0.0,.12);
+ float microShadow=clamp(contactOcclusion+directionalOcclusion,0.0,.22);
+ color*=mix(.76,1.04,ndl)*(1.0-microShadow);
  color+=vec3(.50,.57,.60)*specular+vec3(.18,.29,.31)*fresnel*humidity*.065;
  gl_FragColor=vec4(color,clamp(vColor.a,0.0,1.0));
 }`;
