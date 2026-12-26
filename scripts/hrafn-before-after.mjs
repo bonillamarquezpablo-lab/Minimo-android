@@ -149,16 +149,16 @@ async function buildComparisonShots(page) {
     const islandRadius=Number(island?.r),shoreAngle=Math.PI/4;
     if(Number.isInteger(zone.islandIndex)&&!zone.absolute){
       if(!Number.isFinite(islandRadius)||islandRadius<=0)throw new Error('No hay radio válido para encuadrar la costa de '+request.id+'.');
-      // Aim from outside the complete beach ring (its seaward edge reaches
+      // Aim at the seaward half of the beach ring, from farther offshore and higher up.
       // 1.085 × island radius) back across open water, foam and wet/dry sand.
-      const shoreRadius=Math.max(4,islandRadius*.95);
+      const shoreRadius=Math.max(4,islandRadius*1.02);
       zone.center={
         x:Number((Math.sin(shoreAngle)*shoreRadius).toFixed(3)),
         y:Number(zone.center?.y)||2.2,
         z:Number((Math.cos(shoreAngle)*shoreRadius).toFixed(3))
       };
-      zone.radiusMeters=Math.max(14,islandRadius*.54);
-      zone.cameraDistanceMeters=Math.max(16,islandRadius*.60);
+      zone.radiusMeters=Math.max(14,islandRadius*.60);
+      zone.cameraDistanceMeters=Math.max(16,islandRadius*.68);
       zone.label=(zone.label||request.label||request.id)+' — costa desde mar abierto';
     }
     const zoneRecord={id:request.id,label:zone.label||request.label||request.id,islandIndex:zone.islandIndex??null,phases:[]};
@@ -167,13 +167,13 @@ async function buildComparisonShots(page) {
       const created=createZoneInspectionShots(phaseRequest,runtime.islands,[]);
       const shot=created.shots[0];
       if(!shot)throw new Error('No se pudo crear una cámara de comparación para '+request.id+' · '+phase.id);
-      // The near-zone planner previously stopped inside the 1.085R sand ring,
-      // so the frame showed only dry beach. Move the camera to 1.34R and raise
-      // it enough to retain the waterline, foam and inland shadow detail.
+      // The near-zone planner previously stopped inside the beach ring, so the frame
+      // showed mostly dry beach. Move the camera beyond 1.5R and raise the view to
+      // put waterline, foam, wet/dry sand and inland shadows together in the portrait frame.
       if(Number.isInteger(zone.islandIndex)&&!zone.absolute){
         const target=shot.worldTarget;
-        const offshoreDistance=islandRadius*.3888;
-        const cameraHeight=Math.max(8,islandRadius*.14);
+        const offshoreDistance=islandRadius*.50;
+        const cameraHeight=Math.max(14,islandRadius*.38);
         shot.camera={
           x:Number((target.x+Math.sin(shoreAngle)*offshoreDistance).toFixed(3)),
           y:Number((target.y+cameraHeight).toFixed(3)),
