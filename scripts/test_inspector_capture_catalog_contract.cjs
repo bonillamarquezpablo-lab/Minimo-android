@@ -49,7 +49,7 @@ assert.ok(app.includes("captureReview:data.review||null") &&
           app.includes("REV '+review.id") &&
           app.includes("LOTE #'+(review.runId||publishedData.captureRunId||'—')"),
   'The latest verified batch must show its visual review ID and exact GitHub run in the Inspector, not blend into accepted historical captures.');
-assert.ok(app.includes("captureReview:latestIsSeparate?latest?.review||null:null") &&
+assert.ok(app.includes("captureReview:latestIsSeparate?latest?.review||null:(recent?.review||null)") &&
           app.includes("review:zone.captureReview||null") &&
           app.includes("MISMA CÁMARA A/B"),
   'Each latest capture card must carry its own review metadata and distinguish A/B camera replay from old archive linkage.');
