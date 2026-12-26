@@ -4063,3 +4063,133 @@ html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativ
   margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;
   white-space:nowrap!important;border:0!important;
 }
+
+
+/* Capturas quiet premium header v4 — reclaim vertical space without removing controls. */
+html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #wbTabCapturas{
+  gap:3px!important;
+}
+html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #wbTabCapturas>.wb-back-home{
+  display:inline-flex!important;align-self:flex-start!important;justify-self:start!important;
+  width:max-content!important;max-width:100%!important;min-width:0!important;
+  min-height:24px!important;margin:0 0 1px!important;padding:3px 7px!important;
+  gap:5px!important;border-radius:6px!important;font-size:.55rem!important;
+  font-weight:650!important;line-height:1!important;letter-spacing:.01em!important;
+  box-shadow:none!important;opacity:.84;
+}
+html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #wbTabCapturas>.wb-back-home>span{
+  font-size:.62rem!important;line-height:1!important;
+}
+html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa{
+  gap:3px!important;padding:2px 3px!important;
+}
+html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa>.capture-nav-tabs{
+  display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  gap:2px!important;margin:0 0 2px!important;padding:2px!important;
+  min-height:0!important;border-radius:8px!important;
+}
+html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa>.capture-nav-tabs button{
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  min-width:0!important;min-height:26px!important;padding:3px 2px!important;
+  font-size:.55rem!important;font-weight:750!important;line-height:1!important;
+  letter-spacing:.035em!important;border-radius:6px!important;
+}
+html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot>.capture-lab{
+  gap:3px!important;margin:0!important;padding:4px!important;border-radius:8px!important;
+}
+html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-lab-hero{
+  display:flex!important;align-items:center!important;justify-content:space-between!important;
+  flex-wrap:nowrap!important;gap:8px!important;min-height:18px!important;
+  margin:0!important;padding:0 1px 2px!important;
+  border-bottom:1px solid rgba(198,169,109,.10)!important;
+}
+html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-lab-heading{
+  display:flex!important;align-items:center!important;flex:0 0 auto!important;
+  min-width:0!important;margin:0!important;padding:0!important;
+}
+html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-lab-heading .capture-lab-kicker{
+  display:block!important;margin:0!important;padding:0!important;
+  color:#b8a477!important;font-size:.49rem!important;font-weight:800!important;
+  line-height:1!important;letter-spacing:.105em!important;white-space:nowrap!important;
+}
+.capture-visually-hidden{
+  position:absolute!important;width:1px!important;height:1px!important;padding:0!important;
+  margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;
+  white-space:nowrap!important;border:0!important;
+}
+html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-lab-identity{
+  display:flex!important;align-items:center!important;justify-content:flex-end!important;
+  flex:0 1 auto!important;min-width:0!important;width:auto!important;gap:6px!important;
+  margin:0!important;padding:0!important;
+}
+html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-overall-status{
+  flex:0 1 auto!important;min-width:0!important;margin:0!important;padding:2px 5px!important;
+  font-size:.43rem!important;line-height:1!important;letter-spacing:.055em!important;
+  white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
+}
+html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-build-pair{
+  display:flex!important;align-items:center!important;justify-content:flex-end!important;
+  flex:0 0 auto!important;gap:5px!important;margin:0!important;padding:0!important;
+}
+html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-build-pair>span{
+  display:flex!important;align-items:baseline!important;gap:3px!important;
+  margin:0!important;padding:0!important;
+}
+html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-build-pair small{
+  margin:0!important;font-size:.43rem!important;line-height:1!important;
+  letter-spacing:.045em!important;
+}
+html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-build-pair strong{
+  font-size:.59rem!important;line-height:1!important;font-weight:800!important;
+}
+html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-build-pair i{
+  font-size:.55rem!important;line-height:1!important;
+}
+html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-recent-section{
+  margin-top:1px!important;padding:3px 0 0!important;
+}
+html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-recent-heading{
+  display:flex!important;align-items:center!important;justify-content:space-between!important;
+  gap:8px!important;margin:0 1px 3px!important;padding:0!important;min-height:16px!important;
+}
+html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-recent-heading h3{
+  margin:0!important;padding:0!important;color:#d9c79e!important;
+  font-size:.66rem!important;font-weight:800!important;line-height:1!important;
+  letter-spacing:.075em!important;text-transform:uppercase!important;
+}
+html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-recent-heading>span{
+  margin:0!important;font-size:.47rem!important;line-height:1!important;
+  color:#87939a!important;white-space:nowrap!important;
+}
+html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-island-gallery-hint{
+  display:none!important;
+}
+@media(max-width:650px){
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #wbTabCapturas>.wb-back-home{
+    min-height:22px!important;padding:2px 6px!important;font-size:.51rem!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa>.capture-nav-tabs button{
+    min-height:24px!important;padding:3px 1px!important;font-size:.50rem!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-lab-hero{
+    gap:4px!important;min-height:16px!important;padding-bottom:1px!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-overall-status{
+    display:none!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-build-pair{
+    gap:4px!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-build-pair small{
+    font-size:.39rem!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-build-pair strong{
+    font-size:.53rem!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-recent-heading h3{
+    font-size:.59rem!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-recent-heading>span{
+    font-size:.43rem!important;
+  }
+}
