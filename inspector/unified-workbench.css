@@ -3685,54 +3685,118 @@ html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativ
 }
 
 
-/* Inspector comparison desk: controls first, visual stays beside the island gallery. */
+/* Inspector comparison desk v2:
+   image and its controls occupy the main column; time-of-day controls sit beside it;
+   the island photo carousel stays below the comparison across the full width. */
 @media(min-width:900px){
   html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #captureComparisonSlot .capture-lab{
     display:grid!important;
-    grid-template-columns:minmax(0,1.65fr) minmax(310px,.85fr)!important;
-    grid-template-rows:auto repeat(7,auto)!important;
+    grid-template-columns:minmax(0,1.7fr) minmax(300px,.8fr)!important;
+    grid-template-rows:auto auto auto auto auto auto!important;
     align-items:start!important;
     gap:10px 14px!important;
   }
   html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #captureComparisonSlot .capture-lab-hero{
-    grid-column:1/-1;grid-row:1;margin:0;
+    grid-column:1/-1!important;grid-row:1!important;margin:0;
   }
   html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #captureComparisonSlot .capture-visual-column{
-    grid-column:1;grid-row:2/9;
+    grid-column:1!important;grid-row:2/5!important;
     position:sticky!important;top:8px;align-self:start;
     display:flex!important;flex-direction:column;gap:8px!important;
-    min-width:0;margin:0;
+    min-width:0;width:100%;margin:0;
   }
-  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #captureComparisonSlot .capture-zone-select{grid-column:2;grid-row:2;margin:0}
-  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #captureComparisonSlot .capture-active-heading{grid-column:2;grid-row:3;margin:0}
-  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #captureComparisonSlot .capture-phase-section{grid-column:2;grid-row:4;margin:0}
-  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #captureComparisonSlot .capture-island-gallery{grid-column:2;grid-row:5;margin:0}
-  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #captureComparisonSlot .capture-selection-details{grid-column:2;grid-row:6;margin:0}
-  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #captureComparisonSlot .capture-metrics{grid-column:2;grid-row:7;margin:0}
-  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #captureComparisonSlot .capture-viewer-toolbar{order:0}
-  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #captureComparisonSlot .capture-slider-panel{order:1}
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #captureComparisonSlot .capture-zone-select{
+    grid-column:2!important;grid-row:2!important;margin:0;align-self:start;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #captureComparisonSlot .capture-active-heading{
+    grid-column:2!important;grid-row:3!important;margin:0;align-self:end;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #captureComparisonSlot .capture-phase-section{
+    grid-column:2!important;grid-row:4!important;margin:0;align-self:start;
+  }
+  /* Non-negotiable: keep the island photo carousel under the comparison, never in the side column. */
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #captureComparisonSlot .capture-island-gallery{
+    grid-column:1/-1!important;grid-row:5!important;
+    display:block!important;width:100%!important;max-width:100%!important;
+    margin:4px 0 0!important;align-self:start;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #captureComparisonSlot .capture-selection-details{
+    grid-column:1/-1!important;grid-row:6!important;margin:0;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #captureComparisonSlot .capture-metrics{
+    grid-column:1/-1!important;grid-row:7!important;margin:0;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #captureComparisonSlot .capture-request-panel{
+    grid-column:1/-1!important;grid-row:8!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #captureComparisonSlot .capture-viewer-toolbar{
+    order:0!important;position:sticky!important;top:0!important;z-index:25!important;
+    flex-direction:row!important;align-items:center!important;flex-wrap:wrap!important;gap:8px!important;
+    width:100%!important;min-height:48px!important;padding:6px 8px!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #captureComparisonSlot .capture-viewer-tools{
+    display:flex!important;align-items:center!important;justify-content:flex-start!important;
+    flex-wrap:wrap!important;gap:7px!important;width:auto!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #captureComparisonSlot .capture-slider-panel{
+    order:1!important;width:100%!important;margin:0!important;padding:8px 10px!important;
+  }
   html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #captureComparisonSlot .capture-compare-stage{
-    order:2!important;width:min(100%, 85.33dvh)!important;
-    height:auto!important;min-height:0!important;max-height:48dvh!important;
-    aspect-ratio:16/9!important;align-self:center;margin:0!important;
+    order:2!important;align-self:center!important;
+    width:min(100%,122dvh,1200px)!important;
+    height:auto!important;min-height:0!important;max-height:68dvh!important;
+    aspect-ratio:16/9!important;margin:0 auto!important;
+    border-radius:12px!important;
   }
-  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #captureComparisonSlot .capture-empty-state{order:2}
-  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #captureComparisonSlot .capture-asset-status{order:3;margin:0}
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #captureComparisonSlot .capture-compare-stage img{
+    width:100%!important;height:100%!important;object-fit:cover!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #captureComparisonSlot .capture-empty-state{
+    order:2!important;width:min(100%,122dvh,1200px)!important;min-height:0!important;
+    aspect-ratio:16/9!important;margin:0 auto!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #captureComparisonSlot .capture-asset-status{
+    order:3!important;margin:0!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #captureComparisonSlot .capture-phase-tabs{
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #captureComparisonSlot .capture-phase-card{
+    display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;
+    min-height:58px!important;padding:8px 10px!important;gap:8px!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #captureComparisonSlot .capture-phase-card .phase-thumb{
+    display:block!important;flex:0 0 48px!important;width:48px!important;height:34px!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #captureComparisonSlot .capture-phase-card-copy{
+    display:grid!important;gap:2px!important;text-align:left!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #captureComparisonSlot .capture-phase-card-copy small{
+    display:block!important;
+  }
   html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #captureComparisonSlot .capture-island-carousel{
-    grid-auto-columns:minmax(115px,145px)!important;
+    display:grid!important;grid-auto-flow:column!important;
+    grid-auto-columns:minmax(132px,164px)!important;grid-template-columns:none!important;
+    grid-template-rows:1fr!important;width:100%!important;max-width:100%!important;
+    overflow-x:auto!important;overflow-y:hidden!important;
   }
 }
 @media(max-width:899px){
   html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #captureComparisonSlot .capture-visual-column{
     display:flex!important;flex-direction:column;gap:8px!important;
   }
-  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #captureComparisonSlot .capture-viewer-toolbar{order:0}
-  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #captureComparisonSlot .capture-slider-panel{order:1}
-  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #captureComparisonSlot .capture-compare-stage{order:2}
-  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #captureComparisonSlot .capture-empty-state{order:2}
-  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #captureComparisonSlot .capture-asset-status{order:3}
   html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #captureComparisonSlot .capture-viewer-toolbar{
-    flex-direction:row!important;align-items:center!important;flex-wrap:wrap;gap:8px!important;
+    order:0!important;flex-direction:row!important;align-items:center!important;flex-wrap:wrap!important;gap:8px!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #captureComparisonSlot .capture-slider-panel{order:1!important}
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #captureComparisonSlot .capture-compare-stage{
+    order:2!important;width:min(100%,122dvh,1200px)!important;
+    height:auto!important;min-height:0!important;max-height:68dvh!important;aspect-ratio:16/9!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #captureComparisonSlot .capture-empty-state{order:2!important}
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #captureComparisonSlot .capture-asset-status{order:3!important}
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #captureComparisonSlot .capture-island-gallery{
+    display:block!important;width:100%!important;max-width:100%!important;
   }
 }
 html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #captureComparisonSlot .capture-tool-button,
