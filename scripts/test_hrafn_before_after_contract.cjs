@@ -67,7 +67,10 @@ assert.ok(capture.includes('window.__ELSN_ATMOSPHERE_CONTROLS || window.__ELSN_A
   !capture.includes('page.screenshot(') &&
   !capture.includes('Page.captureScreenshot'),
   'Legacy and current builds must use the same deterministic game-canvas readback, not a continuously composited screenshot.');
-assert.match(capture,/await page\.waitForTimeout\(120\)/);
+assert.ok(capture.indexOf('api.stop();')<capture.indexOf('api.render();') &&
+  capture.indexOf('api.render();')<capture.indexOf('const dataUrl=') &&
+  capture.indexOf('const dataUrl=')<capture.indexOf('const bytes=Buffer.from(prepared.dataUrl.slice(prefix.length),\'base64\')'),
+  'Capture order must be stop, render, PNG readback, then dimension validation; no timing delay is used as a readiness substitute.');
 assert.match(capture,/if\(shots\.length>120\)/);
 assert.match(capture,/beforeRevision===afterRevision/);
 assert.match(capture,/\^\[a-f0-9\]\{40\}\$/);
