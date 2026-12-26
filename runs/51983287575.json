@@ -129,16 +129,32 @@
       "durationMs": 0,
       "exitCode": 1,
       "error": "La captura A/B terminó con errores: Error: before inspeccion-isla-01 dusk lectura del lienzo exceeded 60000 ms\n    at Timeout.<anonymous> (file:///home/runner/work/Minimo-android/Minimo-android/scripts/hrafn-before-after.mjs:25:41)\n    at listOnTimeout (node:internal/timers:585:17)\n    at proces"
+    },
+    {
+      "name": "Guardar capturas automáticamente en el historial",
+      "script": "scripts/publish-inspector-status.mjs",
+      "startedAt": "2026-12-26T17:42:37.144Z",
+      "finishedAt": "2026-12-26T17:42:37.144Z",
+      "status": "failed",
+      "durationMs": 10,
+      "exitCode": 1,
+      "error": "inspeccion-isla-01/dawn/before: resolución incorrecta; inspeccion-isla-01/noon/before: resolución incorrecta"
     }
   ],
   "capturePersistence": {
     "status": "failed",
     "runId": "51983287575",
     "branch": "inspector-status",
+    "historyPath": "runs/51983287575/previews/",
+    "historyUrl": "https://github.com/bonillamarquezpablo-lab/Minimo-android/tree/inspector-status/runs/51983287575/previews",
+    "historyMode": "automatic-trusted-branch-publication",
     "zones": 0,
     "assets": 0,
     "previews": {},
-    "error": "La captura A/B terminó con errores: Error: before inspeccion-isla-01 dusk lectura del lienzo exceeded 60000 ms\n    at Timeout.<anonymous> (file:///home/runner/work/Minimo-android/Minimo-android/scripts/hrafn-before-after.mjs:25:41)\n    at listOnTimeout (node:internal/timers:585:17)\n    at proces"
+    "partial": true,
+    "completeness": "partial",
+    "complete": false,
+    "error": "inspeccion-isla-01/dawn/before: resolución incorrecta; inspeccion-isla-01/noon/before: resolución incorrecta"
   },
   "results": {
     "player": null,
@@ -1618,10 +1634,16 @@
         "status": "failed",
         "runId": "51983287575",
         "branch": "inspector-status",
+        "historyPath": "runs/51983287575/previews/",
+        "historyUrl": "https://github.com/bonillamarquezpablo-lab/Minimo-android/tree/inspector-status/runs/51983287575/previews",
+        "historyMode": "automatic-trusted-branch-publication",
         "zones": 0,
         "assets": 0,
         "previews": {},
-        "error": "La captura A/B terminó con errores: Error: before inspeccion-isla-01 dusk lectura del lienzo exceeded 60000 ms\n    at Timeout.<anonymous> (file:///home/runner/work/Minimo-android/Minimo-android/scripts/hrafn-before-after.mjs:25:41)\n    at listOnTimeout (node:internal/timers:585:17)\n    at proces"
+        "partial": true,
+        "completeness": "partial",
+        "complete": false,
+        "error": "inspeccion-isla-01/dawn/before: resolución incorrecta; inspeccion-isla-01/noon/before: resolución incorrecta"
       },
       "warnings": [
         "Pixel differences identify changes; edge energy is an auxiliary sharpness indicator, not a subjective quality verdict.",
@@ -1656,5 +1678,16 @@
     "hrafn-before-after/difference-noon.png",
     "hrafn-before-after/difference-dusk.png",
     "hrafn-before-after/difference-midnight.png"
-  ]
+  ],
+  "reportUrl": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/51983287575/inspection-report.md",
+  "statusPublication": {
+    "status": "published",
+    "runId": "51983287575",
+    "branch": "inspector-status",
+    "publishedAt": "2026-12-26T17:42:38.568Z",
+    "comparisonCatalog": {
+      "status": "not-required",
+      "path": null
+    }
+  }
 }
