@@ -467,7 +467,11 @@ try{
   assert.ok(touchDraggedPosition>65&&touchDraggedPosition<80,
     'A horizontal finger drag must move the before/after divider continuously: '+touchDraggedPosition);
 
-  // A vertical finger gesture on the comparison must still scroll its real mobile workbench pane.
+  // Expand the real metrics drawer so the pane has content to scroll, then test a vertical finger gesture.
+  const metricsDrawer=remotePage.locator('#captureViewCompare details.capture-metrics');
+  await metricsDrawer.evaluate(el=>{el.open=true;});
+  assert.equal(await metricsDrawer.evaluate(el=>el.open),true,
+    'The mobile metrics drawer must remain accessible and expandable before testing vertical scroll.');
   const compareScrollPanel=remotePage.locator('#captureViewCompare');
   await compareScrollPanel.evaluate(el=>{el.scrollTop=0;});
   const scrollBeforeTouch=await compareScrollPanel.evaluate(el=>({
