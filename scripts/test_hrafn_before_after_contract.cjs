@@ -32,7 +32,7 @@ assert.ok(capture.includes("typeof api.captureCanvasBlob==='function'")&&capture
 assert.ok(fs.readFileSync('index.html','utf8').includes('captureCanvasBlob:()=>new Promise(resolve=>')&&fs.readFileSync('index.html','utf8').includes("targetCanvas.toBlob(blob=>"),'The game must expose a non-blocking WebGL PNG capture API.');
 assert.match(capture,/typeof clock\.pause !== 'function'/);
 assert.doesNotMatch(capture,/api\.render\(\)/,'The A/B capture must not force an extra synchronous full-scene render.');
-assert.match(capture,/30000,label\\+' '\\+shot\\.zoneId\\+' '\\+phase\\.id\\+' lectura asíncrona del lienzo'/);
+assert.ok(capture.includes("30000,label+' '+shot.zoneId+' '+phase.id+' lectura asíncrona del lienzo"),'The capture timeout must leave room for asynchronous PNG encoding.');
 assert.match(capture,/await page\.waitForTimeout\(750\)/);
 assert.match(capture,/if\(shots\.length>120\)/);
 assert.match(capture,/beforeRevision===afterRevision/);
