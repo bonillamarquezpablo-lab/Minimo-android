@@ -63,9 +63,9 @@ permissions:
   contents: write
 
 concurrency:
-  # One active Inspector per branch prevents parallel writes colliding in shared capture history.
+  # One active Inspector per branch serializes writes to shared capture history; newer runs wait their turn.
   group: scene-capture-s26-graphics-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   unified-inspector:
