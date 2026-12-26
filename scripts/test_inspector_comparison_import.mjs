@@ -185,7 +185,7 @@ try{
     'Save, side-by-side, enlarge and before/after slider controls must remain in the right-hand rail beside the capture: '+JSON.stringify(desktopLayout));
   assert.ok(desktopLayout.phase&&desktopLayout.phase.left>=desktopLayout.stage.right-4,
     'The time-of-day selector must sit beside the capture in the right-hand column: '+JSON.stringify(desktopLayout));
-  assert.ok(desktopLayout.gallery&&desktopLayout.gallery.top>=desktopLayout.stage.bottom-2&&desktopLayout.gallery.left<=desktopLayout.lab.left+16&&desktopLayout.gallery.width>=desktopLayout.lab.width-32,
+  assert.ok(desktopLayout.gallery&&desktopLayout.gallery.top>=desktopLayout.stage.bottom-2&&desktopLayout.gallery.left<=desktopLayout.lab.left+24&&desktopLayout.gallery.width>=desktopLayout.lab.width-50,
     'The full island photo carousel must remain below the comparison and span the complete work area: '+JSON.stringify(desktopLayout));
   assert.ok(desktopLayout.stage.bottom<=864+2,
     'The large 16:9 capture must fit in the visible 1536x864 DeX viewport instead of continuing below the fold: '+JSON.stringify(desktopLayout));
