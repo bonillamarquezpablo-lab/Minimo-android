@@ -375,11 +375,15 @@ async function main(){
         review,
         label:review?review.label:('Última tanda publicada · '+verifiedPairs+' comparaciones independientes')
       };
-      // Keep the previously accepted batch as RECENT. Never overwrite the original
-      // 104-pair archive or the separately linked 16-pair camera reference.
+      // RECENT is the separately accepted 24-pair Island 1 reference. A 4-pair
+      // capture-batch may become LATEST, but must never displace that 24-pair entry.
+      // Keep the previous latest only when it is itself a complete 24-pair close-up.
       const previousLatest=existingCatalog?.latest;
-      const preservedRecent=previousLatest&&String(previousLatest.runId)!==RUN_ID
-        ?previousLatest:existingCatalog?.recent;
+      const previousLatestIsAccepted24=previousLatest&&String(previousLatest.runId)!==RUN_ID&&
+        Number(previousLatest.pairCount)===24&&
+        String(previousLatest.captureScope||'')==='island-coast-closeup-24'&&
+        previousLatest.matchedCameras===false;
+      const preservedRecent=previousLatestIsAccepted24?previousLatest:existingCatalog?.recent;
       const catalog={...existingCatalog,schema:1,updatedAt:new Date().toISOString(),latest};
       if(preservedRecent)catalog.recent=preservedRecent;
       await putFile('comparison-catalog.json',Buffer.from(JSON.stringify(catalog,null,2)+'\n'),
