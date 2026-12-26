@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updatedAt": "2026-12-25T04:07:26.070Z",
+  "updatedAt": "2026-12-26T00:54:18.024Z",
   "original": {
     "runId": "50818288471",
     "indexPath": "runs/50818288471-comparison.json",
@@ -26,20 +26,6 @@
     "runId": "51720304307",
     "indexPath": "runs/51720304307-comparison.json",
     "pairCount": 24,
-    "matchedCameras": false,
-    "selectedIslands": [
-      1
-    ],
-    "selectedProfiles": [
-      "surf-foam",
-      "wet-dry-transition"
-    ],
-    "label": "Primeros planos recientes · 24 comparaciones independientes"
-  },
-  "latest": {
-    "runId": "51720304307",
-    "indexPath": "runs/51720304307-comparison.json",
-    "pairCount": 24,
     "captureScope": "island-coast-closeup-24",
     "matchedCameras": false,
     "selectedIslands": [
@@ -50,5 +36,42 @@
       "wet-dry-transition"
     ],
     "label": "Última tanda publicada · 24 comparaciones independientes"
+  },
+  "latest": {
+    "runId": "51872305889",
+    "indexPath": "runs/51872305889-comparison.json",
+    "pairCount": 24,
+    "captureScope": "island-coast-closeup-24",
+    "matchedCameras": false,
+    "selectedIslands": [
+      1
+    ],
+    "selectedProfiles": [
+      "surf-foam",
+      "wet-dry-transition"
+    ],
+    "review": {
+      "id": "ELSN-ISLA1-06404-06409-R01",
+      "title": "Arena V4 + cielo, estrellas y contraste",
+      "label": "REV R01 · ARENA V4 + CIELO / ESTRELLAS / CONTRASTE",
+      "runId": "51872305889",
+      "createdAt": "2026-12-26T00:54:16.313Z",
+      "status": "pendiente de revisión visual",
+      "scope": "island-coast-closeup-24",
+      "island": 1,
+      "pairCount": 24,
+      "baseline": {
+        "version": "0.6.404",
+        "revision": "c6fc592095ffd453dfbf7830421a5d7087391fc5"
+      },
+      "candidate": {
+        "version": "0.6.409",
+        "revision": "2030a4f7459329360ef3f1fc1a6987b7322ffb3b",
+        "branch": "feat/arena-cinematic-06409"
+      },
+      "cameraMatching": "same-runtime-camera-replay",
+      "cameraPolicy": "La pareja ANTES/DESPUÉS se acepta solo con las mismas coordenadas de cámara, objetivo, hora, marea, estado del agua y resolución."
+    },
+    "label": "REV R01 · ARENA V4 + CIELO / ESTRELLAS / CONTRASTE"
   }
 }
