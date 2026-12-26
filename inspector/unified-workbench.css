@@ -4220,7 +4220,7 @@ html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #captureCom
   border-color:rgba(202,171,105,.65)!important;color:#f0d7a1!important;
   background:rgba(57,46,27,.72)!important;
 }
-#captureComparisonSlot .capture-precision-popover{
+.capture-precision-popover{
   position:fixed!important;z-index:20000!important;top:128px!important;
   right:16px!important;left:auto!important;display:grid!important;gap:7px!important;
   width:min(300px,calc(100vw - 34px))!important;padding:9px!important;
@@ -4307,7 +4307,7 @@ html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #captureCom
   #captureComparisonSlot .capture-precision-menu>summary{
     min-height:27px!important;padding:4px 6px!important;font-size:.54rem!important;
   }
-  #captureComparisonSlot .capture-precision-popover{
+  .capture-precision-popover{
     position:fixed!important;top:auto!important;right:12px!important;bottom:calc(env(safe-area-inset-bottom,0px) + 60px)!important;
     width:min(300px,calc(100vw - 24px))!important;
   }
