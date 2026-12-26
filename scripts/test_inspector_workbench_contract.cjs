@@ -72,7 +72,7 @@ assert.ok(css.includes("body.wb-inspector-immersive .app-shell") && css.includes
 assert.ok(!js.includes("wbCaptureGallerySlot") && !js.includes("wbCaptureEvidenceSlot") && !js.includes("data-wb-go-partida"),"Capturas must not contain the manual game gallery, automatic test evidence, or a button to open the game.");
 assert.ok(!js.includes("closest(\".capture-vault\")"),"Manual in-game screenshot storage must not be moved into the Capturas tab.");
 
-assert.ok(html.includes("unified-workbench.css?v=33") && html.includes("unified-workbench.js?v=31"),"The refreshed incident queue and live-report assets must not be hidden behind stale browser cache keys.");
+assert.ok(html.includes("unified-workbench.css?v=34") && html.includes("unified-workbench.js?v=31"),"The refreshed incident queue and live-report assets must not be hidden behind stale browser cache keys.");
 assert.ok(js.includes("wb-live-report-coverage") && js.includes("Muestras descartadas"),"The live Inspector report must expose sample retention coverage and discarded readings.");
 
 
@@ -92,7 +92,7 @@ assert.ok(css.includes(".wb-live-control-stack") && css.includes(".wb-live-secon
 assert.ok(js.includes("for(const group of groups)") && js.includes("wb-single-tool-group"),"Existing world, performance, character and test tools must remain accessible in one expandable tool area.");
 for(const marker of [".wb-five-heading",".wb-primary-nav",".wb-primary-tab",".wb-primary-panel",".wb-game-advanced",".wb-history-entry"])
   assert.ok(css.includes(marker),"The compact single-screen Inspector styling is missing: "+marker);
-assert.ok(html.includes("unified-workbench.css?v=33") && html.includes("unified-workbench.js?v=31"),"The installed-app shortcut and touch controls must use fresh cache keys.");
+assert.ok(html.includes("unified-workbench.css?v=34") && html.includes("unified-workbench.js?v=31"),"The installed-app shortcut and touch controls must use fresh cache keys.");
 
 const pwaManifest=JSON.parse(fs.readFileSync("manifest.webmanifest","utf8"));
 assert.ok(pwaManifest.scope==="./" && pwaManifest.start_url==="./","The game and Inspector must remain in the same root PWA scope.");
@@ -109,5 +109,7 @@ console.log("Five-tab Inspector navigation, expandable existing tools and full r
 assert.ok(html.includes('id="liveGameFrameWrap" hidden') && css.includes(".wb-primary-panel[hidden]{display:none!important}"),"The game frame must remain collapsed until the player starts a measurement and inactive main tabs must stay hidden.");
 assert.ok(css.includes(".topbar .guide-fab{display:none!important}"),"The old long guided tour must not crowd the new simple home screen.");
 
-assert.ok(css.includes("grid-template-columns:minmax(0,1.65fr) minmax(310px,.85fr)!important") && css.includes("position:sticky!important;top:8px;align-self:start"),"Desktop Inspector must keep the comparison desk beside the island gallery while scrolling.");
-assert.ok(css.includes(".capture-viewer-toolbar{order:0}") && css.includes(".capture-slider-panel{order:1}") && css.includes("max-height:48dvh!important"),"Comparison actions and slider must precede the image and the image must fit the viewport.");
+assert.ok(css.includes("grid-template-columns:minmax(0,1.7fr) minmax(300px,.8fr)!important") && css.includes(".capture-phase-section{\n    grid-column:2!important;grid-row:4!important"),"Desktop Inspector must place the time-of-day selector beside the comparison image.");
+assert.ok(css.includes(".capture-island-gallery{\n    grid-column:1/-1!important;grid-row:5!important") && css.includes("display:block!important;width:100%!important"),"The island photo carousel must remain below the comparison across the full width.");
+assert.ok(css.includes("width:min(100%,122dvh,1200px)!important") && css.includes("max-height:68dvh!important") && css.includes("object-fit:cover!important"),"The comparison capture must use the available DeX screen area without letterboxing.");
+assert.ok(html.indexOf('id="compareStage"')<html.indexOf('id="captureRecentViews"'),"The island photo carousel must follow the comparison viewer in document order.");
