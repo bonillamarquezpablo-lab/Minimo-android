@@ -628,16 +628,19 @@
         if (Number.isFinite(acesToneMapping)) imageConfig.toneMappingType = acesToneMapping;
       }
 
-      if (this.quality === 'high' && !this.isTouchDevice && B.VolumetricLightScatteringPostProcess && this.sunDisc) {
+      const desktopGodRays = this.quality === 'high' && !this.isTouchDevice;
+      const mobileHighGodRays = this.quality === 'mobile-high' && this.isTouchDevice;
+      if ((desktopGodRays || mobileHighGodRays) && B.VolumetricLightScatteringPostProcess && this.sunDisc) {
         try {
-          const ratio = this.quality === 'high' ? (this.isTouchDevice ? 0.34 : 0.55) : 0.32;
-          const samples = this.quality === 'high' ? (this.isTouchDevice ? 32 : 64) : 28;
+          // Flagship phones get one small, low-sample pass; constrained devices stay on the no-rays path.
+          const ratio = mobileHighGodRays ? 0.18 : 0.55;
+          const samples = mobileHighGodRays ? 16 : 64;
           this.godRays = new B.VolumetricLightScatteringPostProcess(
             'NorseSunGodRays', ratio, this.camera, this.sunDisc, samples,
             B.Texture.BILINEAR_SAMPLINGMODE, this.engine, true);
-          this.godRays.exposure = 0.08;
+          this.godRays.exposure = mobileHighGodRays ? 0.045 : 0.08;
           this.godRays.decay = 0.96;
-          this.godRays.weight = 0.24;
+          this.godRays.weight = mobileHighGodRays ? 0.16 : 0.24;
           this.godRays.density = 0.86;
         } catch (error) {
           this.godRays = null;
