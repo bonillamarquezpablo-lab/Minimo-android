@@ -123,7 +123,7 @@ async function captureZoneFrame(page, shot, phase, label) {
           :api.captureCanvas();
         return {dataUrl,canvasError:dataUrl?null:'La lectura asíncrona del lienzo no devolvió PNG.'};
       }),30000,label+' '+shot.zoneId+' '+phase.id+' lectura asíncrona del lienzo');
-      const match=/^data:image\\/png;base64,([A-Za-z0-9+/]+={0,2})$/.exec(captureResult?.dataUrl||'');
+        const match=/^data:image\/png;base64,([A-Za-z0-9+/]+={0,2})$/.exec(captureResult?.dataUrl||'');
       const canvasBytes=match?Buffer.from(match[1],'base64'):null;
       const dimensions=pngDimensions(canvasBytes);
       if(valid(canvasBytes)&&dimensions.width===expectedWidth&&dimensions.height===expectedHeight){
