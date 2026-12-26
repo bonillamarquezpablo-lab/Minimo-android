@@ -109,6 +109,17 @@ assert.match(dashboard,/function publicationApprovalPending\(run=activeRun\)/);
 assert.match(dashboard,/function publicationSaving\(run=activeRun\)/);
 assert.match(dashboard,/GUARDANDO CAPTURAS EN EL HISTORIAL/);
 assert.match(dashboard,/El Centro está guardando las imágenes verificadas/);
+
+const captureReviewPublisherStep=workflow.split('- name: Publish final inspection manifest and verified capture gallery')[1]?.split('\\n      - name:')[0]||'';
+const autonomousAgentStep=workflow.split('- name: Run autonomous specialist NPCs')[1]?.split('\\n      - name:')[0]||'';
+assert.ok(captureReviewPublisherStep.includes('INSPECTOR_CAPTURE_REVIEW_ID: ELSN-ISLA1-06404-06409-R01') &&
+          captureReviewPublisherStep.includes('INSPECTOR_CAPTURE_REVIEW_TITLE: Arena V4 + cielo, estrellas y contraste'),
+  'The R01 review identity must be passed to the actual verified-capture publisher, not to an unrelated workflow step.');
+assert.ok(!autonomousAgentStep.includes('INSPECTOR_CAPTURE_REVIEW_ID'),
+  'The R01 review identity must not be assigned to the autonomous NPC agent step.');
+assert.match(publisher,/function buildCaptureReview\\(comparison\\)/);
+assert.match(publisher,/baselineRevision!=='c6fc592095ffd453dfbf7830421a5d7087391fc5'/);
+
 console.log('Automatic Inspector history publication contract: OK');
 
 // [quick-16-captures] Keep the next run limited to two islands, two views and four times.
