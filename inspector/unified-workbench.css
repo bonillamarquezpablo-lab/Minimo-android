@@ -3959,3 +3959,12 @@ html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativ
     max-height:18dvh!important;font-size:.56rem!important;
   }
 }
+
+/* Continuous desktop drag without interfering with native touch scrolling. */
+#comparativa .capture-recent-grid.capture-island-carousel{cursor:grab;user-select:none;overscroll-behavior-x:contain}
+#comparativa .capture-recent-grid.capture-island-carousel img{pointer-events:none;-webkit-user-drag:none}
+#comparativa .capture-recent-grid.capture-island-carousel.is-mouse-dragging{cursor:grabbing;scroll-snap-type:none;scroll-behavior:auto}
+#comparativa .capture-recent-grid.capture-island-carousel.is-mouse-dragging *{cursor:grabbing}
+.capture-compare-stage{cursor:ew-resize;user-select:none;-webkit-user-select:none}
+.capture-compare-stage img{pointer-events:none;-webkit-user-drag:none}
+.capture-compare-stage.is-dragging{cursor:ew-resize}
