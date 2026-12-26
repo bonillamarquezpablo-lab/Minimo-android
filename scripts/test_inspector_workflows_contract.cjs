@@ -28,6 +28,13 @@ assert.match(publisherBlock,/if: success\(\) && hashFiles\('artifacts\/unified-i
 for(const token of ['publishComparisonPreviews','buildPublishedComparisonIndex','comparison-catalog.json','phasePreviews','cameraVerified']) {
   assert.ok(statusPublisher.includes(token),'The status publisher must publish verified per-phase A/B imagery and the catalog: '+token);
 }
+assert.ok(rs.includes('async function putInspectorPreviewFile(endpoint,relative,bytes,message,headers)') &&
+  rs.includes('const maxAttempts=10,content=bytes.toString(\'base64\')') &&
+  rs.includes("console.warn('[INSPECTOR_PREVIEW_WRITE_RETRY] '") &&
+  rs.includes('latestSha=previous.sha||null') &&
+  rs.includes("if([409,502,503,504].includes(response.status)&&attempt<maxAttempts)") &&
+  rs.includes("if([409,502,503,504].includes(existing.status)&&attempt<maxAttempts)"),
+  'Inspector preview uploads must refresh the current file SHA and retry conflicts when concurrent status-branch writes race the image publisher.');
 const mainTriggers=workflow.slice(workflow.indexOf('on:\n'),workflow.indexOf('\npermissions:'));
 const pushStart=mainTriggers.indexOf('  push:')+'  push:'.length;
 const pushEnd=mainTriggers.indexOf('  # Runs the complete cloud lab');
