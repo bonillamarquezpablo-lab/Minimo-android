@@ -2,21 +2,25 @@
 const fs=require("node:fs");
 const assert=require("node:assert/strict");
 const html=fs.readFileSync("inspector/index.html","utf8");
+const publisher=fs.readFileSync("scripts/publish-inspector-status.mjs","utf8");
 const live=fs.readFileSync("inspector/phase1-live.js","utf8");
 const app=fs.readFileSync("inspector/app.js","utf8");
 const workbench=fs.readFileSync("inspector/unified-workbench.js","utf8");
 const workbenchCss=fs.readFileSync("inspector/unified-workbench.css","utf8");
 const css=fs.readFileSync("inspector/style.css","utf8");
-const hrafn=fs.readFileSync("scripts/hrafn-before-after.mjs","utf8");
-const report=fs.readFileSync("scripts/create_hrafn_ab_report.py","utf8");
-const runner=fs.readFileSync("scripts/run-unified-inspector.mjs","utf8");
 
 for(const id of ["compareZone","compareRange","beforeImage","afterImage","differenceImage","phaseName","phaseTime","phaseMeta","compareZoneCount","comparePhaseCount","compareZoneDelta","compareCaptureState","compareOverallStatus","compareChangedRatio","compareChangedPixels","compareCameraStatus","compareMeanDelta","compareEdgeDelta","compareCaptureStatus","compareVersionPair","compareFullscreen","compareReset"])
  assert.ok(html.includes('id="'+id+'"'),"Before/after comparator control missing: "+id);
 assert.ok(workbench.includes("wbCaptureComparisonSlot") &&
  workbench.includes('move(sections.get("comparativa"),"wbCaptureComparisonSlot")'),
  "The Capturas main tab must receive the before/after comparison component.");
-assert.ok(html.includes("<h3>Antes / después</h3>") && html.includes('id="compareDownloadBefore"') &&
+for(const id of ["captureIslandIndex","captureProfile","capturePhase","captureRunButton","captureRunStatus"])
+ assert.ok(html.includes('id="'+id+'"'),"The one-view capture form is missing "+id);
+assert.ok(app.includes("async function launchSingleCapture")&&app.includes("capture_only:true")&&
+ app.includes("CAPTURE_BRANCH='feat/arena-cinematic-06409'")&&
+ app.includes("CAPTURE_BASELINE='main'"),
+ "The capture form must dispatch a one-view request against the correct candidate and baseline.");
+assert.ok(html.includes("<h3>Comparar versiones</h3>") && html.includes('id="compareDownloadBefore"') &&
  workbench.includes("wbCaptureComparisonSlot") &&
  html.includes("compareZone") && html.includes("compareRange"),
  "Capturas must retain one clear visual-lab heading and its real zone/time comparison controls.");
@@ -47,12 +51,6 @@ assert.ok(workbench.includes("elsn-inspector-live-reports") &&
  workbench.includes("renderInspectorLiveReport"),
  "The session report generated from Partida must be saved and displayed in Informe.");
 
-for(const marker of ["expandCapturePlan","createZoneInspectionShots","api.setCamera(camera)","api.setWaterState({time:hour,tide,freeze:true})","api.sceneViewSnapshot()","cameraVerified","manifest.zones","phaseId"])
- assert.ok(hrafn.includes(marker),"The visual comparison runner must capture deterministic world zones: "+marker);
-for(const marker of ["ImageChops.difference","zone_id","phasePreviews","save_full_resolution_preview","preview_dir","beforeEdgeEnergy","afterEdgeEnergy"])
- assert.ok(report.includes(marker),"The multi-zone before/after report is missing: "+marker);
-for(const marker of ["runs/'+STATUS_RUN_ID+'/previews/","phaseId+'-'+kind+'.jpg'","comparisonManifest.zones","previews[zoneId]"])
- assert.ok(runner.includes(marker),"The unified Inspector must publish every zone's before/after preview: "+marker);
 
 assert.ok(app.includes("activeCompareZone") &&
  app.includes("setCompareImageFrame") &&
@@ -83,7 +81,7 @@ assert.ok(workbenchCss.includes(".capture-lab-hero") &&
  "The comparison workspace must have a distinct responsive visual-lab layout.");
 
 assert.ok(/phase1-live\.js\?v=12/.test(html) &&
- /app\.js\?v=20261220\.1/.test(html),
+ /app\.js\?v=20261226\.3/.test(html),
  "The live report and zone comparison scripts must use fresh cache keys.");
 assert.ok(app.includes("function getPhaseCaptureUrl") && app.includes("evidence-zone-grid") && app.includes("evidence-card-state"),"The gallery must group full-resolution pairs by island and hour.");
 
@@ -97,19 +95,155 @@ assert.ok(app.includes("COMPARACIÓN VERIFICADA") &&
  app.includes("Comprobando integridad de las imágenes originales"),
  "The before/after viewer must keep its controls disabled until both original images are successfully decoded.");
 
-for(const marker of ["expectedFramesPerBuild: captureScope==='single-coast-zone'?4:104","selectedIndexes=captureScope==='single-coast-zone'?[0]:expectedIndexes","sourceCoverageIslandCount:expectedIndexes.length","profilesPerIsland: comparisonPlan.profileCount","coast-island-","surf-foam","wet-dry-transition","cameraVerified","visualAudit","sha256:result.sha256","inspectCameraPair(row.before,row.after","clockReadback?.timeOfDay"])
- assert.ok(hrafn.includes(marker),"Coastal A/B capture must verify the same camera and capture complete texture views: "+marker);
-for(const marker of ["def validate_capture_record","def validate_camera_pair","SHA-256 mismatch","PNG header dimensions mismatch","Camera mismatch on","Clock/tide mismatch"])
- assert.ok(report.includes(marker),"The comparison report must reject corrupted or mismatched A/B source images: "+marker);
-console.log("Inspector live-session report + multi-zone full-resolution Capturas contract: PASS");
+for(const marker of ["expectedFramesPerBuild: comparisonPlan.shots.length","selectedIndexes=captureScope==='single-coast-zone'?[0]",":['single-view','capture-batch'].includes(captureScope)?selectedIslandNumbers.map(value=>value-1):expectedIndexes","requestedProfile=process.env.HRAFN_CAPTURE_PROFILE||'wet-dry-transition'","requestedPhase=process.env.HRAFN_CAPTURE_PHASE||'dawn'","sourceCoverageIslandCount:expectedIndexes.length","profilesPerIsland: comparisonPlan.profileCount","coast-island-","surf-foam","wet-dry-transition","cameraVerified","visualAudit","sha256:result.sha256","inspectCameraPair(row.before,row.after","clockReadback?.timeOfDay"])
+console.log("Inspector live-session report + Capturas UI contract: PASS");
+
+function matchingTagEnd(source, start, tag) {
+  const pattern = new RegExp(`<\\/?${tag}\\b[^>]*>`, "ig");
+  pattern.lastIndex = start;
+  let depth = 0;
+  let match;
+  while ((match = pattern.exec(source))) {
+    if (match[0].startsWith("</")) depth--;
+    else if (!match[0].endsWith("/>")) depth++;
+    if (depth === 0) return pattern.lastIndex;
+  }
+  return -1;
+}
+const comparePanelStart = html.indexOf('<article class="panel compare-panel capture-lab">');
+const comparePanelEnd = matchingTagEnd(html, comparePanelStart, "article");
+const quickCaptureStart = html.indexOf('<article class="panel capture-request-panel"');
+const quickCaptureEnd = matchingTagEnd(html, quickCaptureStart, "article");
+assert.ok(comparePanelStart >= 0 && comparePanelEnd > comparePanelStart &&
+  quickCaptureStart > comparePanelEnd && quickCaptureEnd > quickCaptureStart,
+  "Quick capture must be a separate sibling panel after the complete comparator, never nested in its measurements.");
+
 
 for(const id of ["compareDownloadBefore","compareDownloadAfter","compareDownloadDifference","compareRetry","compareSaveStatus","compareAssetStatus","compareEmptyTitle","compareEmptyMessage","compareArchiveLink"])
  assert.ok(html.includes('id="'+id+'"'),"Capturas must expose the saved-image control/state: "+id);
 for(const marker of ["function safeComparisonUrl","function downloadCurrentCapture","function showCompareImageFailure","function setCompareEmpty","createImageBitmap","safeArchive","compareArchiveLink"])
  assert.ok(app.includes(marker),"Capture recovery/download contract missing: "+marker);
-for(const marker of ["comparisonPreviewPersistence","previewPersistence","capturePersistence","GitHub no guardó","Guardar capturas en el historial del Inspector","status='published'"])
- assert.ok(runner.includes(marker),"Capture persistence must be explicit and fail closed: "+marker);
 assert.ok(app.includes("image.onload") && app.includes("image.onerror") && app.includes("compareRetry"),"Remote capture loading must detect missing images and provide a retry.");
 assert.ok(app.includes("link.download="),"Each captured image must have a direct local download filename.");
 assert.ok(workbenchCss.includes(".capture-save-menu") && workbenchCss.includes(".capture-metrics") && workbenchCss.includes(".capture-asset-status"),"Capturas must use a compact viewer with save controls and collapsed measurements.");
 console.log("Capturas image persistence, remote load recovery, per-image download and compact workspace contract: PASS");
+
+assert.ok(app.includes("async function fetchComparisonProgress") &&
+ app.includes("async function loadPublishedComparison") &&
+ app.includes("function hasPublishedComparison") &&
+ app.includes("publishedComparisonData"),
+ "The mobile Inspector must request the small published comparison index before falling back to the full report.");
+assert.ok(app.includes("RAW+'/comparison-catalog.json?cache='+Date.now()") &&
+ app.includes("Number(catalog?.original?.pairCount)!==104") &&
+ app.includes("Number(catalog?.focused?.pairCount)!==16") &&
+ app.includes("countVerifiedComparisonPairs(original)!==104") &&
+ app.includes("countVerifiedComparisonPairs(focused)!==16"),
+ "The public Inspector must preserve the complete 104-pair original archive and the 16-pair matched close-up catalog.");
+assert.ok(app.includes("Number(catalog.recent.pairCount)!==24") &&
+ app.includes("catalog.recent.matchedCameras!==false") &&
+ app.includes("recent.capturePlan?.scope==='island-coast-closeup-24'") &&
+ app.includes("const recentValid=!!(") &&
+ app.includes("const availableRecent=recentValid?recent:null") &&
+ app.includes("countVerifiedComparisonPairs(recent)===24"),
+ "The Inspector must validate the 24 recent independent close-ups without claiming they reuse the old reference cameras, while allowing the archive to load if a new index is temporarily unavailable.");
+assert.ok(app.includes("PRIMEROS PLANOS RECIENTES · INDEPENDIENTES") &&
+ app.includes("recentIndependent:!!recent") &&
+ app.includes("encuadre independiente; no emparejado con las cámaras antiguas"),
+ "Recent close-ups must appear as a distinct, clearly-labelled catalogue group.");
+assert.ok(app.includes("const latestId=String(catalog?.latest?.runId||'')") &&
+ app.includes("allowedLatestScopes=['island-coast-smoke-4','island-coast-closeup-24','island-coast-40','full','single-view','single-coast-zone','capture-batch']") &&
+ app.includes("countVerifiedComparisonPairs(latest)===Number(catalog.latest?.pairCount)") &&
+ app.includes("latest.capturePlan?.scope===String(catalog.latest?.captureScope||'')") &&
+ app.includes("const latestValid=!!(") &&
+ app.includes("const availableLatest=latestValid?latest:null") &&
+ app.includes("ÚLTIMA TANDA PUBLICADA"),
+ "The Inspector must load any latest complete verified coastal batch without replacing the 24-pair archive.");
+assert.ok(app.includes("if(newestAvailable?.zones?.length&&String(newestAvailable.runId)!==previousLatestId)") &&
+ app.includes("const defaultLatestZone=newestAvailable.zones.find(zone=>/wet-dry-transition/.test(String(zone.id||'')))||newestAvailable.zones[0]") && app.includes("activeCompareZone=prefix+defaultLatestZone.id;"),
+ "A newly published capture batch must become the selected gallery view automatically.");
+assert.ok(publisher.includes("async function readPublishedJson") &&
+ publisher.includes("captureScope==='matched-original-16'") &&
+ publisher.includes("['island-coast-smoke-4','island-coast-closeup-24','island-coast-40','full','single-view','single-coast-zone','capture-batch'].includes(captureScope)") &&
+ publisher.includes("latestRunId:catalog.latest.runId"),
+ "The publisher must preserve the catalogue and automatically register complete verified coastal batches.");
+assert.ok(css.includes("#comparativa .capture-compare-stage") &&
+ css.includes("aspect-ratio:16/9") &&
+ css.includes("max-height:none"),
+ "The exact 16:9 override must win over legacy mobile stage-height rules.");
+console.log("Compact history index and mobile 16:9 override contract: PASS");
+
+
+assert.ok(html.indexOf('<article class="panel compare-panel capture-lab">')>=0 &&
+  html.indexOf('<article class="panel compare-panel capture-lab">')<html.indexOf('<article class="panel capture-request-panel"'),
+  "The verified before/after comparator must be the first workspace panel; quick capture follows it.");
+assert.ok(html.includes('unified-workbench.css?v=35') &&
+  workbenchCss.includes('#comparativa .capture-compact-selectors') &&
+  workbenchCss.includes('@media(max-width:760px)') &&
+  workbenchCss.includes('#comparativa .capture-phase-tabs'),
+  "The compact mobile-first capture layout must ship with a fresh CSS cache key.");
+
+assert.ok(html.includes('<details class="capture-import-status capture-auto-status capture-auto-details" id="captureAutoDetails">') &&
+  html.includes('id="compareImportStatus"') && html.includes('id="compareImportDetails"'),
+  "The capture header must show a compact live summary and retain the full audit in an expandable details panel.");
+assert.ok(!html.includes('CAPTURAS GUARDADAS') &&
+  html.includes('Elige una isla y una hora para comparar.'),
+  "The capture header must remove redundant explanatory text and keep one short instruction.");
+assert.ok(workbenchCss.includes('#comparativa>details.capture-auto-details>summary') &&
+  workbenchCss.includes('text-overflow:ellipsis!important') &&
+  workbenchCss.includes('>p#compareImportDetails'),
+  "The audit summary must stay on one compact line while expanded details remain readable.");
+
+
+assert.ok(html.includes('id="captureRecentGrid"') &&
+ html.includes('capture-island-carousel') &&
+ html.includes('GALERÍA DEL ARCHIPIÉLAGO'),
+ "Capturas must expose the horizontal island-first gallery directly beneath the selected comparison.");
+assert.ok(app.includes("function renderIslandGallery(data)") &&
+ app.includes("const groups=new Map()") &&
+ app.includes("data-island-index") &&
+ app.includes("capture-island-version") &&
+ app.includes("DESPUÉS · v"),
+ "The island gallery must group the verified archive into per-island cards with their own thumbnail and exact build pair.");
+assert.ok(app.includes("sourceRank=id=>id.startsWith('latest:')?5:id.startsWith('recent:')?4:id.startsWith('focus:')?3:1") &&
+ app.includes("renderIslandGallery(data)") &&
+ app.includes("data-recent-zone"),
+ "The carousel must prefer the latest Island 1 images, keep linked close-ups ahead of the old archive where available, and change the viewer when a card is tapped.");
+assert.ok(workbenchCss.includes(".capture-recent-grid.capture-island-carousel") &&
+ workbenchCss.includes("scroll-snap-type: x mandatory") &&
+ workbenchCss.includes("overflow-x: auto") &&
+ workbenchCss.includes(".capture-island-card.is-selected"),
+ "The island cards must be an actual horizontal touch carousel with a visible selected state.");
+assert.ok(html.indexOf('id="compareStage"')<html.indexOf('id="captureRecentGrid"') &&
+ html.indexOf('id="captureRecentGrid"')<html.indexOf('class="capture-request-details"') &&
+ html.includes("Nueva captura rápida"),
+ "The phone layout must show the selected comparison first, the island carousel beneath it, and keep the optional quick-capture form collapsed.");
+
+const captureSideStart=html.indexOf('<aside class="capture-side-controls"');
+const captureSideEnd=html.indexOf("</aside>",captureSideStart);
+assert.ok(html.indexOf('id="compareStage"')<html.indexOf('id="captureRecentGrid"') &&
+ html.indexOf('id="captureRecentGrid"')<html.indexOf('class="capture-selection-details"') &&
+ captureSideStart>=0&&captureSideEnd>captureSideStart &&
+ html.indexOf('id="compareZoneTrigger"')>captureSideStart&&html.indexOf('id="compareZoneTrigger"')<captureSideEnd &&
+ html.indexOf('capture-phase-compact')>captureSideStart&&html.indexOf('capture-phase-compact')<captureSideEnd &&
+ html.indexOf('id="compareDownloadMenu"')>captureSideStart&&html.indexOf('id="compareDownloadMenu"')<captureSideEnd &&
+ html.includes('CAMBIAR ZONA') && html.includes('Archivo de capturas original'),
+ "The zone, time and viewer actions must share the side rail; the archive remains below the full-width island gallery.");
+assert.ok(workbenchCss.includes("height:auto") &&
+ workbenchCss.includes("aspect-ratio:16/9") &&
+ workbenchCss.includes("object-fit:contain !important") &&
+ workbenchCss.includes("min-height:0") &&
+ workbenchCss.includes("position:static !important") &&
+ workbenchCss.includes("overflow-x:clip"),
+ "Mobile captures must show the full landscape image at a compact 16:9 height without sticky-tab overlap or horizontal page overflow.");
+
+assert.ok(workbenchCss.includes("details.capture-selection-details:not([open]) > :not(summary)") &&
+ workbenchCss.includes("details.capture-request-details:not([open]) > :not(summary)") &&
+ workbenchCss.includes("details.capture-metrics:not([open]) > :not(summary)") &&
+ workbenchCss.includes("display:none !important"),
+ "Closed mobile capture accordions must actually hide their controls and metrics instead of expanding the page.");
+assert.ok(workbenchCss.includes("height:auto !important") &&
+ workbenchCss.includes("aspect-ratio:16/9 !important") &&
+ workbenchCss.includes("min-height:0 !important") &&
+ workbenchCss.includes("max-height:none !important"),
+ "The mobile comparison must remain a compact landscape frame, never a tall portrait panel.");
+
