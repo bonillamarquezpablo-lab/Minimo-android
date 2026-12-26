@@ -4,10 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#080d16">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="application-name" content="EL SIN NOMBRE">
 <meta name="description" content="Centro de inspección de EL SIN NOMBRE: informes, rendimiento, mundo, personajes y pruebas.">
+<link rel="manifest" href="../manifest.webmanifest">
 <title>Inspector Center · EL SIN NOMBRE</title>
-<link rel="stylesheet" href="style.css?v=phase1-live-8">
-<link rel="stylesheet" href="unified-workbench.css?v=22">
+<link rel="stylesheet" href="style.css?v=phase1-live-9">
+<link rel="stylesheet" href="unified-workbench.css?v=35&drag=1&touch=1&installed=compact-capture-status-details-v1">
 </head>
 <body>
 <div class="app-shell">
@@ -297,14 +300,87 @@
 
     <section class="section" id="comparativa">
       <div class="section-heading capture-page-heading">
-        <div><div class="section-kicker">CAPTURAS GUARDADAS</div><h2>Capturas</h2><p>Compara versiones y descarga la imagen que necesites.</p></div>
-        <span class="section-index">ANTES / DESPUÉS</span>
+        <div><h2>Capturas</h2><p>Elige una isla y una hora para comparar.</p></div>
       </div>
+      <details class="capture-import-status capture-auto-status capture-auto-details" id="captureAutoDetails">
+        <summary>
+          <span class="capture-auto-dot" aria-hidden="true"></span>
+          <span id="compareImportStatus" role="status" aria-live="polite">Preparando comparaciones…</span>
+          <span class="capture-auto-details-hint">Ver detalles</span>
+        </summary>
+        <p id="compareImportDetails">Las capturas se cargan automáticamente. El archivo ZIP solo es un respaldo opcional.</p>
+      </details>
+      <nav class="capture-nav-tabs" role="tablist" aria-label="Secciones de capturas">
+        <button type="button" role="tab" id="captureTabAll" aria-controls="captureViewAll" aria-selected="false" tabindex="-1" data-capture-tab="all">TODAS</button>
+        <button type="button" role="tab" id="captureTabCompare" aria-controls="captureViewCompare" aria-selected="true" tabindex="0" data-capture-tab="comparativas">COMPARATIVAS</button>
+        <button type="button" role="tab" id="captureTabEvidence" aria-controls="captureViewEvidence" aria-selected="false" tabindex="-1" data-capture-tab="evidencias">EVIDENCIAS</button>
+        <button type="button" role="tab" id="captureTabPerformance" aria-controls="captureViewPerformance" aria-selected="false" tabindex="-1" data-capture-tab="rendimiento">RENDIMIENTO</button>
+      </nav>
+      <div class="capture-shortcut-bar" aria-label="Accesos rápidos">
+        <button type="button" data-capture-open-quick><span aria-hidden="true">＋</span> Nueva captura</button>
+        <button type="button" data-capture-open-tab="comparativas"><span aria-hidden="true">◫</span> Comparar versiones</button>
+      </div>
+      <div class="capture-workbench-views" id="captureWorkbenchViews">
+        <section class="capture-workbench-view" id="captureViewAll" role="tabpanel" aria-labelledby="captureTabAll" data-capture-panel="all" hidden>
+          <div class="capture-all-overview">
+            <div class="capture-all-heading">
+              <div><span class="capture-lab-kicker">CENTRO DE CAPTURAS</span><h3>Todo el material, en un solo sitio</h3><p>Abre directamente la comparación, las evidencias o las mediciones. Las capturas nuevas llegan aquí automáticamente.</p></div>
+            </div>
+            <div class="capture-all-actions">
+              <button type="button" data-capture-open-tab="comparativas"><strong>Comparativas</strong><small>Antes y después</small></button>
+              <button type="button" data-capture-open-tab="evidencias"><strong>Evidencias</strong><small>Imágenes guardadas</small></button>
+              <button type="button" data-capture-open-tab="rendimiento"><strong>Rendimiento</strong><small>FPS y mediciones</small></button>
+            </div>
+          </div>
+          <div id="captureAllLiveSlot"></div>
+          <div id="captureQuickCaptureSlot"></div>
+        </section>
+        <section class="capture-workbench-view" id="captureViewCompare" role="tabpanel" aria-labelledby="captureTabCompare" data-capture-panel="comparativas">
+          <div id="captureComparisonSlot"></div>
+        </section>
+        <section class="capture-workbench-view" id="captureViewEvidence" role="tabpanel" aria-labelledby="captureTabEvidence" data-capture-panel="evidencias" hidden>
+          <div id="captureEvidenceSlot"></div>
+          <div id="captureRecentEvidenceSlot"></div>
+        </section>
+        <section class="capture-workbench-view" id="captureViewPerformance" role="tabpanel" aria-labelledby="captureTabPerformance" data-capture-panel="rendimiento" hidden>
+          <div id="capturePerformanceSlot"></div>
+        </section>
+      </div>
+      <article class="capture-live-preview" id="liveCapturePreview" hidden aria-labelledby="liveCaptureTitle">
+        <header class="capture-live-preview-head">
+          <div>
+            <span class="capture-lab-kicker">CAPTURA AUTOMÁTICA · ISLA 1</span>
+            <h3 id="liveCaptureTitle">Comparación en directo</h3>
+            <p id="liveCapturePairLabel">Esperando la primera pareja de imágenes verificadas…</p>
+          </div>
+          <span class="capture-live-status" id="liveCaptureStatus">EN ESPERA</span>
+        </header>
+        <div class="capture-live-progress" role="progressbar" aria-label="Progreso de capturas" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <span id="liveCaptureProgressBar"></span>
+        </div>
+        <div class="capture-live-progress-text" id="liveCaptureProgressText">0% · ANTES 0 · DESPUÉS 0</div>
+        <div class="capture-live-preview-grid">
+          <figure>
+            <figcaption>ANTES · 0.6.404</figcaption>
+            <div class="capture-live-image-wrap">
+              <img id="liveBeforePreview" alt="Captura ANTES de la misma cámara" loading="lazy">
+              <span class="capture-live-placeholder" id="liveBeforePlaceholder">Esperando imagen verificada…</span>
+            </div>
+          </figure>
+          <figure>
+            <figcaption>DESPUÉS · 0.6.409</figcaption>
+            <div class="capture-live-image-wrap">
+              <img id="liveAfterPreview" alt="Captura DESPUÉS de la misma cámara" loading="lazy">
+              <span class="capture-live-placeholder" id="liveAfterPlaceholder">Esperando imagen verificada…</span>
+            </div>
+          </figure>
+        </div>
+      </article>
       <article class="panel compare-panel capture-lab">
         <header class="capture-lab-hero">
           <div class="capture-lab-heading">
             <span class="capture-lab-kicker">COMPARACIÓN VISUAL</span>
-            <h3>Antes / después</h3>
+            <h3>Comparar versiones</h3>
           </div>
           <div class="capture-lab-identity">
             <span class="capture-overall-status" id="compareOverallStatus">Esperando capturas</span>
@@ -316,60 +392,13 @@
           </div>
         </header>
 
-        <div class="capture-compact-selectors">
-          <div class="capture-zone-select" aria-labelledby="captureZoneTitle">
-            <div class="capture-zone-copy">
-              <span class="capture-step-index">ZONA</span>
-              <h4 id="captureZoneTitle">Área del mundo</h4>
-              <p id="compareZoneMeta">Las zonas aparecerán al terminar una inspección profunda.</p>
-            </div>
-            <div class="capture-zone-control">
-              <label for="compareZone">SELECCIONAR ZONA</label>
-              <select id="compareZone" aria-label="Zona del mundo para comparar"><option value="">Esperando capturas…</option></select>
-            </div>
-          </div>
-          <section class="capture-phase-section" aria-labelledby="capturePhaseTitle">
-            <div class="capture-section-heading">
-              <div><span class="capture-step-index">HORA</span><h4 id="capturePhaseTitle">Momento del día</h4></div>
-              <span class="capture-phase-hint">Misma cámara en ambas versiones</span>
-            </div>
-            <div class="phase-tabs capture-phase-tabs" role="group" aria-label="Fase horaria">
-              <button class="phase-tab capture-phase-card" data-phase="dawn" type="button" aria-pressed="true"><span class="phase-thumb"><img alt="" loading="lazy"><span class="phase-placeholder">Pendiente</span><svg class="sky-art dawn" viewBox="0 0 120 52" aria-hidden="true"><path d="M0 39 Q30 34 60 39 T120 39M0 46 Q30 41 60 46 T120 46" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="2"/><circle cx="60" cy="31" r="10" fill="#f3c27c"/></svg></span><span class="capture-phase-card-copy"><strong>Amanecer</strong><small>06:00</small></span><span class="capture-phase-state">01</span></button>
-              <button class="phase-tab capture-phase-card" data-phase="noon" type="button" aria-pressed="false"><span class="phase-thumb"><img alt="" loading="lazy"><span class="phase-placeholder">Pendiente</span><svg class="sky-art noon" viewBox="0 0 120 52" aria-hidden="true"><path d="M0 40 Q30 35 60 40 T120 40" fill="none" stroke="currentColor" stroke-opacity=".55" stroke-width="2"/><circle cx="60" cy="18" r="11" fill="#f7d47a"/></svg></span><span class="capture-phase-card-copy"><strong>Mediodía</strong><small>12:00</small></span><span class="capture-phase-state">02</span></button>
-              <button class="phase-tab capture-phase-card" data-phase="dusk" type="button" aria-pressed="false"><span class="phase-thumb"><img alt="" loading="lazy"><span class="phase-placeholder">Pendiente</span><svg class="sky-art dusk" viewBox="0 0 120 52" aria-hidden="true"><path d="M0 39 Q30 34 60 39 T120 39M0 46 Q30 41 60 46 T120 46" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="2"/><circle cx="60" cy="37" r="10" fill="#ee966e"/></svg></span><span class="capture-phase-card-copy"><strong>Atardecer</strong><small>18:00</small></span><span class="capture-phase-state">03</span></button>
-              <button class="phase-tab capture-phase-card" data-phase="midnight" type="button" aria-pressed="false"><span class="phase-thumb"><img alt="" loading="lazy"><span class="phase-placeholder">Pendiente</span><svg class="sky-art midnight" viewBox="0 0 120 52" aria-hidden="true"><path d="M0 40 Q30 35 60 40 T120 40" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="2"/><path d="M63 8a13 13 0 1 0 13 18A11 11 0 0 1 63 8Z" fill="#bed4f9"/></svg></span><span class="capture-phase-card-copy"><strong>Noche</strong><small>00:00</small></span><span class="capture-phase-state">04</span></button>
-            </div>
-          </section>
-        </div>
-
-        <div class="capture-active-heading">
-          <div><h4><span id="phaseName">Amanecer</span> <small id="phaseTime">06:00</small></h4></div>
-          <span class="capture-active-meta" id="phaseMeta">0 / 4 horas disponibles</span>
-        </div>
-
         <div class="capture-visual-column">
-          <div class="capture-viewer-toolbar">
-            <div><span class="capture-viewer-label">VISOR</span><strong>Desliza para comparar las dos versiones</strong></div>
-            <div class="capture-viewer-tools">
-              <details class="capture-save-menu" id="compareDownloadMenu">
-                <summary>Guardar imagen</summary>
-                <div class="capture-save-menu-content">
-                  <button class="capture-tool-button" id="compareDownloadBefore" type="button" disabled>Descargar ANTES</button>
-                  <button class="capture-tool-button" id="compareDownloadAfter" type="button" disabled>Descargar DESPUÉS</button>
-                  <button class="capture-tool-button" id="compareDownloadDifference" type="button" disabled>Descargar diferencias</button>
-                  <p id="compareSaveStatus" role="status" aria-live="polite">Las descargas se activan al cargar las imágenes.</p>
-                </div>
-              </details>
-              <button class="capture-tool-button" id="compareSideBySide" type="button" aria-pressed="false">Lado a lado</button>
-              <button class="capture-tool-button" id="compareFullscreen" type="button" aria-label="Ampliar comparación a pantalla completa">⛶ <span>Ampliar</span></button>
-            </div>
-          </div>
           <div class="compare-stage capture-compare-stage" id="compareStage" hidden>
             <img id="beforeImage" alt="Escena ANTES">
             <img id="afterImage" class="after-layer" alt="Escena DESPUÉS">
             <img id="differenceImage" class="difference-layer" alt="Mapa de diferencias">
             <span class="compare-tag before" id="beforeTag">ANTES</span><span class="compare-tag after" id="afterTag">DESPUÉS</span><span class="compare-divider" id="compareDivider"></span>
-            <span class="capture-stage-corner">CÁMARA SINCRONIZADA</span>
+            <span class="capture-stage-corner" id="compareCameraBadge" aria-live="polite" aria-label="Verificando referencia de cámara">VERIFICANDO CÁMARA</span>
           </div>
           <div class="empty-state capture-empty-state" id="compareEmpty">
             <div>
@@ -380,6 +409,25 @@
             </div>
           </div>
           <p class="capture-asset-status" id="compareAssetStatus" role="status" aria-live="polite">Esperando imágenes guardadas.</p>
+        </div>
+        <aside class="capture-side-controls" aria-label="Controles de comparación">
+          <div class="capture-viewer-toolbar">
+            <div><span class="capture-viewer-label">VISOR</span><strong>Desliza para comparar las dos versiones</strong></div>
+            <div class="capture-viewer-tools">
+              <details class="capture-save-menu" id="compareDownloadMenu">
+                <summary>Guardar imagen</summary>
+                <div class="capture-save-menu-content">
+                  <button class="capture-tool-button" id="compareDownloadBefore" type="button" disabled>Descargar ANTES</button>
+                  <button class="capture-tool-button" id="compareDownloadAfter" type="button" disabled>Descargar DESPUÉS</button>
+                  <button class="capture-tool-button" id="compareDownloadDifference" type="button" disabled>Descargar diferencias</button>
+                  <p id="compareSaveStatus" role="status" aria-live="polite">Las descargas se activan al cargar las imágenes.</p>
+                  <a class="capture-archive-link" id="compareHistoryLink" href="#" target="_blank" rel="noopener" hidden>Abrir historial permanente de capturas</a>
+                </div>
+              </details>
+              <button class="capture-tool-button" id="compareSideBySide" type="button" aria-pressed="false">Lado a lado</button>
+              <button class="capture-tool-button" id="compareFullscreen" type="button" aria-label="Ampliar comparación a pantalla completa">⛶ <span>Ampliar</span></button>
+            </div>
+          </div>
           <div class="capture-slider-panel">
             <div class="capture-slider-heading"><strong>Comparación</strong><span>ANTES <b>↔</b> DESPUÉS</span></div>
             <input id="compareRange" type="range" min="0" max="100" value="50" aria-label="Deslizador de comparación antes y después">
@@ -393,25 +441,99 @@
               <label class="capture-difference-toggle" for="differenceToggle"><input class="switch" id="differenceToggle" type="checkbox"> Mapa de diferencias</label>
             </div>
           </div>
+          <div class="capture-zone-select capture-zone-select-inline" aria-labelledby="captureZoneTitle">
+            <div class="capture-zone-copy">
+              <span class="capture-step-index">CAMBIAR ZONA</span>
+              <h4 id="captureZoneTitle">Área del mundo</h4>
+              <p id="compareZoneMeta">Las zonas aparecerán al terminar una inspección profunda.</p>
+            </div>
+            <div class="capture-zone-control">
+              <label id="compareZonePickerLabel">ISLA Y ENCUADRE</label>
+              <div class="capture-zone-picker">
+                <button class="capture-zone-trigger" id="compareZoneTrigger" type="button" aria-expanded="false" aria-controls="compareZoneMenu" disabled>
+                  <span class="capture-zone-trigger-copy">
+                    <span class="capture-zone-trigger-badge" id="compareZoneBadge">CAPTURAS NUEVAS</span>
+                    <strong id="compareZoneCurrent">Preparando comparaciones…</strong>
+                  </span>
+                  <span class="capture-zone-trigger-chevron" aria-hidden="true">⌄</span>
+                </button>
+                <div class="capture-zone-menu" id="compareZoneMenu" hidden>
+                  <label class="capture-zone-search">
+                    <span aria-hidden="true">⌕</span>
+                    <input id="compareZoneSearch" type="search" placeholder="Buscar isla o tipo de vista" autocomplete="off">
+                  </label>
+                  <div class="capture-zone-options" id="compareZoneOptions" role="listbox" aria-label="Comparaciones disponibles"></div>
+                </div>
+                <select id="compareZone" class="capture-zone-native-select" aria-hidden="true" tabindex="-1" hidden><option value="">Esperando capturas…</option></select>
+              </div>
+            </div>
+          </div>
+        <div class="capture-active-heading">
+          <div><h4><span id="phaseName">Amanecer</span> <small id="phaseTime">06:00</small></h4></div>
+          <span class="capture-active-meta" id="phaseMeta">0 / 4 horas disponibles</span>
         </div>
+          <section class="capture-phase-section capture-phase-compact" aria-labelledby="capturePhaseTitle">
+            <div class="capture-section-heading">
+              <div><span class="capture-step-index">HORA</span><h4 id="capturePhaseTitle">Momento del día</h4></div>
+              <span class="capture-phase-hint">Misma cámara en ambas versiones</span>
+            </div>
+            <div class="phase-tabs capture-phase-tabs" role="group" aria-label="Fase horaria">
+              <button class="phase-tab capture-phase-card" data-phase="dawn" type="button" aria-pressed="true"><span class="phase-thumb"><img alt="" loading="lazy"><span class="phase-placeholder">Pendiente</span><svg class="sky-art dawn" viewBox="0 0 120 52" aria-hidden="true"><path d="M0 39 Q30 34 60 39 T120 39M0 46 Q30 41 60 46 T120 46" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="2"/><circle cx="60" cy="31" r="10" fill="#f3c27c"/></svg></span><span class="capture-phase-card-copy"><strong>Amanecer</strong><small>06:00</small></span><span class="capture-phase-state">01</span></button>
+              <button class="phase-tab capture-phase-card" data-phase="noon" type="button" aria-pressed="false"><span class="phase-thumb"><img alt="" loading="lazy"><span class="phase-placeholder">Pendiente</span><svg class="sky-art noon" viewBox="0 0 120 52" aria-hidden="true"><path d="M0 40 Q30 35 60 40 T120 40" fill="none" stroke="currentColor" stroke-opacity=".55" stroke-width="2"/><circle cx="60" cy="18" r="11" fill="#f7d47a"/></svg></span><span class="capture-phase-card-copy"><strong>Mediodía</strong><small>12:00</small></span><span class="capture-phase-state">02</span></button>
+              <button class="phase-tab capture-phase-card" data-phase="dusk" type="button" aria-pressed="false"><span class="phase-thumb"><img alt="" loading="lazy"><span class="phase-placeholder">Pendiente</span><svg class="sky-art dusk" viewBox="0 0 120 52" aria-hidden="true"><path d="M0 39 Q30 34 60 39 T120 39M0 46 Q30 41 60 46 T120 46" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="2"/><circle cx="60" cy="37" r="10" fill="#ee966e"/></svg></span><span class="capture-phase-card-copy"><strong>Atardecer</strong><small>18:00</small></span><span class="capture-phase-state">03</span></button>
+              <button class="phase-tab capture-phase-card" data-phase="midnight" type="button" aria-pressed="false"><span class="phase-thumb"><img alt="" loading="lazy"><span class="phase-placeholder">Pendiente</span><svg class="sky-art midnight" viewBox="0 0 120 52" aria-hidden="true"><path d="M0 40 Q30 35 60 40 T120 40" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="2"/><path d="M63 8a13 13 0 1 0 13 18A11 11 0 0 1 63 8Z" fill="#bed4f9"/></svg></span><span class="capture-phase-card-copy"><strong>Noche</strong><small>00:00</small></span><span class="capture-phase-state">04</span></button>
+            </div>
+          </section>
+        </aside>
+
+<section class="capture-recent-section capture-island-gallery" id="captureRecentViews" aria-labelledby="captureRecentTitle">
+          <div class="capture-recent-heading">
+            <div><span class="capture-lab-kicker">GALERÍA DEL ARCHIPIÉLAGO</span><h3 id="captureRecentTitle">Elige una isla</h3></div>
+            <span id="captureRecentMeta" aria-live="polite">Cargando islas…</span>
+          </div>
+          <div class="capture-island-gallery-hint">Desliza las tarjetas para recorrer las islas. Cada miniatura abre su comparación guardada.</div>
+          <div class="capture-recent-grid capture-island-carousel" id="captureRecentGrid" role="list" aria-label="Galería de islas">
+            <div class="capture-recent-empty">Las islas aparecerán aquí cuando haya comparaciones verificadas.</div>
+          </div>
+        </section>
+
+        <details class="capture-selection-details">
+          <summary><strong>Archivo de capturas original</strong><span>Respaldo ZIP opcional</span></summary>
+          <div class="capture-import-strip" role="group" aria-labelledby="compareImportTitle">
+          <div class="capture-import-copy">
+            <strong id="compareImportTitle">Comparación con tus capturas originales</strong>
+            <p>Las 104 parejas originales y las 16 tomas cercanas se cargan automáticamente. El ZIP queda como respaldo opcional.</p>
+          </div>
+          <div class="capture-import-actions">
+            <label class="capture-tool-button capture-import-pick" for="compareImportZip">Abrir ZIP de respaldo</label>
+            <input id="compareImportZip" type="file" accept=".zip,application/zip" hidden>
+            <button class="capture-tool-button" id="compareImportReset" type="button" hidden>Borrar ZIP guardado en este dispositivo</button>
+          </div>
+        </div>
+        </details>
 
         <details class="capture-metrics">
           <summary>Mediciones y resumen de capturas</summary>
           <div class="capture-overview-grid" aria-label="Resumen de la comparación">
             <article class="capture-overview-metric"><span>ZONAS</span><strong id="compareZoneCount">—</strong><small>Encuadres del archipiélago</small></article>
+      
             <article class="capture-overview-metric"><span>HORAS</span><strong id="comparePhaseCount">—</strong><small>De cuatro condiciones de luz</small></article>
             <article class="capture-overview-metric"><span>DIFERENCIA DE ZONA</span><strong id="compareZoneDelta">—</strong><small>Píxeles modificados</small></article>
             <article class="capture-overview-metric"><span>ESTADO</span><strong id="compareCaptureState">Pendiente</strong><small id="compareCaptureStateNote">Esperando evidencia visual</small></article>
           </div>
           <aside class="compare-controls capture-inspector-panel">
             <div class="capture-delta-feature">
-              <span>PIXELES DIFERENTES</span>
+              <span id="compareChangedHeading">Imagen completa · píxeles diferentes</span>
               <strong id="compareChangedRatio">—</strong>
               <small id="compareChangedPixels">Sin medición disponible</small>
             </div>
             <div class="capture-detail-list">
-              <div><span>Sincronización de cámara</span><strong id="compareCameraStatus">Pendiente</strong></div>
-              <div><span>Variación media de color</span><strong id="compareMeanDelta">—</strong></div>
+              <div><span id="compareSandHeading">Arena · diferencia dentro de la máscara mineral</span><strong id="compareSandChangedRatio">—</strong></div>
+              <div><span>Arena · píxeles modificados / máscara</span><strong id="compareSandChangedPixels">Sin medición de arena</strong></div>
+              <div><span>Cobertura de la máscara de arena</span><strong id="compareSandCoverage">—</strong></div>
+              <div><span>Variación media de color · arena</span><strong id="compareSandMeanDelta">—</strong></div>
+              <div><span>Lectura de cámara</span><strong id="compareCameraStatus">Pendiente</strong></div>
+              <div><span>Variación media de color · imagen completa</span><strong id="compareMeanDelta">—</strong></div>
               <div><span>Cambio de detalle visual</span><strong id="compareEdgeDelta">—</strong></div>
               <div><span>Estado de esta captura</span><strong id="compareCaptureStatus">Pendiente de datos</strong></div>
               <div><span>Referencia</span><strong id="compareVersionPair">Antes → Después</strong></div>
@@ -421,6 +543,56 @@
           <p class="capture-method-note">Las dos versiones se capturan con la misma semilla, punto de cámara, zona y hora. Las diferencias de píxeles sirven como evidencia visual; no son una puntuación automática de calidad.</p>
         </details>
       </article>
+      <details class="capture-request-details">
+        <summary><strong>Nueva captura rápida</strong><span>Opcional · guardar una vista puntual</span></summary>
+      <article class="panel capture-request-panel" aria-labelledby="captureRequestTitle">
+        <div class="capture-request-heading">
+          <div><span class="capture-lab-kicker">CAPTURA RÁPIDA</span><h3 id="captureRequestTitle">Nueva captura</h3><p>Elige isla, vista y hora. Solo se captura esa selección.</p></div>
+        </div>
+        <div class="capture-closeup-request">
+          <div class="capture-closeup-copy">
+            <span class="capture-lab-kicker">REV R01 · COMPARACIÓN VISUAL</span>
+            <strong>Isla 1 · Arena V4 + cielo, estrellas y contraste</strong>
+            <p>24 parejas ANTES/DESPUÉS de 0.6.404 → 0.6.409. Misma cámara, hora y marea en cada pareja; cuatro momentos del día. La tanda queda pendiente de tu revisión visual.</p>
+          </div>
+          <div class="capture-request-actions">
+            <button class="primary" id="captureCloseup24Button" type="button">Comparar 24 parejas</button>
+            <span id="captureCloseup24Status" role="status" aria-live="polite">24 parejas de la isla 1 · versiones detectadas automáticamente</span>
+          </div>
+        </div>
+        <div class="capture-request-fields">
+          <label>Isla
+            <select id="captureIslandIndex">
+              <option value="1">Isla 1</option><option value="2">Isla 2</option><option value="3">Isla 3</option>
+              <option value="4">Isla 4</option><option value="5">Isla 5</option><option value="6">Isla 6</option>
+              <option value="7">Isla 7</option><option value="8">Isla 8</option><option value="9">Isla 9</option>
+              <option value="10">Isla 10</option><option value="11">Isla 11</option><option value="12">Isla 12</option>
+              <option value="13">Isla 13</option>
+            </select>
+          </label>
+          <label>Vista
+            <select id="captureProfile">
+              <option value="wet-dry-transition">Arena húmeda y seca</option>
+              <option value="surf-foam">Espuma y rompiente</option>
+            </select>
+          </label>
+          <label>Hora
+            <select id="capturePhase">
+              <option value="dawn">Amanecer</option>
+              <option value="noon">Mediodía</option>
+              <option value="dusk">Atardecer</option>
+              <option value="midnight">Noche</option>
+              <option value="all">Las cuatro horas</option>
+            </select>
+          </label>
+        </div>
+        <div class="capture-request-actions">
+          <button class="primary" id="captureRunButton" type="button">Capturar y guardar</button>
+          <span id="captureRunStatus" role="status" aria-live="polite">Por defecto: 2 imágenes (ANTES y DESPUÉS). Las cuatro horas generan 8 imágenes.</span>
+        </div>
+        <p class="capture-request-note">La primera vez tendrás que autorizar el inicio directo de GitHub en Ajustes avanzados. Las imágenes se guardarán en el historial del Centro.</p>
+      </article>
+      </details>
     </section>
 
 
@@ -480,14 +652,14 @@
     <button class="guide-finish" id="guideFinish" type="button">Terminar guía</button>
   </aside>
 </div>
-<script src="app.js?v=20261220.1" defer></script>
+<script src="app.js?v=20261226.3&drag=1" defer></script>
 <script type="module" src="phase1-live.js?v=12"></script>
 <script src="explorer-patrol.js?v=2" defer></script>
 <script src="../scripts/diagnostic-triage-core.js?v=1" defer></script>
 <script src="../scripts/npc-agent-core.js" defer></script>
 <script src="../scripts/npc-agent-runtime.js" defer></script>
 <script src="npc-agents.js?v=4" defer></script>
-<script src="unified-workbench.js?v=28" defer></script>
+<script src="unified-workbench.js?v=31" defer></script>
 <script src="game-history.js?v=3" defer></script>
 </body>
 </html>
