@@ -2,25 +2,27 @@
   "schema": 1,
   "project": "EL SIN NOMBRE",
   "kind": "autonomous-specialist-agent-report",
-  "generatedAt": "2026-12-26T22:40:36.564Z",
+  "generatedAt": "2026-12-26T22:44:26.069Z",
   "run": {
-    "id": "52018187242",
-    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/52018187242",
-    "commit": "8287a3bf1aae7795ff80debd61eabf9d5ef067b6",
+    "id": "52019890785",
+    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/52019890785",
+    "commit": "2f234aeb3bf9279d5fd3d438757f739ab4402592",
     "ref": "refs/heads/fix/beach-depth-shadows-0410"
   },
   "summary": {
-    "inspectionLevel": "deep",
-    "phases": 12,
+    "inspectionLevel": null,
+    "phases": 0,
     "passed": 0,
-    "failed": 3,
-    "skipped": 9,
+    "failed": 0,
+    "skipped": 0,
     "unknown": 0,
     "evidenceMissing": [
+      "artifacts/unified-inspector/manifest.json",
       "artifacts/player-startup/manifest.json",
       "artifacts/texture-readiness-smoke/manifest.json",
       "artifacts/structure-grounding/manifest.json",
-      "artifacts/custom-scene-captures/manifest.json"
+      "artifacts/custom-scene-captures/manifest.json",
+      "artifacts/hrafn-before-after/manifest.json"
     ],
     "faunaVerdict": null,
     "faunaFailures": 0,
@@ -107,58 +109,12 @@
         "artifacts",
         "regression gates"
       ],
-      "status": "issues-found",
-      "findings": [
-        {
-          "status": "failed-phase",
-          "phase": "Comparación gráfica móvil S26 Ultra ANTES/DESPUÉS + FPS — cuatro fases horarias",
-          "result": "failed",
-          "durationMs": 204163,
-          "error": "exit=1 signal=none"
-        },
-        {
-          "status": "failed-phase",
-          "phase": "Informe visual ANTES/DESPUÉS y mapas de diferencias",
-          "result": "failed",
-          "durationMs": 36,
-          "error": "exit=1 signal=none"
-        },
-        {
-          "status": "failed-phase",
-          "phase": "Guardar capturas en el historial del Inspector",
-          "result": "failed",
-          "durationMs": 0,
-          "error": "La captura A/B terminó con errores: ReferenceError: islandRadius is not defined\n    at buildComparisonShots (file:///home/runner/work/Minimo-android/Minimo-android/scripts/hrafn-before-after.mjs:175:32)\n    at async file:///home/runner/work/Minimo-android/Minimo-android/scripts/hrafn-before-afte"
-        }
-      ],
+      "status": "no-run-data",
+      "findings": [],
       "guardrail": "Skipped phases are not passes. Missing test evidence never counts as a successful validation."
     }
   ],
   "tasks": [
-    {
-      "id": "investigate-scripts-hrafn-before-after-mjs",
-      "priority": "P1",
-      "owner": "npc-validation",
-      "title": "Investigar fase fallida: Comparación gráfica móvil S26 Ultra ANTES/DESPUÉS + FPS — cuatro fases horarias",
-      "evidence": "exit=1 signal=none",
-      "nextAction": "Reproducir la fase aislada, revisar sus logs y añadir una prueba de regresión antes de modificar el juego."
-    },
-    {
-      "id": "investigate-scripts-create-hrafn-ab-report-py",
-      "priority": "P1",
-      "owner": "npc-validation",
-      "title": "Investigar fase fallida: Informe visual ANTES/DESPUÉS y mapas de diferencias",
-      "evidence": "exit=1 signal=none",
-      "nextAction": "Reproducir la fase aislada, revisar sus logs y añadir una prueba de regresión antes de modificar el juego."
-    },
-    {
-      "id": "investigate-github-contents-api",
-      "priority": "P1",
-      "owner": "npc-validation",
-      "title": "Investigar fase fallida: Guardar capturas en el historial del Inspector",
-      "evidence": "La captura A/B terminó con errores: ReferenceError: islandRadius is not defined\n    at buildComparisonShots (file:///home/runner/work/Minimo-android/Minimo-android/scripts/hrafn-before-after.mjs:175:32)\n    at async file:///home/runner/work/Minimo-android/Minimo-android/scripts/hrafn-before-afte",
-      "nextAction": "Reproducir la fase aislada, revisar sus logs y añadir una prueba de regresión antes de modificar el juego."
-    },
     {
       "id": "collect-warrior-visual-evidence",
       "priority": "P2",
