@@ -100,7 +100,7 @@ async function captureZoneFrame(page, shot, phase, label) {
       return {dataUrl,canvasError:dataUrl?null:'La lectura asíncrona del lienzo no devolvió PNG.'};
     }),30000,label+' '+shot.zoneId+' '+phase.id+' lectura asíncrona del lienzo');
   }catch(error){canvasReadbackError=String(error?.message||error);}
-  const match=/^data:image\\/png;base64,([A-Za-z0-9+/]+={0,2})$/.exec(captureResult?.dataUrl||'');
+    const match=/^data:image\/png;base64,([A-Za-z0-9+/]+={0,2})$/.exec(captureResult?.dataUrl||'');
   let bytes=match?Buffer.from(match[1],'base64'):null;
   let method='game-canvas-async-readback';
   const valid=value=>Buffer.isBuffer(value)&&value.length>10000&&value.subarray(0,8).toString('hex')==='89504e470d0a1a0a';
