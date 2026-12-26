@@ -65,9 +65,10 @@ permissions:
   contents: write
 
 concurrency:
-  # Keep only the newest candidate run on this branch; obsolete captures must not hold the Inspector queue.
-  group: scene-capture-s26-graphics-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  # Isolate the final coastal A/B batch from older general Inspector runs.
+  # Runs within this group serialize so a newer capture never cancels an active PNG readback.
+  group: scene-capture-s26-graphics-${{ github.event.pull_request.number || github.ref }}-coast-final
+  cancel-in-progress: false
 
 jobs:
   unified-inspector:
