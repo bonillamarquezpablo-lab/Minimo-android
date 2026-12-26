@@ -327,6 +327,49 @@ try{
   assert.equal(await remotePage.locator('#compareZone option').count(),30,'The original 104 set and the matched 16 close-ups must appear together without a ZIP.');
   assert.match(await remotePage.locator('#compareImportDetails').textContent(),/Archivo original: 104 parejas/);
   assert.match(await remotePage.locator('#compareImportDetails').textContent(),/Primeros planos enlazados: 16 parejas/);
+
+  // Mouse drag must scroll the photo carousel continuously without selecting a card.
+  const mouseGallery=remotePage.locator('#captureRecentGrid');
+  await mouseGallery.scrollIntoViewIfNeeded();
+  const galleryGeometry=await mouseGallery.evaluate(el=>({width:el.clientWidth,scrollWidth:el.scrollWidth,left:el.scrollLeft}));
+  assert.ok(galleryGeometry.scrollWidth>galleryGeometry.width+100,
+    'The published island gallery fixture must overflow horizontally for drag testing: '+JSON.stringify(galleryGeometry));
+  const selectedBeforeDrag=await mouseGallery.locator('.capture-island-card.is-selected').getAttribute('data-recent-zone');
+  const galleryBox=await mouseGallery.boundingBox();
+  assert.ok(galleryBox&&galleryBox.width>100,'The island carousel must have a usable pointer target.');
+  await remotePage.mouse.move(galleryBox.x+galleryBox.width*.82,galleryBox.y+galleryBox.height*.5);
+  await remotePage.mouse.down();
+  await remotePage.mouse.move(galleryBox.x+galleryBox.width*.38,galleryBox.y+galleryBox.height*.5,{steps:14});
+  await remotePage.mouse.up();
+  const galleryAfterDrag=await mouseGallery.evaluate(el=>({left:el.scrollLeft,dragging:el.classList.contains('is-mouse-dragging')}));
+  assert.ok(galleryAfterDrag.left>galleryGeometry.left+40,
+    'Dragging the island photo strip must scroll it continuously with the mouse: '+JSON.stringify({galleryGeometry,galleryAfterDrag}));
+  assert.equal(galleryAfterDrag.dragging,false,'The carousel must release its dragging state when the mouse is released.');
+  assert.equal(await mouseGallery.locator('.capture-island-card.is-selected').getAttribute('data-recent-zone'),selectedBeforeDrag,
+    'Dragging the carousel must not accidentally select a different island.');
+
+  // A normal click must still select an island after drag support is enabled.
+  const clickCard=mouseGallery.locator('.capture-island-card').first();
+  const clickedZone=await clickCard.getAttribute('data-recent-zone');
+  await clickCard.click();
+  await remotePage.waitForFunction(zone=>document.getElementById('compareZone')?.value===zone,clickedZone,{timeout:10000});
+  assert.equal(await remotePage.locator('#compareZone').inputValue(),clickedZone,
+    'A click without a drag must continue to select the chosen island.');
+
+  // The before/after stage must track a held mouse continuously, not only isolated clicks.
+  await remotePage.locator('#compareStage').scrollIntoViewIfNeeded();
+  const stageBox=await remotePage.locator('#compareStage').boundingBox();
+  assert.ok(stageBox&&stageBox.width>200,'The before/after stage must expose a draggable pointer area.');
+  await remotePage.mouse.move(stageBox.x+stageBox.width*.24,stageBox.y+stageBox.height*.5);
+  await remotePage.mouse.down();
+  await remotePage.mouse.move(stageBox.x+stageBox.width*.72,stageBox.y+stageBox.height*.5,{steps:14});
+  await remotePage.mouse.up();
+  const draggedPosition=Number(await remotePage.locator('#compareRange').inputValue());
+  assert.ok(draggedPosition>65&&draggedPosition<80,
+    'Holding and dragging across the comparison image must move the divider continuously: '+draggedPosition);
+  assert.equal(await remotePage.locator('#compareStage').evaluate(el=>el.classList.contains('is-dragging')),false,
+    'The comparison stage must leave dragging state on mouse release.');
+
   const compactStatusText=await remotePage.locator('#compareImportStatus').textContent();
   assert.match(compactStatusText,/vistas guardadas/);
   assert.doesNotMatch(compactStatusText,/Archivo original|LOTE #|REV /);
