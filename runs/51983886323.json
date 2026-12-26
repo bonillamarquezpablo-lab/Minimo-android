@@ -2,7 +2,6 @@
   "schema": 1,
   "startedAt": "2026-12-26T17:40:51.912Z",
   "level": "deep",
-  "visualCapturesSkipped": false,
   "phases": [
     {
       "name": "Arranque del juego y modelo vikingo real",
@@ -13,6 +12,95 @@
       "exitCode": null,
       "error": "Ejecución aislada: solo A/B costero y su informe; se omiten los diagnósticos generales.",
       "finishedAt": "2026-12-26T17:40:51.913Z"
+    },
+    {
+      "name": "Texturas, carga y preparación de cámara",
+      "script": "scripts/texture-readiness-smoke.mjs",
+      "startedAt": "2026-12-26T17:40:51.950Z",
+      "status": "skipped",
+      "durationMs": 0,
+      "exitCode": null,
+      "error": "Ejecución aislada: solo A/B costero y su informe; se omiten los diagnósticos generales.",
+      "finishedAt": "2026-12-26T17:40:51.951Z"
+    },
+    {
+      "name": "Cimentación, estructuras y simulación de reparación en entorno desechable",
+      "script": "scripts/coastal-structure-grounding-smoke.mjs",
+      "startedAt": "2026-12-26T17:40:51.951Z",
+      "status": "skipped",
+      "durationMs": 0,
+      "exitCode": null,
+      "error": "Ejecución aislada: solo A/B costero y su informe; se omiten los diagnósticos generales.",
+      "finishedAt": "2026-12-26T17:40:51.951Z"
+    },
+    {
+      "name": "Referencias costeras, agua, visibilidad y capturas de entorno",
+      "script": "scripts/coastal-reference.mjs",
+      "startedAt": "2026-12-26T17:40:51.951Z",
+      "status": "skipped",
+      "durationMs": 0,
+      "exitCode": null,
+      "error": "Ejecución aislada: solo A/B costero y su informe; se omiten los diagnósticos generales.",
+      "finishedAt": "2026-12-26T17:40:51.951Z"
+    },
+    {
+      "name": "Inventario completo, identidades y cámaras desde el agua",
+      "script": "scripts/custom-scene-capture.mjs",
+      "startedAt": "2026-12-26T17:40:51.952Z",
+      "status": "skipped",
+      "durationMs": 0,
+      "exitCode": null,
+      "error": "Ejecución aislada: solo A/B costero y su informe; se omiten los diagnósticos generales.",
+      "finishedAt": "2026-12-26T17:40:51.952Z"
+    },
+    {
+      "name": "Capturas visuales y diagnóstico de fauna terrestre",
+      "script": "scripts/fauna-visual-capture.mjs",
+      "startedAt": "2026-12-26T17:40:51.952Z",
+      "status": "skipped",
+      "durationMs": 0,
+      "exitCode": null,
+      "error": "Ejecución aislada: solo A/B costero y su informe; se omiten los diagnósticos generales.",
+      "finishedAt": "2026-12-26T17:40:51.952Z"
+    },
+    {
+      "name": "Lámina e informe visual de fauna",
+      "script": "scripts/create_fauna_contact_sheet.py",
+      "startedAt": "2026-12-26T17:40:51.953Z",
+      "status": "skipped",
+      "durationMs": 0,
+      "exitCode": null,
+      "error": "Ejecución aislada: solo A/B costero y su informe; se omiten los diagnósticos generales.",
+      "finishedAt": "2026-12-26T17:40:51.953Z"
+    },
+    {
+      "name": "Informe visual unificado de estructuras",
+      "script": "scripts/create_scene_capture_contact_sheet.py",
+      "startedAt": "2026-12-26T17:40:51.953Z",
+      "status": "skipped",
+      "durationMs": 0,
+      "exitCode": null,
+      "error": "Ejecución aislada: solo A/B costero y su informe; se omiten los diagnósticos generales.",
+      "finishedAt": "2026-12-26T17:40:51.953Z"
+    },
+    {
+      "name": "Lámina de referencias costeras",
+      "script": "scripts/create_coastal_contact_sheet.py",
+      "startedAt": "2026-12-26T17:40:51.954Z",
+      "status": "skipped",
+      "durationMs": 0,
+      "exitCode": null,
+      "error": "Ejecución aislada: solo A/B costero y su informe; se omiten los diagnósticos generales.",
+      "finishedAt": "2026-12-26T17:40:51.954Z"
+    },
+    {
+      "name": "Comparación gráfica móvil S26 Ultra ANTES/DESPUÉS + FPS — cuatro fases horarias",
+      "script": "scripts/hrafn-before-after.mjs",
+      "startedAt": "2026-12-26T17:40:51.954Z",
+      "status": "running",
+      "durationMs": null,
+      "exitCode": null,
+      "error": null
     }
   ],
   "finishedAt": null
