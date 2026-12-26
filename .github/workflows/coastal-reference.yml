@@ -52,7 +52,7 @@ on:
         default: ''
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   # Manual runs are isolated by selected branch and exact commit.
@@ -63,6 +63,9 @@ jobs:
   unified-inspector:
     name: 'Inspector único: todas las pruebas, diagnósticos y capturas'
     runs-on: ubuntu-24.04
+    permissions:
+      actions: write
+      contents: read
     timeout-minutes: 180
     steps:
       - name: Checkout exact candidate commit
@@ -233,7 +236,8 @@ jobs:
           CAPTURE_PLAN_INPUT: ${{ inputs.capture_plan }}
           CAPTURE_SEED: '20261110'
           INSPECTOR_LEVEL: ${{ inputs.inspection_level || ((github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') && 'deep') || (github.event_name == 'schedule' && 'complete') || (github.event_name == 'push' && 'complete') || 'quick' }}
-          INSPECTOR_GITHUB_TOKEN: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && github.token || '' }}
+          INSPECTOR_GITHUB_TOKEN: ''
+          INSPECTOR_DEFER_STATUS_PUBLISH: '1'
           INSPECTOR_STATUS_BRANCH: inspector-status
         run: |
           if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && [ -n "$CAPTURE_PLAN_INPUT" ]; then
@@ -246,7 +250,7 @@ jobs:
       - name: Run autonomous specialist NPCs
         if: always()
         env:
-          INSPECTOR_GITHUB_TOKEN: ${{ github.token }}
+          INSPECTOR_GITHUB_TOKEN: ''
           INSPECTOR_STATUS_BRANCH: inspector-status
         run: node scripts/autonomous-lab-agents.mjs
 
@@ -294,3 +298,58 @@ jobs:
           retention-days: 30
           compression-level: 0
         continue-on-error: true
+
+      - name: Package status manifest, original captures and previews for protected publication
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: el-sin-nombre-status-payload-${{ github.run_id }}
+          path: |
+            artifacts/unified-inspector/manifest.json
+            artifacts/unified-inspector/inspection-report.md
+            artifacts/hrafn-before-after/manifest.json
+            artifacts/hrafn-before-after/before/
+            artifacts/hrafn-before-after/after/
+            artifacts/hrafn-before-after/previews/
+            artifacts/autonomous-agents/
+          if-no-files-found: warn
+          retention-days: 30
+          compression-level: 0
+
+  publish-inspector-status:
+    name: 'Publicar informes y capturas en historial protegido'
+    needs: unified-inspector
+    if: always() && github.event_name != 'pull_request' && github.repository == 'bonillamarquezpablo-lab/Minimo-android' && (github.ref_name == 'main' || github.ref_name == 'feat/arena-cinematic-06409' || github.ref_name == 'fix/main-sand-v4-06409' || github.ref_name == 'feat/inspector-coastal-texture-ab-capture' || github.ref_name == 'feat/sand-v3-microdetail-review')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    environment:
+      name: inspector-status-publish
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout the exact candidate commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Download status payload
+        id: status_payload
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: el-sin-nombre-status-payload-${{ github.run_id }}
+          path: artifacts
+
+      - name: Publish final inspection manifest and verified capture gallery
+        if: always() && steps.status_payload.outcome == 'success'
+        env:
+          INSPECTOR_GITHUB_TOKEN: ${{ github.token }}
+          INSPECTOR_STATUS_BRANCH: inspector-status
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+        run: node scripts/publish-inspector-status.mjs
