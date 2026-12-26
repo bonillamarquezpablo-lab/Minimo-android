@@ -241,7 +241,12 @@ assert.ok(buildSite.includes('if url.startswith("https://grab3d.com/")'),
 assert.ok(buildSite.includes("for relative, (url, minimum, kind) in grab3d_downloads.items():"),
   "Grab3D model downloads must be serialized while preserving all validation.");
 assert.ok(buildSite.includes("const targetFrameRate=isPerformanceMode?30:60;") && buildSite.includes("renderedFps=measured") && buildSite.includes("fpsHudTime+=rawFrameMs/1000;fpsHudFrames++"),"The Quality runtime must report rendered FPS against a 60 FPS Quality / 30 FPS Performance target without imposing a lower render cadence.");
-assert.ok(buildSite.includes("frame_loop_replacement = frame_loop_marker") && buildSite.includes("frame_clock_replacement = frame_clock_marker"),"The Babylon loop must remain uncapped and render at the available device refresh rate.");
+assert.ok((buildSite.includes("frame_loop_replacement = frame_loop_marker") ||
+  (buildSite.includes("frame_loop_replacement = frame_maintenance_timing_code +") &&
+   buildSite.includes("frame_loop_marker = named_frame_loop_marker") &&
+   buildSite.includes("engine.runRenderLoop(gameRenderFrame);"))) &&
+  buildSite.includes("frame_clock_replacement = frame_clock_marker"),
+  "The Babylon loop must remain uncapped and render through its native callback at the available device refresh rate.");
 assert.ok(buildSite.includes("highHeadroomQualityMobile?2048:1024"),"High-headroom phones must get higher-resolution sand textures.");
 assert.ok(buildSite.includes("reflectionFilteredMeshCount") && buildSite.includes("thinInstanceBatch") && buildSite.includes("list.length<180"),"Water reflections must filter non-essential foliage, instance batches and limit pass submissions.");
 assert.ok(buildSite.includes("renderPipeline.sharpen.edgeAmount=.34") && buildSite.includes("renderPipeline.samples=Math.max(1,Math.min(qualityLabEnabled?qualityLabRequestedMsaa:(isTouchDevice?(highHeadroomQualityMobile?2:1):4),maxSamples))"),"Mobile quality uses native 2x MSAA and restrained sharpening.");
