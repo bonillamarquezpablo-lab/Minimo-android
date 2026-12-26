@@ -25,6 +25,9 @@ on:
       - 'scripts/texture-readiness-smoke.mjs'
       - 'VERSION'
       - 'index.html'
+      - 'scripts/nordic/atmosphere-system.js'
+      - 'scripts/test_atmosphere_system.cjs'
+      - 'scripts/test_graphics_quality_contract.cjs'
       - '.github/workflows/coastal-reference.yml'
   # The coast candidate gets one isolated Deep A/B run on its branch; production remains main-only.
   # Runs the complete cloud lab nightly and a deep A/B pass every Sunday.
@@ -201,6 +204,8 @@ jobs:
           node scripts/test_inspector_dashboard_contract.cjs
           node scripts/test_inspector_workbench_contract.cjs
           node scripts/test_inspector_workflows_contract.cjs
+          node --check scripts/nordic/atmosphere-system.js
+          node scripts/test_atmosphere_system.cjs
           node scripts/test_graphics_quality_contract.cjs
 
       - name: Build the complete game and packaged assets
