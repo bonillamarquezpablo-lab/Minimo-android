@@ -12,6 +12,7 @@ on:
       - 'scripts/hrafn-before-after.mjs'
       - 'scripts/test_hrafn_before_after_contract.cjs'
       - 'scripts/test_inspector_*.cjs'
+      - 'scripts/test_inspector_comparison_import.mjs'
       - 'scripts/test_npc_agent_dashboard_contract.cjs'
       - 'scripts/npc-agent-runtime.js'
       - 'scripts/npc-agent-core.js'
@@ -26,6 +27,7 @@ on:
       - 'scripts/hrafn-before-after.mjs'
       - 'scripts/test_hrafn_before_after_contract.cjs'
       - 'scripts/test_inspector_*.cjs'
+      - 'scripts/test_inspector_comparison_import.mjs'
 
 permissions:
   contents: read
@@ -34,7 +36,7 @@ jobs:
   dashboard:
     name: Validate independent dashboard and progress publisher
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 12
     steps:
       - name: Checkout proposed dashboard
         uses: actions/checkout@v4
@@ -42,6 +44,11 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Install Chromium browser test dependencies
+        run: |
+          python -m pip install Pillow
+          npm install --no-save --no-package-lock playwright
+          npx playwright install chromium
       - name: Validate GitHub Actions YAML syntax
         run: |
           ruby -e 'require "yaml"; ARGV.each { |path| YAML.load_file(path, aliases: true); puts "YAML OK: #{path}" }' .github/workflows/coastal-reference.yml .github/workflows/deploy-pages.yml .github/workflows/inspector-center-checks.yml
@@ -57,6 +64,8 @@ jobs:
         run: node --check inspector/phase1-live.js && node scripts/test_inspector_capture_gallery_contract.cjs
       - name: Validate visual review labels and accepted capture history
         run: node scripts/test_inspector_capture_catalog_contract.cjs
+      - name: Verify mouse drag, before/after slider and mobile touch in Chromium
+        run: node scripts/test_inspector_comparison_import.mjs
       - name: Validate the unified Inspector workspace
         run: node --check inspector/unified-workbench.js && node scripts/test_inspector_workbench_contract.cjs
       - name: Validate dashboard script and security contract
