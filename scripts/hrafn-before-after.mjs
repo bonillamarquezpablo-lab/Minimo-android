@@ -123,8 +123,11 @@ async function buildComparisonShots(page) {
   const requestedIslands=new Set(String(process.env.HRAFN_CAPTURE_ISLANDS||'')
     .split(',').map(value=>value.trim()).filter(value=>/^[0-9]+$/.test(value))
     .map(value=>Number(value)-1));
+  // expandCapturePlan() normalizes each zone into a flat object (id, islandIndex,
+  // absolute, center, ...); it does not retain the original nested request.zone.
+  // Convert the user-facing 1-based island selector to the planner's 0-based index.
   const selectedZones=requestedIslands.size
-    ?expanded.zones.filter(request=>!request.zone?.absolute&&requestedIslands.has(Number(request.zone?.islandIndex)))
+    ?expanded.zones.filter(zone=>zone.absolute!==true&&Number.isInteger(zone.islandIndex)&&requestedIslands.has(zone.islandIndex))
     :expanded.zones;
   if(requestedIslands.size&&!selectedZones.length){
     throw new Error('No hay zonas de captura para las islas solicitadas: '+[...requestedIslands].map(index=>index+1).join(', ')+'.');
@@ -132,7 +135,7 @@ async function buildComparisonShots(page) {
   const shots=[];
   const zones=[];
   for(const request of selectedZones){
-    const zone={...request.zone,focus:'coast',angles:[45],times:[6],tides:['natural'],includeOverview:false,includeTopDown:false};
+    const zone={...request,focus:'coast',angles:[45],times:[6],tides:['natural'],includeOverview:false,includeTopDown:false};
     if(Number.isInteger(zone.islandIndex)&&!zone.absolute){
       const island=runtime.islands[zone.islandIndex];
       const islandRadius=Number(island?.r);
