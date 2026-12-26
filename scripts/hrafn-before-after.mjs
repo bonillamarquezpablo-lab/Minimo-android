@@ -116,9 +116,18 @@ async function buildComparisonShots(page) {
   const planPath=path.resolve('scripts/scene-capture-plan.json');
   const sourcePlan=JSON.parse(fs.readFileSync(planPath,'utf8'));
   const expanded=expandCapturePlan(sourcePlan);
+  const requestedIslands=new Set(String(process.env.HRAFN_CAPTURE_ISLANDS||'')
+    .split(',').map(value=>value.trim()).filter(value=>/^\\d+$/.test(value))
+    .map(value=>Number(value)-1));
+  const selectedZones=requestedIslands.size
+    ?expanded.zones.filter(request=>!request.zone?.absolute&&requestedIslands.has(Number(request.zone?.islandIndex)))
+    :expanded.zones;
+  if(requestedIslands.size&&!selectedZones.length){
+    throw new Error('No hay zonas de captura para las islas solicitadas: '+[...requestedIslands].map(index=>index+1).join(', ')+'.');
+  }
   const shots=[];
   const zones=[];
-  for(const request of expanded.zones){
+  for(const request of selectedZones){
     const zone={...request.zone,focus:'coast',angles:[45],times:[6],tides:['natural'],includeOverview:false,includeTopDown:false};
     if(Number.isInteger(zone.islandIndex)&&!zone.absolute){
       const island=runtime.islands[zone.islandIndex];
