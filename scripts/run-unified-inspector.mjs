@@ -85,6 +85,44 @@ function writeJson(file,value){
 function readJson(file){
   try{return JSON.parse(fs.readFileSync(file,'utf8'));}catch{return null;}
 }
+async function putInspectorPreviewFile(endpoint,relative,bytes,message,headers){
+  const maxAttempts=10,content=bytes.toString('base64');
+  for(let attempt=1;attempt<=maxAttempts;attempt++){
+    let latestSha=null;
+    const existing=await fetch(endpoint+'?ref='+encodeURIComponent(STATUS_BRANCH),{headers,cache:'no-store'});
+    if(existing.ok){
+      const previous=await existing.json();
+      latestSha=previous.sha||null;
+    }else if(existing.status!==404){
+      const detail=(await existing.text()).slice(0,350);
+      if([409,502,503,504].includes(existing.status)&&attempt<maxAttempts){
+        const waitMs=Math.min(250*attempt*attempt,4000);
+        console.warn('[INSPECTOR_PREVIEW_READ_RETRY] '+JSON.stringify({path:relative,attempt,status:existing.status,waitMs}));
+        await new Promise(resolve=>setTimeout(resolve,waitMs));
+        continue;
+      }
+      throw new Error('No se pudo consultar el SHA actual para '+relative+': HTTP '+existing.status+' '+detail);
+    }
+    const payload={message,content,branch:STATUS_BRANCH};
+    if(latestSha)payload.sha=latestSha;
+    const response=await fetch(endpoint,{method:'PUT',headers,body:JSON.stringify(payload)});
+    if(response.ok){
+      const saved=await response.json();
+      if(!saved.content?.sha&&!saved.commit?.sha)throw new Error('GitHub no confirmó el archivo guardado: '+relative);
+      return saved;
+    }
+    const detail=(await response.text()).slice(0,350);
+    if([409,502,503,504].includes(response.status)&&attempt<maxAttempts){
+      const waitMs=Math.min(250*attempt*attempt,4000);
+      console.warn('[INSPECTOR_PREVIEW_WRITE_RETRY] '+JSON.stringify({path:relative,attempt,status:response.status,waitMs}));
+      await new Promise(resolve=>setTimeout(resolve,waitMs));
+      continue;
+    }
+    throw new Error('GitHub no guardó '+relative+': HTTP '+response.status+' '+detail);
+  }
+  throw new Error('Se agotaron los reintentos de publicación para '+relative+'.');
+}
+
 async function publishComparisonPreviews(){
   const root=path.resolve('artifacts/hrafn-before-after/previews');
   const comparisonManifest=readJson(path.resolve('artifacts/hrafn-before-after/manifest.json'))||{};
@@ -116,14 +154,8 @@ async function publishComparisonPreviews(){
         if(bytes.length<512||bytes[0]!==0xff||bytes[1]!==0xd8)throw new Error('La captura no es un JPEG válido: '+filename+' ('+bytes.length+' bytes).');
         const relative='runs/'+STATUS_RUN_ID+'/previews/'+filename;
         const endpoint='https://api.github.com/repos/'+STATUS_REPOSITORY+'/contents/'+relative;
-        const existing=await fetch(endpoint+'?ref='+encodeURIComponent(STATUS_BRANCH),{headers,cache:'no-store'});
-        const payload={message:'Save '+zoneId+' '+kind+' preview for inspection run '+STATUS_RUN_ID,content:bytes.toString('base64'),branch:STATUS_BRANCH};
-        if(existing.ok){const previous=await existing.json();if(previous.sha)payload.sha=previous.sha;}
-        else if(existing.status!==404)throw new Error('No se pudo comprobar el historial para '+filename+': HTTP '+existing.status);
-        const response=await fetch(endpoint,{method:'PUT',headers,body:JSON.stringify(payload)});
-        if(!response.ok)throw new Error('GitHub no guardó '+filename+': HTTP '+response.status+' '+(await response.text()).slice(0,350));
-        const saved=await response.json();
-        if(!saved.content?.sha&&!saved.commit?.sha)throw new Error('GitHub no confirmó el archivo guardado: '+filename);
+        await putInspectorPreviewFile(endpoint,relative,bytes,
+          'Save '+zoneId+' '+kind+' preview for inspection run '+STATUS_RUN_ID,headers);
         previews[zoneId][kind]='https://raw.githubusercontent.com/'+STATUS_REPOSITORY+'/'+STATUS_BRANCH+'/'+relative;
         published++;
       }
