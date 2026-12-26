@@ -182,16 +182,22 @@ assert.ok(html.includes('unified-workbench.css?v=36') &&
   workbenchCss.includes('#comparativa .capture-phase-tabs'),
   "The compact mobile-first capture layout must ship with a fresh CSS cache key.");
 
-assert.ok(html.includes('<details class="capture-import-status capture-auto-status capture-auto-details" id="captureAutoDetails">') &&
-  html.includes('id="compareImportStatus"') && html.includes('id="compareImportDetails"'),
-  "The capture header must show a compact live summary and retain the full audit in an expandable details panel.");
+const captureAuditPosition=html.indexOf('<details class="capture-import-status capture-auto-status capture-auto-details" id="captureAutoDetails">');
+const compareViewPosition=html.indexOf('id="captureViewCompare"');
+const compareSlotPosition=html.indexOf('<div id="captureComparisonSlot"></div>',compareViewPosition);
+assert.ok(captureAuditPosition>compareSlotPosition &&
+  html.indexOf('id="compareImportStatus"')>captureSlotPosition &&
+  html.includes('id="compareImportDetails"') &&
+  html.includes('aria-label="Capturas del juego"'),
+  "The live archive count and expandable audit must sit after the comparison and island gallery, not above the tabs.");
 assert.ok(!html.includes('CAPTURAS GUARDADAS') &&
-  html.includes('Elige una isla y una hora para comparar.'),
-  "The capture header must remove redundant explanatory text and keep one short instruction.");
-assert.ok(workbenchCss.includes('#comparativa>details.capture-auto-details>summary') &&
+  !html.includes('Elige una isla y una hora para comparar.') &&
+  !html.includes('class="section-heading capture-page-heading"'),
+  "Capturas must not spend the top of the screen on a redundant title or instruction.");
+assert.ok(workbenchCss.includes('#captureViewCompare>details.capture-auto-details>summary') &&
   workbenchCss.includes('text-overflow:ellipsis!important') &&
   workbenchCss.includes('>p#compareImportDetails'),
-  "The audit summary must stay on one compact line while expanded details remain readable.");
+  "The relocated audit summary must stay compact and its full details remain readable.");
 
 
 assert.ok(html.includes('id="captureRecentGrid"') &&
@@ -250,4 +256,4 @@ assert.ok(workbenchCss.includes("height:auto !important") &&
 
 assert.ok(app.includes("stage.dataset.ready!=='true'") && app.includes("comparisonMode!=='wipe'") && app.includes("grid.addEventListener('pointerleave'"),"El deslizador solo debe arrastrarse con imágenes verificadas y el carrusel debe recuperarse al soltar el ratón fuera.");
 assert.ok(workbenchCss.includes("scroll-snap-type:none;scroll-behavior:auto") && workbenchCss.includes("touch-action:pan-x pan-y") && workbenchCss.includes("cursor:ew-resize"),"El carrusel y el comparador deben conservar el gesto de arrastre sin bloquear el desplazamiento vertical táctil.");
-assert.ok(html.includes("unified-workbench.css?v=36&drag=2&touch=2"),"La hoja de estilos corregida debe cargar con una clave de caché nueva.");
+assert.ok(html.includes("unified-workbench.css?v=37&drag=2&touch=2"),"La hoja de estilos corregida debe cargar con una clave de caché nueva.");
