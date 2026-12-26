@@ -370,6 +370,49 @@ try{
   assert.equal(await remotePage.locator('#compareStage').evaluate(el=>el.classList.contains('is-dragging')),false,
     'The comparison stage must leave dragging state on mouse release.');
 
+  // Precision popover adds no permanent toolbar height and exposes synchronized viewer controls.
+  const precisionMenu=remotePage.locator('#comparePrecisionMenu');
+  const toolbarHeightBefore=await remotePage.locator('.capture-viewer-toolbar').evaluate(el=>el.getBoundingClientRect().height);
+  await precisionMenu.locator('summary').click();
+  assert.equal(await precisionMenu.evaluate(el=>el.open),true,'Precision controls must open on demand.');
+  assert.ok(await remotePage.locator('#compareZoomIn').isVisible(),'Zoom controls must be available inside the compact popover.');
+  const toolbarHeightAfter=await remotePage.locator('.capture-viewer-toolbar').evaluate(el=>el.getBoundingClientRect().height);
+  assert.ok(Math.abs(toolbarHeightAfter-toolbarHeightBefore)<2,
+    'Opening precision controls must not increase the persistent toolbar height: '+JSON.stringify({toolbarHeightBefore,toolbarHeightAfter}));
+  await remotePage.locator('#compareZoomIn').click();
+  assert.equal(await remotePage.locator('#compareZoomValue').textContent(),'125%','Zoom in must scale both comparison captures.');
+  const zoomTransforms=await remotePage.evaluate(()=>[
+    document.getElementById('beforeImage').style.transform,
+    document.getElementById('afterImage').style.transform
+  ]);
+  assert.equal(zoomTransforms[0],zoomTransforms[1],'Before and after images must always share the exact same zoom and pan transform.');
+  const zoomBox=await remotePage.locator('#compareStage').boundingBox();
+  await remotePage.mouse.move(zoomBox.x+zoomBox.width*.5,zoomBox.y+zoomBox.height*.5);
+  await remotePage.mouse.down();
+  await remotePage.mouse.move(zoomBox.x+zoomBox.width*.62,zoomBox.y+zoomBox.height*.58,{steps:5});
+  await remotePage.mouse.up();
+  const panTransforms=await remotePage.evaluate(()=>[
+    document.getElementById('beforeImage').style.transform,
+    document.getElementById('afterImage').style.transform
+  ]);
+  assert.equal(panTransforms[0],panTransforms[1],'Dragging a zoomed image must pan both versions in perfect synchronization.');
+  await remotePage.locator('#compareLensToggle').click();
+  assert.equal(await remotePage.locator('#compareZoomValue').textContent(),'200%','The detail loupe must switch to synchronized 2× zoom.');
+  assert.equal(await remotePage.locator('#compareLensToggle').getAttribute('aria-pressed'),'true');
+  await remotePage.locator('#compareOpacityRange').evaluate(el=>{el.value='55';el.dispatchEvent(new Event('input',{bubbles:true}));});
+  assert.equal(await remotePage.locator('#afterImage').evaluate(el=>el.style.opacity),'0.55','The before/after overlay opacity must respond to its precision slider.');
+  await remotePage.locator('#compareFlickerToggle').click();
+  assert.equal(await remotePage.locator('#compareStage').evaluate(el=>el.classList.contains('is-flickering')),true,
+    'A/B flicker must switch the same images without changing camera alignment.');
+  assert.equal(await remotePage.locator('#compareDivider').evaluate(el=>el.hidden),true,
+    'The wipe handle must hide while flicker mode is active.');
+  await remotePage.locator('#compareFlickerToggle').click();
+  await remotePage.locator('#compareZoomReset').click();
+  assert.equal(await remotePage.locator('#compareZoomValue').textContent(),'100%','Reset zoom must restore the original 1:1 view.');
+  await remotePage.locator('#compareReset').click();
+  assert.equal(await remotePage.locator('#afterImage').evaluate(el=>el.style.opacity),'1','Reset must restore the original overlay opacity.');
+  await precisionMenu.locator('summary').click();
+
   const compactStatusText=await remotePage.locator('#compareImportStatus').textContent();
   assert.match(compactStatusText,/vistas guardadas/);
   assert.doesNotMatch(compactStatusText,/Archivo original|LOTE #|REV /);
@@ -422,6 +465,7 @@ try{
 
   // Exercise actual touch input through Chromium's input pipeline, not synthetic DOM events.
   const touchSession=await remoteContext.newCDPSession(remotePage);
+  await touchSession.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
   async function touchSwipe(selector,startX,endX,startY,endY){
     const target=remotePage.locator(selector);
     await target.scrollIntoViewIfNeeded();
@@ -450,12 +494,19 @@ try{
   }));
   assert.ok(mobileGalleryBefore.scrollWidth>mobileGalleryBefore.width+40,
     'The mobile photo carousel must have horizontal overflow for a finger swipe: '+JSON.stringify(mobileGalleryBefore));
+  await mobileGallery.evaluate(el=>{
+    window.__galleryTouchTrace={start:0,move:0,end:0,pointerDown:0,pointerMove:0};
+    ['touchstart','touchmove','touchend'].forEach(type=>el.addEventListener(type,()=>window.__galleryTouchTrace[type==='touchstart'?'start':type==='touchmove'?'move':'end']++,{capture:true,passive:true}));
+    ['pointerdown','pointermove'].forEach(type=>el.addEventListener(type,()=>window.__galleryTouchTrace[type==='pointerdown'?'pointerDown':'pointerMove']++,{capture:true,passive:true}));
+  });
+  const galleryStyleBefore=await mobileGallery.evaluate(el=>({touchAction:getComputedStyle(el).touchAction,overflowX:getComputedStyle(el).overflowX,scrollSnap:getComputedStyle(el).scrollSnapType,rect:el.getBoundingClientRect().toJSON()}));
   await touchSwipe('#captureRecentGrid',.82,.22,.5,.5);
   const mobileGalleryAfter=await mobileGallery.evaluate(el=>({
-    left:el.scrollLeft,selected:el.querySelector('.capture-island-card.is-selected')?.getAttribute('data-recent-zone')
+    left:el.scrollLeft,selected:el.querySelector('.capture-island-card.is-selected')?.getAttribute('data-recent-zone'),
+    trace:window.__galleryTouchTrace
   }));
   assert.ok(mobileGalleryAfter.left>mobileGalleryBefore.left+20,
-    'A horizontal finger swipe must scroll the photo carousel: '+JSON.stringify({mobileGalleryBefore,mobileGalleryAfter}));
+    'A horizontal finger swipe must scroll the photo carousel: '+JSON.stringify({mobileGalleryBefore,mobileGalleryAfter,galleryStyleBefore}));
   assert.equal(mobileGalleryAfter.selected,mobileGalleryBefore.selected,
     'A finger swipe must not accidentally select another island: '+JSON.stringify({mobileGalleryBefore,mobileGalleryAfter}));
 
