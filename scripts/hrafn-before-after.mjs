@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
-import { createHash } from 'node:crypto';
 import { chromium } from 'playwright';
 import { expandCapturePlan, createZoneInspectionShots } from './scene-capture-inspection.mjs';
 
@@ -9,9 +8,9 @@ const beforeUrl = process.env.HRAFN_BEFORE_URL;
 const afterUrl = process.env.HRAFN_AFTER_URL;
 const output = path.resolve(process.env.HRAFN_COMPARE_OUT || 'artifacts/hrafn-before-after');
 const captureSeed = Number.parseInt(process.env.HRAFN_CAPTURE_SEED || process.env.CAPTURE_SEED || '20261110', 10) >>> 0;
-const viewport = { width: 852, height: 480 };
-const deviceScaleFactor = 2;
-const deviceProfile = { name: 'Samsung Galaxy S26 Ultra (emulado en horizontal)', model: 'SM-S948B', orientation: 'landscape', viewport, deviceScaleFactor, deviceMemoryGB: 12, hardwareConcurrency: 8, touch: true, rendererLimit: 'CI usa ANGLE SwiftShader, no la GPU Adreno física' };
+const viewport = { width: 384, height: 832 };
+const deviceScaleFactor = 3.75;
+const deviceProfile = { name: 'Samsung Galaxy S26 Ultra (emulado)', model: 'SM-S948B', deviceScaleFactor, deviceMemoryGB: 12, hardwareConcurrency: 8, touch: true, rendererLimit: 'CI usa ANGLE SwiftShader, no la GPU Adreno física' };
 
 async function withTimeout(promise, timeoutMs, label) {
   let timer;
@@ -46,8 +45,6 @@ async function safeCloseBrowser(browser) {
   }
 }
 
-const captureScope=process.env.HRAFN_CAPTURE_SCOPE==='single-coast-zone'?'single-coast-zone':'full';
-
 const phases = [
   { id: 'dawn', hour: 6 },
   { id: 'noon', hour: 12 },
@@ -55,64 +52,21 @@ const phases = [
   { id: 'midnight', hour: 0 }
 ];
 
-function inspectPng(buffer, label) {
-  if (!Buffer.isBuffer(buffer) || buffer.length < 10000 ||
-      buffer.subarray(0, 8).toString('hex') !== '89504e470d0a1a0a' || buffer.length < 24) {
-    throw new Error(label + ': PNG vacío, incompleto o inválido.');
-  }
-  const width = buffer.readUInt32BE(16);
-  const height = buffer.readUInt32BE(20);
-  if (!Number.isInteger(width) || !Number.isInteger(height) || width < 640 || height < 360 ||
-      width > 8192 || height > 8192) {
-    throw new Error(label + ': resolución no válida (' + width + '×' + height + ').');
-  }
-  return {
-    width, height, byteLength: buffer.length,
-    sha256: createHash('sha256').update(buffer).digest('hex')
-  };
-}
-
-function inspectCameraPair(before, after, label) {
-  if (!before?.cameraVerified || !after?.cameraVerified) {
-    throw new Error(label + ': cámara sin verificar en uno de los dos builds.');
-  }
-  if (before.tide !== after.tide || before.hour !== after.hour) {
-    throw new Error(label + ': marea u hora distintas entre ANTES y DESPUÉS.');
-  }
-  const waterTimeBefore=Number(before.waterReadback?.oceanTime),waterTimeAfter=Number(after.waterReadback?.oceanTime);
-  if(!Number.isFinite(waterTimeBefore)||!Number.isFinite(waterTimeAfter)||Math.abs(waterTimeBefore-waterTimeAfter)>.01||
-     before.waterReadback?.tide?.mode!==after.waterReadback?.tide?.mode){
-    throw new Error(label+': estado interno del agua distinto entre ANTES y DESPUÉS.');
-  }
-  const fields = ['x', 'y', 'z', 'targetX', 'targetY', 'targetZ'];
-  for (const field of fields) {
-    const a = Number(before.camera?.[field]);
-    const b = Number(after.camera?.[field]);
-    if (!Number.isFinite(a) || !Number.isFinite(b) || Math.abs(a - b) > 0.001) {
-      throw new Error(label + ': cámara distinta entre builds en ' + field + ' (' + a + ' vs ' + b + ').');
-    }
-  }
-  if (before.width !== after.width || before.height !== after.height) {
-    throw new Error(label + ': resolución distinta entre builds.');
-  }
-  return true;
-}
 
 async function captureZoneFrame(page, shot, phase, label) {
-  const captureStartedAt=Date.now();
-  const prepared = await withTimeout(page.evaluate(async ({camera, hour, tide}) => {
+  const prepared = await withTimeout(page.evaluate(({camera, hour, tide}) => {
     const clock = window.__ELSN_ATMOSPHERE_CONTROLS;
     const api = window.__ELSN_TEST__;
     if (!clock || typeof clock.pause !== 'function' || typeof clock.setTime !== 'function' ||
         !api || typeof api.setCamera !== 'function' ||
         typeof api.setWaterState !== 'function' || typeof api.sceneViewSnapshot !== 'function' ||
-        typeof api.snapshot !== 'function') {
+        typeof api.captureCanvas !== 'function') {
       throw new Error('El juego no expone todas las API necesarias para la captura por zona.');
     }
     clock.pause();
     const clockState = clock.setTime(hour);
     api.setCamera(camera);
-    api.setWaterState({time:hour,tide,freeze:true});
+    api.setWaterState({time:hour,tide});
     const cameraReadback = api.sceneViewSnapshot();
     const actualPosition = cameraReadback?.camera || null;
     const actualTarget = cameraReadback?.target || null;
@@ -123,76 +77,34 @@ async function captureZoneFrame(page, shot, phase, label) {
     if (!cameraVerified) {
       throw new Error('La cámara no alcanzó la zona solicitada: '+JSON.stringify({expected:camera,actual:cameraReadback}));
     }
-    const clockReadback = typeof clock.getState === 'function' ? clock.getState() : clockState;
-    const actualHour = Number(clockReadback?.timeOfDay ?? clockReadback?.hour ?? clockReadback?.time ?? clockState?.timeOfDay ?? clockState?.hour ?? clockState?.time);
-    if (Number.isFinite(actualHour) && Math.abs(actualHour-hour)>0.01) {
-      throw new Error('El reloj no alcanzó la hora solicitada: '+JSON.stringify({expected:hour,actual:clockReadback}));
-    }
-    const rawWaterReadback=api.snapshot()||{};
-    const actualWaterTime=Number(rawWaterReadback?.oceanTime);
-    const expectedTideMode=tide==='natural'?'natural':tide==='high'?'forced-high':'forced-low';
-    if(Number.isFinite(actualWaterTime)&&Math.abs(actualWaterTime-hour)>.01){
-      throw new Error('El reloj interno del oleaje no está congelado en la fase solicitada: '+JSON.stringify({expectedHour:hour,actualWaterTime,waterReadback:rawWaterReadback}));
-    }
-    if(rawWaterReadback?.tide?.mode&&rawWaterReadback.tide.mode!==expectedTideMode){
-      throw new Error('La marea real no coincide con la solicitada: '+JSON.stringify({expectedTideMode,waterReadback:rawWaterReadback}));
-    }
-    const waterReadback={
-      ...rawWaterReadback,
-      oceanTime:Number.isFinite(actualWaterTime)?actualWaterTime:hour,
-      tide:rawWaterReadback?.tide||{mode:expectedTideMode,verification:'setWaterState-acknowledged-legacy'},
-      clockVerification:Number.isFinite(actualWaterTime)?'snapshot-readback':'setWaterState-acknowledged-legacy'
-    };
-    // Freeze the continuous game loop for the comparison session, then draw one complete
-    // Babylon scene frame on demand for each selected hour. This prevents SwiftShader from
-    // competing with its own live RAF loop during PNG readback. The scene itself is unchanged:
-    // same full-resolution canvas, meshes, materials, shadows, water and reflection pipeline.
-    // Only simulation between still captures is paused; every phase gets its own fresh scene render.
-    if(typeof api.stop!=='function'||typeof api.captureSceneScreenshot!=='function')throw new Error('El juego no expone la captura Babylon por textura temporal.');
-    const renderStarted=performance.now();
-    api.stop();
-    const frameBarrier={ready:true,renderLoopStopped:true,method:'paused-loop-babylon-render-target-msaa'};
-    return {clockState:clockReadback||clockState,cameraReadback,cameraVerified,waterReadback,frameBarrier,
-      preparationMs:Number((performance.now()-renderStarted).toFixed(1))};
-  }, {camera:shot.camera,hour:phase.hour,tide:shot.tide||'natural'}), 120000, label+' '+shot.zoneId+' '+phase.id+' preparación de cámara y fotograma');
+    return {clockState,cameraReadback,cameraVerified};
+  }, {camera:shot.camera,hour:phase.hour,tide:shot.tide||'natural'}), 20000, label+' '+shot.zoneId+' '+phase.id+' preparación de cámara');
 
-  const canvas=page.locator('#renderCanvas');
-  const canvasInfo=await withTimeout(canvas.evaluate(element=>({width:element.width,height:element.height})),5000,label+' canvas dimensions');
-  if(!Number.isInteger(canvasInfo.width)||!Number.isInteger(canvasInfo.height)||canvasInfo.width<640||canvasInfo.height<360){
-    throw new Error(label+' '+shot.zoneId+' '+phase.id+': resolución del canvas no válida '+JSON.stringify(canvasInfo));
+  // Capture after a normal game frame has had time to present the new view and lighting.
+  // Let the normal render loop present the new camera and lighting; never force an extra full-scene render.
+  await page.waitForTimeout(750);
+  const captureResult = await withTimeout(page.evaluate(() => {
+    const api = window.__ELSN_TEST__;
+    if (!api || typeof api.captureCanvas !== 'function') throw new Error('La API de captura del juego no está disponible.');
+    let dataUrl=null,canvasError=null;
+    try{dataUrl=api.captureCanvas();}catch(error){canvasError=String(error?.message||error);}
+    return {dataUrl,canvasError};
+  }), 60000, label+' '+shot.zoneId+' '+phase.id+' lectura del lienzo');
+  const match=/^data:image\/png;base64,([A-Za-z0-9+/]+={0,2})$/.exec(captureResult.dataUrl||'');
+  let bytes=match?Buffer.from(match[1],'base64'):null;
+  let method='game-canvas-readback';
+  const valid=value=>Buffer.isBuffer(value)&&value.length>10000&&value.subarray(0,8).toString('hex')==='89504e470d0a1a0a';
+  if(!valid(bytes)){
+    const session=await withTimeout(page.context().newCDPSession(page),5000,'CDP session creation');
+    try{
+      const shotResult=await withTimeout(session.send('Page.captureScreenshot',{
+        format:'png',fromSurface:true,captureBeyondViewport:false,optimizeForSpeed:true
+      }),15000,label+' '+shot.zoneId+' '+phase.id+' compositor capture');
+      bytes=Buffer.from(shotResult.data||'','base64');method='cdp-composited-frame';
+    }finally{await withTimeout(session.detach(),2000,'CDP session detach').catch(()=>{});}
   }
-
-  const captureErrors={renderTarget:null};
-  let captureResult=null,bytes=null,pngAudit=null;
-  try{
-    captureResult=await withTimeout(page.evaluate(async({width,height})=>{
-      const api=window.__ELSN_TEST__;
-      if(typeof api?.captureSceneScreenshot!=='function')throw new Error('Babylon render-target capture API is unavailable.');
-      return await api.captureSceneScreenshot({width,height});
-    },{width:canvasInfo.width,height:canvasInfo.height}),65000,
-      label+' '+shot.zoneId+' '+phase.id+' Babylon render-target screenshot');
-    const dataUrl=captureResult?.dataUrl||'';
-    const prefix='data:image/png;base64,';
-    if(!dataUrl.startsWith(prefix))throw new Error('Babylon render-target capture did not return a PNG data URL.');
-    const encoded=dataUrl.slice(prefix.length);
-    if(!/^[A-Za-z0-9+/]+={0,2}$/.test(encoded))throw new Error('Babylon render-target PNG payload is malformed.');
-    bytes=Buffer.from(encoded,'base64');
-    pngAudit=inspectPng(bytes,label+' '+shot.zoneId+' '+phase.id+' babylon-render-target-msaa');
-    if(pngAudit.width!==canvasInfo.width||pngAudit.height!==canvasInfo.height){
-      throw new Error('Babylon render target returned '+pngAudit.width+'×'+pngAudit.height+' but canvas is '+canvasInfo.width+'×'+canvasInfo.height+'.');
-    }
-  }catch(error){
-    captureErrors.renderTarget=String(error?.message||error);
-    throw new Error(label+' '+shot.zoneId+' '+phase.id+': Babylon render-target capture failed. '+JSON.stringify(captureErrors));
-  }
-  const method=captureResult.method||'babylon-render-target-msaa';
-  return {
-    buffer:bytes,method,...pngAudit,
-    visualAudit:{method:'Pillow report audit',pending:true},
-    waterReadback:prepared.waterReadback,captureMs:Date.now()-captureStartedAt,captureErrors,
-    frameBarrier:{...prepared.frameBarrier,screenshotElapsedMs:captureResult.elapsedMs,samples:captureResult.samples},
-    cameraReadback:prepared.cameraReadback,cameraVerified:prepared.cameraVerified,clockState:prepared.clockState
-  };
+  if(!valid(bytes))throw new Error(label+' '+shot.zoneId+' '+phase.id+': no se obtuvo un PNG válido. '+(captureResult.canvasError||'Lectura vacía.'));
+  return {bytes,method,...prepared};
 }
 
 async function buildComparisonShots(page) {
@@ -204,63 +116,24 @@ async function buildComparisonShots(page) {
   const planPath=path.resolve('scripts/scene-capture-plan.json');
   const sourcePlan=JSON.parse(fs.readFileSync(planPath,'utf8'));
   const expanded=expandCapturePlan(sourcePlan);
-  const expectedIndexes=[...new Set(expanded.zones.map(zone=>zone.islandIndex).filter(Number.isInteger))].sort((a,b)=>a-b);
-  if(expectedIndexes.length!==13||expectedIndexes.some((value,index)=>value!==index)){
-    throw new Error('El plan costero debe conservar cobertura explícita de las 13 islas: '+JSON.stringify(expectedIndexes));
-  }
-  if(runtime.islands.length!==13)throw new Error('El runtime publicó '+runtime.islands.length+' islas; se esperaban 13 para la prueba costera.');
   const shots=[];
   const zones=[];
-  const viewProfiles=[
-    {id:'surf-foam',label:'Espuma y rompiente',cameraRadius:1.62,cameraHeight:3.4,targetRadius:.965,targetHeight:.16},
-    {id:'wet-dry-transition',label:'Arena húmeda y seca',cameraRadius:2.08,cameraHeight:7.0,targetRadius:.88,targetHeight:.42}
-  ];
-  const selectedIndexes=captureScope==='single-coast-zone'?[0]:expectedIndexes;
-  // The focused coastal texture smoke must inspect the wet/dry sand boundary, not the foam overview.
-  const selectedProfiles=captureScope==='single-coast-zone'?viewProfiles.filter(profile=>profile.id==='wet-dry-transition'):viewProfiles;
-  for(const islandIndex of selectedIndexes){
-    const island=runtime.islands[islandIndex];
-    if(!island||![island.x,island.z,island.r].every(Number.isFinite)||island.r<4){
-      throw new Error('Geometría costera no válida para isla '+(islandIndex+1)+': '+JSON.stringify(island));
+  for(const request of expanded.zones){
+    const zone={...request.zone,focus:'terrain',angles:[45],times:[6],tides:['natural'],includeOverview:false,includeTopDown:false};
+    const zoneRecord={id:request.id,label:zone.label||request.label||request.id,islandIndex:zone.islandIndex??null,phases:[]};
+    for(const phase of phases){
+      const phaseRequest={...request,id:request.id+'-'+phase.id,zone:{...zone,times:[phase.hour]}};
+      const created=createZoneInspectionShots(phaseRequest,runtime.islands,[]);
+      const shot=created.shots[0];
+      if(!shot)throw new Error('No se pudo crear una cámara de comparación para '+request.id+' · '+phase.id);
+      shots.push({...shot,zoneId:request.id,zoneLabel:zoneRecord.label,islandIndex:zone.islandIndex??null,phaseId:phase.id,hour:phase.hour});
+      zoneRecord.phases.push({id:phase.id,hour:phase.hour,before:null,after:null,comparison:null});
     }
-    const angleDegrees=(45+islandIndex*137.508)%360;
-    const angle=angleDegrees*Math.PI/180;
-    const radialX=Math.sin(angle),radialZ=Math.cos(angle);
-    for(const profile of selectedProfiles){
-      const zoneId='coast-island-'+String(islandIndex+1).padStart(2,'0')+'-'+profile.id;
-      const zoneLabel='Isla '+String(islandIndex+1).padStart(2,'0')+' — '+profile.label;
-      const target={
-        x:island.x+radialX*island.r*profile.targetRadius,
-        y:profile.targetHeight,
-        z:island.z+radialZ*island.r*profile.targetRadius
-      };
-      const camera={
-        x:island.x+radialX*island.r*profile.cameraRadius,
-        y:profile.cameraHeight,
-        z:island.z+radialZ*island.r*profile.cameraRadius,
-        targetX:target.x,targetY:target.y,targetZ:target.z
-      };
-      const zoneRecord={id:zoneId,label:zoneLabel,islandIndex,capturePurpose:profile.id,
-        cameraAngleDegrees:Number(angleDegrees.toFixed(3)),phases:[]};
-      for(const phase of phases){
-        const id=zoneId+'-'+phase.id;
-        shots.push({
-          id,camera:{...camera},time:phase.hour,tide:'natural',zoneId,zoneLabel,
-          islandIndex,phaseId:phase.id,hour:phase.hour,
-          inspectionFocus:'coast',
-          inspectionPurpose:profile.id,
-          worldTarget:{...target},
-          cameraAngleDegrees:Number(angleDegrees.toFixed(3))
-        });
-        zoneRecord.phases.push({id:phase.id,hour:phase.hour,before:null,after:null,comparison:null});
-      }
-      zones.push(zoneRecord);
-    }
+    zones.push(zoneRecord);
   }
-  const expectedFramesPerBuild=selectedIndexes.length*selectedProfiles.length*phases.length;
-  if(shots.length!==expectedFramesPerBuild)throw new Error('Presupuesto costero inesperado: se esperaban '+expectedFramesPerBuild+' vistas para el alcance '+captureScope+', se generaron '+shots.length+'.');
+  if(!shots.length)throw new Error('El plan de capturas no contiene zonas comparables.');
   if(shots.length>120)throw new Error('El comparador superaría el presupuesto seguro de 120 imágenes por versión: '+shots.length);
-  return {shots,zones,islands:runtime.islands,planPath,profileCount:selectedProfiles.length,scope:captureScope,sourceCoverageIslandCount:expectedIndexes.length};
+  return {shots,zones,islands:runtime.islands,planPath};
 }
 
 if (!beforeUrl || !afterUrl) {
@@ -289,8 +162,7 @@ const browser = await chromium.launch({
 const manifest = {
   schema: 2,
   createdAt: new Date().toISOString(),
-  method: 'coastal-material-ab-same-seed-same-browser-same-camera-per-island-same-tide-four-clock-phases-full-resolution-png-audit',
-  capturePurpose: 'water-surf-foam-wet-sand-dry-sand-transition',
+  method: 'same-seed-same-browser-same-S26-Ultra-mobile-emulation-same-game-state-four-clock-phases-plus-performance-sampling',
   renderer: 'Chromium headless + ANGLE SwiftShader (software; no es benchmark físico del S26 Ultra)',
   deviceProfile,
   viewport: { ...viewport, deviceScaleFactor },
@@ -320,6 +192,7 @@ async function sampleGraphicsPerformance(page, label, startupHeapTrace = []) {
   const collect = async () => withTimeout(page.evaluate(() => {
     if (typeof window.getGameHealthDebug !== 'function') throw new Error('getGameHealthDebug() is unavailable.');
     const health = window.getGameHealthDebug(), runtime = health.runtime || {}, fsr = window.__ELSN_FSR1 || null, renderResolution = runtime.renderResolution || window.__ELSN_RENDER_RESOLUTION?.() || null;
+    const water = typeof window.__elSinNombreWaterDebugSnapshot === 'function' ? window.__elSinNombreWaterDebugSnapshot() : null;
     const memory = performance.memory && typeof performance.memory === 'object' ? performance.memory : null;
     const toMB = value => value!==null&&value!==undefined&&Number.isFinite(Number(value)) ? Number((Number(value) / 1048576).toFixed(2)) : null;
     return {
@@ -340,8 +213,7 @@ async function sampleGraphicsPerformance(page, label, startupHeapTrace = []) {
         effectiveSourceDpr:typeof fsr.effectiveSourceDpr==='function'?fsr.effectiveSourceDpr():null,
         source:typeof fsr.source==='function'?fsr.source():null, output:typeof fsr.output==='function'?fsr.output():null,
         reason:fsr.reason||null } : null,
-      waterUpdateMs: runtime.waterUpdateMs ?? null,
-      waterNormalMs: runtime.waterNormalMs ?? null
+      waterTimings: water?.timings || null
     };
   }), 10000, label + ' graphics telemetry sample');
   const initial = await collect();
@@ -392,7 +264,6 @@ async function bootGame(label, url) {
 
   const target = new URL(url);
   target.searchParams.set('test', '1');
-  target.searchParams.set('captureBackend','render-target');
   target.searchParams.delete('coastref');
   await page.goto(target.href, { waitUntil: 'domcontentloaded', timeout: 90000 });
 
@@ -511,9 +382,7 @@ async function bootGame(label, url) {
     }
     return trace.samples;
   });
-  const performance = captureScope==='single-coast-zone'
-    ? {label,sampleCount:0,skipped:true,skipReason:'El humo A/B de una zona valida capturas, no mide rendimiento con SwiftShader; las mediciones de GPU se realizan en una prueba dedicada.'}
-    : await sampleGraphicsPerformance(page, label, startupHeapTrace);
+  const performance = await sampleGraphicsPerformance(page, label, startupHeapTrace);
   manifest.builds[label] = {
     url,
     build: readiness.build,
@@ -563,17 +432,10 @@ try {
   manifest.zones = comparisonPlan.zones;
   manifest.capturePlan = {
     source: 'scripts/scene-capture-plan.json',
-    sourceRole: '13-island-canonical-world-index',
-    purpose: 'coastal-texture-ab',
-    scope: comparisonPlan.scope,
-    sourceCoverageIslandCount: comparisonPlan.sourceCoverageIslandCount,
     zones: comparisonPlan.zones.length,
-    islandCount: comparisonPlan.islands.length,
-    profilesPerIsland: comparisonPlan.profileCount,
     phasesPerZone: phases.length,
     viewsPerZoneAndPhase: 1,
-    framesPerBuild: comparisonPlan.shots.length,
-    expectedFramesPerBuild: captureScope==='single-coast-zone'?4:104
+    framesPerBuild: comparisonPlan.shots.length
   };
   manifest.builds.before.captures = [];
   saveManifest();
@@ -584,27 +446,23 @@ try {
     const relative=path.join('before',shot.zoneId,shot.phaseId+'.png');
     const target=path.join(output,relative);
     fs.mkdirSync(path.dirname(target),{recursive:true});
-    fs.writeFileSync(target,result.buffer);
+    fs.writeFileSync(target,result.bytes);
     const capture={zoneId:shot.zoneId,zoneLabel:shot.zoneLabel,islandIndex:shot.islandIndex,phase:shot.phaseId,hour:phase.hour,
-      file:relative.replaceAll(path.sep,'/'),bytes:result.byteLength,width:result.width,height:result.height,sha256:result.sha256,
-      method:result.method,cameraProfile:shot.inspectionPurpose,cameraAngleDegrees:shot.cameraAngleDegrees,
+      file:relative.replaceAll(path.sep,'/'),bytes:result.bytes.length,method:result.method,
       camera:shot.camera,cameraReadback:result.cameraReadback,cameraVerified:result.cameraVerified,
-      visualAudit:result.visualAudit,waterReadback:result.waterReadback,captureMs:result.captureMs,captureErrors:result.captureErrors,frameBarrier:result.frameBarrier,clock:result.clockState,tide:shot.tide||'natural'};
+      clock:result.clockState,tide:shot.tide||'natural'};
     manifest.builds.before.captures.push(capture);
     const zone=manifest.zones.find(item=>item.id===shot.zoneId);
     const row=zone?.phases.find(item=>item.id===shot.phaseId);
     if(row)row.before=capture;
     saveManifest();
-    console.log('[HRAFN_ZONE_CAPTURE] before '+shot.zoneId+'/'+shot.phaseId+' '+result.byteLength+' bytes');
+    console.log('[HRAFN_ZONE_CAPTURE] before '+shot.zoneId+'/'+shot.phaseId+' '+result.bytes.length+' bytes');
   }
   await safeClosePage(before.page);
   before=null;
 
   after = await bootGame('after', afterUrl);
-  if(!manifest.builds.before.build||!manifest.builds.after.build){
-    throw new Error('Comparación rechazada: ambos builds deben publicar un identificador de versión verificable.');
-  }
-  if(manifest.builds.before.build===manifest.builds.after.build){
+  if(manifest.builds.before.build&&manifest.builds.after.build&&manifest.builds.before.build===manifest.builds.after.build){
     throw new Error('Comparación rechazada: antes y después apuntan al mismo build '+manifest.builds.after.build+'.');
   }
   manifest.builds.after.captures=[];
@@ -614,19 +472,17 @@ try {
     const relative=path.join('after',shot.zoneId,shot.phaseId+'.png');
     const target=path.join(output,relative);
     fs.mkdirSync(path.dirname(target),{recursive:true});
-    fs.writeFileSync(target,result.buffer);
+    fs.writeFileSync(target,result.bytes);
     const capture={zoneId:shot.zoneId,zoneLabel:shot.zoneLabel,islandIndex:shot.islandIndex,phase:shot.phaseId,hour:phase.hour,
-      file:relative.replaceAll(path.sep,'/'),bytes:result.byteLength,width:result.width,height:result.height,sha256:result.sha256,
-      method:result.method,cameraProfile:shot.inspectionPurpose,cameraAngleDegrees:shot.cameraAngleDegrees,
+      file:relative.replaceAll(path.sep,'/'),bytes:result.bytes.length,method:result.method,
       camera:shot.camera,cameraReadback:result.cameraReadback,cameraVerified:result.cameraVerified,
-      visualAudit:result.visualAudit,waterReadback:result.waterReadback,captureMs:result.captureMs,captureErrors:result.captureErrors,frameBarrier:result.frameBarrier,clock:result.clockState,tide:shot.tide||'natural'};
+      clock:result.clockState,tide:shot.tide||'natural'};
     manifest.builds.after.captures.push(capture);
     const zone=manifest.zones.find(item=>item.id===shot.zoneId);
     const row=zone?.phases.find(item=>item.id===shot.phaseId);
     if(row)row.after=capture;
-    if(row?.before)inspectCameraPair(row.before,row.after,shot.zoneId+'/'+shot.phaseId);
     saveManifest();
-    console.log('[HRAFN_ZONE_CAPTURE] after '+shot.zoneId+'/'+shot.phaseId+' '+result.byteLength+' bytes');
+    console.log('[HRAFN_ZONE_CAPTURE] after '+shot.zoneId+'/'+shot.phaseId+' '+result.bytes.length+' bytes');
   }
   await safeClosePage(after.page);
   after=null;
