@@ -145,13 +145,13 @@ async function buildComparisonShots(page) {
   const zones=[];
   for(const request of selectedZones){
     const zone={...request,focus:'coast',angles:[45],times:[6],tides:['natural'],includeOverview:false,includeTopDown:false};
+    const island=Number.isInteger(zone.islandIndex)&&!zone.absolute?runtime.islands[zone.islandIndex]:null;
+    const islandRadius=Number(island?.r),shoreAngle=Math.PI/4;
     if(Number.isInteger(zone.islandIndex)&&!zone.absolute){
-      const island=runtime.islands[zone.islandIndex];
-      const islandRadius=Number(island?.r);
       if(!Number.isFinite(islandRadius)||islandRadius<=0)throw new Error('No hay radio válido para encuadrar la costa de '+request.id+'.');
       // Aim from outside the complete beach ring (its seaward edge reaches
       // 1.085 × island radius) back across open water, foam and wet/dry sand.
-      const shoreRadius=Math.max(4,islandRadius*.95),shoreAngle=Math.PI/4;
+      const shoreRadius=Math.max(4,islandRadius*.95);
       zone.center={
         x:Number((Math.sin(shoreAngle)*shoreRadius).toFixed(3)),
         y:Number(zone.center?.y)||2.2,
