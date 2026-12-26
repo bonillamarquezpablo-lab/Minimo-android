@@ -188,7 +188,7 @@ const compareSlotPosition=html.indexOf('<div id="captureComparisonSlot"></div>',
 assert.ok(captureAuditPosition>compareSlotPosition &&
   html.indexOf('id="compareImportStatus"')>compareSlotPosition &&
   html.includes('id="compareImportDetails"') &&
-  html.includes('aria-label="Capturas del juego"'),
+  html.includes('<h2 class="capture-screen-reader-title">Capturas</h2>'),
   "The live archive count and expandable audit must sit after the comparison and island gallery, not above the tabs.");
 assert.ok(!html.includes('CAPTURAS GUARDADAS') &&
   !html.includes('Elige una isla y una hora para comparar.') &&
