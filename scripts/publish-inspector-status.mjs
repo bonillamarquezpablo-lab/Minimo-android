@@ -417,9 +417,25 @@ async function main(){
     }
   }
 
+  const agentReportPath=path.resolve('artifacts/autonomous-agents/report.json');
+  let autonomousAgentsPublication={status:'not-available',runId:RUN_ID,branch:BRANCH};
+  if(fs.existsSync(agentReportPath)){
+    const agentReport=readJson(agentReportPath);
+    if(agentReport){
+      agentReport.statusBranchPublication='published';
+      agentReport.statusBranchPublishedAt=new Date().toISOString();
+      const agentBytes=Buffer.from(JSON.stringify(agentReport,null,2)+'\\n');
+      await putFile('runs/'+RUN_ID+'-agents.json',agentBytes,'Publish autonomous specialist report for run '+RUN_ID);
+      await putFile('latest-agents.json',agentBytes,'Update latest autonomous specialist report for run '+RUN_ID);
+      autonomousAgentsPublication={status:'published',runId:RUN_ID,branch:BRANCH,path:'runs/'+RUN_ID+'-agents.json',latestPath:'latest-agents.json'};
+    }
+  }
+
+  manifest.autonomousAgentsPublication=autonomousAgentsPublication;
   manifest.statusPublication={
     status:'published',runId:RUN_ID,branch:BRANCH,publishedAt:new Date().toISOString(),
-    comparisonCatalog:comparisonCatalogStatus
+    comparisonCatalog:comparisonCatalogStatus,
+    autonomousAgents:autonomousAgentsPublication
   };
   const runPath='runs/'+RUN_ID+'.json';
   await putFile(runPath,Buffer.from(JSON.stringify(manifest,null,2)+'\n'),'Publish final Inspector report for run '+RUN_ID);
