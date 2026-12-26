@@ -127,6 +127,7 @@ jobs:
         if: (github.event_name == 'workflow_dispatch' && inputs.inspection_level == 'deep') || (github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') || (github.event_name == 'push' && github.ref == 'refs/heads/fix/beach-depth-shadows-0410')
         env:
           HRAFN_BASE_SHA: ${{ steps.baseline.outputs.sha }}
+          DISPATCH_BASE_REF: ${{ inputs.before_ref || ((github.event_name == 'push' && github.ref == 'refs/heads/fix/beach-depth-shadows-0410') && 'main') }}
         run: |
           CANDIDATE_VERSION="$(tr -d '[:space:]' < VERSION)"
           if [ -z "$CANDIDATE_VERSION" ]; then
