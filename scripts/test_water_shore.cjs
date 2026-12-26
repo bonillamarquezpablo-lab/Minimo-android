@@ -115,6 +115,7 @@ assert.ok(html.includes("vec3 wetColor=dryColor*vec3(.84,.82,.76)+vec3(.010,.009
 assert.ok(html.includes("roughness=mix(max(.78,sandRoughness),.44,humidity);"),"Wet sand must retain a broad, soft highlight lobe instead of plastic gloss.");
 assert.ok(html.includes("vec3 noise21Grad(vec2 p)")&&html.includes("vec3 sandHeightGrad(vec2 p)"),"Sand relief must use an analytic multi-scale gradient.");
 assert.ok(html.includes("vec3 reliefField=sandHeightGrad(worldXZ);"),"Sand relief must be sampled once per fragment rather than through repeated finite differences.");
+assert.ok(html.includes("vec3 reliefGradient=vec3(slope.x,0.0,slope.y);")&&html.includes("dot(reliefGradient,tangent)")&&html.includes("dot(reliefGradient,bitangent)"),"Relief gradients must be projected into the local tangent frame to avoid directional artifacts around the coast.");
 assert.ok(html.includes("float directionalOcclusion=clamp(max(0.0,dot(slope,lightDir.xz))*grazing*.22,0.0,.08);"),"Micro-shadows must respond to the real light direction.");
 assert.ok(html.includes("float microShadow=clamp(cavity*grazing*.24+directionalOcclusion,0.0,.12);"),"Micro-shadows must remain bounded to avoid black bands.");
 assert.match(html,/mesh\.receiveShadows=false;mesh\.castShadows=false;mesh\.hasVertexAlpha=true/,"The auxiliary wet-sand layer must not introduce hard shadow bands.");
