@@ -498,7 +498,7 @@ try{
     const clip=document.getElementById('afterImage').style.clipPath;
     const range=Number(document.getElementById('compareRange').value);
     const width=stage.getBoundingClientRect().width;
-    const match=clip.match(/([0-9.]+)%\\)$/);
+    const match=clip.match(/([0-9.]+)%\)$/);
     const local=match?Number(match[1]):NaN;
     const seam=width/2+2*(width*local/100-width/2);
     return {before,after,clip,range,seam};
