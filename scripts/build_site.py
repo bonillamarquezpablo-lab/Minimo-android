@@ -1453,6 +1453,7 @@ def main() -> None:
   const show=!!visible,seabed=coastalSeabedMeshes[index],layer=livingBeachLayers[index];
   if(seabed&&!seabed.isDisposed?.())seabed.isVisible=show;
   if(layer&&layer.mesh&&!layer.mesh.isDisposed?.())layer.mesh.isVisible=show;
+  if(layer?.shadowReceiver&&!layer.shadowReceiver.isDisposed?.())layer.shadowReceiver.isVisible=show;
   for(const foam of tidalFoamMeshes){
    if(foam.index!==index)continue;
    for(const mesh of [foam.mesh,foam.waveBodyMesh,foam.washMesh]){
@@ -1474,6 +1475,8 @@ def main() -> None:
   if(!Number.isInteger(index)||index<0)return;
   const layer=livingBeachLayers[index];
   if(layer){
+   try{if(layer.shadowReceiver)layer.shadowReceiver.dispose(false,false);}catch(_){}
+   try{if(layer.shadowMaterial)layer.shadowMaterial.dispose(false,false);}catch(_){}
    try{layer.mesh.dispose(false,false);}catch(_){}
    try{layer.material.dispose(false,false);}catch(_){}
    try{layer.coastalStateTexture.dispose();}catch(_){}
@@ -6906,7 +6909,7 @@ function getFrameMaintenanceTimingSnapshot(){
     }catch(error){
      islandResult={islandIndex:index,island:island?.name||String(index),radiusMeters:island?.r||null,pairs:[],error:String(error?.stack||error),passed:false};
     }finally{
-     if(madeBeach){const layer=livingBeachLayers[index];if(layer){try{layer.mesh.dispose(false,false);}catch(_){}try{layer.material.dispose(false,false);}catch(_){}try{layer.coastalStateTexture.dispose();}catch(_){}livingBeachLayers[index]=null;}}
+     if(madeBeach){const layer=livingBeachLayers[index];if(layer){try{if(layer.shadowReceiver)layer.shadowReceiver.dispose(false,false);}catch(_){}try{if(layer.shadowMaterial)layer.shadowMaterial.dispose(false,false);}catch(_){}try{layer.mesh.dispose(false,false);}catch(_){}try{layer.material.dispose(false,false);}catch(_){}try{layer.coastalStateTexture.dispose();}catch(_){}livingBeachLayers[index]=null;}}
      if(madeSeabed){const mesh=coastalSeabedMeshes[index];try{mesh?.dispose(false,false);}catch(_){}coastalSeabedMeshes[index]=null;}
     }
     if(islandResult){islandResult.passed=Array.isArray(islandResult.pairs)&&islandResult.pairs.length===3&&islandResult.pairs.every(pair=>pair.passed===true);results.push(islandResult);}
