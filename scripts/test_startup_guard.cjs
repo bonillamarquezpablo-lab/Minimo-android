@@ -64,9 +64,15 @@ assert.ok(runtimeCacheRoute >= 0 && genericAssetCacheRoute > runtimeCacheRoute &
 // The full world stays behind the loading panel until mandatory assets and scene readiness resolve.
 // Render the prepared scene at a bounded cadence while loading so newly imported meshes/textures
 // are submitted before the 97% handoff; do not advance world simulation while the player cannot act.
-const renderLoopStart=html.indexOf('engine.runRenderLoop(()=>{');
+const namedLoopMarker='const gameRenderFrame=()=>{';
+const nativeLoopMarker='engine.runRenderLoop(()=>{';
+const namedLoopStart=html.indexOf(namedLoopMarker);
+const nativeLoopStart=html.indexOf(nativeLoopMarker);
+const renderLoopStart=namedLoopStart>=0?namedLoopStart:nativeLoopStart;
 const renderLoopEnd=html.indexOf('function resizeGameViewport',renderLoopStart);
-assert.ok(renderLoopStart>=0&&renderLoopEnd>renderLoopStart,'El bucle de renderizado principal debe ser identificable.');
+assert.ok(renderLoopStart>=0&&renderLoopEnd>renderLoopStart&&
+  (nativeLoopStart>=0||html.indexOf('engine.runRenderLoop(gameRenderFrame);',renderLoopStart)>=0),
+  'El bucle de renderizado principal debe ser identificable como callback Babylon nativo o función reutilizable.');
 const renderLoop=html.slice(renderLoopStart,renderLoopEnd);
 const bootRenderGate=renderLoop.indexOf('if(!firstFrameRendered||startupAssetsReady||gameStarted||startupProbeActive||startupWarmupRenderDue){');
 const sceneRender=renderLoop.indexOf('scene.render();');
