@@ -3951,7 +3951,24 @@ uniform float beachTime;uniform float shoreFoamStrength;uniform float drySandStr
 vec2 rotateUv(vec2 p,float a){float c=cos(a),s=sin(a);return vec2(c*p.x-s*p.y,s*p.x+c*p.y);}
 float hash21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float noise21(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);float a=hash21(i),b=hash21(i+vec2(1.0,0.0)),c=hash21(i+vec2(0.0,1.0)),d=hash21(i+vec2(1.0,1.0));return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}
-float sandHeight(vec2 p){float macro=noise21(p*1.35+vec2(4.2,8.1));float fine=noise21(p*5.7+vec2(1.7,5.4));float warp=noise21(p*.37+vec2(7.1,2.4));float ripple=sin(dot(p,vec2(.83,.56))*3.8+(warp-.5)*5.5);return (macro-.5)*.11+(fine-.5)*.055+ripple*.012;}
+vec3 noise21Grad(vec2 p){
+ vec2 i=floor(p),f=fract(p),u=f*f*(3.0-2.0*f);
+ float a=hash21(i),b=hash21(i+vec2(1.0,0.0)),c=hash21(i+vec2(0.0,1.0)),d=hash21(i+vec2(1.0,1.0));
+ float lower=mix(a,b,u.x),upper=mix(c,d,u.x);
+ float dx=mix((b-a)*6.0*f.x*(1.0-f.x),(d-c)*6.0*f.x*(1.0-f.x),u.y);
+ float dy=(upper-lower)*6.0*f.y*(1.0-f.y);
+ return vec3(mix(lower,upper,u.y),dx,dy);
+}
+vec3 sandHeightGrad(vec2 p){
+ vec3 macro=noise21Grad(p*1.35+vec2(4.2,8.1));
+ vec3 fine=noise21Grad(p*5.7+vec2(1.7,5.4));
+ vec3 warp=noise21Grad(p*.37+vec2(7.1,2.4));
+ float phase=dot(p,vec2(.83,.56))*3.8+(warp.x-.5)*5.5;
+ float height=(macro.x-.5)*.11+(fine.x-.5)*.055+sin(phase)*.012;
+ vec2 phaseGradient=vec2(.83,.56)*3.8+warp.yz*(.37*5.5);
+ vec2 gradient=macro.yz*(1.35*.11)+fine.yz*(5.7*.055)+cos(phase)*phaseGradient*.012;
+ return vec3(height,gradient);
+}
 void main(void){
  vec2 worldXZ=vWorldPos.xz;
  // World-space sampling prevents radial UVs from drawing concentric sand rings.
@@ -4007,19 +4024,20 @@ void main(void){
  vec3 tangent=normalize(referenceTangent-baseNormal*dot(referenceTangent,baseNormal)),bitangent=normalize(cross(baseNormal,tangent));
  tangentNormal.xy*=1.08;
  vec3 mappedNormal=normalize(tangent*tangentNormal.x+bitangent*tangentNormal.y+baseNormal*tangentNormal.z);
- // Multi-scale height gradients create visible grazing-light depth without moving the shoreline mesh.
- float eps=.055;float h=sandHeight(worldXZ);
- vec2 slope=vec2(sandHeight(worldXZ+vec2(eps,0.0))-sandHeight(worldXZ-vec2(eps,0.0)),sandHeight(worldXZ+vec2(0.0,eps))-sandHeight(worldXZ-vec2(0.0,eps)))/(2.0*eps);
- vec3 heightNormal=normalize(baseNormal-tangent*slope.x*.48-bitangent*slope.y*.48);
+ // One analytic gradient sample supplies the multi-scale relief normal at a fraction of finite-difference cost.
+ vec3 reliefField=sandHeightGrad(worldXZ);
+ float h=reliefField.x;vec2 slope=reliefField.yz;
+ vec3 heightNormal=normalize(baseNormal-tangent*slope.x*.68+bitangent*slope.y*.68);
  vec3 n=normalize(mix(heightNormal,mappedNormal,mix(.58,.34,humidity)));
  vec3 lightDir=normalize(beachLightDir),viewDir=normalize(cameraPos-vWorldPos),halfDir=normalize(lightDir+viewDir);
- float ndl=max(0.0,dot(n,lightDir)),roughness=mix(max(.78,sandRoughness),.34,humidity);
- float specular=pow(max(0.0,dot(n,halfDir)),mix(16.0,96.0,1.0-roughness))*mix(.018,.17,humidity);
+ float ndl=max(0.0,dot(n,lightDir)),roughness=mix(max(.78,sandRoughness),.44,humidity);
+ float specular=pow(max(0.0,dot(n,halfDir)),mix(14.0,64.0,1.0-roughness))*mix(.012,.11,humidity);
  float fresnel=pow(1.0-max(0.0,dot(n,viewDir)),5.0);
- float cavity=clamp(.5-h*2.7,0.0,1.0)*(1.0-humidity*.48);
+ float cavity=clamp(-h*4.6,0.0,.28)*(1.0-humidity*.48);
  float grazing=1.0-abs(dot(baseNormal,lightDir));
- float microShadow=cavity*grazing*.18+clamp(length(slope)*.12,0.0,.07);
- color*=mix(.72,1.04,ndl)*(1.0-microShadow);
+ float directionalOcclusion=clamp(max(0.0,dot(slope,lightDir.xz))*grazing*.22,0.0,.08);
+ float microShadow=clamp(cavity*grazing*.24+directionalOcclusion,0.0,.12);
+ color*=mix(.78,1.02,ndl)*(1.0-microShadow);
  color+=vec3(.50,.57,.60)*specular+vec3(.18,.29,.31)*fresnel*humidity*.065;
  gl_FragColor=vec4(color,clamp(vColor.a,0.0,1.0));
 }`;
