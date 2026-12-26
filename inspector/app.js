@@ -1120,29 +1120,35 @@
   function enableGalleryDrag(grid){
     if(!grid)return;
     let drag=null,suppress=false;
-    grid.addEventListener('pointerdown',e=>{
-      if(!e.isPrimary||e.button!==0||e.pointerType!=='mouse')return;
-      drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:grid.scrollLeft,moved:false};
-    });
-    grid.addEventListener('pointermove',e=>{
+    const finish=e=>{
+      if(!drag||(e&&drag.id!==e.pointerId))return;
+      drag=null;
+      grid.classList.remove('is-mouse-dragging');
+    };
+    const move=e=>{
       if(!drag||drag.id!==e.pointerId)return;
       const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
       if(!drag.moved){
-        if(Math.hypot(dx,dy)<6)return;
-        drag.moved=true;suppress=true;grid.classList.add('is-mouse-dragging');
-        try{grid.setPointerCapture(e.pointerId);}catch(_){}
+        if(Math.abs(dx)<6||Math.abs(dx)<Math.abs(dy)*1.15)return;
+        drag.moved=true;suppress=true;
+        grid.classList.add('is-mouse-dragging');
       }
-      e.preventDefault();grid.scrollLeft=drag.left-dx;
-    });
-    const finish=e=>{
-      if(!drag||drag.id!==e.pointerId)return;
-      drag=null;grid.classList.remove('is-mouse-dragging');
-      try{if(grid.hasPointerCapture(e.pointerId))grid.releasePointerCapture(e.pointerId);}catch(_){}
+      e.preventDefault();
+      grid.scrollLeft=drag.left-dx;
     };
-    grid.addEventListener('pointerup',finish);
-    grid.addEventListener('pointercancel',e=>{finish(e);suppress=false;});
-    grid.addEventListener('lostpointercapture',finish);
-    grid.addEventListener('click',e=>{if(suppress){e.preventDefault();e.stopImmediatePropagation();suppress=false;}},true);
+    grid.addEventListener('pointerdown',e=>{
+      if(!e.isPrimary||e.button!==0||!['mouse','pen'].includes(e.pointerType))return;
+      suppress=false;
+      drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:grid.scrollLeft,moved:false};
+    });
+    // Listen on window so a fast drag keeps scrolling even after the pointer leaves the strip.
+    window.addEventListener('pointermove',move,{passive:false});
+    window.addEventListener('pointerup',finish);
+    window.addEventListener('pointercancel',e=>{finish(e);suppress=false;});
+    grid.addEventListener('click',e=>{
+      if(!suppress)return;
+      e.preventDefault();e.stopImmediatePropagation();suppress=false;
+    },true);
     grid.addEventListener('pointerdown',()=>{suppress=false;},true);
     grid.addEventListener('dragstart',e=>e.preventDefault());
   }
@@ -2261,29 +2267,30 @@
     syncComparePresetState();
     updateCompareOverlay();
   }
-  compareStagePointer?.addEventListener('pointerdown',event=>{
-    if(compareStagePointer.hidden||!event.isPrimary||event.button!==0||event.target.closest('button,a,input'))return;
+  const moveComparePointer=event=>{
+    if(comparePointerId!==event.pointerId)return;
     event.preventDefault();
-    comparePointerId=event.pointerId;
-    compareStagePointer.classList.add('is-dragging');
-    try{compareStagePointer.setPointerCapture(event.pointerId);}catch(_){}
     setComparePositionFromPointer(event);
-  });
-  compareStagePointer?.addEventListener('pointermove',event=>{
-    if(comparePointerId===event.pointerId){event.preventDefault();setComparePositionFromPointer(event);}
-  });
+  };
   const stopComparePointer=event=>{
     if(comparePointerId!==event.pointerId)return;
     comparePointerId=null;
     compareStagePointer.classList.remove('is-dragging');
-    try{if(compareStagePointer.hasPointerCapture(event.pointerId))compareStagePointer.releasePointerCapture(event.pointerId);}catch(_){}
   };
-  compareStagePointer?.addEventListener('pointerup',stopComparePointer);
-  compareStagePointer?.addEventListener('pointercancel',stopComparePointer);
-  compareStagePointer?.addEventListener('dragstart',event=>event.preventDefault());
-  compareStagePointer?.addEventListener('lostpointercapture',event=>{
-    if(comparePointerId===event.pointerId){comparePointerId=null;compareStagePointer.classList.remove('is-dragging');}
+  compareStagePointer?.addEventListener('pointerdown',event=>{
+    if(compareStagePointer.hidden||compareStagePointer.dataset.ready!=='true'||
+      comparisonMode==='side-by-side'||!event.isPrimary||event.button!==0||
+      event.target.closest('button,a,input'))return;
+    event.preventDefault();
+    comparePointerId=event.pointerId;
+    compareStagePointer.classList.add('is-dragging');
+    setComparePositionFromPointer(event);
   });
+  // Track the held pointer outside the image too; the divider must follow the hand continuously.
+  window.addEventListener('pointermove',moveComparePointer,{passive:false});
+  window.addEventListener('pointerup',stopComparePointer);
+  window.addEventListener('pointercancel',stopComparePointer);
+  compareStagePointer?.addEventListener('dragstart',event=>event.preventDefault());
   $('differenceToggle').addEventListener('change',event=>{differenceVisible=event.target.checked;updateCompareOverlay();});
   document.querySelectorAll('[data-compare-preset]').forEach(button=>button.addEventListener('click',()=>{
     comparePosition=Math.max(0,Math.min(100,Number(button.dataset.comparePreset)||0));

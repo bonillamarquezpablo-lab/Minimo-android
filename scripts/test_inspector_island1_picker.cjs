@@ -13,7 +13,7 @@ assert.ok(html.includes('id="compareZone" class="capture-zone-native-select"')&&
   'The legacy select may remain only as a hidden compatibility control.');
 assert.ok(!html.includes('<select id="compareZone" aria-label="Zona del mundo para comparar">'),
   'Do not expose Android’s full-screen native select dialog.');
-assert.ok(/app\.js\?v=20261226\.3/.test(html)&&/unified-workbench\.css\?v=35/.test(html),
+assert.ok(/app\.js\?v=20261226\.4/.test(html)&&/unified-workbench\.css\?v=36/.test(html),
   'The mobile browser must fetch the new scripts and styles instead of cached copies.');
 
 assert.ok(html.indexOf('id="compareStage"')<html.indexOf('id="captureRecentGrid"') &&
@@ -79,17 +79,21 @@ assert.ok(css.includes('.capture-zone-menu{position:absolute')&&
 assert.ok(!/\.capture-zone-menu\s*\{[^}]*position:\s*fixed/s.test(css),
  'The picker must never become a full-screen fixed dialog.');
 assert.ok(app.includes('function enableGalleryDrag(grid)') &&
- app.includes("grid.setPointerCapture(e.pointerId)") &&
+ app.includes("window.addEventListener('pointermove',move,{passive:false})") &&
+ app.includes("window.addEventListener('pointerup',finish)") &&
  app.includes("grid.scrollLeft=drag.left-dx") &&
  app.includes("grid.classList.add('is-mouse-dragging')"),
- 'The photo carousel must support continuous pointer-captured mouse dragging.');
-assert.ok(app.includes("grid.addEventListener('click',e=>{if(suppress)") &&
+ 'The photo carousel must keep scrolling while a mouse/pen drag moves outside the strip.');
+assert.ok(app.includes("grid.addEventListener('click',e=>{") &&
  app.includes("e.stopImmediatePropagation()"),
  'A drag must not trigger an accidental island-card click.');
-assert.ok(app.includes("compareStagePointer.setPointerCapture(event.pointerId)") &&
- app.includes("comparePointerId===event.pointerId") &&
+assert.ok(app.includes("window.addEventListener('pointermove',moveComparePointer,{passive:false})") &&
+ app.includes("window.addEventListener('pointerup',stopComparePointer)") &&
+ app.includes("comparePointerId!==event.pointerId") &&
  app.includes("setComparePositionFromPointer(event)"),
- 'The before/after comparison must track the pointer while the mouse is held.');
+ 'The before/after divider must track a held pointer continuously, including outside the image.');
+assert.ok(css.includes('min-height:42px!important') && css.includes('cursor:ew-resize!important'),
+ 'The range slider must expose a larger, clear drag target.');
 assert.ok(css.includes('cursor:grab') && css.includes('cursor:grabbing') &&
  css.includes('capture-island-carousel img{pointer-events:none;-webkit-user-drag:none}') &&
  css.includes('.capture-compare-stage img{pointer-events:none;-webkit-user-drag:none}'),

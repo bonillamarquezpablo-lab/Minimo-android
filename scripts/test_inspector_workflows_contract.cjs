@@ -52,6 +52,7 @@ assert.doesNotMatch(workflow,/feature\/unified-atmosphere-system|manual-game-tes
 assert.match(center,/branches: \[main\]/);
 assert.doesNotMatch(center,/\.github\/workflows\/\*\*/, 'Unrelated workflow edits must not trigger Inspector dashboard checks.');
 assert.ok(center.includes('.github/workflows/inspector-center-checks.yml') && center.includes('.github/workflows/coastal-reference.yml'),'Inspector checks must be scoped to Inspector workflow files.');
+assert.ok(center.includes('scripts/test_inspector_comparison_import.mjs') && center.includes('node scripts/test_inspector_comparison_import.mjs'), 'Inspector dashboard CI must execute the real Chromium mouse/touch interaction test, not only static source contracts.');
 assert.match(deploy,/suite: \[core, wildlife, world, release\]/,'The normal release path must not run the Inspector contract shard on unrelated game changes.');
 assert.match(deploy,/inputs\.run_gpu_diagnostics == true/,'GPU comparison must be opt-in.');
 assert.doesNotMatch(center,/feature\/inspector-center-dashboard|feature\/tiered-inspector-levels/);
