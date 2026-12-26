@@ -84,7 +84,7 @@ assert.ok(beginGameLoadStart>=0&&beginGameLoadEnd>beginGameLoadStart&&
   "The report-finalization button must remain disabled during game loading.");
 assert.ok(inspectorHtml.includes('game-history.js?v=3') &&
   inspectorHtml.includes('phase1-live.js?v=12') &&
-  inspectorHtml.includes('app.js?v=20261226.3'),
+  inspectorHtml.includes('app.js?v=20261226.4'),
   "All fixed Inspector modules must use fresh mobile-browser cache keys.");
 
 async function verifyHistoryAuthorFallbacks(){
