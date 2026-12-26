@@ -188,7 +188,9 @@ assert.ok(source.includes('never hardware ray tracing'), 'The WebGL runtime must
 assert.ok(source.includes("this.highHeadroomQualityMobile = !!o.highHeadroomQualityMobile;") && source.includes("this.quality === 'mobile-high'"), 'Flagship touch devices must use the dedicated mobile-high tier.');
 assert.ok(source.includes("const enabled = this.quality !== 'low';") && source.includes('pipeline.bloomEnabled = enabled;'), 'Bloom must remain active in Quality and be omitted only from the Performance profile.');
 assert.ok(source.includes('pipeline.fxaaEnabled = !mobileHigh;'), 'Mobile-high must use native MSAA without an extra FXAA pass.');
-assert.ok(source.includes("this.quality === 'high' && !this.isTouchDevice"), 'God rays and SSAO must remain desktop-only.');
+assert.ok(source.includes("const desktopGodRays = this.quality === 'high' && !this.isTouchDevice;") && source.includes("const mobileHighGodRays = this.quality === 'mobile-high' && this.isTouchDevice;"), "God rays must be enabled on desktop and only the high-headroom mobile tier.");
+assert.ok(source.includes("const ratio = mobileHighGodRays ? 0.18 : 0.55;") && source.includes("const samples = mobileHighGodRays ? 16 : 64;"), "Mobile god rays must use a bounded 18% pass and 16 samples.");
+assert.ok(source.includes("if (this.quality === 'high' && !this.isTouchDevice)"), "SSAO and SSR remain desktop-only; mobile gets only the small sun-shaft pass.");
 assert.ok(source.includes("this.quality === 'low' || this.isTouchDevice"), 'Touch devices must not create the cascaded-shadow multipass.');
 assert.ok(source.includes("const poolSize = this.quality === 'low' ? 1 : 2"), 'Mobile Quality must keep both local hearth lights enabled.');
 assert.ok(source.includes("this._hearthMeshCache = new WeakMap()") &&
