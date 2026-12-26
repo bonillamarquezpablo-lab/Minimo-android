@@ -188,8 +188,8 @@ assert.ok(source.includes('never hardware ray tracing'), 'The WebGL runtime must
 assert.ok(source.includes("this.highHeadroomQualityMobile = !!o.highHeadroomQualityMobile;") && source.includes("this.quality === 'mobile-high'"), 'Flagship touch devices must use the dedicated mobile-high tier.');
 assert.ok(source.includes("const enabled = this.quality !== 'low';") && source.includes('pipeline.bloomEnabled = enabled;'), 'Bloom must remain active in Quality and be omitted only from the Performance profile.');
 assert.ok(source.includes('pipeline.fxaaEnabled = !mobileHigh;'), 'Mobile-high must use native MSAA without an extra FXAA pass.');
-assert.ok(source.includes("const desktopGodRays = this.quality === 'high' && !this.isTouchDevice;") && source.includes("const mobileHighGodRays = this.quality === 'mobile-high' && this.isTouchDevice;"), "God rays must be enabled on desktop and only the high-headroom mobile tier.");
-assert.ok(source.includes("const ratio = mobileHighGodRays") && source.includes("{ postProcessRatio: 1.0, passRatio: 0.18 }") && source.includes("const samples = mobileHighGodRays ? 16 : 64;"), "Mobile god rays must keep the scene composite at native resolution while limiting only the internal scattering pass to 18% and 16 samples.");
+assert.ok(source.includes("const desktopGodRays = this.quality === 'high' && !this.isTouchDevice;") && source.includes("if (desktopGodRays && B.VolumetricLightScatteringPostProcess"), "Full-screen volumetric rays must remain desktop-only; mobile keeps its native full-resolution scene pipeline.");
+assert.ok(source.includes("const ratio = 0.55;") && source.includes("const samples = 64;") && !source.includes("mobileHighGodRays"), "Desktop god rays retain their validated pass settings and are not introduced into the mobile post-process chain.");
 assert.ok(source.includes("this.camera.detachPostProcess(this.godRays)") &&
   source.includes("this.camera.attachPostProcess(this.godRays)") &&
   source.includes("scatteringPass.refreshRate = 0") &&
