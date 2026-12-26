@@ -8,6 +8,12 @@
   "scope": "./",
   "shortcuts": [
     {
+      "name": "Abrir juego",
+      "short_name": "Jugar",
+      "description": "Abre EL SIN NOMBRE en la pantalla principal.",
+      "url": "./"
+    },
+    {
       "name": "Centro de Inspección",
       "short_name": "Inspección",
       "description": "Compara capturas, revisa la arena y consulta el estado del juego.",
