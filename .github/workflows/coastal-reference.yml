@@ -10,6 +10,7 @@ on:
       - 'scripts/fauna-visual-capture.mjs'
       - 'scripts/create_fauna_contact_sheet.py'
       - 'scripts/run-unified-inspector.mjs'
+      - 'scripts/publish-inspector-status.mjs'
       - 'scripts/hrafn-before-after.mjs'
       - 'scripts/create_hrafn_ab_report.py'
       - 'scripts/scene-capture-inspection.mjs'
@@ -173,6 +174,7 @@ jobs:
         run: |
           python scripts/inspect_structure_repair_source.py
           node --check scripts/run-unified-inspector.mjs
+          node --check scripts/publish-inspector-status.mjs
           node --check scripts/hrafn-before-after.mjs
           node scripts/test_hrafn_before_after_contract.cjs
           node scripts/test_inspector_capture_skip_contract.cjs
@@ -249,6 +251,13 @@ jobs:
             export CAPTURE_PLAN_JSON="$(cat scripts/scene-capture-plan.json)"
           fi
           node scripts/run-unified-inspector.mjs
+
+      - name: Publish A/B captures and register the comparison in Inspector Center
+        if: always() && hashFiles('artifacts/unified-inspector/manifest.json') != ''
+        env:
+          INSPECTOR_GITHUB_TOKEN: ${{ github.token }}
+          INSPECTOR_STATUS_BRANCH: inspector-status
+        run: node scripts/publish-inspector-status.mjs
 
       - name: Run autonomous specialist NPCs
         if: always()
