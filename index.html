@@ -5097,6 +5097,9 @@ void main(void){
   });
   mergeStaticDecorByMaterial(canopy,'NorseTreeCanopy');
   root.position=v(x,terrainSurfaceAt(x,z),z);root.rotation.y=baseYaw;root.scaling.setAll(scale);
+  // Trees are real shadow casters, not just shadow receivers; keep one caster in
+  // performance mode and two in full quality so the canopy silhouette survives on mobile.
+  addModelShadow(root,isPerformanceMode?1:2);
   return {root,canopy,x,z,radius:.62*scale,hp:3,alive:true,hitFlash:0,falling:null,fallX:0,fallZ:0,species,baseYaw,windPhase:rand(0,Math.PI*2)};
  }
  function isSafeShrubGroundPoint(is,x,z){
