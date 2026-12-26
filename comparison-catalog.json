@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updatedAt": "2026-12-26T21:23:59.422Z",
+  "updatedAt": "2026-12-26T21:38:32.964Z",
   "original": {
     "runId": "50818288471",
     "indexPath": "runs/50818288471-comparison.json",
@@ -60,8 +60,8 @@
     "label": "REV R01 · ARENA V4 + CIELO / ESTRELLAS / CONTRASTE"
   },
   "latest": {
-    "runId": "52008118964",
-    "indexPath": "runs/52008118964-comparison.json",
+    "runId": "52011118475",
+    "indexPath": "runs/52011118475-comparison.json",
     "pairCount": 4,
     "captureScope": "capture-batch",
     "matchedCameras": false,
