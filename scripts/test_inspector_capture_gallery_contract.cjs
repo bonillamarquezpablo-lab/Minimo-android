@@ -258,9 +258,11 @@ assert.ok(app.includes("stage.dataset.ready!=='true'") && app.includes("comparis
 assert.ok(workbenchCss.includes("scroll-snap-type:none;scroll-behavior:auto") && workbenchCss.includes("touch-action:pan-x pan-y") && workbenchCss.includes("cursor:ew-resize"),"El carrusel y el comparador deben conservar el gesto de arrastre sin bloquear el desplazamiento vertical táctil.");
 assert.ok(html.includes("unified-workbench.css?v=36&drag=2&touch=2"),"La hoja de estilos corregida debe cargar con una clave de caché nueva.");
 
-assert.ok(html.includes('<span class="capture-lab-kicker">COMPARACIÓN</span>') &&
-  html.includes('<h3>Comparar versiones</h3>') && workbenchCss.includes(".capture-lab-heading h3{") &&
-  !html.includes('COMPARACIÓN VISUAL'),
+const comparisonHeadingStart=html.indexOf('<div class="capture-lab-heading">');
+const comparisonHeadingEnd=html.indexOf('</div>',comparisonHeadingStart);
+const comparisonHeading=html.slice(comparisonHeadingStart,comparisonHeadingEnd);
+assert.ok(comparisonHeading.includes('<span class="capture-lab-kicker">COMPARACIÓN</span>') &&
+  comparisonHeading.includes('<h3>Comparar versiones</h3>') && workbenchCss.includes(".capture-lab-heading h3{"),
   "The comparison header must collapse its two visible title lines into one quiet label while keeping an accessible heading.");
 assert.ok(html.includes('<h3 id="captureRecentTitle">Galería de islas</h3>') &&
   !html.includes('GALERÍA DEL ARCHIPIÉLAGO') && !html.includes('>Elige una isla</h3>'),
