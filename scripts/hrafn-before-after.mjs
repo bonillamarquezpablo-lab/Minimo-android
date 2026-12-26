@@ -150,7 +150,7 @@ async function buildComparisonShots(page) {
     if(Number.isInteger(zone.islandIndex)&&!zone.absolute){
       if(!Number.isFinite(islandRadius)||islandRadius<=0)throw new Error('No hay radio válido para encuadrar la costa de '+request.id+'.');
       // Aim at the seaward half of the beach ring, from farther offshore and higher up.
-      // 1.085 × island radius) back across open water, foam and wet/dry sand.
+      // The camera is elevated to show the full intertidal band and inland edge.
       const shoreRadius=Math.max(4,islandRadius*1.02);
       zone.center={
         x:Number((Math.sin(shoreAngle)*shoreRadius).toFixed(3)),
