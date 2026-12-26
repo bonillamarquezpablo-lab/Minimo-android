@@ -3974,7 +3974,7 @@ html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativ
 
 
 /* Reliable mouse/touch interaction for the capture carousel and before/after viewer. */
-#comparativa .capture-recent-grid.capture-island-carousel{touch-action:pan-y pinch-zoom;scroll-snap-type:x proximity;cursor:grab;user-select:none;-webkit-user-select:none;overscroll-behavior-x:contain}
+#comparativa .capture-recent-grid.capture-island-carousel{touch-action:pan-x pan-y;scroll-snap-type:x proximity;cursor:grab;user-select:none;-webkit-user-select:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
 #comparativa .capture-recent-grid.capture-island-carousel.is-mouse-dragging{cursor:grabbing;scroll-snap-type:none;scroll-behavior:auto}
 #comparativa .capture-recent-grid.capture-island-carousel img{pointer-events:none;user-select:none;-webkit-user-drag:none}
 .capture-compare-stage[data-ready="true"]:not(.is-side-by-side){cursor:ew-resize;user-select:none;-webkit-user-select:none}
