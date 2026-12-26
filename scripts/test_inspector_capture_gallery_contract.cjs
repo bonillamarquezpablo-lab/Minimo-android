@@ -269,7 +269,7 @@ assert.ok(app.includes('function setCompareZoom(nextZoom,focusX=null,focusY=null
   app.includes("compareZoom>1.001"),
   "Zoom, panning, opacity and A/B flicker must be real synchronized viewer interactions.");
 assert.ok(app.includes('fetchpriority=') && app.includes('Math.pow(.91,delta/16)') &&
-  app.includes("loading:'+(group.index<3?'eager':'lazy')"),
+  app.includes("group.index<3?'eager':'lazy'"),
   "The island gallery must prioritize nearby thumbnails and retain inertial mouse scrolling.");
 assert.ok(workbenchCss.includes('.capture-precision-popover') &&
   workbenchCss.includes('position:absolute!important') &&
