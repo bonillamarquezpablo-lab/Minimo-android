@@ -14144,7 +14144,7 @@ function update(dt){
    if(firstFrameRendered&&startupAssetsReady){const loading=document.getElementById('loading');if(loading)loading.style.display='none';}
   }catch(err){reportFrameError('restauración WebGL',err);}
  });
- engine.runRenderLoop(()=>{
+ const gameRenderFrame=()=>{
   const now=performance.now(),rawFrameMs=Math.max(0,now-last),dt=Math.max(0,Math.min(.10,rawFrameMs/1000));last=now;
   const worldUpdateStarted=performance.now();
   const startupProbeActive=window.__ELSN_STARTUP_PERFORMANCE_PROBE_ACTIVE__===true;
@@ -14222,7 +14222,8 @@ function update(dt){
    const ordered=Array.from(fpsFrameSamples.subarray(0,fpsFrameSampleCount)).sort((a,b)=>a-b),p95=ordered.length?ordered[Math.min(ordered.length-1,Math.floor((ordered.length-1)*.95))]:0;
    if(meter){meter.textContent=Math.round(measured)+' FPS';meter.style.color=measured>=116?'#94d8a0':measured>=90?'#e6c27f':'#ff9a83';meter.title='Objetivo: 120 FPS. Tiempo de fotograma P95: '+p95.toFixed(1)+' ms (120 FPS requiere ≤8,3 ms). DPR de renderizado: '+qualityDprCurrent.toFixed(2)+'.';}
   }catch(err){reportFrameError('contador FPS',err);}fpsHudTime=0;}
- });
+ };
+ engine.runRenderLoop(gameRenderFrame);
  function resizeGameViewport(){
   try{
    engine.resize();readStickCenter();resetStick();
@@ -15187,6 +15188,15 @@ function update(dt){
     animateWater(0);
    },
    render:()=>scene.render(),
+   waitForCaptureFrame:()=>new Promise(resolve=>{
+    let settled=false;
+    const finish=value=>{if(settled)return;settled=true;clearTimeout(timeout);resolve(value);};
+    const timeout=setTimeout(()=>finish(false),15000);
+    if(!scene.onAfterRenderObservable||typeof scene.onAfterRenderObservable.addOnce!=='function'){finish(false);return;}
+    scene.onAfterRenderObservable.addOnce(()=>finish(true));
+   }),
+   pauseForCapture:()=>{engine.stopRenderLoop();return true;},
+   resumeAfterCapture:()=>{last=performance.now();engine.runRenderLoop(gameRenderFrame);return true;},
    captureCanvas:()=>{const targetCanvas=document.getElementById('renderCanvas');if(!targetCanvas)throw new Error('Render canvas is missing');return targetCanvas.toDataURL('image/png');},
    captureCanvasBlob:()=>new Promise(resolve=>{
     const targetCanvas=document.getElementById('renderCanvas');
