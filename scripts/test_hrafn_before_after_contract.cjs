@@ -25,7 +25,7 @@ for(const token of [
 ]) assert.ok(capture.includes(token),'Missing deterministic multi-zone A/B capture feature: '+token);
 assert.ok(capture.includes('const offshoreDistance=islandRadius*.50;'),'Coastal capture must include the complete offshore waterline framing.');
 assert.ok(capture.includes('const cameraHeight=Math.max(14,islandRadius*.38);'),'Coastal capture must include the complete offshore waterline framing.');
-assert.ok(capture.includes('1.085R sand ring'),'Coastal capture must include the complete offshore waterline framing.');
+assert.ok(capture.includes('beyond 1.5R'),'Coastal capture must include the complete offshore waterline framing.');
 assert.ok(capture.includes("const islandRadius=Number(island?.r),shoreAngle=Math.PI/4;") &&
   capture.includes("const offshoreDistance=islandRadius*.50;") &&
   capture.includes("const cameraHeight=Math.max(14,islandRadius*.38);"),
