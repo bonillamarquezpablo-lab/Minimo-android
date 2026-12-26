@@ -17,6 +17,16 @@
       "name": "Texturas, carga y preparación de cámara",
       "script": "scripts/texture-readiness-smoke.mjs",
       "startedAt": "2026-12-26T17:32:41.011Z",
+      "status": "failed",
+      "durationMs": 121486,
+      "exitCode": 2,
+      "error": "exit=2 signal=none",
+      "finishedAt": "2026-12-26T17:34:42.498Z"
+    },
+    {
+      "name": "Cimentación, estructuras y simulación de reparación en entorno desechable",
+      "script": "scripts/coastal-structure-grounding-smoke.mjs",
+      "startedAt": "2026-12-26T17:34:42.499Z",
       "status": "running",
       "durationMs": null,
       "exitCode": null,
