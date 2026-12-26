@@ -138,6 +138,7 @@ assert.ok(html.includes("new B.BackgroundMaterial('LivingBeachShadowOnly_'+index
  html.includes("if(layer.shadowReceiver)layer.shadowReceiver.dispose(false,false)") &&
  html.includes("if(layer.shadowMaterial)layer.shadowMaterial.dispose(false,false)"),
  "The active beach must receive real Babylon directional shadows through one native shadow-only overlay, disposed when the player leaves the island.");
+assert.match(html,/addModelShadow\(root,isPerformanceMode\?1:2\);/,"Tree canopies must cast real world shadows with a bounded caster budget on mobile.");
 assert.match(html,/mesh\.receiveShadows=false;mesh\.castShadows=false;mesh\.hasVertexAlpha=true/,"The auxiliary wet-sand layer must not introduce hard shadow bands.");
 assert.match(html,/washMaterial\.bumpTexture=M\.water\.bumpTexture\|\|albedoNormalWater/,"The moving sheet must use animated ocean normals.");
 assert.match(html,/washMaterial\.diffuseFresnelParameters/,"The water film must have a grazing-angle Fresnel response.");
