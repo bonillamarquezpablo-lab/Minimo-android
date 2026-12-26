@@ -4221,8 +4221,8 @@ html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #captureCom
   background:rgba(57,46,27,.72)!important;
 }
 #captureComparisonSlot .capture-precision-popover{
-  position:absolute!important;z-index:40!important;top:calc(100% + 6px)!important;
-  right:0!important;display:grid!important;gap:7px!important;
+  position:fixed!important;z-index:20000!important;top:128px!important;
+  right:16px!important;left:auto!important;display:grid!important;gap:7px!important;
   width:min(300px,calc(100vw - 34px))!important;padding:9px!important;
   border:1px solid rgba(190,157,98,.36)!important;border-radius:9px!important;
   background:rgba(9,15,18,.98)!important;box-shadow:0 14px 32px rgba(0,0,0,.48)!important;
