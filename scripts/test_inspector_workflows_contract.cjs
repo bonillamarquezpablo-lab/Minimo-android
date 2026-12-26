@@ -15,7 +15,7 @@ const mainTriggers=workflow.slice(workflow.indexOf('on:\n'),workflow.indexOf('\n
 const pushStart=mainTriggers.indexOf('  push:')+'  push:'.length;
 const pushEnd=mainTriggers.indexOf('  # Runs the complete cloud lab');
 const scopedPush=mainTriggers.slice(pushStart,pushEnd);
-assert.ok(scopedPush.includes('branches: [main]')&&scopedPush.includes('paths:'),'Push-triggered fauna inspection must be scoped to its implementation paths.');
+assert.ok(scopedPush.includes('branches: [main, fix/beach-depth-shadows-0410]')&&scopedPush.includes('paths:'),'Push-triggered Inspector runs must remain scoped to main and the exact coast candidate branch.');
 for(const file of ['scripts/fauna-visual-capture.mjs','scripts/create_fauna_contact_sheet.py','scripts/run-unified-inspector.mjs','scripts/test_fauna_visual_capture_contract.cjs','scripts/test_capture_reliability_contract.cjs','scripts/test_inspector_capture_skip_contract.cjs','scripts/test_inspector_workflows_contract.cjs','.github/workflows/coastal-reference.yml']){
   assert.ok(scopedPush.includes(file),'Missing scoped fauna path: '+file);
 }
@@ -30,10 +30,12 @@ assert.match(workflow,/if \[ "\$GITHUB_EVENT_NAME" = "workflow_dispatch" \] && \
 assert.match(workflow,/cat scripts\/scene-capture-plan\.json/);
 assert.match(workflow,/default: ''/);
 assert.ok(workflow.includes("github.event_name == 'workflow_dispatch' && inputs.inspection_level == 'deep'"),'Manual Deep audits must retain the before/after baseline comparison.');
+assert.ok(workflow.includes("github.event_name == 'push' && github.ref == 'refs/heads/fix/beach-depth-shadows-0410'") && workflow.includes("'main') }}"), 'The isolated coast candidate run must compare against an explicit main baseline, including same-release source changes.');
+assert.match(workflow,/BASELINE_VERSION.*CANDIDATE_VERSION.*DISPATCH_BASE_REF/, 'An explicitly selected baseline must not be discarded just because both source revisions share a release version.');
 assert.ok(workflow.includes("github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0'"),'The scheduled Sunday Deep audit must resolve an A/B baseline.');
 assert.match(mainTriggers,/schedule:/,'The Inspector must run on its unattended schedule.');
 assert.match(workflow,/timezone: 'Europe\/Madrid'/,'Nightly runs must follow the Madrid time zone.');
-assert.ok(workflow.includes("INSPECTOR_LEVEL: ${{ inputs.inspection_level || ((github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') && 'deep') || (github.event_name == 'schedule' && 'complete') || (github.event_name == 'push' && 'complete') || 'quick' }}"),'Manual runs default to Quick, nightly and scoped Inspector/capture pushes to Complete and Sunday runs to Deep.');
+assert.ok(workflow.includes("INSPECTOR_LEVEL: ${{ inputs.inspection_level || ((github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') && 'deep') || ((github.event_name == 'push' && github.ref == 'refs/heads/fix/beach-depth-shadows-0410') && 'deep') || (github.event_name == 'schedule' && 'complete') || (github.event_name == 'push' && 'complete') || 'quick' }}"),'Manual runs default to Quick, nightly and ordinary scoped pushes to Complete, the coast candidate to Deep and Sunday runs to Deep.');
 assert.match(workflow,/git fetch --no-tags origin "\$BASE_REF"/);
 assert.match(workflow,/git rev-parse "\$GITHUB_SHA\^"/);
 assert.match(workflow,/for attempt in \$\(seq 1 32\); do/);
