@@ -18,17 +18,17 @@ for(const token of [
   'ANGLE SwiftShader','expandCapturePlan','createZoneInspectionShots','api.setCamera(camera)',
   'api.setWaterState({time:hour,tide})','api.sceneViewSnapshot()','cameraVerified',
   'scripts/scene-capture-plan.json','framesPerBuild','manifest.zones',
-  "focus:'coast'",'const islandRadius=Number(island?.r),shoreAngle=Math.PI/4;','const shoreRadius=Math.max(4,islandRadius*.95);','zone.radiusMeters=Math.max(14,islandRadius*.54);','zone.cameraDistanceMeters=Math.max(16,islandRadius*.60);',
+  "focus:'coast'",'const islandRadius=Number(island?.r),shoreAngle=Math.PI/4;','const shoreRadius=Math.max(4,islandRadius*1.02);','zone.radiusMeters=Math.max(14,islandRadius*.60);','zone.cameraDistanceMeters=Math.max(16,islandRadius*.68);',
   "zone.label=(zone.label||request.label||request.id)+' — costa desde mar abierto'",
   "process.env.HRAFN_CAPTURE_ISLANDS||''",'const selectedZones=requestedIslands.size','expanded.zones.filter(zone=>zone.absolute!==true&&Number.isInteger(zone.islandIndex)&&requestedIslands.has(zone.islandIndex))','HRAFN_CAPTURE_ISLANDS',
   "scope: 'capture-batch'", "cameraMatching: 'same-runtime-camera-replay'", "selectedProfiles: ['coastline-light-depth-shadows']"
 ]) assert.ok(capture.includes(token),'Missing deterministic multi-zone A/B capture feature: '+token);
-assert.ok(capture.includes('const offshoreDistance=islandRadius*.3888;'),'Coastal capture must include the complete offshore waterline framing.');
-assert.ok(capture.includes('const cameraHeight=Math.max(8,islandRadius*.14);'),'Coastal capture must include the complete offshore waterline framing.');
+assert.ok(capture.includes('const offshoreDistance=islandRadius*.50;'),'Coastal capture must include the complete offshore waterline framing.');
+assert.ok(capture.includes('const cameraHeight=Math.max(14,islandRadius*.38);'),'Coastal capture must include the complete offshore waterline framing.');
 assert.ok(capture.includes('1.085R sand ring'),'Coastal capture must include the complete offshore waterline framing.');
 assert.ok(capture.includes("const islandRadius=Number(island?.r),shoreAngle=Math.PI/4;") &&
-  capture.includes("const offshoreDistance=islandRadius*.3888;") &&
-  capture.includes("const cameraHeight=Math.max(8,islandRadius*.14);"),
+  capture.includes("const offshoreDistance=islandRadius*.50;") &&
+  capture.includes("const cameraHeight=Math.max(14,islandRadius*.38);"),
   'The offshore camera must keep island radius and shoreline angle in scope for every phase.');
 assert.match(capture,/width: 384, height: 832/);
 assert.match(capture,/deviceScaleFactor = 3\.75/);
