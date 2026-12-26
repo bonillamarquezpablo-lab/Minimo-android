@@ -97,10 +97,11 @@
       "name": "Comparación gráfica móvil S26 Ultra ANTES/DESPUÉS + FPS — cuatro fases horarias",
       "script": "scripts/hrafn-before-after.mjs",
       "startedAt": "2026-12-26T22:28:28.501Z",
-      "status": "running",
-      "durationMs": null,
-      "exitCode": null,
-      "error": null
+      "status": "passed",
+      "durationMs": 403343,
+      "exitCode": 0,
+      "error": null,
+      "finishedAt": "2026-12-26T22:35:11.844Z"
     }
   ],
   "finishedAt": null
