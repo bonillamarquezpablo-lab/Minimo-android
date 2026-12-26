@@ -18,11 +18,14 @@ for(const token of [
   'ANGLE SwiftShader','expandCapturePlan','createZoneInspectionShots','api.setCamera(camera)',
   'api.setWaterState({time:hour,tide})','api.sceneViewSnapshot()','cameraVerified',
   'scripts/scene-capture-plan.json','framesPerBuild','manifest.zones',
-  "focus:'coast'",'const shoreRadius=Math.max(4,islandRadius*.90),shoreAngle=Math.PI/4','zone.radiusMeters=12;','zone.cameraDistanceMeters=8',
+  "focus:'coast'",'const shoreRadius=Math.max(4,islandRadius*.95),shoreAngle=Math.PI/4','zone.radiusMeters=Math.max(14,islandRadius*.54);','zone.cameraDistanceMeters=Math.max(16,islandRadius*.60);',
   "zone.label=(zone.label||request.label||request.id)+' — costa'",
   "process.env.HRAFN_CAPTURE_ISLANDS||''",'const selectedZones=requestedIslands.size','expanded.zones.filter(zone=>zone.absolute!==true&&Number.isInteger(zone.islandIndex)&&requestedIslands.has(zone.islandIndex))','HRAFN_CAPTURE_ISLANDS',
   "scope: 'capture-batch'", "cameraMatching: 'same-runtime-camera-replay'", "selectedProfiles: ['coastline-light-depth-shadows']"
 ]) assert.ok(capture.includes(token),'Missing deterministic multi-zone A/B capture feature: '+token);
+assert.ok(capture.includes('const offshoreDistance=islandRadius*.3888;'),'Coastal capture must include the complete offshore waterline framing.');
+assert.ok(capture.includes('const cameraHeight=Math.max(8,islandRadius*.14);'),'Coastal capture must include the complete offshore waterline framing.');
+assert.ok(capture.includes('1.085R sand ring'),'Coastal capture must include the complete offshore waterline framing.');
 assert.match(capture,/width: 384, height: 832/);
 assert.match(capture,/deviceScaleFactor = 3\.75/);
 assert.match(capture,/isMobile: true, hasTouch: true/);
