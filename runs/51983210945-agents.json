@@ -1,0 +1,200 @@
+{
+  "schema": 1,
+  "project": "EL SIN NOMBRE",
+  "kind": "autonomous-specialist-agent-report",
+  "generatedAt": "2026-12-26T17:38:43.420Z",
+  "run": {
+    "id": "51983210945",
+    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/51983210945",
+    "commit": "b6c850ae6dfb83fdc82911ea8d8401506fe91278",
+    "ref": "refs/heads/fix/beach-depth-shadows-0410"
+  },
+  "summary": {
+    "inspectionLevel": "deep",
+    "phases": 12,
+    "passed": 0,
+    "failed": 3,
+    "skipped": 9,
+    "unknown": 0,
+    "evidenceMissing": [
+      "artifacts/player-startup/manifest.json",
+      "artifacts/texture-readiness-smoke/manifest.json",
+      "artifacts/structure-grounding/manifest.json",
+      "artifacts/custom-scene-captures/manifest.json"
+    ],
+    "faunaVerdict": null,
+    "faunaFailures": 0,
+    "invalidFaunaRasters": 0,
+    "warriors": null,
+    "civilians": null,
+    "hostileWarriors": null,
+    "missingNpcRosters": [
+      "warriors",
+      "civilians",
+      "hostileEntities"
+    ],
+    "nearbyWarriors": null,
+    "visibleGlbWarriors": null,
+    "invisibleWarriors": null,
+    "nearbyCivilians": null,
+    "invisibleCivilians": null
+  },
+  "agents": [
+    {
+      "id": "npc-performance",
+      "role": "Especialista de rendimiento",
+      "scope": [
+        "FPS",
+        "frame time",
+        "CPU/JavaScript",
+        "GPU when available",
+        "draw calls",
+        "startup"
+      ],
+      "status": "insufficient-data",
+      "findings": [],
+      "guardrail": "Never recommend lowering visual quality or removing gameplay systems as a first-line fix."
+    },
+    {
+      "id": "npc-visual-quality",
+      "role": "Especialista de calidad visual",
+      "scope": [
+        "water",
+        "foam",
+        "lighting",
+        "shadows",
+        "materials",
+        "textures",
+        "composition",
+        "visual regressions"
+      ],
+      "status": "insufficient-data",
+      "findings": [
+        {
+          "status": "visual-evidence-missing",
+          "message": "No se ha conectado al análisis el manifiesto visual de fauna ni el inventario bajo demanda de guerreros."
+        },
+        {
+          "status": "visual-judgement-pending",
+          "message": "La ausencia de fallos automáticos no equivale por sí sola a una revisión visual humana; se conservan las imágenes y sus métricas de raster para comprobarlas."
+        }
+      ],
+      "guardrail": "Do not change the art direction, materials, resolution or effects based only on a pixel-difference score."
+    },
+    {
+      "id": "npc-world-geometry",
+      "role": "Especialista de mundo y geometría",
+      "scope": [
+        "13 islands",
+        "terrain",
+        "shoreline",
+        "structures",
+        "grounding",
+        "floating/intersecting objects",
+        "textures readiness"
+      ],
+      "status": "insufficient-data",
+      "findings": [],
+      "guardrail": "Do not reposition, delete or rebuild world objects without object-level evidence and a regression capture."
+    },
+    {
+      "id": "npc-validation",
+      "role": "Especialista de pruebas y validación",
+      "scope": [
+        "startup",
+        "test contracts",
+        "phase results",
+        "artifacts",
+        "regression gates"
+      ],
+      "status": "issues-found",
+      "findings": [
+        {
+          "status": "failed-phase",
+          "phase": "Comparación gráfica móvil S26 Ultra ANTES/DESPUÉS + FPS — cuatro fases horarias",
+          "result": "failed",
+          "durationMs": 192953,
+          "error": "exit=1 signal=none"
+        },
+        {
+          "status": "failed-phase",
+          "phase": "Informe visual ANTES/DESPUÉS y mapas de diferencias",
+          "result": "failed",
+          "durationMs": 41,
+          "error": "exit=1 signal=none"
+        },
+        {
+          "status": "failed-phase",
+          "phase": "Guardar capturas en el historial del Inspector",
+          "result": "failed",
+          "durationMs": 0,
+          "error": "La captura A/B terminó con errores: Error: No hay zonas de captura para las islas solicitadas: 1.\n    at buildComparisonShots (file:///home/runner/work/Minimo-android/Minimo-android/scripts/hrafn-before-after.mjs:130:11)\n    at async file:///home/runner/work/Minimo-android/Minimo-android/scripts"
+        }
+      ],
+      "guardrail": "Skipped phases are not passes. Missing test evidence never counts as a successful validation."
+    }
+  ],
+  "tasks": [
+    {
+      "id": "investigate-scripts-hrafn-before-after-mjs",
+      "priority": "P1",
+      "owner": "npc-validation",
+      "title": "Investigar fase fallida: Comparación gráfica móvil S26 Ultra ANTES/DESPUÉS + FPS — cuatro fases horarias",
+      "evidence": "exit=1 signal=none",
+      "nextAction": "Reproducir la fase aislada, revisar sus logs y añadir una prueba de regresión antes de modificar el juego."
+    },
+    {
+      "id": "investigate-scripts-create-hrafn-ab-report-py",
+      "priority": "P1",
+      "owner": "npc-validation",
+      "title": "Investigar fase fallida: Informe visual ANTES/DESPUÉS y mapas de diferencias",
+      "evidence": "exit=1 signal=none",
+      "nextAction": "Reproducir la fase aislada, revisar sus logs y añadir una prueba de regresión antes de modificar el juego."
+    },
+    {
+      "id": "investigate-github-contents-api",
+      "priority": "P1",
+      "owner": "npc-validation",
+      "title": "Investigar fase fallida: Guardar capturas en el historial del Inspector",
+      "evidence": "La captura A/B terminó con errores: Error: No hay zonas de captura para las islas solicitadas: 1.\n    at buildComparisonShots (file:///home/runner/work/Minimo-android/Minimo-android/scripts/hrafn-before-after.mjs:130:11)\n    at async file:///home/runner/work/Minimo-android/Minimo-android/scripts",
+      "nextAction": "Reproducir la fase aislada, revisar sus logs y añadir una prueba de regresión antes de modificar el juego."
+    },
+    {
+      "id": "collect-warrior-visual-evidence",
+      "priority": "P2",
+      "owner": "npc-validation",
+      "title": "Recoger evidencia visual de todos los guerreros y aldeanos cercanos",
+      "evidence": "El informe de sesión no incluye getGameNpcVisualDiagnostics.",
+      "nextAction": "Ejecutar la inspección bajo demanda y conservar la imagen de la cámara del juego junto al inventario de cuerpos, mallas y animaciones."
+    },
+    {
+      "id": "collect-performance-evidence",
+      "priority": "P2",
+      "owner": "npc-performance",
+      "title": "Completar evidencia de rendimiento comparable",
+      "evidence": "No se ha localizado una métrica FPS válida en el manifiesto Hrafn.",
+      "nextAction": "Comprobar el contrato del perfilador y mantener separados los resultados emulados de los obtenidos en Adreno."
+    },
+    {
+      "id": "collect-visual-evidence",
+      "priority": "P2",
+      "owner": "npc-visual-quality",
+      "title": "Completar capturas visuales sincronizadas",
+      "evidence": "No se ha encontrado la lámina de escena esperada.",
+      "nextAction": "Repetir las cámaras y hora de captura; no inferir calidad visual de una ejecución sin imágenes."
+    }
+  ],
+  "autonomy": {
+    "evidenceCollection": "automatic",
+    "specialistAnalysis": "deterministic-evidence-rules",
+    "sourceCodeModification": false,
+    "deployment": false,
+    "note": "The specialists now consume the unified fauna raster manifest and on-demand warrior/civilian body inventory, create actor/view-specific repair tasks and retain their evidence. They do not write game source, lower quality or publish unvalidated repairs."
+  },
+  "limitations": [
+    "GitHub Actions Chromium/SwiftShader is a cloud test environment, not the physical Galaxy S26 Ultra Adreno GPU.",
+    "No judgement of visual quality is inferred from screenshot counts or pixel differences alone.",
+    "Unavailable metrics remain unknown; they are never fabricated as zero.",
+    "The specialist rules are not LLM agents. A model-backed external agent requires a separately configured provider credential and an approved usage budget."
+  ]
+}
