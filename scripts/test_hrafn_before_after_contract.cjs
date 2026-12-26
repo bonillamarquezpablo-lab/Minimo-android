@@ -37,21 +37,27 @@ assert.ok(capture.includes('const expectedWidth=Number(prepared.cameraReadback?.
 assert.ok(game.includes('captureCanvasBlob:()=>new Promise(resolve=>')&&game.includes("targetCanvas.toBlob(blob=>")&&game.includes('const gameRenderFrame=()=>{')&&game.includes('waitForCaptureFrame:()=>new Promise(resolve=>')&&game.includes('pauseForCapture:()=>{engine.stopRenderLoop()')&&game.includes('resumeAfterCapture:()=>{last=performance.now();engine.runRenderLoop(gameRenderFrame)'), 'The game must expose async PNG capture and pause/resume the existing Babylon render loop without changing scene quality.');
 assert.ok(buildSite.includes('named_frame_loop_marker = "const gameRenderFrame=()=>{')&&buildSite.includes('engine.runRenderLoop(gameRenderFrame);')&&buildSite.includes('frame_loop_marker = named_frame_loop_marker')&&buildSite.includes('html.count("engine.runRenderLoop(gameRenderFrame);") == 2'),'The site builder must preserve the reusable native Babylon callback and account for its initial registration plus capture-resume registration.');
 assert.match(capture,/typeof clock\.pause !== 'function'/);
-assert.ok(capture.includes('api.render();') &&
-  capture.includes("frameStrategy:'same-explicit-babylon-frame'") &&
-  capture.includes('renderPaused:false') &&
-  capture.indexOf('api.render();')>capture.indexOf('api.setWaterState({time:hour,tide})'),
-  'A/B capture must render one deterministic full-quality Babylon frame after matching camera, clock and water state on both builds.');
+assert.ok(capture.includes("typeof api.stop!=='function'||typeof api.render!=='function'||typeof api.captureCanvas!=='function'") &&
+  capture.includes('api.stop();') && capture.includes('api.render();') &&
+  capture.includes("typeof api.captureCanvasBlob==='function'") &&
+  capture.includes("frameStrategy:'shared-stop-render-canvas'") &&
+  capture.includes('data:image/png;base64,') &&
+  capture.includes('renderPaused:true') &&
+  capture.indexOf('api.stop();')<capture.indexOf('api.render();') &&
+  capture.indexOf('api.render();')<capture.indexOf('const dataUrl='),
+  'A/B capture must stop only the inspection page loop, render one full-quality Babylon frame, then read the same canvas in both legacy and current builds.');
 assert.equal(capture.split('api.render();').length-1,1,'The capture must request exactly one explicit scene render per image.');
-assert.doesNotMatch(capture,/prepareStaticCaptureFrame|api\.pauseForCapture\(\)|api\.resumeAfterCapture\(\)/,'Capture must not suspend the game loop or disable water reflections.');
-assert.ok(capture.includes("20000,label+' '+shot.zoneId+' '+phase.id+' lectura asíncrona del lienzo"),'The capture timeout must leave room for asynchronous PNG encoding.');
+assert.doesNotMatch(capture,/prepareStaticCaptureFrame|api\.pauseForCapture\(\)|api\.resumeAfterCapture\(\)/,'Capture must not use the legacy helper that removes reflection or the candidate-only loop scheduler.');
+assert.ok(capture.includes('const bytes=Buffer.from(prepared.dataUrl.slice(prefix.length),\'base64\')') &&
+  capture.includes('dimensions.width!==expectedWidth||dimensions.height!==expectedHeight'),
+  'The canvas PNG readback must preserve and verify its actual physical device resolution.');
 assert.ok(capture.includes('window.__ELSN_ATMOSPHERE_CONTROLS || window.__ELSN_ATMOSPHERE') &&
-  capture.includes("frameStrategy:'same-explicit-babylon-frame'") &&
-  capture.includes('api.render();') &&
-  capture.includes('renderPaused:false') &&
-  !capture.includes('requestAnimationFrame(()=>requestAnimationFrame') &&
-  !capture.includes('api.pauseForCapture()') && !capture.includes('api.resumeAfterCapture()'),
-  'Legacy and current builds must use the same single explicit full-quality Babylon frame without pausing rendering or disabling reflections.');
+  capture.includes("frameStrategy:'shared-stop-render-canvas'") &&
+  capture.includes('api.stop();') && capture.includes('api.render();') &&
+  capture.includes('api.captureCanvas()') &&
+  !capture.includes('page.screenshot(') &&
+  !capture.includes('Page.captureScreenshot'),
+  'Legacy and current builds must use the same deterministic game-canvas readback, not a continuously composited screenshot.');
 assert.match(capture,/await page\.waitForTimeout\(120\)/);
 assert.match(capture,/if\(shots\.length>120\)/);
 assert.match(capture,/beforeRevision===afterRevision/);
