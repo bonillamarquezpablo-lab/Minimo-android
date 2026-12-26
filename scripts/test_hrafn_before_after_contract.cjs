@@ -17,7 +17,8 @@ for(const token of [
   'api.setWaterState({time:hour,tide})','api.sceneViewSnapshot()','cameraVerified',
   'scripts/scene-capture-plan.json','framesPerBuild','manifest.zones',
   "focus:'coast'",'const shoreRadius=Math.max(4,islandRadius*.90),shoreAngle=Math.PI/4','zone.radiusMeters=12;','zone.cameraDistanceMeters=8',
-  "zone.label=(zone.label||request.label||request.id)+' — costa'"
+  "zone.label=(zone.label||request.label||request.id)+' — costa'",
+  "scope: 'capture-batch'", "cameraMatching: 'same-runtime-camera-replay'", "selectedProfiles: ['coastline-light-depth-shadows']"
 ]) assert.ok(capture.includes(token),'Missing deterministic multi-zone A/B capture feature: '+token);
 assert.match(capture,/width: 384, height: 832/);
 assert.match(capture,/deviceScaleFactor = 3\.75/);
@@ -51,6 +52,9 @@ assert.match(report,/ANTES/);
 assert.match(report,/DESPUÉS/);
 assert.match(report,/zone_id/);
 assert.match(report,/preview_dir/);
+for(const token of ['phase_previews = {"before": {}, "after": {}, "difference": {}}','phase_filename = zone_id + "-" + phase_id + "-" + kind + ".jpg"','quality=90','zone["phasePreviews"] = phase_previews']) {
+  assert.ok(report.includes(token),'The A/B report must export full-resolution phase assets for the Inspector gallery: '+token);
+}
 for(const token of [
   'scripts/hrafn-before-after.mjs','scripts/create_hrafn_ab_report.py','HRAFN_BEFORE_URL',
   'HRAFN_AFTER_URL','artifacts/hrafn-before-after/report.md','Comparación gráfica móvil S26 Ultra'
