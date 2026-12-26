@@ -2,11 +2,11 @@
   "schema": 1,
   "project": "EL SIN NOMBRE",
   "kind": "autonomous-specialist-agent-report",
-  "generatedAt": "2026-12-26T18:06:06.362Z",
+  "generatedAt": "2026-12-26T18:07:19.960Z",
   "run": {
-    "id": "51982074748",
-    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/51982074748",
-    "commit": "3bc175a1ac0417699c8f0ea5744105d2c93d9bd8",
+    "id": "51982427802",
+    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/51982427802",
+    "commit": "405b2dbc1494b249052800b19b82243dabf0b8ed",
     "ref": "refs/heads/fix/beach-depth-shadows-0410"
   },
   "summary": {
@@ -63,7 +63,7 @@
       "findings": [
         {
           "metric": "sceneCaptures",
-          "value": 40,
+          "value": 39,
           "unit": "captures"
         },
         {
@@ -170,49 +170,49 @@
           "status": "failed-phase",
           "phase": "Texturas, carga y preparación de cámara",
           "result": "failed",
-          "durationMs": 151816,
+          "durationMs": 142160,
           "error": "exit=2 signal=none"
         },
         {
           "status": "failed-phase",
           "phase": "Cimentación, estructuras y simulación de reparación en entorno desechable",
           "result": "failed",
-          "durationMs": 90166,
+          "durationMs": 84895,
           "error": "exit=2 signal=none"
         },
         {
           "status": "failed-phase",
           "phase": "Referencias costeras, agua, visibilidad y capturas de entorno",
           "result": "failed",
-          "durationMs": 110695,
+          "durationMs": 97261,
           "error": "exit=1 signal=none"
         },
         {
           "status": "failed-phase",
           "phase": "Inventario completo, identidades y cámaras desde el agua",
           "result": "timed_out",
-          "durationMs": 1207110,
+          "durationMs": 1207111,
           "error": "Exceeded phase timeout of 1200000 ms. The child did not close after SIGKILL."
         },
         {
           "status": "failed-phase",
           "phase": "Lámina de referencias costeras",
           "result": "failed",
-          "durationMs": 50,
+          "durationMs": 46,
           "error": "exit=1 signal=none"
         },
         {
           "status": "failed-phase",
           "phase": "Comparación gráfica móvil S26 Ultra ANTES/DESPUÉS + FPS — cuatro fases horarias",
           "result": "failed",
-          "durationMs": 273124,
+          "durationMs": 224439,
           "error": "exit=1 signal=none"
         },
         {
           "status": "failed-phase",
           "phase": "Informe visual ANTES/DESPUÉS y mapas de diferencias",
           "result": "failed",
-          "durationMs": 53,
+          "durationMs": 44,
           "error": "exit=1 signal=none"
         },
         {
