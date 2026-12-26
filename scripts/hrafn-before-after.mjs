@@ -98,10 +98,9 @@ async function captureZoneFrame(page, shot, phase, label) {
     return {clockState,cameraReadback,cameraVerified,frameReady,renderPaused:false,frameStrategy:'same-live-render-loop-two-raf'};
   }, {camera:shot.camera,hour:phase.hour,tide:shot.tide||'natural'}), 30000, label+' '+shot.zoneId+' '+phase.id+' preparación y congelación del fotograma');
 
-  try {
-    // The full-resolution frame is now static; the browser can read it without
-    // competing against the 3D render loop or lowering the scene quality.
-    await page.waitForTimeout(120);
+  // Camera and atmosphere time are fixed. Keep the ordinary Babylon loop live
+  // in both builds so the compositor presents the same capture path and reflections.
+  await page.waitForTimeout(120);
     const expectedWidth=Number(prepared.cameraReadback?.viewport?.width);
     const expectedHeight=Number(prepared.cameraReadback?.viewport?.height);
     const pngDimensions=value=>{
@@ -170,16 +169,7 @@ async function captureZoneFrame(page, shot, phase, label) {
     if(!valid(bytes)||finalDimensions.width!==expectedWidth||finalDimensions.height!==expectedHeight){
       throw new Error(label+' '+shot.zoneId+' '+phase.id+': no se obtuvo un PNG válido a resolución completa. Navegador: '+(screenshotError||'sin imagen válida')+'. Canvas: '+(canvasReadbackError||'sin lectura válida')+'. CDP: '+(compositorError||'sin imagen válida')+'.');
     }
-    return {bytes,method,width:finalDimensions.width,height:finalDimensions.height,canvasReadbackError,screenshotError,...prepared};
-  } finally {
-    if(prepared.renderPaused){
-      await page.evaluate(()=>{
-        const api=window.__ELSN_TEST__;
-        if(api&&typeof api.resumeAfterCapture==='function')return api.resumeAfterCapture();
-        return false;
-      }).catch(()=>null);
-    }
-  }
+  return {bytes,method,width:finalDimensions.width,height:finalDimensions.height,canvasReadbackError,screenshotError,...prepared};
 }
 async function buildComparisonShots(page) {
   const runtime = await page.evaluate(() => {
