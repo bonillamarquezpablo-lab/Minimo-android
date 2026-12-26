@@ -149,17 +149,17 @@ async function buildComparisonShots(page) {
       const island=runtime.islands[zone.islandIndex];
       const islandRadius=Number(island?.r);
       if(!Number.isFinite(islandRadius)||islandRadius<=0)throw new Error('No hay radio válido para encuadrar la costa de '+request.id+'.');
-      // Put the target on the sandy shoreline and the camera just offshore,
-      // looking back across the wet/dry sand, foam and shallow-water band.
-      const shoreRadius=Math.max(4,islandRadius*.90),shoreAngle=Math.PI/4;
+      // Aim from outside the complete beach ring (its seaward edge reaches
+      // 1.085 × island radius) back across open water, foam and wet/dry sand.
+      const shoreRadius=Math.max(4,islandRadius*.95),shoreAngle=Math.PI/4;
       zone.center={
         x:Number((Math.sin(shoreAngle)*shoreRadius).toFixed(3)),
         y:Number(zone.center?.y)||2.2,
         z:Number((Math.cos(shoreAngle)*shoreRadius).toFixed(3))
       };
-      zone.radiusMeters=12;
-      zone.cameraDistanceMeters=8;
-      zone.label=(zone.label||request.label||request.id)+' — costa';
+      zone.radiusMeters=Math.max(14,islandRadius*.54);
+      zone.cameraDistanceMeters=Math.max(16,islandRadius*.60);
+      zone.label=(zone.label||request.label||request.id)+' — costa desde mar abierto';
     }
     const zoneRecord={id:request.id,label:zone.label||request.label||request.id,islandIndex:zone.islandIndex??null,phases:[]};
     for(const phase of phases){
@@ -167,6 +167,20 @@ async function buildComparisonShots(page) {
       const created=createZoneInspectionShots(phaseRequest,runtime.islands,[]);
       const shot=created.shots[0];
       if(!shot)throw new Error('No se pudo crear una cámara de comparación para '+request.id+' · '+phase.id);
+      // The near-zone planner previously stopped inside the 1.085R sand ring,
+      // so the frame showed only dry beach. Move the camera to 1.34R and raise
+      // it enough to retain the waterline, foam and inland shadow detail.
+      if(Number.isInteger(zone.islandIndex)&&!zone.absolute){
+        const target=shot.worldTarget;
+        const offshoreDistance=islandRadius*.3888;
+        const cameraHeight=Math.max(8,islandRadius*.14);
+        shot.camera={
+          x:Number((target.x+Math.sin(shoreAngle)*offshoreDistance).toFixed(3)),
+          y:Number((target.y+cameraHeight).toFixed(3)),
+          z:Number((target.z+Math.cos(shoreAngle)*offshoreDistance).toFixed(3)),
+          targetX:target.x,targetY:target.y,targetZ:target.z
+        };
+      }
       shots.push({...shot,zoneId:request.id,zoneLabel:zoneRecord.label,islandIndex:zone.islandIndex??null,phaseId:phase.id,hour:phase.hour});
       zoneRecord.phases.push({id:phase.id,hour:phase.hour,before:null,after:null,comparison:null});
     }
