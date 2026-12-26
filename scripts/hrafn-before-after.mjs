@@ -448,6 +448,10 @@ try {
   manifest.zones = comparisonPlan.zones;
   manifest.capturePlan = {
     source: 'scripts/scene-capture-plan.json',
+    scope: 'capture-batch',
+    selectedIslands: [...new Set(comparisonPlan.zones.map(zone => zone.islandIndex).filter(Number.isInteger).map(index => index + 1))].sort((a,b)=>a-b),
+    selectedProfiles: ['coastline-light-depth-shadows'],
+    cameraMatching: 'same-runtime-camera-replay',
     zones: comparisonPlan.zones.length,
     phasesPerZone: phases.length,
     viewsPerZoneAndPhase: 1,
