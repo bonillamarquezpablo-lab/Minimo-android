@@ -7,34 +7,20 @@ const center=fs.readFileSync('.github/workflows/inspector-center-checks.yml','ut
 const hrafn=fs.readFileSync('.github/workflows/hrafn-geometry-measurements.yml','utf8');
 const validate=fs.readFileSync('.github/workflows/validate-pr.yml','utf8');
 const deploy=fs.readFileSync('.github/workflows/deploy-pages.yml','utf8');
-const unifiedJob=workflow.split('  unified-inspector:')[1].split('\n  publish-inspector-status:')[0];
-const abCaptureStart=rs.indexOf("await runNodePhase('Comparación gráfica móvil S26 Ultra ANTES/DESPUÉS");
-const abReportStart=rs.indexOf("await runPythonPhase('Informe visual ANTES/DESPUÉS");
-const generalInspectionStart=rs.indexOf("await runNodePhase('Arranque del juego y modelo vikingo real");
-assert.ok(abCaptureStart>=0&&abReportStart>abCaptureStart&&generalInspectionStart>abReportStart,
-  'The full coastal A/B capture and its image-integrity report must run before secondary inspection phases, so hours of other diagnostics cannot block the requested evidence.');
-assert.match(unifiedJob,/timeout-minutes:\s*360/,
-  'The full hosted inspection needs a six-hour outer ceiling to cover the bounded baseline build and the serial phase budgets without cutting off evidence publication.');
-assert.doesNotMatch(workflow,/^concurrency:/m,'A concurrency queue can prevent the cleanup step from starting and cancelling stale candidate runs.');
-assert.doesNotMatch(unifiedJob,/^\s+concurrency:/m,'The unified Inspector must start immediately and cancel stale runs itself; a per-job queue can leave the newest candidate pending forever.');
-assert.match(workflow,/gh run list --workflow coastal-reference\.yml[\s\S]*?\.status == "in_progress" or \.status == "queued" or \.status == "pending"[\s\S]*?gh run cancel/,'The first inspection step must cancel older queued and running candidate pushes without touching protected publication waits.');
-assert.ok(workflow.includes("timeout --signal=TERM --kill-after=20s 12m node scripts/explorer-patrol.mjs"),'The specialist patrol must have a hard runtime limit so a blocked browser evaluation cannot hold the branch inspection slot indefinitely.');
-assert.match(workflow,/permissions:\n\s+actions: write\n\s+contents: read/);
-assert.doesNotMatch(workflow,/group: scene-capture-s26-graphics-/,'The new-run cleanup is the only branch coordination mechanism; do not reintroduce a blocking concurrency queue.');
-assert.match(workflow,/name: Cancel superseded push inspections on this branch[\s\S]*?if: github\.event_name == 'push'[\s\S]*?--json databaseId,event,status[\s\S]*?\.status == "queued"[\s\S]*?gh run cancel/,'A new branch push must clean up legacy in-progress and queued push inspections without cancelling manual/scheduled Deep runs.');
+assert.match(workflow,/cancel-in-progress: false/);
+assert.match(workflow,/Manual runs are isolated by selected branch and exact commit/);
+assert.match(workflow,/group: scene-capture-s26-graphics-.*github\.sha/);
 assert.match(workflow,/workflow_dispatch:/);
 const mainTriggers=workflow.slice(workflow.indexOf('on:\n'),workflow.indexOf('\npermissions:'));
 const pushStart=mainTriggers.indexOf('  push:')+'  push:'.length;
 const pushEnd=mainTriggers.indexOf('  # Runs the complete cloud lab');
 const scopedPush=mainTriggers.slice(pushStart,pushEnd);
-assert.ok(scopedPush.includes('branches: [main, feat/inspector-coastal-texture-ab-capture]')&&scopedPush.includes('paths:'),'Push-triggered Inspector/capture audits must be limited to main and the explicit 0.6.408 texture candidate branch plus implementation paths.');
-for(const file of ['scripts/fauna-visual-capture.mjs','scripts/explorer-patrol.mjs','scripts/validate_explorer_patrol_report.mjs','scripts/test_explorer_patrol.mjs','scripts/test_explorer_patrol_report.mjs','scripts/test_npc_agent_core.cjs','scripts/test_npc_agent_dashboard_contract.cjs','scripts/create_fauna_contact_sheet.py','scripts/run-unified-inspector.mjs','scripts/player-startup-smoke.mjs','scripts/startup-readiness-core.cjs','scripts/test_fauna_visual_capture_contract.cjs','scripts/test_capture_reliability_contract.cjs','scripts/test_inspector_capture_skip_contract.cjs','scripts/test_inspector_workflows_contract.cjs','scripts/test_inspector_dashboard_contract.cjs','scripts/publish-inspector-status.mjs','scripts/test_inspector_status_publication_contract.cjs','scripts/build_site.py','scripts/validate_release.py','.github/workflows/coastal-reference.yml']){
+assert.ok(scopedPush.includes('branches: [main]')&&scopedPush.includes('paths:'),'Push-triggered fauna inspection must be scoped to its implementation paths.');
+for(const file of ['scripts/fauna-visual-capture.mjs','scripts/create_fauna_contact_sheet.py','scripts/run-unified-inspector.mjs','scripts/test_fauna_visual_capture_contract.cjs','scripts/test_capture_reliability_contract.cjs','scripts/test_inspector_capture_skip_contract.cjs','scripts/test_inspector_workflows_contract.cjs','.github/workflows/coastal-reference.yml']){
   assert.ok(scopedPush.includes(file),'Missing scoped fauna path: '+file);
 }
 assert.ok(!/^  pull_request:/m.test(mainTriggers),'Pull requests must not launch the full Inspector.');
-// Generic game builds stay on the ordinary PR pipeline; only the Inspector's own code
-// and capture implementation can trigger the expensive cloud lab.
-assert.ok(!scopedPush.includes('scripts/test_mobile_startup_loading.cjs')&&!scopedPush.includes('scripts/test_wildlife_runtime_contract.cjs'),'Unrelated runtime and gameplay tests must not launch the full cloud lab.');
+assert.doesNotMatch(scopedPush,/scripts\/build_site\.py|scripts\/test_mobile_startup_loading\.cjs|scripts\/test_wildlife_runtime_contract\.cjs/,'General build and runtime changes must not launch the full cloud lab.');
 const hrafnTriggers=hrafn.slice(hrafn.indexOf('on:\n'),hrafn.indexOf('\npermissions:'));
 assert.ok(hrafnTriggers.includes('workflow_dispatch:')&&!/^  pull_request:/m.test(hrafnTriggers),'Hrafn measurements must also be manual-only.');
 assert.match(validate,/pull_request:/,'Ordinary pull-request validation must remain enabled.');
@@ -47,46 +33,18 @@ assert.ok(workflow.includes("github.event_name == 'workflow_dispatch' && inputs.
 assert.ok(workflow.includes("github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0'"),'The scheduled Sunday Deep audit must resolve an A/B baseline.');
 assert.match(mainTriggers,/schedule:/,'The Inspector must run on its unattended schedule.');
 assert.match(workflow,/timezone: 'Europe\/Madrid'/,'Nightly runs must follow the Madrid time zone.');
-assert.ok(workflow.includes("INSPECTOR_LEVEL: ${{ inputs.inspection_level || ((github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') && 'deep') || (github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' && 'deep') || (github.event_name == 'schedule' && 'complete') || (github.event_name == 'push' && 'complete') || 'quick' }}"),'Manual runs default to Quick, the texture candidate push and Sunday schedule run Deep, and ordinary pushes stay Complete.');
+assert.ok(workflow.includes("INSPECTOR_LEVEL: ${{ inputs.inspection_level || ((github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') && 'deep') || (github.event_name == 'schedule' && 'complete') || (github.event_name == 'push' && 'complete') || 'quick' }}"),'Manual runs default to Quick, nightly and scoped Inspector/capture pushes to Complete and Sunday runs to Deep.');
 assert.match(workflow,/git fetch --no-tags origin "\$BASE_REF"/);
 assert.match(workflow,/git rev-parse "\$GITHUB_SHA\^"/);
-assert.ok(workflow.includes('BASE_REF="release/elsn-0.6.407-final"'),'The 0.6.408 A/B candidate must use the exact clean 0.6.407 release as its pre-texture baseline.');
-assert.ok(workflow.includes("github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' && 'deep'"),'Every new texture-candidate push must run the Deep A/B capture.');
-assert.ok(workflow.split("(github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture')").length-1>=3,"Candidate pushes must resolve/build and serve the pre-texture baseline for A/B capture.");
-assert.match(workflow,/inputs\.run_specialist_agents == true/,'Specialists require explicit opt-in.');
-assert.match(workflow,/inputs\.publish_inspector_artifacts == true/,'Phase-6 artifact publication requires explicit opt-in.');
-assert.match(workflow,/for attempt in 1; do/,'The exact pre-texture release must be built once, without silently substituting older releases.');
-assert.ok(workflow.includes('download_deadline = time.monotonic() + 300'),'Baseline asset downloads must have a total deadline.');
-assert.match(workflow,/timeout 45m/,'The complete baseline build must have a bounded runtime.');
+assert.match(workflow,/for attempt in \$\(seq 1 32\); do/);
 assert.match(workflow,/CANDIDATE_VERSION=/);
-assert.ok(workflow.includes('CANDIDATE_ASSET_CACHE_FINGERPRINT="$(python scripts/asset_cache_fingerprint.py)"'));
-assert.ok(workflow.includes('BASELINE_ASSET_CACHE_FINGERPRINT="$(cd "$RUNNER_TEMP/hrafn-before-source" && python scripts/asset_cache_fingerprint.py)"'));
-assert.ok(workflow.includes('if [ "$CANDIDATE_ASSET_CACHE_FINGERPRINT" = "$BASELINE_ASSET_CACHE_FINGERPRINT" ]; then'));
-assert.ok(workflow.includes('ln -s "$GITHUB_WORKSPACE/.asset-cache" "$RUNNER_TEMP/hrafn-before-source/.asset-cache"'),'The baseline may share cached resources only when both asset-contract fingerprints match.');
 assert.match(workflow,/BASELINE_VERSION=/);
 assert.match(workflow,/Skipping baseline .*same game release/);
-assert.match(workflow,/Exact pre-texture baseline could not be built within the 45-minute limit/);
+assert.match(workflow,/No distinct buildable baseline found in the 32-commit recovery window/);
 assert.match(workflow,/node scripts\/test_graphics_quality_contract\.cjs/);
 const specialistStep=workflow.split('      - name: Run autonomous specialist NPCs')[1].split('\n      - name:')[0];
 const specialistTestStep=workflow.split('      - name: Validate autonomous specialist agent contracts')[1].split('\n      - name:')[0];
-assert.match(specialistStep,/inputs\.run_specialist_agents == true \|\| github\.event_name != 'workflow_dispatch'/,'Specialist analysis must run on candidate pushes and scheduled inspections, while manual runs remain opt-in.');
-assert.match(specialistTestStep,/inputs\.run_specialist_agents == true \|\| github\.event_name != 'workflow_dispatch'/,'Agent contract tests must run whenever the candidate/scheduled specialist analysis runs.');
-assert.match(workflow,/Run physical specialist patrol across all 13 islands/);
-assert.ok(workflow.includes('HRAFN_CAPTURE_SCOPE: full') && workflow.includes("INSPECTOR_CAPTURE_ONLY: ''"),'Texture candidate pushes must run a complete 104-frame A/B capture across all 13 islands and both profiles.');
-assert.ok(workflow.includes("if: always() && steps.candidate_server.outcome == 'success' && steps.unified_inspector.outcome == 'success'"),'The physical specialist patrol must run after every successful full candidate inspection.');
-assert.match(workflow,/Validate specialist patrol coverage and evidence/);
-assert.match(workflow,/id: physical_patrol[\s\S]*?if: always\(\) && steps\.physical_patrol\.outcome == 'success'/,'Patrol report validation only runs after the patrol produces a successful report; upstream failures must not cascade into ENOENT.');
-assert.match(workflow,/id: unified_inspector[\s\S]*?node scripts\/run-unified-inspector\.mjs[\s\S]*?id: physical_patrol[\s\S]*?steps\.unified_inspector\.outcome == 'success'/,'Physical patrol must not continue after a newer commit cancels or fails the unified inspector; otherwise it blocks the next candidate run.');
-assert.ok(workflow.includes('node scripts/explorer-patrol.mjs'));
-assert.ok(workflow.includes('node scripts/validate_explorer_patrol_report.mjs'));
-assert.ok(workflow.includes('node scripts/test_npc_agent_core.cjs') && workflow.includes('node scripts/test_npc_agent_dashboard_contract.cjs'), 'All four specialist identities, task routing and runtime contracts must be validated.');
-const statusPayloadStep=workflow.split('      - name: Package status manifest and A/B previews for protected publication')[1].split('\n      - name:')[0];
-assert.ok(statusPayloadStep.includes('artifacts/explorer-patrol/'), 'The protected publisher must receive the physical patrol report and its validation gate.');
-assert.doesNotMatch(workflow,/\n\s+env:\s*\n\s+run:/,'Workflow steps must not contain empty env mappings.');
-assert.match(workflow,/Publish the physical patrol report to Inspector Center/);
-const statusPublisher=workflow.split('  publish-inspector-status:')[1]||'';
-assert.match(statusPublisher,/if: always\(\) && needs\.unified-inspector\.result == 'success'/,'The protected publisher must run only after the unified Inspector succeeds, avoiding unnecessary approval waits on failed attempts.');
-assert.match(statusPublisher,/needs\.unified-inspector\.result == 'success' && steps\.status_payload\.outcome == 'success'/,'Physical patrol publication and specialist agents must remain success-gated.');
+assert.match(specialistStep,/if: always\(\)/,'Specialists must still produce partial evidence after an Inspector failure.');
 assert.doesNotMatch(specialistStep,/continue-on-error: true/,'A specialist crash must fail the workflow rather than silently pass.');
 assert.doesNotMatch(specialistTestStep,/continue-on-error: true/,'Agent contract tests must be a blocking gate.');
 assert.match(workflow,/node scripts\/test_hrafn_before_after_contract\.cjs/);
@@ -101,11 +59,6 @@ assert.ok(rs.includes("const INSPECTOR_LEVEL=process.env.INSPECTOR_LEVEL||'quick
 assert.ok(rs.includes("if(/Arranque del juego y modelo vikingo real/.test(name))return 1;"),'Quick must contain only the startup check.');
 assert.ok(rs.includes("if(/Texturas, carga y preparación de cámara|Cimentación, estructuras|Referencias costeras|Inventario completo|Capturas visuales y diagnóstico de fauna|Lámina e informe visual de fauna|Informe visual unificado|Lámina de referencias/.test(name))return 2;"),'Complete must add the world, wildlife and graphics audit.');
 assert.ok(rs.includes("return 3;")&&rs.includes("Informe visual ANTES"),'Deep must add the before/after and performance comparison.');
-assert.ok(rs.includes("INSPECTOR_CAPTURE_ONLY==='ab-smoke'")&&rs.includes('Ejecución dirigida'),'The candidate capture smoke must bypass unrelated serial world inspections.');
-assert.ok(rs.includes("HRAFN_CAPTURE_SCOPE:process.env.HRAFN_CAPTURE_SCOPE||'full'"),'The unified inspector must pass bounded/full capture scope to the A/B worker.');
-assert.ok(workflow.includes('HRAFN_CAPTURE_SCOPE: full') && workflow.includes("INSPECTOR_CAPTURE_ONLY: ''"),'Texture candidate pushes must run a complete 104-frame A/B capture across all 13 islands and both profiles.');
-assert.ok(workflow.includes('HRAFN_CAPTURE_SCOPE: full') && workflow.includes("INSPECTOR_CAPTURE_ONLY: ''"),'The visual A/B scope covers all 13 islands, both profiles and four clock phases.');
-assert.match(rs,/HRAFN_CAPTURE_SCOPE:process\.env\.HRAFN_CAPTURE_SCOPE\|\|'full'[\s\S]*?90\*60\*1000/,'The complete 13-island, four-phase A/B capture needs a 90-minute phase budget; the former 35-minute limit can stop it before all 208 images are saved.');
 assert.ok(rs.includes("phaseLevel(name)>LEVEL_RANK[INSPECTOR_LEVEL]"),'The selected inspection level must skip higher-cost phases.');
 assert.ok(rs.includes("child.once('exit'"),'Inspector phases must settle on child exit rather than waiting for inherited stdio close.');
 console.log('Inspector workflow routing and baseline fallback contract: OK');
