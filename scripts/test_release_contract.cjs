@@ -356,7 +356,7 @@ assert.ok(unifiedRecorder.includes('largestVisibleMeshes') && unifiedRecorder.in
 assert.ok(unifiedRecorder.includes('compactActors') && unifiedRecorder.includes('pendingCount: number(textures.pendingCount)'),"Completed match reports must retain compact NPC, animation and texture-readiness evidence.");
 assert.ok(unifiedInspector.includes('function renderWorldEvidence(world)') && unifiedInspector.includes('function renderCorrelations(report, values)'),"The unified report must explain world geometry and cross-correlate performance evidence.");
 assert.ok(unifiedInspector.includes('function reportComparison(current, previous)') && unifiedInspector.includes('reports[1]||null'),"The unified report must compare the latest session with the previous saved session.");
-assert.ok(unifiedInspectorHtml.includes('unified-workbench.css?v=35') && unifiedInspectorHtml.includes('unified-workbench.js?v=31'),"The Inspector Center must load the updated integrated workbench assets.");
+assert.ok(unifiedInspectorHtml.includes('unified-workbench.css?v=36') && unifiedInspectorHtml.includes('unified-workbench.js?v=31'),"The Inspector Center must load the updated integrated workbench assets.");
 assert.ok(unifiedInspector.includes('move(sections.get("comparativa"),"wbCaptureComparisonSlot")') && unifiedInspectorHtml.includes("<h3>Comparar versiones</h3>") && unifiedInspectorHtml.includes('id="compareDownloadBefore"'),"The Capturas tab must host its single before/after laboratory rather than the live-game launcher.");
 assert.ok(!unifiedInspector.includes("data-wb-go-partida") && !unifiedInspector.includes("wbCaptureGallerySlot"),"Capturas must not offer a game launcher or manual gameplay screenshot gallery.");
 assert.ok(unifiedInspector.includes("elsn-inspector-session-report") && unifiedInspector.includes("elsn-inspector-live-reports") && unifiedInspector.includes("wbLiveSessionReport"),"The main session report must be generated and saved directly from a measured Inspector gameplay session.");
@@ -375,7 +375,7 @@ assert.ok(unifiedInspector.includes('La patrulla utilizó') || npcCoreWithIntell
 assert.ok(unifiedInspector.includes('function buildSpecialistIntelligence(report, rememberResults, historicalReports)') && unifiedInspector.includes('api.remember'),"Session diagnoses must be connected to persistent specialist memory.");
 assert.ok(unifiedInspector.includes('renderSpecialistIntelligence(intelligence)') && unifiedInspector.includes('wbSpecialistCards'),"The unified session report must show the four specialists in a plain-language panel.");
 assert.ok(npcCoreWithIntelligence.includes('automaticWorldChanges: false') && npcCoreWithIntelligence.includes('automaticCodeChanges: false'),"Local autonomy must remain read-only until a repair is explicitly approved.");
-assert.ok(unifiedInspectorHtml.includes('unified-workbench.css?v=35') && unifiedInspectorHtml.includes('unified-workbench.js?v=31'),"The specialist report must load the current uncached workbench assets.");
+assert.ok(unifiedInspectorHtml.includes('unified-workbench.css?v=36') && unifiedInspectorHtml.includes('unified-workbench.js?v=31'),"The specialist report must load the current uncached workbench assets.");
 assert.ok(unifiedInspectorCss.includes('.wb-specialist-grid') && unifiedInspectorCss.includes('.wb-specialist-location'),"Specialist findings and measured world coordinates must be readable on mobile.");
 
 new (require('node:vm').Script)(unifiedInspector,{filename:'inspector/unified-workbench.js'});
@@ -451,6 +451,6 @@ assert.ok(startupGate.includes("id:'initial-view'")&&
 assert.ok(unifiedInspectorHtml.includes('diagnostic-triage-core.js?v=1') &&
   unifiedInspectorHtml.indexOf('diagnostic-triage-core.js?v=1') < unifiedInspectorHtml.indexOf('../scripts/npc-agent-core.js') &&
   unifiedInspectorHtml.includes('npc-agents.js?v=4') &&
-  unifiedInspectorHtml.includes('unified-workbench.css?v=35') &&
+  unifiedInspectorHtml.includes('unified-workbench.css?v=36') &&
   unifiedInspectorHtml.includes('unified-workbench.js?v=31'),
   "The Inspector must load the shared triage core before its agents and use current versioned assets.");
