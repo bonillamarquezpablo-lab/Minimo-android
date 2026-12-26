@@ -141,7 +141,7 @@ async function captureZoneFrame(page, shot, phase, label) {
       session=await withTimeout(page.context().newCDPSession(page),5000,'CDP session creation');
       const shotResult=await withTimeout(session.send('Page.captureScreenshot',{
         format:'png',fromSurface:true,captureBeyondViewport:false,optimizeForSpeed:true
-      }),20000,label+' '+shot.zoneId+' '+phase.id+' compositor CDP fallback');
+      }),20000,label+' '+shot.zoneId+' '+phase.id+' compositor fallback via CDP');
       const cdpBytes=Buffer.from(shotResult.data||'','base64');
       const dimensions=pngDimensions(cdpBytes);
       if(valid(cdpBytes)&&dimensions.width===expectedWidth&&dimensions.height===expectedHeight){
