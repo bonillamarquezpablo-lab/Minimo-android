@@ -2,11 +2,11 @@
   "schema": 1,
   "project": "EL SIN NOMBRE",
   "kind": "autonomous-specialist-agent-report",
-  "generatedAt": "2026-12-26T18:04:49.723Z",
+  "generatedAt": "2026-12-26T18:05:44.545Z",
   "run": {
-    "id": "51982119126",
-    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/51982119126",
-    "commit": "dc94bd33ada065212a5737c250d7fd2a37ecad31",
+    "id": "51982341317",
+    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/51982341317",
+    "commit": "be283bb4ea57378f5205562c3fb226d5edf15b61",
     "ref": "refs/heads/fix/beach-depth-shadows-0410"
   },
   "summary": {
@@ -170,49 +170,49 @@
           "status": "failed-phase",
           "phase": "Texturas, carga y preparación de cámara",
           "result": "failed",
-          "durationMs": 143546,
+          "durationMs": 143468,
           "error": "exit=2 signal=none"
         },
         {
           "status": "failed-phase",
           "phase": "Cimentación, estructuras y simulación de reparación en entorno desechable",
           "result": "failed",
-          "durationMs": 95222,
+          "durationMs": 88266,
           "error": "exit=2 signal=none"
         },
         {
           "status": "failed-phase",
           "phase": "Referencias costeras, agua, visibilidad y capturas de entorno",
           "result": "failed",
-          "durationMs": 85845,
+          "durationMs": 88863,
           "error": "exit=1 signal=none"
         },
         {
           "status": "failed-phase",
           "phase": "Inventario completo, identidades y cámaras desde el agua",
           "result": "timed_out",
-          "durationMs": 1207111,
+          "durationMs": 1207110,
           "error": "Exceeded phase timeout of 1200000 ms. The child did not close after SIGKILL."
         },
         {
           "status": "failed-phase",
           "phase": "Lámina de referencias costeras",
           "result": "failed",
-          "durationMs": 45,
+          "durationMs": 41,
           "error": "exit=1 signal=none"
         },
         {
           "status": "failed-phase",
           "phase": "Comparación gráfica móvil S26 Ultra ANTES/DESPUÉS + FPS — cuatro fases horarias",
           "result": "failed",
-          "durationMs": 227497,
+          "durationMs": 217654,
           "error": "exit=1 signal=none"
         },
         {
           "status": "failed-phase",
           "phase": "Informe visual ANTES/DESPUÉS y mapas de diferencias",
           "result": "failed",
-          "durationMs": 46,
+          "durationMs": 43,
           "error": "exit=1 signal=none"
         },
         {
@@ -220,7 +220,7 @@
           "phase": "Guardar capturas en el historial del Inspector",
           "result": "failed",
           "durationMs": 0,
-          "error": "La captura A/B terminó con errores: Error: before graphics telemetry sample exceeded 10000 ms\n    at Timeout.<anonymous> (file:///home/runner/work/Minimo-android/Minimo-android/scripts/hrafn-before-after.mjs:21:41)\n    at listOnTimeout (node:internal/timers:585:17)\n    at process.processTimers ("
+          "error": "La captura A/B terminó con errores: Error: inspecc-48c0-near-01-s0-natural: falta x. debe ser un número válido.\n    at finite (file:///home/runner/work/Minimo-android/Minimo-android/scripts/scene-capture-inspection.mjs:10:39)\n    at validateCamera (file:///home/runner/work/Minimo-android/Minimo-"
         },
         {
           "status": "npc-visuals-measured",
@@ -304,7 +304,7 @@
       "priority": "P1",
       "owner": "npc-validation",
       "title": "Investigar fase fallida: Guardar capturas en el historial del Inspector",
-      "evidence": "La captura A/B terminó con errores: Error: before graphics telemetry sample exceeded 10000 ms\n    at Timeout.<anonymous> (file:///home/runner/work/Minimo-android/Minimo-android/scripts/hrafn-before-after.mjs:21:41)\n    at listOnTimeout (node:internal/timers:585:17)\n    at process.processTimers (",
+      "evidence": "La captura A/B terminó con errores: Error: inspecc-48c0-near-01-s0-natural: falta x. debe ser un número válido.\n    at finite (file:///home/runner/work/Minimo-android/Minimo-android/scripts/scene-capture-inspection.mjs:10:39)\n    at validateCamera (file:///home/runner/work/Minimo-android/Minimo-",
       "nextAction": "Reproducir la fase aislada, revisar sus logs y añadir una prueba de regresión antes de modificar el juego."
     },
     {
