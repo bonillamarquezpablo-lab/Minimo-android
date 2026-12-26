@@ -94,4 +94,5 @@ assert.ok(css.includes('cursor:grab') && css.includes('cursor:grabbing') &&
  css.includes('capture-island-carousel img{pointer-events:none;-webkit-user-drag:none}') &&
  css.includes('.capture-compare-stage img{pointer-events:none;-webkit-user-drag:none}'),
  'Mouse drag cursors and native image-drag prevention must be present.');
+assert.ok(css.includes('#comparativa .capture-compare-stage{touch-action:pan-y pinch-zoom}'), 'Touch comparison must allow horizontal dragging while preserving vertical scroll and pinch zoom.');
 console.log('PASS: new Island 1 comparisons are prioritized and the mobile zone picker is compact, searchable and grouped.');

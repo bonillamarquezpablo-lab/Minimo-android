@@ -3968,3 +3968,6 @@ html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativ
 .capture-compare-stage{cursor:ew-resize;user-select:none;-webkit-user-select:none}
 .capture-compare-stage img{pointer-events:none;-webkit-user-drag:none}
 .capture-compare-stage.is-dragging{cursor:ew-resize}
+
+/* Allow horizontal touch comparison without losing vertical page scrolling or pinch zoom. */
+#comparativa .capture-compare-stage{touch-action:pan-y pinch-zoom}
