@@ -4112,7 +4112,7 @@ html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativ
   color:#b8a477!important;font-size:.49rem!important;font-weight:800!important;
   line-height:1!important;letter-spacing:.105em!important;white-space:nowrap!important;
 }
-.capture-visually-hidden{
+.capture-lab-heading h3{\n  position:absolute!important;width:1px!important;height:1px!important;padding:0!important;\n  margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;\n  white-space:nowrap!important;border:0!important;\n}\n.capture-visually-hidden{
   position:absolute!important;width:1px!important;height:1px!important;padding:0!important;
   margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;
   white-space:nowrap!important;border:0!important;
