@@ -1122,7 +1122,7 @@
     let drag=null,suppress=false,momentumFrame=0;
     const stopMomentum=()=>{if(momentumFrame){cancelAnimationFrame(momentumFrame);momentumFrame=0;}};
     grid.addEventListener('pointerdown',e=>{
-      if(!e.isPrimary||e.button!==0||!['mouse','pen'].includes(e.pointerType))return;
+      if(!e.isPrimary||e.button!==0||e.pointerType!=='mouse')return;
       stopMomentum();drag={id:e.pointerId,type:e.pointerType,x:e.clientX,y:e.clientY,left:grid.scrollLeft,lastX:e.clientX,lastAt:performance.now(),velocity:0,moved:false};
     });
     grid.addEventListener('pointermove',e=>{
@@ -1160,49 +1160,6 @@
     grid.addEventListener('pointerleave',e=>{if(drag&&drag.id===e.pointerId&&e.buttons===0)finish(e);});
     grid.addEventListener('click',e=>{if(suppress){e.preventDefault();e.stopImmediatePropagation();suppress=false;}},true);
     grid.addEventListener('pointerdown',()=>{suppress=false;},true);
-    // Touch horizontal dragging is explicit; vertical gestures remain native page scrolling.
-    let touchDrag=null;
-    const startTouchMomentum=velocity=>{
-      let speed=Math.max(-2.2,Math.min(2.2,velocity));
-      if(Math.abs(speed)<.08)return;
-      let last=performance.now();
-      const tick=now=>{
-        const delta=Math.min(32,now-last);last=now;
-        grid.scrollLeft+=speed*delta;speed*=Math.pow(.91,delta/16);
-        if(Math.abs(speed)>.025&&grid.scrollLeft>0&&grid.scrollLeft+grid.clientWidth<grid.scrollWidth)momentumFrame=requestAnimationFrame(tick);
-        else momentumFrame=0;
-      };
-      momentumFrame=requestAnimationFrame(tick);
-    };
-    grid.addEventListener('touchstart',event=>{
-      if(event.touches.length!==1){touchDrag=null;return;}
-      const touch=event.touches[0];stopMomentum();suppress=false;
-      touchDrag={id:touch.identifier,x:touch.clientX,y:touch.clientY,left:grid.scrollLeft,lastX:touch.clientX,lastAt:performance.now(),velocity:0,moved:false};
-    },{passive:true});
-    grid.addEventListener('touchmove',event=>{
-      if(!touchDrag||event.touches.length!==1)return;
-      const touch=Array.from(event.touches).find(item=>item.identifier===touchDrag.id);
-      if(!touch)return;
-      const dx=touch.clientX-touchDrag.x,dy=touch.clientY-touchDrag.y;
-      if(!touchDrag.moved){
-        if(Math.abs(dx)<7||Math.abs(dx)<Math.abs(dy))return;
-        touchDrag.moved=true;suppress=true;grid.classList.add('is-mouse-dragging');
-      }
-      if(event.cancelable)event.preventDefault();
-      const now=performance.now(),elapsed=Math.max(1,now-touchDrag.lastAt);
-      touchDrag.velocity=(touchDrag.lastX-touch.clientX)/elapsed;
-      touchDrag.lastX=touch.clientX;touchDrag.lastAt=now;
-      grid.scrollLeft=touchDrag.left-dx;
-    },{passive:false});
-    grid.addEventListener('touchend',event=>{
-      if(!touchDrag)return;
-      const moved=touchDrag.moved,velocity=touchDrag.velocity;
-      touchDrag=null;grid.classList.remove('is-mouse-dragging');
-      if(moved)startTouchMomentum(velocity);
-    },{passive:true});
-    grid.addEventListener('touchcancel',()=>{
-      touchDrag=null;grid.classList.remove('is-mouse-dragging');suppress=false;
-    },{passive:true});
     grid.addEventListener('dragstart',e=>e.preventDefault());
   }
   enableGalleryDrag($('captureRecentGrid'));
