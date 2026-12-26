@@ -7,16 +7,26 @@ const center=fs.readFileSync('.github/workflows/inspector-center-checks.yml','ut
 const hrafn=fs.readFileSync('.github/workflows/hrafn-geometry-measurements.yml','utf8');
 const validate=fs.readFileSync('.github/workflows/validate-pr.yml','utf8');
 const deploy=fs.readFileSync('.github/workflows/deploy-pages.yml','utf8');
+const statusPublisher=fs.readFileSync('scripts/publish-inspector-status.mjs','utf8');
 assert.match(workflow,/cancel-in-progress: false/);
 assert.match(workflow,/Manual runs are isolated by selected branch and exact commit/);
 assert.match(workflow,/group: scene-capture-s26-graphics-.*github\.sha/);
 assert.match(workflow,/workflow_dispatch:/);
+const unifiedInspectorStep=workflow.indexOf('node scripts/run-unified-inspector.mjs');
+const statusPublisherStep=workflow.indexOf('node scripts/publish-inspector-status.mjs');
+assert.ok(unifiedInspectorStep>=0&&statusPublisherStep>unifiedInspectorStep,'The complete A/B publisher must run after the unified Inspector has written its comparison manifest.');
+const publisherBlock=workflow.slice(statusPublisherStep-320,statusPublisherStep+120);
+assert.match(publisherBlock,/INSPECTOR_GITHUB_TOKEN: \$\{\{ github\.token \}\}/,'The automatic Inspector publisher needs the workflow write token.');
+assert.match(publisherBlock,/INSPECTOR_STATUS_BRANCH: inspector-status/,'The comparison must be published to the branch consumed by the Inspector Center.');
+for(const token of ['publishComparisonPreviews','buildPublishedComparisonIndex','comparison-catalog.json','phasePreviews','cameraVerified']) {
+  assert.ok(statusPublisher.includes(token),'The status publisher must publish verified per-phase A/B imagery and the catalog: '+token);
+}
 const mainTriggers=workflow.slice(workflow.indexOf('on:\n'),workflow.indexOf('\npermissions:'));
 const pushStart=mainTriggers.indexOf('  push:')+'  push:'.length;
 const pushEnd=mainTriggers.indexOf('  # Runs the complete cloud lab');
 const scopedPush=mainTriggers.slice(pushStart,pushEnd);
 assert.ok(scopedPush.includes('branches: [main, fix/beach-depth-shadows-0410]')&&scopedPush.includes('paths:'),'Push-triggered Inspector runs must remain scoped to main and the exact coast candidate branch.');
-for(const file of ['scripts/fauna-visual-capture.mjs','scripts/create_fauna_contact_sheet.py','scripts/run-unified-inspector.mjs','scripts/test_fauna_visual_capture_contract.cjs','scripts/test_capture_reliability_contract.cjs','scripts/test_inspector_capture_skip_contract.cjs','scripts/test_inspector_workflows_contract.cjs','.github/workflows/coastal-reference.yml']){
+for(const file of ['scripts/fauna-visual-capture.mjs','scripts/create_fauna_contact_sheet.py','scripts/run-unified-inspector.mjs','scripts/publish-inspector-status.mjs','scripts/test_fauna_visual_capture_contract.cjs','scripts/test_capture_reliability_contract.cjs','scripts/test_inspector_capture_skip_contract.cjs','scripts/test_inspector_workflows_contract.cjs','.github/workflows/coastal-reference.yml']){
   assert.ok(scopedPush.includes(file),'Missing scoped fauna path: '+file);
 }
 assert.ok(!/^  pull_request:/m.test(mainTriggers),'Pull requests must not launch the full Inspector.');
