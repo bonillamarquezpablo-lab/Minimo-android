@@ -81,7 +81,7 @@ assert.ok(workbenchCss.includes(".capture-lab-hero") &&
  "The comparison workspace must have a distinct responsive visual-lab layout.");
 
 assert.ok(/phase1-live\.js\?v=12/.test(html) &&
- /app\.js\?v=20261226\.3/.test(html),
+ /app\.js\?v=20261226\.4/.test(html),
  "The live report and zone comparison scripts must use fresh cache keys.");
 assert.ok(app.includes("function getPhaseCaptureUrl") && app.includes("evidence-zone-grid") && app.includes("evidence-card-state"),"The gallery must group full-resolution pairs by island and hour.");
 
@@ -247,3 +247,7 @@ assert.ok(workbenchCss.includes("height:auto !important") &&
  workbenchCss.includes("max-height:none !important"),
  "The mobile comparison must remain a compact landscape frame, never a tall portrait panel.");
 
+
+assert.ok(app.includes("stage.dataset.ready!=='true'") && app.includes("comparisonMode!=='wipe'||!event.isPrimary"),"Dragging must only activate for verified wipe mode.");
+assert.ok(workbenchCss.includes("touch-action:none;cursor:ew-resize") && workbenchCss.includes("scroll-snap-type:none;scroll-behavior:auto"),"Direct wipe and smooth carousel dragging must remain enabled.");
+assert.ok(html.includes("v=36&drag=2"),"Interaction stylesheet cache must advance.");
