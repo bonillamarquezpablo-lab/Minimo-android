@@ -259,7 +259,7 @@ assert.ok(workbenchCss.includes("scroll-snap-type:none;scroll-behavior:auto") &&
 assert.ok(html.includes("unified-workbench.css?v=36&drag=2&touch=2"),"La hoja de estilos corregida debe cargar con una clave de caché nueva.");
 
 assert.ok(html.includes('<span class="capture-lab-kicker">COMPARACIÓN</span>') &&
-  html.includes('<h3 class="capture-visually-hidden">Comparar versiones</h3>') &&
+  html.includes('<h3>Comparar versiones</h3>') && workbenchCss.includes(".capture-lab-heading h3{") &&
   !html.includes('COMPARACIÓN VISUAL') && !html.includes('<h3>Comparar versiones</h3>'),
   "The comparison header must collapse its two visible title lines into one quiet label while keeping an accessible heading.");
 assert.ok(html.includes('<h3 id="captureRecentTitle">Galería de islas</h3>') &&
