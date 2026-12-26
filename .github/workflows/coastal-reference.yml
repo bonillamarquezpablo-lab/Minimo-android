@@ -8,7 +8,7 @@ on:
   # Run on push only when the Inspector/capture implementation itself changes.
   # General game builds and unrelated runtime edits do not launch the full cloud lab.
   push:
-    branches: [main, feat/inspector-coastal-texture-ab-capture, feat/sand-v3-microdetail-review, fix/main-sand-v4-06409]
+    branches: [main, feat/inspector-coastal-texture-ab-capture, feat/sand-v3-microdetail-review, fix/main-sand-v4-06409, feat/arena-cinematic-06409]
     paths:
       - 'scripts/test_inspector_dashboard_contract.cjs'
       - 'scripts/fauna-visual-capture.mjs'
@@ -146,7 +146,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           # Candidate A/B builds fetch only the exact candidate here; the release baseline is fetched explicitly below.
-          fetch-depth: ${{ (github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' || github.ref == 'refs/heads/feat/sand-v3-microdetail-review' || github.ref == 'refs/heads/fix/main-sand-v4-06409') && 1 || 0 }}
+          fetch-depth: ${{ (github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' || github.ref == 'refs/heads/feat/sand-v3-microdetail-review' || github.ref == 'refs/heads/fix/main-sand-v4-06409' || github.ref == 'refs/heads/feat/arena-cinematic-06409') && 1 || 0 }}
 
       - name: Protect focused Island 1 capture from superseded general pushes
         if: github.event_name == 'push'
@@ -195,7 +195,7 @@ jobs:
             el-sin-nombre-assets-${{ runner.os }}-${{ runner.arch }}-
 
       - name: Resolve the exact baseline commit for before/after
-        if: (github.event_name == 'workflow_dispatch' && (inputs.inspection_level == 'deep' || (inputs.capture_only == true || inputs.capture_matched_original_16 == true || inputs.capture_island_coast_40 == true || inputs.capture_island_coast_closeup_24 == true))) || (github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') || (github.event_name == 'push' && (github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' || (github.ref == 'refs/heads/feat/sand-v3-microdetail-review' && (contains(github.event.head_commit.message, '[island-closeup-24-captures]') || contains(github.event.head_commit.message, '[coastal-smoke-4]'))) || (github.ref == 'refs/heads/fix/main-sand-v4-06409' && contains(github.event.head_commit.message, '[island-closeup-24-captures]'))))
+        if: (github.event_name == 'workflow_dispatch' && (inputs.inspection_level == 'deep' || (inputs.capture_only == true || inputs.capture_matched_original_16 == true || inputs.capture_island_coast_40 == true || inputs.capture_island_coast_closeup_24 == true))) || (github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') || (github.event_name == 'push' && (github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' || (github.ref == 'refs/heads/feat/sand-v3-microdetail-review' && (contains(github.event.head_commit.message, '[island-closeup-24-captures]') || contains(github.event.head_commit.message, '[coastal-smoke-4]'))) || (github.ref == 'refs/heads/fix/main-sand-v4-06409' && contains(github.event.head_commit.message, '[island-closeup-24-captures]')) || (github.ref == 'refs/heads/feat/arena-cinematic-06409' && contains(github.event.head_commit.message, '[island-closeup-24-captures]'))))
         id: baseline
         shell: bash
         env:
@@ -206,9 +206,15 @@ jobs:
             git fetch --no-tags origin "$BASE_REF"
             BASE_SHA="$(git rev-parse FETCH_HEAD)"
           elif [ "$GITHUB_REF" = "refs/heads/fix/main-sand-v4-06409" ]; then
-            # The active 0.6.409 candidate uses the currently installed main release, resolved once to an immutable SHA.
+            # The maintenance candidate uses main resolved once to an immutable SHA.
             BASE_REF="main"
             git fetch --no-tags origin "$BASE_REF"
+            BASE_SHA="$(git rev-parse FETCH_HEAD)"
+          elif [ "$GITHUB_REF" = "refs/heads/feat/arena-cinematic-06409" ]; then
+            # R01 always compares against the exact installed 0.6.404 commit, never a moving branch tip.
+            BASELINE_COMMIT_SHA="c6fc592095ffd453dfbf7830421a5d7087391fc5"
+            BASE_REF="0.6.404@$BASELINE_COMMIT_SHA"
+            git fetch --no-tags origin "$BASELINE_COMMIT_SHA"
             BASE_SHA="$(git rev-parse FETCH_HEAD)"
           elif [ "$GITHUB_REF" = "refs/heads/feat/inspector-coastal-texture-ab-capture" ] || [ "$GITHUB_REF" = "refs/heads/feat/sand-v3-microdetail-review" ]; then
             # Legacy capture branches retain their pinned 0.6.404 baseline.
@@ -224,7 +230,7 @@ jobs:
             echo "Baseline and candidate resolve to the same commit; refusing a meaningless A/B comparison."
             exit 1
           fi
-          if [ "$GITHUB_REF" = "refs/heads/feat/inspector-coastal-texture-ab-capture" ] || [ "$GITHUB_REF" = "refs/heads/feat/sand-v3-microdetail-review" ] || [ "$GITHUB_REF" = "refs/heads/fix/main-sand-v4-06409" ]; then
+          if [ "$GITHUB_REF" = "refs/heads/feat/inspector-coastal-texture-ab-capture" ] || [ "$GITHUB_REF" = "refs/heads/feat/sand-v3-microdetail-review" ] || [ "$GITHUB_REF" = "refs/heads/fix/main-sand-v4-06409" ] || [ "$GITHUB_REF" = "refs/heads/feat/arena-cinematic-06409" ]; then
             BASELINE_VERSION="$(git show "$BASE_SHA:VERSION" | tr -d '[:space:]')"
             CANDIDATE_VERSION="$(tr -d '[:space:]' < VERSION)"
             python - "$BASELINE_VERSION" "$CANDIDATE_VERSION" <<'PY'
@@ -250,14 +256,14 @@ jobs:
 
       - name: Restore the exact pre-texture baseline build
         id: baseline_build_cache
-        if: (github.event_name == 'workflow_dispatch' && (inputs.inspection_level == 'deep' || (inputs.capture_only == true || inputs.capture_matched_original_16 == true || inputs.capture_island_coast_40 == true || inputs.capture_island_coast_closeup_24 == true))) || (github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') || (github.event_name == 'push' && (github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' || (github.ref == 'refs/heads/feat/sand-v3-microdetail-review' && (contains(github.event.head_commit.message, '[island-closeup-24-captures]') || contains(github.event.head_commit.message, '[coastal-smoke-4]'))) || (github.ref == 'refs/heads/fix/main-sand-v4-06409' && contains(github.event.head_commit.message, '[island-closeup-24-captures]'))))
+        if: (github.event_name == 'workflow_dispatch' && (inputs.inspection_level == 'deep' || (inputs.capture_only == true || inputs.capture_matched_original_16 == true || inputs.capture_island_coast_40 == true || inputs.capture_island_coast_closeup_24 == true))) || (github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') || (github.event_name == 'push' && (github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' || (github.ref == 'refs/heads/feat/sand-v3-microdetail-review' && (contains(github.event.head_commit.message, '[island-closeup-24-captures]') || contains(github.event.head_commit.message, '[coastal-smoke-4]'))) || (github.ref == 'refs/heads/fix/main-sand-v4-06409' && contains(github.event.head_commit.message, '[island-closeup-24-captures]')) || (github.ref == 'refs/heads/feat/arena-cinematic-06409' && contains(github.event.head_commit.message, '[island-closeup-24-captures]'))))
         uses: actions/cache@v4
         with:
           path: .cache/hrafn-before-dist
           key: el-sin-nombre-baseline-dist-v3-static-frame-${{ steps.baseline.outputs.sha }}-${{ steps.asset_cache_fingerprint.outputs.fingerprint }}
 
       - name: Build the baseline game in an isolated worktree
-        if: (github.event_name == 'workflow_dispatch' && (inputs.inspection_level == 'deep' || (inputs.capture_only == true || inputs.capture_matched_original_16 == true || inputs.capture_island_coast_40 == true || inputs.capture_island_coast_closeup_24 == true))) || (github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') || (github.event_name == 'push' && (github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' || (github.ref == 'refs/heads/feat/sand-v3-microdetail-review' && (contains(github.event.head_commit.message, '[island-closeup-24-captures]') || contains(github.event.head_commit.message, '[coastal-smoke-4]'))) || (github.ref == 'refs/heads/fix/main-sand-v4-06409' && contains(github.event.head_commit.message, '[island-closeup-24-captures]'))))
+        if: (github.event_name == 'workflow_dispatch' && (inputs.inspection_level == 'deep' || (inputs.capture_only == true || inputs.capture_matched_original_16 == true || inputs.capture_island_coast_40 == true || inputs.capture_island_coast_closeup_24 == true))) || (github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') || (github.event_name == 'push' && (github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' || (github.ref == 'refs/heads/feat/sand-v3-microdetail-review' && (contains(github.event.head_commit.message, '[island-closeup-24-captures]') || contains(github.event.head_commit.message, '[coastal-smoke-4]'))) || (github.ref == 'refs/heads/fix/main-sand-v4-06409' && contains(github.event.head_commit.message, '[island-closeup-24-captures]')) || (github.ref == 'refs/heads/feat/arena-cinematic-06409' && contains(github.event.head_commit.message, '[island-closeup-24-captures]'))))
         env:
           HRAFN_BASE_SHA: ${{ steps.baseline.outputs.sha }}
         run: |
@@ -583,7 +589,7 @@ jobs:
       - name: Start candidate game server (and baseline only for Deep)
         id: candidate_server
         env:
-          INSPECTOR_LEVEL: ${{ (github.event_name == 'workflow_dispatch' && (inputs.capture_only == true || inputs.capture_matched_original_16 == true || inputs.capture_island_coast_40 == true || inputs.capture_island_coast_closeup_24 == true) && 'deep') || inputs.inspection_level || ((github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') && 'deep') || (github.event_name == 'push' && (github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' || (github.ref == 'refs/heads/feat/sand-v3-microdetail-review' && (contains(github.event.head_commit.message, '[island-closeup-24-captures]') || contains(github.event.head_commit.message, '[coastal-smoke-4]'))) || (github.ref == 'refs/heads/fix/main-sand-v4-06409' && contains(github.event.head_commit.message, '[island-closeup-24-captures]'))) && 'deep') || (github.event_name == 'schedule' && 'complete') || (github.event_name == 'push' && 'complete') || 'quick' }}
+          INSPECTOR_LEVEL: ${{ (github.event_name == 'workflow_dispatch' && (inputs.capture_only == true || inputs.capture_matched_original_16 == true || inputs.capture_island_coast_40 == true || inputs.capture_island_coast_closeup_24 == true) && 'deep') || inputs.inspection_level || ((github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') && 'deep') || (github.event_name == 'push' && (github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' || (github.ref == 'refs/heads/feat/sand-v3-microdetail-review' && (contains(github.event.head_commit.message, '[island-closeup-24-captures]') || contains(github.event.head_commit.message, '[coastal-smoke-4]'))) || (github.ref == 'refs/heads/fix/main-sand-v4-06409' && contains(github.event.head_commit.message, '[island-closeup-24-captures]')) || (github.ref == 'refs/heads/feat/arena-cinematic-06409' && contains(github.event.head_commit.message, '[island-closeup-24-captures]'))) && 'deep') || (github.event_name == 'schedule' && 'complete') || (github.event_name == 'push' && 'complete') || 'quick' }}
         run: |
           if [ "$INSPECTOR_LEVEL" = "deep" ]; then
             python3 -m http.server 4176 --directory "$RUNNER_TEMP/hrafn-before-dist" > /tmp/elsn-hrafn-before-http.log 2>&1 &
@@ -607,7 +613,7 @@ jobs:
         id: unified_inspector
         env:
           INSPECTOR_TEST_URL: http://127.0.0.1:4175/
-          HRAFN_BEFORE_URL: ${{ ((github.event_name == 'workflow_dispatch' && (inputs.inspection_level == 'deep' || (inputs.capture_only == true || inputs.capture_matched_original_16 == true || inputs.capture_island_coast_40 == true || inputs.capture_island_coast_closeup_24 == true))) || (github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') || (github.event_name == 'push' && (github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' || (github.ref == 'refs/heads/feat/sand-v3-microdetail-review' && (contains(github.event.head_commit.message, '[island-closeup-24-captures]') || contains(github.event.head_commit.message, '[coastal-smoke-4]'))) || (github.ref == 'refs/heads/fix/main-sand-v4-06409' && contains(github.event.head_commit.message, '[island-closeup-24-captures]'))))) && 'http://127.0.0.1:4176/' || '' }}
+          HRAFN_BEFORE_URL: ${{ ((github.event_name == 'workflow_dispatch' && (inputs.inspection_level == 'deep' || (inputs.capture_only == true || inputs.capture_matched_original_16 == true || inputs.capture_island_coast_40 == true || inputs.capture_island_coast_closeup_24 == true))) || (github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') || (github.event_name == 'push' && (github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' || (github.ref == 'refs/heads/feat/sand-v3-microdetail-review' && (contains(github.event.head_commit.message, '[island-closeup-24-captures]') || contains(github.event.head_commit.message, '[coastal-smoke-4]'))) || (github.ref == 'refs/heads/fix/main-sand-v4-06409' && contains(github.event.head_commit.message, '[island-closeup-24-captures]')) || (github.ref == 'refs/heads/feat/arena-cinematic-06409' && contains(github.event.head_commit.message, '[island-closeup-24-captures]'))))) && 'http://127.0.0.1:4176/' || '' }}
           HRAFN_AFTER_URL: http://127.0.0.1:4175/
           HRAFN_BEFORE_REVISION: ${{ steps.baseline.outputs.sha }}
           HRAFN_AFTER_REVISION: ${{ github.sha }}
@@ -623,7 +629,7 @@ jobs:
           CAPTURE_PLAN_INPUT: ${{ inputs.capture_plan }}
           CAPTURE_CLOSEUP_ONLY: ${{ inputs.capture_island_coast_closeup_24 }}
           CAPTURE_SEED: '20261110'
-          INSPECTOR_LEVEL: ${{ (github.event_name == 'workflow_dispatch' && (inputs.capture_only == true || inputs.capture_matched_original_16 == true || inputs.capture_island_coast_40 == true || inputs.capture_island_coast_closeup_24 == true) && 'deep') || inputs.inspection_level || ((github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') && 'deep') || (github.event_name == 'push' && (github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' || (github.ref == 'refs/heads/feat/sand-v3-microdetail-review' && (contains(github.event.head_commit.message, '[island-closeup-24-captures]') || contains(github.event.head_commit.message, '[coastal-smoke-4]'))) || (github.ref == 'refs/heads/fix/main-sand-v4-06409' && contains(github.event.head_commit.message, '[island-closeup-24-captures]'))) && 'deep') || (github.event_name == 'schedule' && 'complete') || (github.event_name == 'push' && 'complete') || 'quick' }}
+          INSPECTOR_LEVEL: ${{ (github.event_name == 'workflow_dispatch' && (inputs.capture_only == true || inputs.capture_matched_original_16 == true || inputs.capture_island_coast_40 == true || inputs.capture_island_coast_closeup_24 == true) && 'deep') || inputs.inspection_level || ((github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') && 'deep') || (github.event_name == 'push' && (github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' || (github.ref == 'refs/heads/feat/sand-v3-microdetail-review' && (contains(github.event.head_commit.message, '[island-closeup-24-captures]') || contains(github.event.head_commit.message, '[coastal-smoke-4]'))) || (github.ref == 'refs/heads/fix/main-sand-v4-06409' && contains(github.event.head_commit.message, '[island-closeup-24-captures]')) || (github.ref == 'refs/heads/feat/arena-cinematic-06409' && contains(github.event.head_commit.message, '[island-closeup-24-captures]'))) && 'deep') || (github.event_name == 'schedule' && 'complete') || (github.event_name == 'push' && 'complete') || 'quick' }}
           INSPECTOR_GITHUB_TOKEN: ''
           # Dedicated to the live capture snapshot; unified report publication remains deferred.
           HRAFN_PROGRESS_GITHUB_TOKEN: ${{ github.token }}
@@ -712,7 +718,7 @@ jobs:
     name: 'Guardar automáticamente informes y capturas en el historial'
     needs: unified-inspector
     # Publish verified captures only from trusted project branches; PR runs remain read-only.
-    if: always() && github.event_name != 'pull_request' && (github.ref_name == 'main' || github.ref_name == 'feat/inspector-single-view-capture' || github.ref_name == 'feat/inspector-coastal-texture-ab-capture' || github.ref_name == 'feat/sand-v3-microdetail-review' || github.ref_name == 'fix/main-sand-v4-06409')
+    if: always() && github.event_name != 'pull_request' && (github.ref_name == 'main' || github.ref_name == 'feat/inspector-single-view-capture' || github.ref_name == 'feat/inspector-coastal-texture-ab-capture' || github.ref_name == 'feat/sand-v3-microdetail-review' || github.ref_name == 'fix/main-sand-v4-06409' || github.ref_name == 'feat/arena-cinematic-06409')
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
@@ -761,4 +767,6 @@ jobs:
         env:
           INSPECTOR_GITHUB_TOKEN: ${{ github.token }}
           INSPECTOR_STATUS_BRANCH: inspector-status
+          INSPECTOR_CAPTURE_REVIEW_ID: ELSN-ISLA1-06404-06409-R01
+          INSPECTOR_CAPTURE_REVIEW_TITLE: Arena V4 + cielo, estrellas y contraste
         run: node scripts/publish-inspector-status.mjs

@@ -164,9 +164,10 @@ assert.ok(buildSite.includes("scene.setRenderingAutoClearDepthStencil(1,false,fa
 assert.ok(buildSite.includes("minGapMeters:6.5") && buildSite.includes("(canopyRadius+otherRadius)*1.12") &&
   buildSite.includes("ring<=16") && buildSite.includes("overlapPairs"),
   "Conifers must use measured canopy clearances, a wider in-island relocation search and an overlap audit.");
-assert.ok(atmosphereSource.includes("profile.exposure = 1.035") && atmosphereSource.includes("imageConfig.contrast = 1.10") &&
+assert.ok(atmosphereSource.includes("profile.exposure = 1.035") && atmosphereSource.includes("imageConfig.contrast = 1.14") &&
   !atmosphereSource.includes("this.scene.imageProcessingConfiguration.exposure = lighting.exposure"),
   "Dusk must not rewrite shared image-processing settings on every visual update.");
+assert.ok(indexHtml.includes("Cinematic sand V5: cooler quartz highlights") && indexHtml.includes("sandDetailAlbedo-.5)*1.16*dryDetailFade") && indexHtml.includes("roughness=mix(max(.72,sandRoughness),.25,humidity)") && indexHtml.includes("quartzGlint=smoothstep(.72,.93,sandDetailAlbedo)") && indexHtml.includes("vec3 wetColor=dryColor*vec3(.76,.78,.79)"), "The cinematic sand must retain close mineral detail, darker wet roughness and subtle quartz glints without removing the coastal state.");
 assert.ok(buildSite.includes('weapon_parent_marker') && buildSite.includes('realWeaponHolder.parent=socket||realPlayerModelPivot;') && buildSite.includes('weapon_sync_parent_marker') && buildSite.includes('const holderParent=socket||realPlayerModelPivot;') && indexHtml.includes('holderParent.getWorldMatrix().clone()') && indexHtml.includes('realWeaponAnchorType=\'club-local-player-anchor\'') && indexHtml.includes('TransformCoordinates(gripWorld,inverseParent)'),
   'The equipped club must stay under the moving player model hierarchy rather than a detached world-space anchor.');
 assert.ok(indexHtml.includes('function hideFactionBadge(parts)') && indexHtml.includes('hideFactionBadge(e.parts)') && indexHtml.includes('hideFactionBadge(fallen.parts)'),

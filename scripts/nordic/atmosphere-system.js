@@ -42,7 +42,7 @@
     profile.moonIntensity = 0.34 * state.night;
     profile.environmentIntensity = 0.20 + 0.44 * state.daylight + 0.10 * state.twilight + 0.08 * state.night;
     profile.exposure = 1.035;
-    profile.contrast = 1.10;
+    profile.contrast = 1.14;
     return profile;
   }
 
@@ -97,37 +97,77 @@
     return texture;
   }
 
-  function createStarTexture(B, scene) {
-    const texture = new B.DynamicTexture('NorseAtmosphereStars', { width: 1024, height: 512 }, scene, false, B.Texture.BILINEAR_SAMPLINGMODE);
+  function createStarTexture(B, scene, size) {
+    // Flagship/desktop skies get a denser 2K map; constrained phones keep the 1K budget.
+    // The star radii are expressed in texels, so both tiers retain the same small angular size.
+    const width = Number.isFinite(size) && size >= 2048 ? 2048 : 1024;
+    const height = width / 2;
+    const texture = new B.DynamicTexture('NorseAtmosphereStars', { width, height }, scene, false, B.Texture.BILINEAR_SAMPLINGMODE);
     const ctx = texture.getContext();
-    ctx.clearRect(0, 0, 1024, 512);
+    ctx.clearRect(0, 0, width, height);
     let seed = 991827;
     const random = () => {
       seed = (Math.imul(seed, 1103515245) + 12345) >>> 0;
       return seed / 4294967296;
     };
-    for (let i = 0; i < 470; i++) {
-      const x = random() * 1024, y = random() * 512;
-      const r = 0.45 + random() * 1.15;
-      const a = 0.22 + random() * 0.74;
-      ctx.fillStyle = 'rgba(221,232,255,' + a.toFixed(3) + ')';
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.fill();
-      if (i % 37 === 0) {
-        ctx.strokeStyle = 'rgba(205,225,255,' + (a * 0.45).toFixed(3) + ')';
-        ctx.lineWidth = 0.65;
+    const bandCenter = x => height * (0.50 + 0.105 * Math.sin(x / width * Math.PI * 2 + 0.42) +
+      0.022 * Math.sin(x / width * Math.PI * 4 - 0.7));
+
+    // A very faint, irregular Milky Way haze gives the night sky depth without a painted stripe.
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-width * 0.04, bandCenter(0));
+    ctx.bezierCurveTo(width * 0.26, bandCenter(width * 0.27) - height * 0.025,
+      width * 0.68, bandCenter(width * 0.68) + height * 0.018, width * 1.04, bandCenter(width));
+    ctx.strokeStyle = 'rgba(154,177,218,0.030)';
+    ctx.lineWidth = height * 0.115;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-width * 0.04, bandCenter(0));
+    ctx.bezierCurveTo(width * 0.26, bandCenter(width * 0.27),
+      width * 0.68, bandCenter(width * 0.68), width * 1.04, bandCenter(width));
+    ctx.strokeStyle = 'rgba(174,190,224,0.026)';
+    ctx.lineWidth = height * 0.046;
+    ctx.stroke();
+    ctx.restore();
+
+    const count = width >= 2048 ? 1880 : 520;
+    for (let i = 0; i < count; i++) {
+      const x = random() * width;
+      const inMilkyWay = random() < 0.36;
+      const spread = height * (inMilkyWay ? 0.115 : 0.50);
+      const y = inMilkyWay
+        ? clamp(bandCenter(x) + (random() - 0.5) * spread * 2.0, 1, height - 1)
+        : random() * height;
+      const magnitude = random();
+      // Most stars are sub-pixel pinpoints; only a tiny fraction are brighter naked-eye stars.
+      const radius = magnitude > 0.992 ? 0.72 + random() * 0.16 :
+        (magnitude > 0.88 ? 0.42 + random() * 0.25 : 0.22 + random() * 0.30);
+      const alpha = magnitude > 0.992 ? 0.54 + random() * 0.18 :
+        (magnitude > 0.88 ? 0.27 + random() * 0.20 : 0.10 + random() * 0.20);
+      const tint = random();
+      const color = tint > 0.94 ? '244,218,190' : (tint > 0.78 ? '190,213,255' : '222,231,247');
+
+      // Restrained halos on only the brightest points; no oversized starbursts or cross-shaped spikes.
+      if (magnitude > 0.992) {
+        const glow = ctx.createRadialGradient(x, y, 0, x, y, 2.8);
+        glow.addColorStop(0, 'rgba(' + color + ',0.18)');
+        glow.addColorStop(1, 'rgba(' + color + ',0)');
+        ctx.fillStyle = glow;
         ctx.beginPath();
-        ctx.moveTo(x - 3.5, y);
-        ctx.lineTo(x + 3.5, y);
-        ctx.moveTo(x, y - 3.5);
-        ctx.lineTo(x, y + 3.5);
-        ctx.stroke();
+        ctx.arc(x, y, 2.8, 0, Math.PI * 2);
+        ctx.fill();
       }
+      ctx.fillStyle = 'rgba(' + color + ',' + alpha.toFixed(3) + ')';
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.fill();
     }
     texture.hasAlpha = true;
     texture.wrapU = B.Texture.WRAP_ADDRESSMODE;
     texture.wrapV = B.Texture.CLAMP_ADDRESSMODE;
+    texture.anisotropicFilteringLevel = 2;
     texture.update(false);
     return texture;
   }
@@ -225,24 +265,24 @@
       this._lightPosition = new this.B.Vector3(0, 0, 0);
       this._sunPoint = new this.B.Vector3(0, 0, 0);
       this._moonPoint = new this.B.Vector3(0, 0, 0);
-      this._sunColor = new this.B.Color3(1, 0.94, 0.82);
-      this._sunSpecularColor = new this.B.Color3(0.96, 0.91, 0.78);
+      this._sunColor = new this.B.Color3(1, 0.92, 0.79);
+      this._sunSpecularColor = new this.B.Color3(0.98, 0.90, 0.75);
       this._moonDirectColor = new this.B.Color3(0.48, 0.60, 0.82);
       this._moonDirectSpecularColor = new this.B.Color3(0.30, 0.38, 0.58);
       this._directColor = new this.B.Color3(1, 1, 1);
       this._directSpecularColor = new this.B.Color3(1, 1, 1);
       this._coolNightColor = new this.B.Color3(0.31, 0.39, 0.55);
-      this._dayAmbientColor = new this.B.Color3(0.72, 0.82, 0.92);
+      this._dayAmbientColor = new this.B.Color3(0.70, 0.80, 0.94);
       this._nightGroundColor = new this.B.Color3(0.145, 0.165, 0.205);
       this._dayGroundColor = new this.B.Color3(0.15, 0.19, 0.13);
-      this._horizonDayColor = new this.B.Color3(0.40, 0.59, 0.66);
-      this._horizonDuskColor = new this.B.Color3(0.40, 0.19, 0.20);
-      this._horizonNightColor = new this.B.Color3(0.020, 0.034, 0.068);
+      this._horizonDayColor = new this.B.Color3(0.37, 0.57, 0.70);
+      this._horizonDuskColor = new this.B.Color3(0.48, 0.22, 0.29);
+      this._horizonNightColor = new this.B.Color3(0.018, 0.030, 0.072);
       this._stormFogColor = new this.B.Color3(0.18, 0.22, 0.27);
       this._fogColor = new this.B.Color3(0, 0, 0);
       this._clearColor = new this.B.Color4(0, 0, 0, 1);
-      this._waterDayColor = new this.B.Color3(0.70, 0.82, 0.88);
-      this._waterDuskColor = new this.B.Color3(0.62, 0.39, 0.31);
+      this._waterDayColor = new this.B.Color3(0.66, 0.80, 0.89);
+      this._waterDuskColor = new this.B.Color3(0.67, 0.37, 0.31);
       this._waterNightColor = new this.B.Color3(0.18, 0.27, 0.43);
       this._waterColor = new this.B.Color3(0, 0, 0);
       this._waterDiffuseDayColor = new this.B.Color3(0.66, 0.82, 0.87);
@@ -374,7 +414,8 @@
       try {
         this.cloudA = seededNoiseTexture(B, scene, 'NorseCloudLayerHigh', 73129, 512, 256, true);
         this.cloudB = seededNoiseTexture(B, scene, 'NorseCloudLayerDetail', 91827, 512, 256, false);
-        this.starsTexture = createStarTexture(B, scene);
+        const starMapSize = this.quality === 'high' || this.quality === 'mobile-high' ? 2048 : 1024;
+        this.starsTexture = createStarTexture(B, scene, starMapSize);
         B.Effect.ShadersStore.norseAtmosphereVertexShader = [
           'precision highp float;',
           'attribute vec3 position;',
@@ -458,7 +499,7 @@
           '  cloudColor += sunColor * silverEdge * cloudTopLight * (1.0 - stormFactor) * 0.22;',
           '  sky = mix(sky, cloudColor, clouds * (0.32 + 0.40 * (1.0 - stormFactor)));',
           '  vec4 starSample = texture2D(starsMap, vAtmosphereUV);',
-          '  sky += starSample.rgb * starSample.a * nightFactor * (1.0 - stormFactor * 0.72) * 1.35;',
+          '  sky += starSample.rgb * starSample.a * nightFactor * (1.0 - stormFactor * 0.72) * 1.08;',
           '  float auroraWave = 0.22 + 0.055 * sin(dir.x * 10.0 + uTime * 0.075) + 0.022 * sin(dir.x * 23.0 - uTime * 0.11);',
           '  float auroraBand = 1.0 - smoothstep(0.012, 0.075, abs(dir.y - auroraWave));',
           '  float auroraRibbons = 0.55 + 0.45 * sin(dir.x * 18.0 + uTime * 0.10);',
@@ -596,8 +637,8 @@
           const mobileHigh = this.quality === 'mobile-high';
           const enabled = this.quality !== 'low';
           pipeline.bloomEnabled = enabled;
-          pipeline.bloomThreshold = this.quality === 'low' ? 0.98 : 0.94;
-          pipeline.bloomWeight = this.quality === 'high' ? 0.18 : (mobileHigh ? 0.09 : (this.quality === 'medium' ? 0.13 : 0.075));
+          pipeline.bloomThreshold = this.quality === 'low' ? 0.99 : 0.96;
+          pipeline.bloomWeight = this.quality === 'high' ? 0.14 : (mobileHigh ? 0.07 : (this.quality === 'medium' ? 0.10 : 0.055));
           pipeline.bloomKernel = this.quality === 'high' ? 56 : (mobileHigh ? 24 : (this.quality === 'medium' ? 36 : 20));
           pipeline.bloomScale = this.quality === 'high' ? 0.45 : (mobileHigh ? 0.24 : (this.quality === 'medium' ? 0.32 : 0.20));
           pipeline.imageProcessingEnabled = true;
@@ -623,7 +664,7 @@
       for (const imageConfig of imageConfigs) {
         if (!imageConfig) continue;
         imageConfig.exposure = 1.035;
-        imageConfig.contrast = 1.10;
+        imageConfig.contrast = 1.14;
         imageConfig.toneMappingEnabled = true;
         if (Number.isFinite(acesToneMapping)) imageConfig.toneMappingType = acesToneMapping;
       }

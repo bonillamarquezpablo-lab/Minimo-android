@@ -23,7 +23,7 @@ const reusableState = { sunDirection: { x: 0, y: 0, z: 0 } };
 assert.equal(Atmosphere.computeSolarState(12, reusableState), reusableState, 'Solar state must support allocation-free updates.');
 assert.ok(duskLighting.hemisphereIntensity >= 0.56 && duskLighting.hemisphereIntensity <= 0.70 &&
   near(duskLighting.exposure, 1.035) && near(deepNightLighting.exposure, 1.035) &&
-  near(duskLighting.contrast, 1.10) && near(deepNightLighting.contrast, 1.10),
+  near(duskLighting.contrast, 1.14) && near(deepNightLighting.contrast, 1.14),
   'Atmosphere lighting may change through sun/moon/ambient values, while shared image-processing settings stay stable to avoid scene-wide material invalidation.');
 assert.ok(deepNightLighting.hemisphereIntensity >= 0.26 && deepNightLighting.hemisphereIntensity <= 0.30,
   'Night ambient fill must remain low enough for silhouettes and moonlight to read naturally.');
@@ -51,6 +51,23 @@ assert.ok(near(Atmosphere.advanceElapsed(10, 1, 1), 11), 'Atmospheric animation 
 assert.ok(near(Atmosphere.advanceElapsed(10, 1, 0), 10), 'Atmospheric animations must freeze when day speed is zero');
 
 const source = fs.readFileSync(path.join(__dirname, 'nordic', 'atmosphere-system.js'), 'utf8');
+const starSource = source.slice(source.indexOf('  function createStarTexture('), source.indexOf('  class AtmosphereSystem'));
+assert.ok(starSource.includes("const width = Number.isFinite(size) && size >= 2048 ? 2048 : 1024;") &&
+  starSource.includes("const count = width >= 2048 ? 1880 : 520;"),
+  'Flagship sky must use the sharper 2K star map while lower graphics tiers retain the 1K texture budget.');
+assert.ok(starSource.includes("0.22 + random() * 0.30") &&
+  starSource.includes("0.42 + random() * 0.25") &&
+  starSource.includes("0.72 + random() * 0.16"),
+  'Stars must remain small pinpoints with only a tiny minority of brighter points.');
+assert.ok(starSource.includes("bandCenter") &&
+  starSource.includes("rgba(154,177,218,0.030)") &&
+  starSource.includes("rgba(174,190,224,0.026)"),
+  'The night sky must retain a very subtle irregular Milky Way haze.');
+assert.doesNotMatch(starSource, /i\s*%\s*37|x\s*[-+]\s*3\.5|y\s*[-+]\s*3\.5/,
+  'Stars must not use oversized cross-shaped diffraction spikes.');
+assert.ok(source.includes("const starMapSize = this.quality === 'high' || this.quality === 'mobile-high' ? 2048 : 1024;") &&
+  source.includes("starSample.a * nightFactor * (1.0 - stormFactor * 0.72) * 1.08"),
+  'The high-detail map must be enabled only on high-headroom tiers and retain restrained star brightness.');
  // A slow mobile mesh-scoping pass must stop at the time budget instead of
  // overshooting it by scanning a fixed batch of 16 meshes.
  const performanceDescriptor = Object.getOwnPropertyDescriptor(global, 'performance');
@@ -175,7 +192,7 @@ assert.ok(source.includes('this.sunLight.setEnabled(true)'), 'The one directiona
 const updateBody = source.slice(source.indexOf('    update(dt, force) {'), source.indexOf('    dispose() {'));
 assert.doesNotMatch(updateBody, /imageProcessing\.(?:exposure|contrast)\s*=\s*lighting\./,
   'The frame update must not mutate shared image-processing configuration.');
-assert.ok(source.includes('const imageConfigs = new Set(') && source.includes('imageConfig.exposure = 1.035') && source.includes('imageConfig.contrast = 1.10'),
+assert.ok(source.includes('const imageConfigs = new Set(') && source.includes('imageConfig.exposure = 1.035') && source.includes('imageConfig.contrast = 1.14'),
   'Image-processing values must be applied once to unique configuration objects during setup.');
 assert.doesNotMatch(updateBody, /new B\.(?:Vector3|Color3|Color4)|B\.Color3\.Lerp/, 'Atmosphere updates must reuse frame-hot vectors and colours.');
 assert.ok(source.includes("this._visualUpdateInterval = this.isTouchDevice"), "Mobile atmosphere visual updates must be paced to avoid redundant work.");
@@ -183,6 +200,7 @@ assert.ok(source.includes("this._visualUpdateAccumulator += delta") && source.in
 assert.ok(source.includes("force !== true && this._visualUpdateAccumulator"), "Forced time/weather changes must still update the atmosphere immediately.");
 assert.ok(source.includes('advanceElapsed(this.elapsedSeconds, delta, this.speed)'), 'Clouds, aurora and hearth animation must share the day clock speed.');
 assert.ok(source.includes('TONEMAPPING_ACES') && source.includes('imageConfig.toneMappingEnabled = true'), 'The unified post-process must enable ACES tone mapping.');
+assert.ok(source.includes("pipeline.bloomThreshold = this.quality === 'low' ? 0.99 : 0.96;") && source.includes("this._horizonDuskColor = new this.B.Color3(0.48, 0.22, 0.29)") && source.includes("this._dayAmbientColor = new this.B.Color3(0.70, 0.80, 0.94)"), 'Cinematic Nordic grading must preserve highlight detail and warm/cool separation.');
 assert.ok(source.includes('B.ShadowGenerator.QUALITY_LOW') && source.includes('previous.usePercentageCloserFiltering = true'), 'Low graphics mode must retain shadows with reduced PCF cost.');
 assert.ok(source.includes('never hardware ray tracing'), 'The WebGL runtime must explicitly describe its lighting effects as approximations.');
 assert.ok(source.includes("this.highHeadroomQualityMobile = !!o.highHeadroomQualityMobile;") && source.includes("this.quality === 'mobile-high'"), 'Flagship touch devices must use the dedicated mobile-high tier.');

@@ -34,7 +34,7 @@ const mainTriggers=workflow.slice(workflow.indexOf('on:\n'),workflow.indexOf('\n
 const pushStart=mainTriggers.indexOf('  push:')+'  push:'.length;
 const pushEnd=mainTriggers.indexOf('  # Runs the complete cloud lab');
 const scopedPush=mainTriggers.slice(pushStart,pushEnd);
-assert.ok(scopedPush.includes('branches: [main, feat/inspector-coastal-texture-ab-capture, feat/sand-v3-microdetail-review, fix/main-sand-v4-06409]')&&scopedPush.includes('paths:'),'Push-triggered Inspector/capture audits must be limited to main and the explicit 0.6.409 installed-versus-candidate branch plus implementation paths.');
+assert.ok(scopedPush.includes('branches: [main, feat/inspector-coastal-texture-ab-capture, feat/sand-v3-microdetail-review, fix/main-sand-v4-06409, feat/arena-cinematic-06409]')&&scopedPush.includes('paths:'),'Push-triggered Inspector/capture audits must be limited to main and the explicit 0.6.409 installed-versus-candidate branch plus implementation paths.');
 for(const file of ['scripts/fauna-visual-capture.mjs','scripts/explorer-patrol.mjs','scripts/validate_explorer_patrol_report.mjs','scripts/test_explorer_patrol.mjs','scripts/test_explorer_patrol_report.mjs','scripts/test_npc_agent_core.cjs','scripts/test_npc_agent_dashboard_contract.cjs','scripts/create_fauna_contact_sheet.py','scripts/player-startup-smoke.mjs','scripts/startup-readiness-core.cjs','scripts/test_fauna_visual_capture_contract.cjs','scripts/publish-inspector-status.mjs','scripts/build_site.py','scripts/validate_release.py','scripts/test_glb_loading.cjs','scripts/test_release_contract.cjs','scripts/test_texture_readiness_contract.cjs','scripts/test_sand_material_v2_contract.cjs','scripts/texture-readiness-smoke.mjs','scripts/coastal-reference.mjs','scripts/coastal-structure-grounding-smoke.mjs','scripts/nordic/atmosphere-system.js','scripts/test_coastal_reference_contract.cjs','scripts/test_coastal_structure_grounding_contract.cjs','scripts/test_startup_guard.cjs','index.html']){
   assert.ok(scopedPush.includes(file),'Missing game-rendering audit path: '+file);
 }
@@ -65,7 +65,7 @@ assert.ok(workflow.includes("github.event_name == 'schedule' && github.event.sch
 assert.match(mainTriggers,/schedule:/,'The Inspector must run on its unattended schedule.');
 assert.match(workflow,/timezone: 'Europe\/Madrid'/,'Nightly runs must follow the Madrid time zone.');
 const candidateDeepRouting=[...workflow.matchAll(/^.*INSPECTOR_LEVEL:.*$/gm)].map(match=>match[0]);
-assert.ok(candidateDeepRouting.some(line=>line.includes("github.ref == 'refs/heads/fix/main-sand-v4-06409'")&&line.includes("contains(github.event.head_commit.message, '[island-closeup-24-captures]')")&&line.includes("&& 'deep'")),'The active 0.6.409 candidate uses Deep only for its explicit 24-pair capture marker.');
+assert.ok(candidateDeepRouting.some(line=>line.includes("github.ref == 'refs/heads/feat/arena-cinematic-06409'")&&line.includes("contains(github.event.head_commit.message, '[island-closeup-24-captures]')")&&line.includes("&& 'deep'")),'The active 0.6.409 Arena V5 candidate uses Deep only for its explicit 24-pair capture marker.');
 assert.ok(candidateDeepRouting.some(line=>line.includes("github.event_name == 'workflow_dispatch'")&&line.includes("&& 'deep'")),'Manual capture requests keep the minimum Deep A/B route while ordinary manual runs retain their selected level.');
 assert.match(workflow,/git fetch --no-tags origin "\$BASE_REF"/);
 assert.match(workflow,/git rev-parse "\$GITHUB_SHA\^"/);
@@ -144,7 +144,7 @@ assert.ok(rs.includes("captureScope==='island-coast-smoke-4'?25*60*1000")&&rs.in
   'The four-pair smoke, 24-pair close-up and full 13-island capture must retain separate, bounded phase deadlines.');
 assert.ok(rs.includes("phaseLevel(name)>LEVEL_RANK[INSPECTOR_LEVEL]"),'The selected inspection level must skip higher-cost phases.');
 assert.ok(rs.includes("child.once('exit'"),'Inspector phases must settle on child exit rather than waiting for inherited stdio close.');
-assert.ok(workflow.includes("fetch-depth: ${{ (github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' || github.ref == 'refs/heads/feat/sand-v3-microdetail-review' || github.ref == 'refs/heads/fix/main-sand-v4-06409') && 1 || 0 }}") &&
+assert.ok(workflow.includes("fetch-depth: ${{ (github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' || github.ref == 'refs/heads/feat/sand-v3-microdetail-review' || github.ref == 'refs/heads/fix/main-sand-v4-06409' || github.ref == 'refs/heads/feat/arena-cinematic-06409') && 1 || 0 }}") &&
   workflow.includes('git fetch --no-tags origin "$BASE_REF"'),
   'Both texture candidate branches use a shallow checkout and fetch the exact older release baseline explicitly; full main/scheduled audits retain complete history.');
 

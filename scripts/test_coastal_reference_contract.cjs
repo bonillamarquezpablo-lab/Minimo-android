@@ -139,12 +139,14 @@ assert.match(sandMicroSource,/height-\.5\)\*176/,'The mineral albedo must retain
 assert.match(sandMicroSource,/dx\*7\.8/,'The packed tangent normal must preserve visible grain relief.');
 assert.match(html,/detailUvA=rotateUv\(warpedXZ\*\.82/);
 assert.match(html,/detailUvB=rotateUv\(warpedXZ\*\.61/);
-assert.match(html,/sandDetailAlbedo-\.5\)\*1\.05\*dryDetailFade/,
+assert.match(html,/sandDetailAlbedo-\.5\)\*1\.16\*dryDetailFade/,
   'The close-up beach shader must expose the mineral albedo variation.');
 assert.match(html,/sandDetailRoughness,\.38\*sandDetailFade/,
   'The mineral grains must modulate the visible roughness.');
 assert.match(html,/sandDetailNormal\*1\.18\*dryDetailFade/,
   'The close-up beach shader must retain a visible micro-normal contribution.');
+assert.match(html,/quartzGlint=smoothstep\(\.72,\.93,sandDetailAlbedo\)/,'Close sand must preserve subtle mineral glints.');
+assert.match(html,/vec3 wetColor=dryColor\*vec3\(\.76,\.78,\.79\)/,'Wet sand must remain darker and cooler than dry sand.');
 assert.match(html,/if\(detailDistance<54\.0\)/,
   'The higher-detail effect must stay distance-gated rather than adding global shader cost.');
 

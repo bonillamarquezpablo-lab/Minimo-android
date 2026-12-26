@@ -2564,7 +2564,7 @@ startupModelPrefetchReport.status='fetching-in-background';
   });
  }
  scene.clearColor=new B.Color4(.42,.57,.65,1);scene.fogMode=B.Scene.FOGMODE_EXP;scene.fogDensity=.00058;scene.fogColor=new B.Color3(.39,.53,.59);
- scene.imageProcessingConfiguration.toneMappingEnabled=!isConstrainedMobile;scene.imageProcessingConfiguration.toneMappingType=B.ImageProcessingConfiguration.TONEMAPPING_ACES;scene.imageProcessingConfiguration.exposure=isConstrainedMobile?1.0:1.08;scene.imageProcessingConfiguration.contrast=isConstrainedMobile?1.0:1.10;
+ scene.imageProcessingConfiguration.toneMappingEnabled=!isConstrainedMobile;scene.imageProcessingConfiguration.toneMappingType=B.ImageProcessingConfiguration.TONEMAPPING_ACES;scene.imageProcessingConfiguration.exposure=isConstrainedMobile?1.0:1.08;scene.imageProcessingConfiguration.contrast=isConstrainedMobile?1.0:1.14;
  const hemi=new B.HemisphericLight('skyLight',new B.Vector3(0,1,0),scene);hemi.intensity=.88;hemi.diffuse=new B.Color3(.72,.82,.92);hemi.groundColor=new B.Color3(.15,.19,.13);
  const sun=new B.DirectionalLight('sun',new B.Vector3(-.42,-1,.22),scene);sun.position=new B.Vector3(-110,160,-75);sun.intensity=1.36;sun.diffuse=new B.Color3(1,.89,.74);sun.specular=new B.Color3(.72,.78,.86);
  // Entorno IBL opcional: mejora reflejos y materiales PBR del vikingo GLB ya usado.
@@ -2797,7 +2797,7 @@ startupModelPrefetchReport.status='fetching-in-background';
    }
   };
   // Dense mineral grains blend quartz, warm sand, shell powder and darker grit.
-  const grainColors=['#d2c2a5','#c1af91','#e1d3b9','#887a65','#756b5a','#b4a58c','#eee2cc'];
+  const grainColors=['#d7c8ad','#c5b396','#e7dac2','#817565','#6d6a61','#b7aa93','#f1e7d4'];
   for(let i=0;i<Math.round(size*size/64);i++){
    const x=random()*size,y=random()*size,rx=.22+random()*.78,ry=.18+random()*.58;
    const color=grainColors[Math.floor(random()*grainColors.length)],alpha=.10+random()*.25,rotation=random()*Math.PI;
@@ -2809,7 +2809,7 @@ startupModelPrefetchReport.status='fetching-in-background';
   // Sparse scattered micro-pebbles and shell fragments add scale without distinct repeated landmarks.
   for(let i=0;i<Math.round(size*.085);i++){
    const x=random()*size,y=random()*size,rx=.85+random()*2.2,ry=rx*(.48+random()*.48),rotation=random()*Math.PI;
-   const color=['#6c685e','#807563','#b8aa91','#d4c7ad','#55564f','#9a8b72'][Math.floor(random()*6)];
+   const color=['#676b67','#817967','#bcb09a','#ded2ba','#515955','#a0947d'][Math.floor(random()*6)];
    repeatMark((px,py)=>{
     ctx.save();ctx.translate(px,py);ctx.rotate(rotation);
     ctx.fillStyle='rgba(53,45,36,.12)';ctx.beginPath();ctx.ellipse(.7,.8,rx*1.1,ry*1.1,0,0,Math.PI*2);ctx.fill();
@@ -4334,12 +4334,12 @@ void main(void){
  float shoreNoise=(noise21(worldXZ*.46+vec2(3.1,7.7))-.5)*.14+(noise21(worldXZ*1.7)-.5)*.035;
  float wetEdge=smoothstep(.14+shoreNoise*shorelineSmoothness,.70+shoreNoise*shorelineSmoothness,wet);
  float humidity=clamp(max(wet*.82,wetEdge*.86)*wetSandStrength,0.0,.90);
- vec3 dryColor=sand.rgb*vec3(1.12,1.06,.96);
+ // Cinematic sand V5: cooler quartz highlights and stronger multi-scale mineral separation.\n vec3 dryColor=sand.rgb*vec3(1.10,1.055,1.015);
  float broadVariation=noise21(worldXZ*.23+vec2(8.2,2.6)),mediumGrain=noise21(worldXZ*2.15+vec2(5.3,11.2)),grainVariation=noise21(worldXZ*6.3+vec2(1.7,5.4)),microGrain=noise21(worldXZ*17.5+vec2(13.1,2.8));
-  dryColor*=1.0+(broadVariation-.5)*.13*drySandStrength+(mediumGrain-.5)*.065*drySandStrength+(grainVariation-.5)*.052*drySandStrength+(microGrain-.5)*.022*drySandStrength;
+  dryColor*=1.0+(broadVariation-.5)*.16*drySandStrength+(mediumGrain-.5)*.085*drySandStrength+(grainVariation-.5)*.068*drySandStrength+(microGrain-.5)*.032*drySandStrength;
  float dryDetailFade=sandDetailFade*(1.0-.28*humidity);
- dryColor*=1.0+(sandDetailAlbedo-.5)*1.05*dryDetailFade;
- vec3 wetColor=dryColor*vec3(.80,.77,.71)+vec3(.008,.009,.010);
+ dryColor*=1.0+(sandDetailAlbedo-.5)*1.16*dryDetailFade;
+ vec3 wetColor=dryColor*vec3(.76,.78,.79)+vec3(.006,.010,.013);
  vec3 color=mix(dryColor,wetColor,humidity);
  // Wind ripples follow one world-space wind axis, not the island radius.
  float windWarp=noise21(rotateUv(worldXZ*.31,-.39)+vec2(2.4,7.1));
@@ -4378,14 +4378,14 @@ void main(void){
  tangentNormal.xy+=sandDetailNormal*1.18*dryDetailFade;
  vec3 referenceTangent=abs(baseNormal.x)<.88?vec3(1.0,0.0,0.0):vec3(0.0,0.0,1.0);
  vec3 tangent=normalize(referenceTangent-baseNormal*dot(referenceTangent,baseNormal)),bitangent=normalize(cross(baseNormal,tangent));
- tangentNormal.xy*=1.08;
+ tangentNormal.xy*=1.15;
  vec3 mappedNormal=normalize(tangent*tangentNormal.x+bitangent*tangentNormal.y+baseNormal*tangentNormal.z);
- vec3 n=normalize(mix(baseNormal,mappedNormal,mix(.80,.54,humidity)));
+ vec3 n=normalize(mix(baseNormal,mappedNormal,mix(.84,.58,humidity)));
  vec3 lightDir=normalize(vec3(-.36,.90,.25)),viewDir=normalize(cameraPos-vWorldPos),halfDir=normalize(lightDir+viewDir);
- float ndl=max(0.0,dot(n,lightDir)),roughness=mix(max(.70,sandRoughness),.31,humidity);
- float specular=pow(max(0.0,dot(n,halfDir)),mix(18.0,112.0,1.0-roughness))*mix(.012,.20,humidity);
+ float ndl=max(0.0,dot(n,lightDir)),roughness=mix(max(.72,sandRoughness),.25,humidity);
+ float specular=pow(max(0.0,dot(n,halfDir)),mix(18.0,112.0,1.0-roughness))*mix(.014,.24,humidity);
  float fresnel=pow(1.0-max(0.0,dot(n,viewDir)),5.0);
- color*=.64+.36*ndl;color+=vec3(.48,.62,.64)*specular+vec3(.18,.29,.31)*fresnel*humidity*.075;
+ float quartzGlint=smoothstep(.72,.93,sandDetailAlbedo)*pow(max(0.0,dot(n,halfDir)),48.0)*.025*dryDetailFade;\n  color*=.62+.38*ndl;color+=vec3(.48,.62,.64)*specular+vec3(.18,.29,.31)*fresnel*humidity*.075+vec3(.95,.90,.77)*quartzGlint;
  gl_FragColor=vec4(color,clamp(vColor.a,0.0,1.0));
 }`;
   }

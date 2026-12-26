@@ -195,6 +195,37 @@ async function publishComparisonPreviews(manifest){
   return result;
 }
 
+function buildCaptureReview(comparison){
+  if(comparison?.capturePlan?.scope!=='island-coast-closeup-24')return null;
+  const id=String(process.env.INSPECTOR_CAPTURE_REVIEW_ID||'').trim();
+  const title=String(process.env.INSPECTOR_CAPTURE_REVIEW_TITLE||'').trim();
+  if(!id&&!title)return null;
+  if(!/^[A-Z0-9._-]{6,64}$/.test(id)||!title||title.length>160){
+    throw new Error('La revisión visual necesita un ID válido y un título de hasta 160 caracteres.');
+  }
+  const before=comparison?.builds?.before||{};
+  const after=comparison?.builds?.after||{};
+  const baselineRevision=String(before.revision||'');
+  const candidateRevision=String(after.revision||'');
+  if(before.build!=='0.6.404'||after.build!=='0.6.409'||
+     baselineRevision!=='c6fc592095ffd453dfbf7830421a5d7087391fc5'||
+     !/^[a-f0-9]{40}$/.test(candidateRevision)){
+    throw new Error('La revisión R01 exige exactamente 0.6.404 (commit instalado) → 0.6.409 (candidata), con ambos commits identificados.');
+  }
+  if(!['same-runtime-camera-replay','exact-original-camera-readback'].includes(String(comparison?.capturePlan?.cameraMatching||''))){
+    throw new Error('La revisión R01 no declara una política válida de repetición de cámaras.');
+  }
+  return {
+    id,title,label:'REV R01 · ARENA V4 + CIELO / ESTRELLAS / CONTRASTE',
+    runId:RUN_ID,createdAt:new Date().toISOString(),status:'pendiente de revisión visual',
+    scope:'island-coast-closeup-24',island:1,pairCount:24,
+    baseline:{version:before.build,revision:baselineRevision},
+    candidate:{version:after.build,revision:candidateRevision,branch:process.env.GITHUB_REF_NAME||null},
+    cameraMatching:comparison.capturePlan.cameraMatching,
+    cameraPolicy:'La pareja ANTES/DESPUÉS se acepta solo con las mismas coordenadas de cámara, objetivo, hora, marea, estado del agua y resolución.'
+  };
+}
+
 function buildPublishedComparisonIndex(comparison,persistence){
   const originalRunId=comparison?.capturePlan?.sourceOriginalRunId||null;
   const zones=(Array.isArray(comparison?.zones)?comparison.zones:[]).map(zone=>({
@@ -229,6 +260,7 @@ function buildPublishedComparisonIndex(comparison,persistence){
     schema:1,
     runId:RUN_ID,
     generatedAt:new Date().toISOString(),
+    review:comparison?.captureReview||null,
     sourceOriginalRunId:originalRunId,
     capturePlan:{
       scope:comparison?.capturePlan?.scope||null,
@@ -283,6 +315,21 @@ async function main(){
   if(persistence.status==='published'&&persistence.completeness==='complete'){
     const sourceComparison=readJson(path.resolve('artifacts/hrafn-before-after/manifest.json'))||
       manifest.results?.beforeAfter||{};
+    sourceComparison.captureReview=buildCaptureReview(sourceComparison);
+    if(sourceComparison.captureReview){
+      console.log('[INSPECTOR_CAPTURE_REVIEW_ATTACHED] '+JSON.stringify({
+        id:sourceComparison.captureReview.id,
+        label:sourceComparison.captureReview.label,
+        reviewType:'VISUAL_AB_COMPARISON',
+        scope:sourceComparison.captureReview.scope,
+        status:sourceComparison.captureReview.status,
+        runId:sourceComparison.captureReview.runId,
+        baseline:sourceComparison.captureReview.baseline,
+        candidate:sourceComparison.captureReview.candidate,
+        cameraMatching:sourceComparison.captureReview.cameraMatching,
+        pairCount:sourceComparison.captureReview.pairCount
+      }));
+    }
     const comparisonIndex=buildPublishedComparisonIndex(sourceComparison,persistence);
     const indexPath='runs/'+RUN_ID+'-comparison.json';
     await putFile(indexPath,Buffer.from(JSON.stringify(comparisonIndex,null,2)),
@@ -334,19 +381,21 @@ async function main(){
       if(captureScope==='island-coast-40'&&verifiedPairs!==40){
         throw new Error('La tanda costera completa no contiene las 40 parejas verificadas esperadas.');
       }
+      const review=comparisonIndex.review||null;
       const latest={
         runId:RUN_ID,indexPath:indexPath,pairCount:verifiedPairs,captureScope,matchedCameras:false,
         selectedIslands:sourceComparison.capturePlan.selectedIslands||[1],
         selectedProfiles:sourceComparison.capturePlan.selectedProfiles||['surf-foam','wet-dry-transition'],
-        label:'Última tanda publicada · '+verifiedPairs+' comparaciones independientes'
+        review,
+        label:review?review.label:('Última tanda publicada · '+verifiedPairs+' comparaciones independientes')
       };
+      // Keep the previously accepted batch as RECENT. Never overwrite the original
+      // 104-pair archive or the separately linked 16-pair camera reference.
+      const previousLatest=existingCatalog?.latest;
+      const preservedRecent=previousLatest&&String(previousLatest.runId)!==RUN_ID
+        ?previousLatest:existingCatalog?.recent;
       const catalog={...existingCatalog,schema:1,updatedAt:new Date().toISOString(),latest};
-      if(captureScope==='island-coast-closeup-24'){
-        catalog.recent={runId:RUN_ID,indexPath:indexPath,pairCount:24,matchedCameras:false,
-          selectedIslands:sourceComparison.capturePlan.selectedIslands||[1],
-          selectedProfiles:sourceComparison.capturePlan.selectedProfiles||['surf-foam','wet-dry-transition'],
-          label:'Primeros planos recientes · 24 comparaciones independientes'};
-      }
+      if(preservedRecent)catalog.recent=preservedRecent;
       await putFile('comparison-catalog.json',Buffer.from(JSON.stringify(catalog,null,2)+'\n'),
         'Preserve 104 original pairs, 16 matched close-ups and publish latest verified coastal batch');
       comparisonCatalogStatus={status:'published',path:'comparison-catalog.json',
