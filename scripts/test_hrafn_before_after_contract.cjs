@@ -15,7 +15,9 @@ for(const token of [
   '#continueUnnamed','#newGameChoice','sampleGraphicsPerformance','medianFps','medianFrameP95Ms',
   'ANGLE SwiftShader','expandCapturePlan','createZoneInspectionShots','api.setCamera(camera)',
   'api.setWaterState({time:hour,tide})','api.sceneViewSnapshot()','cameraVerified',
-  'scripts/scene-capture-plan.json','framesPerBuild','manifest.zones'
+  'scripts/scene-capture-plan.json','framesPerBuild','manifest.zones',
+  "focus:'coast'",'const shoreRadius=Math.max(4,islandRadius*.90),shoreAngle=Math.PI/4','zone.radiusMeters=12;','zone.cameraDistanceMeters=8',
+  "zone.label=(zone.label||request.label||request.id)+' — costa'"
 ]) assert.ok(capture.includes(token),'Missing deterministic multi-zone A/B capture feature: '+token);
 assert.match(capture,/width: 384, height: 832/);
 assert.match(capture,/deviceScaleFactor = 3\.75/);
