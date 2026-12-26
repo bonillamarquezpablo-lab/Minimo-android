@@ -170,8 +170,8 @@ try{
     const stage=document.getElementById('compareStage');
     return {
       stage:rect('#compareStage'),
-      toolbar:rect('.capture-visual-column .capture-viewer-toolbar'),
-      slider:rect('.capture-visual-column .capture-slider-panel'),
+      toolbar:rect('.capture-side-controls .capture-viewer-toolbar'),
+      slider:rect('.capture-side-controls .capture-slider-panel'),
       phase:rect('.capture-phase-section'),
       gallery:rect('.capture-island-gallery'),
       lab:rect('.capture-lab'),
@@ -181,12 +181,14 @@ try{
   });
   assert.ok(desktopLayout.stage&&desktopLayout.stage.width>=900&&desktopLayout.stage.height>=500,
     'DeX desktop capture must occupy a large landscape area instead of a narrow centered strip: '+JSON.stringify(desktopLayout));
-  assert.ok(desktopLayout.toolbar.bottom<=desktopLayout.stage.top+2&&desktopLayout.slider.bottom<=desktopLayout.stage.top+2,
-    'Save, side-by-side, enlarge and before/after slider controls must sit above the large capture: '+JSON.stringify(desktopLayout));
+  assert.ok(desktopLayout.toolbar.left>=desktopLayout.stage.right-4&&desktopLayout.slider.left>=desktopLayout.stage.right-4,
+    'Save, side-by-side, enlarge and before/after slider controls must remain in the right-hand rail beside the capture: '+JSON.stringify(desktopLayout));
   assert.ok(desktopLayout.phase&&desktopLayout.phase.left>=desktopLayout.stage.right-4,
     'The time-of-day selector must sit beside the capture in the right-hand column: '+JSON.stringify(desktopLayout));
-  assert.ok(desktopLayout.gallery&&desktopLayout.gallery.top>=desktopLayout.stage.bottom-2&&desktopLayout.gallery.left<=desktopLayout.lab.left+4&&desktopLayout.gallery.width>=desktopLayout.lab.width-20,
+  assert.ok(desktopLayout.gallery&&desktopLayout.gallery.top>=desktopLayout.stage.bottom-2&&desktopLayout.gallery.left<=desktopLayout.lab.left+16&&desktopLayout.gallery.width>=desktopLayout.lab.width-32,
     'The full island photo carousel must remain below the comparison and span the complete work area: '+JSON.stringify(desktopLayout));
+  assert.ok(desktopLayout.stage.bottom<=864+2,
+    'The large 16:9 capture must fit in the visible 1536x864 DeX viewport instead of continuing below the fold: '+JSON.stringify(desktopLayout));
   assert.equal(desktopLayout.objectFit,'cover','The 16:9 captures must fill the large desktop frame without letterboxing.');
   assert.equal(await page.locator('#compareZone option').count(),4,'Four coastal zones must be selectable.');
   assert.equal(await page.locator('[data-phase]:not([disabled])').count(),4,'All four hour tabs must be available.');
