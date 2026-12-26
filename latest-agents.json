@@ -2,18 +2,18 @@
   "schema": 1,
   "project": "EL SIN NOMBRE",
   "kind": "autonomous-specialist-agent-report",
-  "generatedAt": "2026-12-26T21:11:17.900Z",
+  "generatedAt": "2026-12-26T21:24:03.772Z",
   "run": {
-    "id": "52007733276",
-    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/52007733276",
-    "commit": "3bd8cca9669d7a7144393b58fb04817032ca7b70",
+    "id": "52008118964",
+    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/52008118964",
+    "commit": "ae8dd56501e511830a4bd0f960f7fdcc1b6a6777",
     "ref": "refs/heads/fix/beach-depth-shadows-0410"
   },
   "summary": {
     "inspectionLevel": "deep",
-    "phases": 12,
+    "phases": 11,
     "passed": 2,
-    "failed": 1,
+    "failed": 0,
     "skipped": 9,
     "unknown": 0,
     "evidenceMissing": [
@@ -56,14 +56,14 @@
         {
           "status": "measured",
           "metric": "afterFps",
-          "value": 1,
+          "value": 0,
           "unit": "fps",
           "evidence": "Hrafn before/after report"
         },
         {
           "status": "compared",
           "metric": "fpsDeltaPercent",
-          "value": 0,
+          "value": null,
           "unit": "%",
           "evidence": "Same-run before/after comparison"
         }
@@ -122,28 +122,12 @@
         "artifacts",
         "regression gates"
       ],
-      "status": "issues-found",
-      "findings": [
-        {
-          "status": "failed-phase",
-          "phase": "Guardar capturas en el historial del Inspector",
-          "result": "failed",
-          "durationMs": 0,
-          "error": "GitHub no guardó inspeccion-isla-01-before.jpg: HTTP 409 {\"message\":\"is at 1e4e3b9466c00d360f243a9b83b7f172f123a0f6 but expected 7266531719d35f303bcc689c24dfd98b5304b90b\",\"documentation_url\":\"https://docs.github.com/rest/repos/contents#create-or-update-file-contents\",\"status\":\"409\"}"
-        }
-      ],
+      "status": "passed-or-skipped",
+      "findings": [],
       "guardrail": "Skipped phases are not passes. Missing test evidence never counts as a successful validation."
     }
   ],
   "tasks": [
-    {
-      "id": "investigate-github-contents-api",
-      "priority": "P1",
-      "owner": "npc-validation",
-      "title": "Investigar fase fallida: Guardar capturas en el historial del Inspector",
-      "evidence": "GitHub no guardó inspeccion-isla-01-before.jpg: HTTP 409 {\"message\":\"is at 1e4e3b9466c00d360f243a9b83b7f172f123a0f6 but expected 7266531719d35f303bcc689c24dfd98b5304b90b\",\"documentation_url\":\"https://docs.github.com/rest/repos/contents#create-or-update-file-contents\",\"status\":\"409\"}",
-      "nextAction": "Reproducir la fase aislada, revisar sus logs y añadir una prueba de regresión antes de modificar el juego."
-    },
     {
       "id": "collect-warrior-visual-evidence",
       "priority": "P2",
