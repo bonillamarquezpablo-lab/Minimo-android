@@ -144,7 +144,7 @@ assert.ok(rs.includes("captureScope==='island-coast-smoke-4'?25*60*1000")&&rs.in
   'The four-pair smoke, 24-pair close-up and full 13-island capture must retain separate, bounded phase deadlines.');
 assert.ok(rs.includes("phaseLevel(name)>LEVEL_RANK[INSPECTOR_LEVEL]"),'The selected inspection level must skip higher-cost phases.');
 assert.ok(rs.includes("child.once('exit'"),'Inspector phases must settle on child exit rather than waiting for inherited stdio close.');
-assert.ok(workflow.includes("fetch-depth: ${{ (github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' || github.ref == 'refs/heads/feat/sand-v3-microdetail-review' || github.ref == 'refs/heads/fix/main-sand-v4-06409') && 1 || 0 }}") &&
+assert.ok(workflow.includes("fetch-depth: ${{ (github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' || github.ref == 'refs/heads/feat/sand-v3-microdetail-review' || github.ref == 'refs/heads/fix/main-sand-v4-06409' || github.ref == 'refs/heads/feat/arena-cinematic-06409') && 1 || 0 }}") &&
   workflow.includes('git fetch --no-tags origin "$BASE_REF"'),
   'Both texture candidate branches use a shallow checkout and fetch the exact older release baseline explicitly; full main/scheduled audits retain complete history.');
 
