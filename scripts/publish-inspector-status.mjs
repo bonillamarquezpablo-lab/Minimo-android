@@ -20,33 +20,57 @@ function readJson(file){
   try{return JSON.parse(fs.readFileSync(file,'utf8'));}catch{return null;}
 }
 
+async function readPublishedJson(relativePath){
+  const response=await fetch(API+relativePath+'?ref='+encodeURIComponent(BRANCH),{headers:HEADERS,cache:'no-store'});
+  if(response.status===404)return null;
+  if(!response.ok)throw new Error('No se pudo leer '+relativePath+' desde el historial: HTTP '+response.status);
+  const payload=await response.json();
+  if(typeof payload.content!=='string')return null;
+  return JSON.parse(Buffer.from(payload.content.replace(/\s/g,''),'base64').toString('utf8'));
+}
+
 async function putFile(relativePath,bytes,message){
   const endpoint=API+relativePath;
-  const existing=await fetch(endpoint+'?ref='+encodeURIComponent(BRANCH),{headers:HEADERS,cache:'no-store'});
-  const payload={
-    message,
-    content:Buffer.from(bytes).toString('base64'),
-    branch:BRANCH
-  };
-  if(existing.ok){
-    const previous=await existing.json();
-    if(previous.sha)payload.sha=previous.sha;
-  }else if(existing.status!==404){
-    throw new Error('No se pudo consultar '+relativePath+': HTTP '+existing.status);
+  const content=Buffer.from(bytes).toString('base64');
+  const maxAttempts=8;
+  for(let attempt=1;attempt<=maxAttempts;attempt++){
+    const existing=await fetch(endpoint+'?ref='+encodeURIComponent(BRANCH),{headers:HEADERS,cache:'no-store'});
+    const payload={message,content,branch:BRANCH};
+    if(existing.ok){
+      const previous=await existing.json();
+      if(previous.sha)payload.sha=previous.sha;
+    }else if(existing.status!==404){
+      const detail=(await existing.text()).slice(0,500);
+      if([409,502,503,504].includes(existing.status)&&attempt<maxAttempts){
+        const waitMs=Math.min(250*attempt*attempt,4000);
+        console.warn('[INSPECTOR_STATUS_READ_RETRY] '+JSON.stringify({path:relativePath,attempt,status:existing.status,waitMs}));
+        await new Promise(resolve=>setTimeout(resolve,waitMs));
+        continue;
+      }
+      throw new Error('No se pudo consultar '+relativePath+': HTTP '+existing.status+' '+detail);
+    }
+    const response=await fetch(endpoint,{method:'PUT',headers:HEADERS,body:JSON.stringify(payload)});
+    if(response.ok){
+      const saved=await response.json();
+      if(!saved.content?.sha&&!saved.commit?.sha){
+        throw new Error('GitHub no confirmó el guardado de '+relativePath+'.');
+      }
+      return saved.content?.sha||saved.commit?.sha;
+    }
+    const detail=(await response.text()).slice(0,500);
+    if([409,502,503,504].includes(response.status)&&attempt<maxAttempts){
+      const waitMs=Math.min(250*attempt*attempt,4000);
+      console.warn('[INSPECTOR_STATUS_WRITE_RETRY] '+JSON.stringify({path:relativePath,attempt,status:response.status,waitMs}));
+      await new Promise(resolve=>setTimeout(resolve,waitMs));
+      continue;
+    }
+    throw new Error('GitHub no guardó '+relativePath+': HTTP '+response.status+' '+detail);
   }
-  const response=await fetch(endpoint,{method:'PUT',headers:HEADERS,body:JSON.stringify(payload)});
-  if(!response.ok){
-    throw new Error('GitHub no guardó '+relativePath+': HTTP '+response.status+' '+(await response.text()).slice(0,500));
-  }
-  const saved=await response.json();
-  if(!saved.content?.sha&&!saved.commit?.sha){
-    throw new Error('GitHub no confirmó el guardado de '+relativePath+'.');
-  }
-  return saved.content?.sha||saved.commit?.sha;
+  throw new Error('Se agotaron los reintentos para '+relativePath+'.');
 }
 
 async function publishPartialComparisonPreviews(manifest,comparison){
-  const result={status:'failed',runId:RUN_ID,branch:BRANCH,zones:0,assets:0,previews:{},partial:true,completeness:'partial',complete:false,error:null};
+  const result={status:'failed',runId:RUN_ID,branch:BRANCH,historyPath:'runs/'+RUN_ID+'/previews/',historyUrl:'https://github.com/'+REPOSITORY+'/tree/'+BRANCH+'/runs/'+RUN_ID+'/previews',historyMode:'automatic-trusted-branch-publication',zones:0,assets:0,previews:{},partial:true,completeness:'partial',complete:false,error:null};
   try{
     const root=path.resolve('artifacts/hrafn-before-after');
     const zones=Array.isArray(comparison.zones)?comparison.zones:[];
@@ -105,7 +129,7 @@ async function publishPartialComparisonPreviews(manifest,comparison){
 }
 
 async function publishComparisonPreviews(manifest){
-  const result={status:'not-required',runId:RUN_ID,branch:BRANCH,zones:0,assets:0,previews:{},error:null,complete:true,completeness:'complete'};
+  const result={status:'not-required',runId:RUN_ID,branch:BRANCH,historyPath:'runs/'+RUN_ID+'/previews/',historyUrl:'https://github.com/'+REPOSITORY+'/tree/'+BRANCH+'/runs/'+RUN_ID+'/previews',zones:0,assets:0,previews:{},error:null,complete:true,completeness:'complete'};
   if(manifest.level!=='deep'||manifest.visualCapturesSkipped===true)return result;
 
   const comparison=readJson(path.resolve('artifacts/hrafn-before-after/manifest.json'))||{};
@@ -159,30 +183,216 @@ async function publishComparisonPreviews(manifest){
     result.complete=true;
     console.log('[INSPECTOR_PREVIEWS_PUBLISHED] '+JSON.stringify({runId:RUN_ID,zones:result.zones,assets:published,status:result.status}));
   }catch(error){
+    const fullResolutionError=String(error?.message||error);
+    console.error('[INSPECTOR_FULL_PREVIEW_PUBLISH_FAILED] '+JSON.stringify({
+      runId:RUN_ID,zones:zones.length,assets:result.assets,error:fullResolutionError
+    }));
     const partial=await publishPartialComparisonPreviews(manifest,comparison);
     if(partial.status==='published')return partial;
-    result.error=String(error?.message||error)+(partial.error?'; partial fallback: '+partial.error:'');
+    result.error=fullResolutionError+(partial.error?'; partial fallback: '+partial.error:'');
     console.error('[INSPECTOR_PREVIEW_PUBLISH_FAILED] '+JSON.stringify(result));
   }
   return result;
 }
 
+function buildCaptureReview(comparison){
+  if(comparison?.capturePlan?.scope!=='island-coast-closeup-24')return null;
+  const id=String(process.env.INSPECTOR_CAPTURE_REVIEW_ID||'').trim();
+  const title=String(process.env.INSPECTOR_CAPTURE_REVIEW_TITLE||'').trim();
+  if(!id&&!title)return null;
+  if(!/^[A-Z0-9._-]{6,64}$/.test(id)||!title||title.length>160){
+    throw new Error('La revisión visual necesita un ID válido y un título de hasta 160 caracteres.');
+  }
+  const before=comparison?.builds?.before||{};
+  const after=comparison?.builds?.after||{};
+  const baselineRevision=String(before.revision||'');
+  const candidateRevision=String(after.revision||'');
+  if(before.build!=='0.6.404'||after.build!=='0.6.409'||
+     baselineRevision!=='c6fc592095ffd453dfbf7830421a5d7087391fc5'||
+     !/^[a-f0-9]{40}$/.test(candidateRevision)){
+    throw new Error('La revisión R01 exige exactamente 0.6.404 (commit instalado) → 0.6.409 (candidata), con ambos commits identificados.');
+  }
+  if(!['same-runtime-camera-replay','exact-original-camera-readback'].includes(String(comparison?.capturePlan?.cameraMatching||''))){
+    throw new Error('La revisión R01 no declara una política válida de repetición de cámaras.');
+  }
+  return {
+    id,title,label:'REV R01 · ARENA V4 + CIELO / ESTRELLAS / CONTRASTE',
+    runId:RUN_ID,createdAt:new Date().toISOString(),status:'pendiente de revisión visual',
+    scope:'island-coast-closeup-24',island:1,pairCount:24,
+    baseline:{version:before.build,revision:baselineRevision},
+    candidate:{version:after.build,revision:candidateRevision,branch:process.env.GITHUB_REF_NAME||null},
+    cameraMatching:comparison.capturePlan.cameraMatching,
+    cameraPolicy:'La pareja ANTES/DESPUÉS se acepta solo con las mismas coordenadas de cámara, objetivo, hora, marea, estado del agua y resolución.'
+  };
+}
+
+function buildPublishedComparisonIndex(comparison,persistence){
+  const originalRunId=comparison?.capturePlan?.sourceOriginalRunId||null;
+  const zones=(Array.isArray(comparison?.zones)?comparison.zones:[]).map(zone=>({
+    id:zone.id,
+    label:zone.label||zone.id,
+    islandIndex:zone.islandIndex??null,
+    sourceOriginalRunId:zone.sourceOriginalRunId||originalRunId,
+    sourceOriginalZoneId:zone.sourceOriginalZoneId||zone.id,
+    cameraProfile:zone.capturePurpose||null,
+    cameraAngleDegrees:Number.isFinite(Number(zone.cameraAngleDegrees))?Number(zone.cameraAngleDegrees):null,
+    phases:(Array.isArray(zone.phases)?zone.phases:[]).map(phase=>({
+      id:phase.id,
+      hour:phase.hour??null,
+      before:{
+        cameraVerified:phase.before?.cameraVerified===true,
+        width:phase.before?.width??null,
+        height:phase.before?.height??null,
+        referenceCameraVerified:phase.before?.referenceCameraVerified===true
+      },
+      after:{
+        cameraVerified:phase.after?.cameraVerified===true,
+        width:phase.after?.width??null,
+        height:phase.after?.height??null,
+        referenceCameraVerified:phase.after?.referenceCameraVerified===true
+      },
+      referenceCamera:phase.before?.referenceCamera||phase.before?.camera||null,
+      comparison:phase.comparison||null
+    }))
+  }));
+  const builds=comparison?.builds||{};
+  return {
+    schema:1,
+    runId:RUN_ID,
+    generatedAt:new Date().toISOString(),
+    review:comparison?.captureReview||null,
+    sourceOriginalRunId:originalRunId,
+    capturePlan:{
+      scope:comparison?.capturePlan?.scope||null,
+      selectedIslands:comparison?.capturePlan?.selectedIslands||null,
+      selectedProfiles:comparison?.capturePlan?.selectedProfiles||null,
+      referenceRunId:originalRunId,
+      cameraMatching:comparison?.capturePlan?.cameraMatching||null,
+      framesPerBuild:comparison?.capturePlan?.framesPerBuild??null
+    },
+    builds:{
+      before:{build:builds.before?.build||null},
+      after:{build:builds.after?.build||null}
+    },
+    phases:(Array.isArray(comparison?.phases)?comparison.phases:[]).map(phase=>({
+      id:phase.id,hour:phase.hour,capturedZones:phase.capturedZones??null
+    })),
+    zones,
+    previews:persistence?.previews||{},
+    previewPersistence:{
+      status:persistence?.status||'failed',
+      completeness:persistence?.completeness||'unknown',
+      complete:persistence?.complete===true,
+      zones:persistence?.zones??zones.length,
+      assets:persistence?.assets??0,
+      historyUrl:persistence?.historyUrl||null,
+      publishedAt:persistence?.publishedAt||null,
+      assetMode:persistence?.assetMode||null,
+      error:persistence?.error||null
+    }
+  };
+}
+
 async function main(){
-  if(!RUN_ID||!REPOSITORY||!TOKEN)throw new Error('Faltan GITHUB_RUN_ID, GITHUB_REPOSITORY o el token protegido.');
+  if(!RUN_ID||!REPOSITORY||!TOKEN)throw new Error('Faltan GITHUB_RUN_ID, GITHUB_REPOSITORY o el token de GitHub con permiso de escritura.');
   const manifestPath=path.resolve('artifacts/unified-inspector/manifest.json');
   const manifest=readJson(manifestPath);
   if(!manifest)throw new Error('No se encontró el manifiesto final del Inspector: '+manifestPath);
   const started=Date.now();
 
   const persistence=await publishComparisonPreviews(manifest);
+  let comparisonCatalogStatus={status:'not-required',path:null};
   manifest.capturePersistence=persistence;
   if(manifest.results?.beforeAfter){
     manifest.results.beforeAfter.previews=persistence.previews||{};
     manifest.results.beforeAfter.previewPersistence=persistence;
   }
 
+  // The Inspector reads a compact, public comparison index separately from the
+  // detailed run report. Publish it only after every full-resolution A/B image
+  // has been saved and verified, so the mobile viewer can load captures directly
+  // without a manual ZIP import or downloading the entire report.
+  if(persistence.status==='published'&&persistence.completeness==='complete'){
+    const sourceComparison=readJson(path.resolve('artifacts/hrafn-before-after/manifest.json'))||
+      manifest.results?.beforeAfter||{};
+    sourceComparison.captureReview=buildCaptureReview(sourceComparison);
+    const comparisonIndex=buildPublishedComparisonIndex(sourceComparison,persistence);
+    const indexPath='runs/'+RUN_ID+'-comparison.json';
+    await putFile(indexPath,Buffer.from(JSON.stringify(comparisonIndex,null,2)),
+      'Publish compact automatic comparison index for run '+RUN_ID);
+    console.log('[INSPECTOR_COMPARISON_INDEX_PUBLISHED] '+JSON.stringify({
+      runId:RUN_ID,zones:comparisonIndex.zones.length,
+      verifiedPairs:comparisonIndex.zones.reduce((sum,zone)=>sum+zone.phases.filter(phase=>
+        phase.before.cameraVerified&&phase.after.cameraVerified).length,0),
+      assets:persistence.assets||0,indexPath
+    }));
+    const captureScope=sourceComparison.capturePlan?.scope;
+    if(captureScope==='matched-original-16'){
+      const sourceOriginalRunId=String(sourceComparison.capturePlan.sourceOriginalRunId||'');
+      if(!/^\d+$/.test(sourceOriginalRunId))throw new Error('La comparación de primeros planos no declara un ID de archivo original válido.');
+      const existingCatalog=await readPublishedJson('comparison-catalog.json');
+      const catalog={
+        schema:1,updatedAt:new Date().toISOString(),
+        original:{runId:sourceOriginalRunId,indexPath:'runs/'+sourceOriginalRunId+'-comparison.json',pairCount:104,label:'Archivo original · 104 comparaciones'},
+        focused:{runId:RUN_ID,indexPath:indexPath,sourceOriginalRunId,pairCount:16,matchedCameras:true,
+          selectedIslands:sourceComparison.capturePlan.selectedIslands||[5,6],
+          selectedProfiles:sourceComparison.capturePlan.selectedProfiles||['surf-foam','wet-dry-transition']}
+      };
+      if(existingCatalog?.recent)catalog.recent=existingCatalog.recent;
+      if(existingCatalog?.latest)catalog.latest=existingCatalog.latest;
+      await putFile('comparison-catalog.json',Buffer.from(JSON.stringify(catalog,null,2)+'\n'),
+        'Preserve the previous archive and latest verified coastal capture batch');
+      comparisonCatalogStatus={status:'published',path:'comparison-catalog.json',
+        originalRunId:catalog.original.runId,focusedRunId:catalog.focused.runId,
+        recentRunId:catalog.recent?.runId||null,latestRunId:catalog.latest?.runId||null};
+      console.log('[INSPECTOR_COMPARISON_CATALOG_PUBLISHED] '+JSON.stringify(comparisonCatalogStatus));
+    }else if(['island-coast-smoke-4','island-coast-closeup-24','island-coast-40','full','single-view','single-coast-zone','capture-batch'].includes(captureScope)){
+      const existingCatalog=await readPublishedJson('comparison-catalog.json');
+      if(!existingCatalog?.original||Number(existingCatalog.original.pairCount)!==104||
+         !existingCatalog?.focused||Number(existingCatalog.focused.pairCount)!==16||
+         existingCatalog.focused.matchedCameras!==true){
+        throw new Error('No se puede publicar la última tanda sin conservar el archivo original de 104 y sus 16 cámaras emparejadas.');
+      }
+      const verifiedPairs=comparisonIndex.zones.reduce((sum,zone)=>sum+zone.phases.filter(phase=>
+        phase.before.cameraVerified&&phase.after.cameraVerified).length,0);
+      if(!Number.isInteger(verifiedPairs)||verifiedPairs<1){
+        throw new Error('La última tanda no contiene parejas con ambas cámaras verificadas.');
+      }
+      if(captureScope==='island-coast-smoke-4'&&verifiedPairs!==4){
+        throw new Error('La prueba rápida debe contener exactamente cuatro parejas verificadas.');
+      }
+      if(captureScope==='island-coast-closeup-24'&&verifiedPairs!==24){
+        throw new Error('Los primeros planos independientes no contienen las 24 parejas verificadas esperadas.');
+      }
+      if(captureScope==='island-coast-40'&&verifiedPairs!==40){
+        throw new Error('La tanda costera completa no contiene las 40 parejas verificadas esperadas.');
+      }
+      const review=comparisonIndex.review||null;
+      const latest={
+        runId:RUN_ID,indexPath:indexPath,pairCount:verifiedPairs,captureScope,matchedCameras:false,
+        selectedIslands:sourceComparison.capturePlan.selectedIslands||[1],
+        selectedProfiles:sourceComparison.capturePlan.selectedProfiles||['surf-foam','wet-dry-transition'],
+        review,
+        label:review?review.label:('Última tanda publicada · '+verifiedPairs+' comparaciones independientes')
+      };
+      // Keep the previously accepted batch as RECENT. Never overwrite the original
+      // 104-pair archive or the separately linked 16-pair camera reference.
+      const previousLatest=existingCatalog?.latest;
+      const preservedRecent=previousLatest&&String(previousLatest.runId)!==RUN_ID
+        ?previousLatest:existingCatalog?.recent;
+      const catalog={...existingCatalog,schema:1,updatedAt:new Date().toISOString(),latest};
+      if(preservedRecent)catalog.recent=preservedRecent;
+      await putFile('comparison-catalog.json',Buffer.from(JSON.stringify(catalog,null,2)+'\n'),
+        'Preserve 104 original pairs, 16 matched close-ups and publish latest verified coastal batch');
+      comparisonCatalogStatus={status:'published',path:'comparison-catalog.json',
+        originalRunId:catalog.original.runId,focusedRunId:catalog.focused.runId,
+        recentRunId:catalog.recent?.runId||null,latestRunId:catalog.latest.runId,latestPairCount:catalog.latest.pairCount};
+      console.log('[INSPECTOR_COMPARISON_CATALOG_PUBLISHED] '+JSON.stringify(comparisonCatalogStatus));
+    }
+  }
+
   if(manifest.level==='deep'&&manifest.visualCapturesSkipped!==true){
-    const phaseName='Guardar capturas en historial protegido';
+    const phaseName='Guardar capturas automáticamente en el historial';
     const row={
       name:phaseName,script:'scripts/publish-inspector-status.mjs',
       startedAt:new Date().toISOString(),finishedAt:new Date().toISOString(),
@@ -208,7 +418,8 @@ async function main(){
   }
 
   manifest.statusPublication={
-    status:'published',runId:RUN_ID,branch:BRANCH,publishedAt:new Date().toISOString()
+    status:'published',runId:RUN_ID,branch:BRANCH,publishedAt:new Date().toISOString(),
+    comparisonCatalog:comparisonCatalogStatus
   };
   const runPath='runs/'+RUN_ID+'.json';
   await putFile(runPath,Buffer.from(JSON.stringify(manifest,null,2)+'\n'),'Publish final Inspector report for run '+RUN_ID);
