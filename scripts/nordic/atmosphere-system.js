@@ -633,7 +633,12 @@
       if ((desktopGodRays || mobileHighGodRays) && B.VolumetricLightScatteringPostProcess && this.sunDisc) {
         try {
           // Flagship phones get one small, low-sample pass; constrained devices stay on the no-rays path.
-          const ratio = mobileHighGodRays ? 0.18 : 0.55;
+          // Keep the main scene composite at native resolution. Only the internal
+          // light-scattering pass is downsampled; passing 0.18 as a scalar blurs and
+          // darkens the entire mobile frame, not just the sun-ray calculation.
+          const ratio = mobileHighGodRays
+            ? { postProcessRatio: 1.0, passRatio: 0.18 }
+            : 0.55;
           const samples = mobileHighGodRays ? 16 : 64;
           this.godRays = new B.VolumetricLightScatteringPostProcess(
             'NorseSunGodRays', ratio, this.camera, this.sunDisc, samples,
