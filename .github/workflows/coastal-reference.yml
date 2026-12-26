@@ -40,6 +40,11 @@ on:
           - complete
           - deep
         default: quick
+      capture_island_coast_closeup_24:
+        description: 'Genera las 24 parejas de Isla 1 para la revisión visual 0.6.404 → 0.6.409.'
+        required: false
+        type: boolean
+        default: false
       before_ref:
         description: 'Rama o etiqueta que sirve como ANTES de la comparación visual.'
         required: false
