@@ -58,14 +58,15 @@ const phases = [
 
 
 async function captureZoneFrame(page, shot, phase, label) {
-  const prepared = await withTimeout(page.evaluate(({camera, hour, tide}) => {
+  const prepared = await withTimeout(page.evaluate(async ({camera, hour, tide}) => {
     const clock = window.__ELSN_ATMOSPHERE_CONTROLS;
     const api = window.__ELSN_TEST__;
     if (!clock || typeof clock.pause !== 'function' || typeof clock.setTime !== 'function' ||
         !api || typeof api.setCamera !== 'function' ||
         typeof api.setWaterState !== 'function' || typeof api.sceneViewSnapshot !== 'function' ||
-        typeof api.captureCanvas !== 'function') {
-      throw new Error('El juego no expone todas las API necesarias para la captura por zona.');
+        typeof api.waitForCaptureFrame !== 'function' || typeof api.pauseForCapture !== 'function' ||
+        typeof api.resumeAfterCapture !== 'function') {
+      throw new Error('El juego no expone todas las API necesarias para congelar y capturar un fotograma.');
     }
     clock.pause();
     const clockState = clock.setTime(hour);
@@ -81,85 +82,98 @@ async function captureZoneFrame(page, shot, phase, label) {
     if (!cameraVerified) {
       throw new Error('La cámara no alcanzó la zona solicitada: '+JSON.stringify({expected:camera,actual:cameraReadback}));
     }
-    return {clockState,cameraReadback,cameraVerified};
-  }, {camera:shot.camera,hour:phase.hour,tide:shot.tide||'natural'}), 20000, label+' '+shot.zoneId+' '+phase.id+' preparación de cámara');
+    // Wait for the normal Babylon loop to draw this exact camera/time state,
+    // then stop scheduling frames so capture readback does not compete with rendering.
+    const frameReady=await api.waitForCaptureFrame();
+    if(!frameReady)throw new Error('El motor no terminó de dibujar el fotograma preparado para la captura.');
+    const renderPaused=api.pauseForCapture();
+    if(!renderPaused)throw new Error('No se pudo pausar el bucle de render tras el fotograma preparado.');
+    return {clockState,cameraReadback,cameraVerified,frameReady,renderPaused};
+  }, {camera:shot.camera,hour:phase.hour,tide:shot.tide||'natural'}), 30000, label+' '+shot.zoneId+' '+phase.id+' preparación y congelación del fotograma');
 
-  // Let the regular render loop present the settled camera and lighting.
-  // The browser compositor is the primary readback path: it avoids serializing
-  // a very large WebGL canvas on the render thread at noon.
-  await page.waitForTimeout(750);
-  const expectedWidth=Number(prepared.cameraReadback?.viewport?.width);
-  const expectedHeight=Number(prepared.cameraReadback?.viewport?.height);
-  const pngDimensions=value=>{
-    if(!Buffer.isBuffer(value)||value.length<24||value.subarray(0,8).toString('hex')!=='89504e470d0a1a0a')return null;
-    return {width:value.readUInt32BE(16),height:value.readUInt32BE(20)};
-  };
-  const valid=value=>{
-    const dimensions=pngDimensions(value);
-    return !!dimensions&&value.length>10000&&dimensions.width>0&&dimensions.height>0;
-  };
-  let bytes=null,method=null,compositorError=null,canvasReadbackError=null;
-  let screenshotError=null;
-  try{
-    const screenshot=await withTimeout(page.screenshot({
-      type:'png',scale:'device',fullPage:false,animations:'disabled'
-    }),30000,label+' '+shot.zoneId+' '+phase.id+' captura compuesta del navegador');
-    const dimensions=pngDimensions(screenshot);
-    if(valid(screenshot)&&dimensions.width===expectedWidth&&dimensions.height===expectedHeight){
-      bytes=screenshot;
-      method='playwright-composited-device-frame';
-    }else{
-      screenshotError='La captura compuesta no coincide con el viewport físico esperado: '+JSON.stringify({actual:dimensions,expected:{width:expectedWidth,height:expectedHeight}});
-    }
-  }catch(error){screenshotError=String(error?.message||error);}
-  if(!valid(bytes)){
-    let captureResult=null;
+  try {
+    // The full-resolution frame is now static; the browser can read it without
+    // competing against the 3D render loop or lowering the scene quality.
+    await page.waitForTimeout(120);
+    const expectedWidth=Number(prepared.cameraReadback?.viewport?.width);
+    const expectedHeight=Number(prepared.cameraReadback?.viewport?.height);
+    const pngDimensions=value=>{
+      if(!Buffer.isBuffer(value)||value.length<24||value.subarray(0,8).toString('hex')!=='89504e470d0a1a0a')return null;
+      return {width:value.readUInt32BE(16),height:value.readUInt32BE(20)};
+    };
+    const valid=value=>{
+      const dimensions=pngDimensions(value);
+      return !!dimensions&&value.length>10000&&dimensions.width>0&&dimensions.height>0;
+    };
+    let bytes=null,method=null,compositorError=null,canvasReadbackError=null,screenshotError=null;
     try{
-      captureResult=await withTimeout(page.evaluate(async()=>{
-        const api=window.__ELSN_TEST__;
-        if(!api||typeof api.captureCanvas!=='function')throw new Error('La API de captura del juego no está disponible.');
-        const dataUrl=typeof api.captureCanvasBlob==='function'
-          ?await api.captureCanvasBlob()
-          :api.captureCanvas();
-        return {dataUrl,canvasError:dataUrl?null:'La lectura asíncrona del lienzo no devolvió PNG.'};
-      }),30000,label+' '+shot.zoneId+' '+phase.id+' lectura asíncrona del lienzo');
+      const screenshot=await withTimeout(page.screenshot({
+        type:'png',scale:'device',fullPage:false,animations:'disabled'
+      }),20000,label+' '+shot.zoneId+' '+phase.id+' captura compuesta del navegador');
+      const dimensions=pngDimensions(screenshot);
+      if(valid(screenshot)&&dimensions.width===expectedWidth&&dimensions.height===expectedHeight){
+        bytes=screenshot;
+        method='playwright-composited-device-frame';
+      }else{
+        screenshotError='La captura compuesta no coincide con el viewport físico esperado: '+JSON.stringify({actual:dimensions,expected:{width:expectedWidth,height:expectedHeight}});
+      }
+    }catch(error){screenshotError=String(error?.message||error);}
+    if(!valid(bytes)){
+      let captureResult=null;
+      try{
+        captureResult=await withTimeout(page.evaluate(async()=>{
+          const api=window.__ELSN_TEST__;
+          if(!api||typeof api.captureCanvas!=='function')throw new Error('La API de captura del juego no está disponible.');
+          const dataUrl=typeof api.captureCanvasBlob==='function'
+            ?await api.captureCanvasBlob()
+            :api.captureCanvas();
+          return {dataUrl,canvasError:dataUrl?null:'La lectura asíncrona del lienzo no devolvió PNG.'};
+        }),20000,label+' '+shot.zoneId+' '+phase.id+' lectura asíncrona del lienzo');
         const dataUrl=String(captureResult?.dataUrl||'');
         const dataUrlPrefix='data:image/png;base64,';
         const canvasBytes=dataUrl.startsWith(dataUrlPrefix)?Buffer.from(dataUrl.slice(dataUrlPrefix.length),'base64'):null;
-      const dimensions=pngDimensions(canvasBytes);
-      if(valid(canvasBytes)&&dimensions.width===expectedWidth&&dimensions.height===expectedHeight){
-        bytes=canvasBytes;
-        method='game-canvas-async-readback';
-      }else{
-        canvasReadbackError='La lectura asíncrona no coincide con la resolución esperada: '+JSON.stringify({actual:dimensions,expected:{width:expectedWidth,height:expectedHeight}});
-      }
-    }catch(error){canvasReadbackError=String(error?.message||error);}
+        const dimensions=pngDimensions(canvasBytes);
+        if(valid(canvasBytes)&&dimensions.width===expectedWidth&&dimensions.height===expectedHeight){
+          bytes=canvasBytes;
+          method='game-canvas-async-readback';
+        }else{
+          canvasReadbackError='La lectura asíncrona no coincide con la resolución esperada: '+JSON.stringify({actual:dimensions,expected:{width:expectedWidth,height:expectedHeight}});
+        }
+      }catch(error){canvasReadbackError=String(error?.message||error);}
+    }
+    if(!valid(bytes)){
+      let session=null;
+      try{
+        session=await withTimeout(page.context().newCDPSession(page),5000,'CDP session creation');
+        const shotResult=await withTimeout(session.send('Page.captureScreenshot',{
+          format:'png',fromSurface:true,captureBeyondViewport:false,optimizeForSpeed:true
+        }),15000,label+' '+shot.zoneId+' '+phase.id+' compositor fallback via CDP');
+        const cdpBytes=Buffer.from(shotResult.data||'','base64');
+        const dimensions=pngDimensions(cdpBytes);
+        if(valid(cdpBytes)&&dimensions.width===expectedWidth&&dimensions.height===expectedHeight){
+          bytes=cdpBytes;
+          method='cdp-composited-frame';
+        }else{
+          compositorError='El compositor CDP devolvió una resolución distinta: '+JSON.stringify({actual:dimensions,expected:{width:expectedWidth,height:expectedHeight}});
+        }
+      }catch(error){compositorError=String(error?.message||error);}
+      finally{if(session)await withTimeout(session.detach(),2000,'CDP session detach').catch(()=>{});}
+    }
+    const finalDimensions=pngDimensions(bytes);
+    if(!valid(bytes)||finalDimensions.width!==expectedWidth||finalDimensions.height!==expectedHeight){
+      throw new Error(label+' '+shot.zoneId+' '+phase.id+': no se obtuvo un PNG válido a resolución completa. Navegador: '+(screenshotError||'sin imagen válida')+'. Canvas: '+(canvasReadbackError||'sin lectura válida')+'. CDP: '+(compositorError||'sin imagen válida')+'.');
+    }
+    return {bytes,method,width:finalDimensions.width,height:finalDimensions.height,canvasReadbackError,screenshotError,...prepared};
+  } finally {
+    if(prepared.renderPaused){
+      await page.evaluate(()=>{
+        const api=window.__ELSN_TEST__;
+        if(api&&typeof api.resumeAfterCapture==='function')return api.resumeAfterCapture();
+        return false;
+      }).catch(()=>null);
+    }
   }
-  if(!valid(bytes)){
-    let session=null;
-    try{
-      session=await withTimeout(page.context().newCDPSession(page),5000,'CDP session creation');
-      const shotResult=await withTimeout(session.send('Page.captureScreenshot',{
-        format:'png',fromSurface:true,captureBeyondViewport:false,optimizeForSpeed:true
-      }),20000,label+' '+shot.zoneId+' '+phase.id+' compositor fallback via CDP');
-      const cdpBytes=Buffer.from(shotResult.data||'','base64');
-      const dimensions=pngDimensions(cdpBytes);
-      if(valid(cdpBytes)&&dimensions.width===expectedWidth&&dimensions.height===expectedHeight){
-        bytes=cdpBytes;
-        method='cdp-composited-frame';
-      }else{
-        compositorError='El compositor CDP devolvió una resolución distinta: '+JSON.stringify({actual:dimensions,expected:{width:expectedWidth,height:expectedHeight}});
-      }
-    }catch(error){compositorError=String(error?.message||error);}
-    finally{if(session)await withTimeout(session.detach(),2000,'CDP session detach').catch(()=>{});}
-  }
-  const finalDimensions=pngDimensions(bytes);
-  if(!valid(bytes)||finalDimensions.width!==expectedWidth||finalDimensions.height!==expectedHeight){
-    throw new Error(label+' '+shot.zoneId+' '+phase.id+': no se obtuvo un PNG válido a resolución completa. Navegador: '+(screenshotError||'sin imagen válida')+'. Canvas: '+(canvasReadbackError||'sin lectura válida')+'. CDP: '+(compositorError||'sin imagen válida')+'.');
-  }
-  return {bytes,method,width:finalDimensions.width,height:finalDimensions.height,canvasReadbackError,screenshotError,...prepared};
 }
-
 async function buildComparisonShots(page) {
   const runtime = await page.evaluate(() => {
     const api=window.__ELSN_TEST__;
