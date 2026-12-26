@@ -4032,7 +4032,7 @@ void main(void){
  vec3 n=normalize(mix(heightNormal,mappedNormal,mix(.58,.34,humidity)));
  vec3 lightDir=normalize(beachLightDir),viewDir=normalize(cameraPos-vWorldPos),halfDir=normalize(lightDir+viewDir);
  float ndl=max(0.0,dot(n,lightDir)),roughness=mix(max(.78,sandRoughness),.44,humidity);
- float specular=pow(max(0.0,dot(n,halfDir)),mix(14.0,64.0,1.0-roughness))*mix(.012,.11,humidity);
+ float specular=pow(max(0.0,dot(n,halfDir)),mix(14.0,64.0,1.0-roughness))*mix(.012,.11,humidity)*clamp(beachSolarEnergy,0.0,1.0)*smoothstep(.015,.16,lightDir.y);
  float fresnel=pow(1.0-max(0.0,dot(n,viewDir)),5.0);
  float cavity=clamp(-h*4.6,0.0,.28)*(1.0-humidity*.48);
  float grazing=1.0-abs(dot(baseNormal,lightDir));
@@ -4049,9 +4049,9 @@ void main(void){
  float causticLattice=clamp(.5+.5*(causticA*causticB+.26*causticC),0.0,1.0);
  float causticRidge=pow(causticLattice,7.0);
  float causticSun=clamp(beachSolarEnergy,0.0,1.0)*smoothstep(.07,.46,lightDir.y);
- float causticWater=smoothstep(.055,.54,water);
+ float causticWater=smoothstep(.055,.54,water)*(1.0-smoothstep(.68,.98,water));
  float causticFlicker=.90+.10*sin(beachTime*2.2+causticWarp*5.0);
- color+=vec3(.20,.24,.18)*causticRidge*causticSun*causticWater*causticFlicker;
+ color+=vec3(.16,.21,.17)*causticRidge*causticSun*causticWater*causticFlicker*mix(.72,1.0,ndl);
  color+=vec3(.50,.57,.60)*specular+vec3(.18,.29,.31)*fresnel*humidity*.065;
  gl_FragColor=vec4(color,clamp(vColor.a,0.0,1.0));
 }`;
