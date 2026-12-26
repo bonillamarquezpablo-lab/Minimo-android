@@ -39,7 +39,12 @@ assert.ok(buildSite.includes('named_frame_loop_marker = "const gameRenderFrame=(
 assert.match(capture,/typeof clock\.pause !== 'function'/);
 assert.doesNotMatch(capture,/api\.render\(\)/,'The A/B capture must not force an extra synchronous full-scene render.');
 assert.ok(capture.includes("20000,label+' '+shot.zoneId+' '+phase.id+' lectura asíncrona del lienzo"),'The capture timeout must leave room for asynchronous PNG encoding.');
-assert.ok(capture.includes('await api.waitForCaptureFrame()')&&capture.includes('api.pauseForCapture()')&&capture.includes('api.resumeAfterCapture()'),'The capture must pause only after the prepared scene frame and resume the original render loop.');
+assert.ok(capture.includes('window.__ELSN_ATMOSPHERE_CONTROLS || window.__ELSN_ATMOSPHERE') &&
+  capture.includes('requestAnimationFrame(()=>requestAnimationFrame(()=>finish(true)))') &&
+  capture.includes("frameStrategy:'same-live-render-loop-two-raf'") &&
+  capture.includes('renderPaused:false') &&
+  !capture.includes('api.pauseForCapture()') && !capture.includes('api.resumeAfterCapture()'),
+  'Legacy and current builds must use the same live Babylon render loop and two ordinary compositor frames without disabling reflections or changing quality.');
 assert.match(capture,/await page\.waitForTimeout\(120\)/);
 assert.match(capture,/if\(shots\.length>120\)/);
 assert.match(capture,/beforeRevision===afterRevision/);
