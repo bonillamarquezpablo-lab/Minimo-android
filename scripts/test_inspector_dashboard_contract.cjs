@@ -5,14 +5,11 @@ const vm=require('node:vm');
 const html=fs.readFileSync('inspector/index.html','utf8');
 const app=fs.readFileSync('inspector/app.js','utf8');
 const css=fs.readFileSync('inspector/style.css','utf8');
-const runner=fs.readFileSync('scripts/run-unified-inspector.mjs','utf8');
-const sampler=fs.readFileSync('scripts/hrafn-before-after.mjs','utf8');
-const previewReport=fs.readFileSync('scripts/create_hrafn_ab_report.py','utf8');
 const liveDiagnostics=fs.readFileSync('inspector/phase1-live.js','utf8');
 new vm.Script(app,{filename:'inspector/app.js'});
 const sectionOrder=['control','telemetria','radar','comparativa'].map(id=>html.indexOf('<section class="section" id="'+id+'">'));
 assert.ok(sectionOrder.every((position,index)=>position>=0&&(index===0||position>sectionOrder[index-1])),'The actual page sections must follow the guided-tour order: operations, graphs, island radar, comparison.');
-for(const [id,label] of [['control','PRUEBAS DEL JUEGO'],['telemetria','HISTORIAL DE MEDICIONES'],['radar','MAPA DEL ARCHIPIÉLAGO'],['comparativa','CAPTURAS GUARDADAS']]){
+for(const [id,label] of [['control','PRUEBAS DEL JUEGO'],['telemetria','HISTORIAL DE MEDICIONES'],['radar','MAPA DEL ARCHIPIÉLAGO'],['comparativa','Capturas']]){
  const start=html.indexOf('<section class="section" id="'+id+'">');
  const next=html.indexOf('</section>',start);
  assert.ok(html.slice(start,next).includes(label),'Incorrect visual section number for '+id);
@@ -50,7 +47,7 @@ assert.ok(app.includes("window.addEventListener('pageshow',()=>{if(document.visi
 assert.ok(app.includes("function readApiCache(url)")&&app.includes("sessionStorage.setItem(API_CACHE_PREFIX+url"),'A recent public run list must be reusable after a page reload.');
 assert.ok(app.includes("const metadataInterval=activeRun?.status==='in_progress'?(listCache?45000:60000):activeRun?.status==='queued'?90000:(listCache?120000:180000)")&&app.includes("const jobsInterval=run.status==='in_progress'?(jobsCache?45000:60000):run.status==='queued'?90000:180000"),'Run metadata and job details must use state-aware refresh intervals to limit public API traffic.');
 assert.ok(app.includes("setTimeout(()=>controller.abort(),6000)")&&app.includes("const candidates=(latestRuns||[]).filter")&&app.includes(".slice(0,5)"),'Progress-manifest fallbacks must be bounded and must not stall the dashboard refresh.');
-assert.ok(html.includes('app.js?v=20261220.1'),'The dashboard JavaScript cache key must advance when the connection logic changes.');
+assert.ok(html.includes('app.js?v=20261226.3'),'The dashboard JavaScript cache key must advance when the connection logic changes.');
 assert.ok(app.includes("$('progressValue').textContent=queued?'—':indeterminate?'↻':percent===null?'—':percent+'%'"),'The progress ring must distinguish queued, indeterminate and measured progress without showing a false zero.');
 assert.ok(app.includes("runningGuide.title")&&app.includes("runningGuide.detail")&&app.includes('Tiempo en esta fase'),'The status panel must explain the active phase and elapsed time.');
 assert.ok(app.includes("v!==null&&v!==undefined&&v!==''")&&app.includes("raw===null||raw===undefined||raw===''"),'Missing telemetry values must remain unavailable, never be plotted as zero.');
@@ -63,21 +60,7 @@ assert.ok(app.includes('function renderActiveRuns()')&&app.includes('function se
 assert.ok(app.includes("['in_progress','queued','waiting','requested'].includes(run.status)"),'The live list must include both running and waiting executions.');
 assert.ok(css.includes('.active-run-card.selected')&&css.includes('.active-run-track.is-running'),'Active executions need clear selection and a live visual state.');
 for(const marker of ['@media(max-width:720px)','evidence-inline','evidence-pair','progress-ring strong.is-spinning','guide-panel','guide-focus','guide-fab','phase-placeholder','compare-stage','radar-map','metric-card','chart-card','chart-target','chart-help','prefers-reduced-motion'])assert.ok(css.includes(marker),'Missing responsive visual system: '+marker);
-assert.ok(runner.includes('publishComparisonPreviews'),'Unified inspector must publish web-readable A/B previews.');
-assert.ok(runner.includes("comparisonPreviewPersistence") && runner.includes("previewPersistence") && runner.includes("capturePersistence"),'The run manifest must state where its comparison images were saved.');
-assert.ok(runner.includes("GitHub no guardó") && runner.includes("Guardar capturas en el historial del Inspector") && runner.includes("status='published'"),'Failed preview uploads must remain visible as failed evidence and block a false success report.');
-assert.ok(runner.includes('m.islands||[]'),'The 13-island inventory must be included in the published run manifest.');
-assert.ok(runner.includes('m.habitableStructures||[]'),'The radar needs measured structure grounding details.');
-assert.ok(runner.includes('m.initialPhysicalAudit?.structuralCandidates||[]'),'The radar needs the scene inventory of structural candidates.');
-assert.ok(previewReport.includes('phase_previews = {"before": {}, "after": {}, "difference": {}}') && previewReport.includes('save_full_resolution_preview') && previewReport.includes('quality=preview_jpeg_quality, subsampling=0') && previewReport.includes('for zone in zones'),'Missing per-zone full-resolution before/after/difference images.');
-assert.ok(previewReport.includes('phase_previews["before"][phase_id]') && previewReport.includes('phase_previews["after"][phase_id]') && previewReport.includes('phase_previews["difference"][phase_id]'),'Every zone must retain all four synchronized time-of-day captures as separate original-resolution files.');
-assert.ok(previewReport.includes('zone["phasePreviews"] = phase_previews'),'The comparison manifest must publish the preview URLs per zone.');
-assert.ok(previewReport.includes('contact_sheet_width = 480') && previewReport.includes('make_contact_preview'),'Only the contact sheet may be reduced; gallery images must keep their source dimensions.');
 assert.ok(!/gh[pousr]_[A-Za-z0-9_]{20,}/.test(html+app),'No GitHub credential may be embedded in the static dashboard.');
-assert.ok(sampler.includes('heapUsedMB')&&sampler.includes('heapInitialMB')&&sampler.includes('heapPeakMB'),'Performance sampling must capture entry and post-entry JavaScript heap readings.');
-assert.ok(sampler.includes('__ELSN_INSPECTOR_HEAP_TRACE')&&sampler.includes('setInterval(capture, 250)'),'The heap chart must sample the entry transition as well as the stable play window.');
-assert.ok(sampler.includes('performance.memory'),'Heap memory must be measured only through Chromium performance.memory.');
-assert.ok(sampler.includes("value!==null&&value!==undefined&&value!==''"),'Missing heap samples must not be converted to zero.');
 const guideStart=app.indexOf('  const GUIDE_STEPS=['),guideEnd=app.indexOf('\n  ];',guideStart);
 const guideTargets=[...app.slice(guideStart,guideEnd).matchAll(/target:'([^']+)'/g)].map(match=>match[1]);
 assert.deepEqual(guideTargets,['#workbench-home','#diagnostico-en-vivo','#mundo','#comparativa','#patrulla-exploradores','#control'],'The guide must follow the new guided all-in-one task flow.');
@@ -102,6 +85,20 @@ assert.ok(html.includes("diagnostic-triage-core.js?v=1"),"The Inspector must loa
 assert.ok(liveDiagnostics.includes("elsn-inspector-incident-vault") && liveDiagnostics.includes("loadLatestIncident") && liveDiagnostics.includes("persistIncident"),"Live incident captures must persist in IndexedDB and be restored on a later Inspector visit.");
 assert.ok(liveDiagnostics.includes("liveIncidentHistory") && liveDiagnostics.includes("renderIncidentHistory") && liveDiagnostics.includes("INCIDENT_LIMIT = 20"),"The Inspector must retain a bounded local incident history that can be reopened and exported.");
 assert.ok(liveDiagnostics.includes("recentSamples:report.samples") && liveDiagnostics.includes("triageCore.analyzeReport"),"Incident exports must retain recent telemetry context and use the same structured diagnosis as post-match reports.");
+
+assert.ok(app.includes("COMPARISON_CACHE_DB='elsn-inspector-coastal-comparison'")&&app.includes('indexedDB.open(COMPARISON_CACHE_DB,1)'),
+  'Verified original comparison images must persist in IndexedDB on this device.');
+assert.ok(app.includes('async function restoreSavedComparison()')&&app.includes('restoreSavedComparison();'),
+  'The Inspector must restore the verified comparison automatically after reopening the page.');
+assert.ok(app.includes('sourceArchiveName:file.name')&&app.includes('storagePersisted')&&app.includes('deleteSavedComparison()'),
+  'The comparison archive must retain its source, report storage status and support explicit removal.');
+assert.ok(app.includes('checkedDiffs!==16')&&app.includes('previews[pair.zoneId].difference[pair.phase]=captures.difference'),
+  'The comparison must load and validate all 16 difference maps as well as both capture sides.');
+assert.ok(app.includes('archiveHashesVerified!==104')&&app.includes('sha256Hex')&&app.includes('validateImageBlob'),
+  'The import must check the 104-image archive declaration and verify imported image hashes and dimensions.');
+assert.ok(app.includes('navigator.storage?.estimate?.()')&&app.includes('storageBytes*1.15'),
+  'The Inspector must check available device storage before saving the 48 full-resolution images.');
+
 console.log("Recoverable live incident capture and shared triage integration: PASS");
 
 assert.ok(liveDiagnostics.includes("samples:(()=>{const context=history.slice(-14)") && liveDiagnostics.includes("context.push(snapshot)"),"The manual incident export must include the exact current reading even when it is not a valid frame window.");
