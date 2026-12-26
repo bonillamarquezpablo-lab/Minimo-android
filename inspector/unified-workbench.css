@@ -1888,3 +1888,12 @@ body.wb-inspector-immersive .workbench-home-page{
 
 .capture-archive-link{display:inline-flex;align-self:center;margin-top:8px;color:#d9bd92;font-size:.62rem;font-weight:800;text-decoration:underline;text-underline-offset:3px}
 .capture-archive-link[hidden]{display:none!important}
+
+/* Reliable capture interaction: native horizontal carousel, direct wipe dragging. */
+#comparativa .capture-island-carousel{touch-action:pan-x pan-y;scroll-snap-type:x proximity;cursor:grab;user-select:none;overscroll-behavior-x:contain}
+#comparativa .capture-island-carousel.is-mouse-dragging{cursor:grabbing;scroll-snap-type:none;scroll-behavior:auto}
+#comparativa .capture-island-carousel img{pointer-events:none;user-select:none;-webkit-user-drag:none}
+.capture-compare-stage[data-ready="true"]:not(.is-side-by-side){touch-action:none;cursor:ew-resize}
+.capture-compare-stage[data-ready="true"]:not(.is-side-by-side) img{pointer-events:none;user-select:none;-webkit-user-drag:none}
+.capture-compare-stage.is-side-by-side{touch-action:pan-y;cursor:default}
+#compareRange{touch-action:none;cursor:ew-resize}
