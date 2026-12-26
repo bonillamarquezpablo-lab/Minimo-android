@@ -512,16 +512,16 @@ try{
   assert.equal(await remotePage.locator('#afterImage').evaluate(el=>el.style.opacity),'0.55',
     'Opacity must affect the DESPUÉS layer without changing the ANTES layer.');
   await precision.locator('[data-pan]').click();
-  const stageBox=await remotePage.locator('#compareStage').boundingBox();
+  const precisionStageBox=await remotePage.locator('#compareStage').boundingBox();
   const transformBeforePan=await remotePage.locator('#beforeImage').evaluate(el=>getComputedStyle(el).transform);
-  await remotePage.mouse.move(stageBox.x+stageBox.width*.5,stageBox.y+stageBox.height*.5);
+  await remotePage.mouse.move(precisionStageBox.x+precisionStageBox.width*.5,precisionStageBox.y+precisionStageBox.height*.5);
   await remotePage.mouse.down();
-  await remotePage.mouse.move(stageBox.x+stageBox.width*.57,stageBox.y+stageBox.height*.55,{steps:5});
+  await remotePage.mouse.move(precisionStageBox.x+precisionStageBox.width*.57,precisionStageBox.y+precisionStageBox.height*.55,{steps:5});
   await remotePage.mouse.up();
   const transformAfterPan=await remotePage.locator('#beforeImage').evaluate(el=>getComputedStyle(el).transform);
   assert.notEqual(transformAfterPan,transformBeforePan,'Pan mode must move the synchronized image layers together.');
   await precision.locator('[data-loupe]').click();
-  await remotePage.mouse.move(stageBox.x+stageBox.width*.45,stageBox.y+stageBox.height*.45);
+  await remotePage.mouse.move(precisionStageBox.x+precisionStageBox.width*.45,precisionStageBox.y+precisionStageBox.height*.45);
   const loupeState=await remotePage.locator('.capture-ab-loupe').evaluate(el=>({hidden:el.hidden,before:getComputedStyle(el.querySelector('.capture-loupe-before')).backgroundImage,after:getComputedStyle(el.querySelector('.capture-loupe-after')).backgroundImage}));
   assert.equal(loupeState.hidden,false,'The A/B loupe must appear over the comparison without adding layout height.');
   assert.ok(loupeState.before!=='none'&&loupeState.after!=='none','The A/B loupe must show both original image sources.');
