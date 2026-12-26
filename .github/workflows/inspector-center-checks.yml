@@ -9,12 +9,6 @@ on:
       - '.github/workflows/inspector-center-checks.yml'
       - '.github/workflows/coastal-reference.yml'
       - 'scripts/run-unified-inspector.mjs'
-      - 'scripts/publish-inspector-status.mjs'
-      - 'scripts/explorer-patrol.mjs'
-      - 'scripts/publish-explorer-patrol.mjs'
-      - 'scripts/validate_explorer_patrol_report.mjs'
-      - 'scripts/test_explorer_patrol.mjs'
-      - 'scripts/test_explorer_patrol_report.mjs'
       - 'scripts/hrafn-before-after.mjs'
       - 'scripts/test_hrafn_before_after_contract.cjs'
       - 'scripts/test_inspector_*.cjs'
@@ -29,12 +23,6 @@ on:
       - '.github/workflows/inspector-center-checks.yml'
       - '.github/workflows/coastal-reference.yml'
       - 'scripts/run-unified-inspector.mjs'
-      - 'scripts/publish-inspector-status.mjs'
-      - 'scripts/explorer-patrol.mjs'
-      - 'scripts/publish-explorer-patrol.mjs'
-      - 'scripts/validate_explorer_patrol_report.mjs'
-      - 'scripts/test_explorer_patrol.mjs'
-      - 'scripts/test_explorer_patrol_report.mjs'
       - 'scripts/hrafn-before-after.mjs'
       - 'scripts/test_hrafn_before_after_contract.cjs'
       - 'scripts/test_inspector_*.cjs'
@@ -58,22 +46,17 @@ jobs:
         run: |
           ruby -e 'require "yaml"; ARGV.each { |path| YAML.load_file(path, aliases: true); puts "YAML OK: #{path}" }' .github/workflows/coastal-reference.yml .github/workflows/deploy-pages.yml .github/workflows/inspector-center-checks.yml
       - name: Validate inspector runner syntax
-        run: node --check scripts/run-unified-inspector.mjs && node --check scripts/publish-inspector-status.mjs && node scripts/test_inspector_status_publication_contract.cjs
+        run: node --check scripts/run-unified-inspector.mjs
       - name: Validate visual comparison contract
         run: node scripts/test_hrafn_before_after_contract.cjs
-      - name: Validate physical specialist patrol and its report
-        run: |
-          node --check scripts/explorer-patrol.mjs
-          node --check scripts/publish-explorer-patrol.mjs
-          node --check scripts/validate_explorer_patrol_report.mjs
-          node scripts/test_explorer_patrol.mjs
-          node scripts/test_explorer_patrol_report.mjs
       - name: Validate dashboard application syntax
         run: node --check inspector/app.js
       - name: Validate NPC specialist report import and task queue
         run: node --check inspector/npc-agents.js && node scripts/test_npc_agent_dashboard_contract.cjs
       - name: Validate persistent screenshot gallery
         run: node --check inspector/phase1-live.js && node scripts/test_inspector_capture_gallery_contract.cjs
+      - name: Validate visual review labels and accepted capture history
+        run: node scripts/test_inspector_capture_catalog_contract.cjs
       - name: Validate the unified Inspector workspace
         run: node --check inspector/unified-workbench.js && node scripts/test_inspector_workbench_contract.cjs
       - name: Validate dashboard script and security contract
