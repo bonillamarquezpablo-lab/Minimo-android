@@ -2,21 +2,22 @@
   "schema": 1,
   "project": "EL SIN NOMBRE",
   "kind": "autonomous-specialist-agent-report",
-  "generatedAt": "2026-12-26T17:39:08.184Z",
+  "generatedAt": "2026-12-26T17:39:31.994Z",
   "run": {
-    "id": "51983663325",
-    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/51983663325",
-    "commit": "1d0892c87964a55376cd52d5baeed6adda0344d8",
+    "id": "51980708755",
+    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/51980708755",
+    "commit": "ae68d06150534a88c48b1d05b65135f8d6af3941",
     "ref": "refs/heads/fix/beach-depth-shadows-0410"
   },
   "summary": {
-    "inspectionLevel": "deep",
-    "phases": 10,
+    "inspectionLevel": null,
+    "phases": 0,
     "passed": 0,
     "failed": 0,
-    "skipped": 9,
-    "unknown": 1,
+    "skipped": 0,
+    "unknown": 0,
     "evidenceMissing": [
+      "artifacts/unified-inspector/manifest.json",
       "artifacts/player-startup/manifest.json",
       "artifacts/texture-readiness-smoke/manifest.json",
       "artifacts/structure-grounding/manifest.json",
@@ -108,15 +109,8 @@
         "artifacts",
         "regression gates"
       ],
-      "status": "incomplete-evidence",
-      "findings": [
-        {
-          "status": "unknown-phase-status",
-          "phase": "Comparación gráfica móvil S26 Ultra ANTES/DESPUÉS + FPS — cuatro fases horarias",
-          "result": "running",
-          "error": null
-        }
-      ],
+      "status": "no-run-data",
+      "findings": [],
       "guardrail": "Skipped phases are not passes. Missing test evidence never counts as a successful validation."
     }
   ],
