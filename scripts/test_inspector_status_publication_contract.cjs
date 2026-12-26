@@ -93,9 +93,12 @@ assert.ok(publisher.includes("latest={") && publisher.includes("captureScope,mat
 const genericPublication=publisher.split("}else if(['island-coast-smoke-4','island-coast-closeup-24','island-coast-40','full','single-view','single-coast-zone','capture-batch'].includes(captureScope)){")[1]||'';
 assert.ok(genericPublication.split("\n    }\n\n  }")[0]?.includes("Buffer.from(JSON.stringify(catalog,null,2)+'\\n')"),
   'Generic capture catalogue writes must end with a valid JSON newline, not a literal backslash-n.');
-assert.ok(publisher.includes('existingCatalog?.recent') &&
-  publisher.includes('pairCount:24,matchedCameras:false'),
-  'Independent close-ups must be added without replacing the original 104-pair archive or the matched 16-pair set.');
+assert.ok(publisher.includes('const previousLatest=existingCatalog?.latest') &&
+  publisher.includes('const preservedRecent=previousLatest&&String(previousLatest.runId)!==RUN_ID') &&
+  publisher.includes('if(preservedRecent)catalog.recent=preservedRecent') &&
+  publisher.includes('Number(existingCatalog.original.pairCount)!==104') &&
+  publisher.includes('Number(existingCatalog.focused.pairCount)!==16'),
+  'R01 and later close-up batches must preserve the original 104-pair archive, matched 16-pair set and previously accepted recent batch.');
 
 assert.ok(publisher.includes("await putFile('comparison-catalog.json'"),
   'The publisher must automatically connect the new 16 close-ups to the original 104-pair archive.');
