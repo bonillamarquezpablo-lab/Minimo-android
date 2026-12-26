@@ -2375,15 +2375,12 @@
   });
   $('compareFlickerToggle')?.addEventListener('click',()=>{
     compareFlicker=!compareFlicker;
-    if(compareFlicker){differenceVisible=false;$('differenceToggle').checked=false;stageSafeStopFullscreen();}
+    if(compareFlicker){differenceVisible=false;$('differenceToggle').checked=false;}
     updateCompareOverlay();
   });
   $('compareOpacityRange')?.addEventListener('input',event=>{
     compareOverlayOpacity=Math.max(.1,Math.min(1,(Number(event.target.value)||100)/100));updateCompareOverlay();
   });
-  function stageSafeStopFullscreen(){
-    if(compareStagePointer?.classList.contains('is-zoomed'))compareStagePointer.classList.remove('is-zoomed');
-  }
   compareStagePointer?.addEventListener('keydown',event=>{
     if(event.key==='+'||event.key==='='){event.preventDefault();setCompareZoom(compareZoom+.25);}
     else if(event.key==='-'){event.preventDefault();setCompareZoom(compareZoom-.25);}
