@@ -322,6 +322,7 @@ async function main(){
         runId:sourceComparison.captureReview.runId,
         baseline:sourceComparison.captureReview.baseline,
         candidate:sourceComparison.captureReview.candidate,
+        cameraMatching:sourceComparison.captureReview.cameraMatching,
         pairCount:sourceComparison.captureReview.pairCount
       }));
     }
