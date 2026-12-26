@@ -128,6 +128,16 @@ assert.ok(html.includes("float causticSun=clamp(beachSolarEnergy,0.0,1.0)*smooth
 assert.match(html,/const solarState=atmosphere&&typeof atmosphere\.getState==='function'\?atmosphere\.getState\(\):null/,"The shoreline must read the shared atmosphere clock rather than inventing a second sun cycle.");
 assert.ok(html.includes("layer.material.setFloat('beachSolarEnergy',solarEnergy)"), "The active beach material must receive a coalesced solar-energy uniform.");
 assert.ok(atmosphere.includes("const desktopGodRays = this.quality === 'high' && !this.isTouchDevice;") && atmosphere.includes("if (desktopGodRays && B.VolumetricLightScatteringPostProcess") && !atmosphere.includes("mobileHighGodRays"), "Mobile shoreline shading must not inherit a full-screen volumetric scattering post-process; desktop retains its original sun-ray effect.");
+assert.ok(html.includes("new B.BackgroundMaterial('LivingBeachShadowOnly_'+index,scene)") &&
+ html.includes("shadowMaterial.shadowOnly=true") &&
+ html.includes("shadowMaterial.shadowLights=[sun]") &&
+ html.includes("shadowMaterial.shadowLevel=.46") &&
+ html.includes("shadowReceiver=mesh.clone('LivingBeachShadowReceiver_'+index,null,true)") &&
+ html.includes("shadowReceiver.receiveShadows=true") &&
+ html.includes("shadowReceiver.position.y+=.014") &&
+ html.includes("if(layer.shadowReceiver)layer.shadowReceiver.dispose(false,false)") &&
+ html.includes("if(layer.shadowMaterial)layer.shadowMaterial.dispose(false,false)"),
+ "The active beach must receive real Babylon directional shadows through one native shadow-only overlay, disposed when the player leaves the island.");
 assert.match(html,/mesh\.receiveShadows=false;mesh\.castShadows=false;mesh\.hasVertexAlpha=true/,"The auxiliary wet-sand layer must not introduce hard shadow bands.");
 assert.match(html,/washMaterial\.bumpTexture=M\.water\.bumpTexture\|\|albedoNormalWater/,"The moving sheet must use animated ocean normals.");
 assert.match(html,/washMaterial\.diffuseFresnelParameters/,"The water film must have a grazing-angle Fresnel response.");
