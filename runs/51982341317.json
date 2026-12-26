@@ -77,10 +77,11 @@
       "name": "Informe visual unificado de estructuras",
       "script": "scripts/create_scene_capture_contact_sheet.py",
       "startedAt": "2026-12-26T18:01:50.100Z",
-      "status": "running",
-      "durationMs": null,
-      "exitCode": null,
-      "error": null
+      "status": "passed",
+      "durationMs": 3450,
+      "exitCode": 0,
+      "error": null,
+      "finishedAt": "2026-12-26T18:01:53.550Z"
     },
     {
       "name": "Lámina de referencias costeras",
