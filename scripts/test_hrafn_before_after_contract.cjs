@@ -39,7 +39,10 @@ assert.ok(!capture.includes('page.screenshot(') && !capture.includes('Page.captu
   capture.includes("const prefix='data:image/png;base64,'"),
   'The Inspector must read the frozen native-resolution game canvas directly instead of timing out on continuous WebGL composition.');
 assert.ok((capture.match(/width:result.width,height:result.height/g)||[]).length===2,'Before and after records must persist the actual full-resolution PNG dimensions for Inspector validation.');
-assert.ok(capture.includes('const expectedWidth=Number(prepared.cameraReadback?.viewport?.width)')&&capture.includes('dimensions.width===expectedWidth&&dimensions.height===expectedHeight'),'Every capture method must be checked against the exact physical game canvas resolution.');
+assert.ok(capture.includes('const expectedWidth=Number(prepared.cameraReadback?.viewport?.width)')&&
+  capture.includes('dimensions.width!==expectedWidth||dimensions.height!==expectedHeight') &&
+  capture.includes('dimensions.width!==expectedWidth||dimensions.height!==expectedHeight'),
+  'The stopped game-canvas PNG must be rejected unless its dimensions exactly match the physical viewport returned by Babylon.');
 assert.ok(game.includes('captureCanvasBlob:()=>new Promise(resolve=>')&&game.includes("targetCanvas.toBlob(blob=>")&&game.includes('const gameRenderFrame=()=>{')&&game.includes('waitForCaptureFrame:()=>new Promise(resolve=>')&&game.includes('pauseForCapture:()=>{engine.stopRenderLoop()')&&game.includes('resumeAfterCapture:()=>{last=performance.now();engine.runRenderLoop(gameRenderFrame)'), 'The game must expose async PNG capture and pause/resume the existing Babylon render loop without changing scene quality.');
 assert.ok(buildSite.includes('named_frame_loop_marker = "const gameRenderFrame=()=>{')&&buildSite.includes('engine.runRenderLoop(gameRenderFrame);')&&buildSite.includes('frame_loop_marker = named_frame_loop_marker')&&buildSite.includes('html.count("engine.runRenderLoop(gameRenderFrame);") == 2'),'The site builder must preserve the reusable native Babylon callback and account for its initial registration plus capture-resume registration.');
 assert.match(capture,/typeof clock\.pause !== 'function'/);
