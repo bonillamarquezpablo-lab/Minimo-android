@@ -144,7 +144,7 @@ try{
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   const base='http://127.0.0.1:'+server.address().port;
   browser=await chromium.launch({headless:true,args:['--no-sandbox']});
-  const context=await browser.newContext();
+  const context=await browser.newContext({viewport:{width:1536,height:864},deviceScaleFactor:1});
   const page=await context.newPage();
   page.on('pageerror',error=>pageErrors.push(String(error)));
   await page.route('https://api.github.com/**',route=>route.fulfill({
@@ -165,6 +165,29 @@ try{
     const before=document.getElementById('beforeImage'),after=document.getElementById('afterImage');
     return stage?.dataset.ready==='true'&&before?.naturalWidth===1704&&after?.naturalWidth===1704;
   },null,{timeout:60000});
+  const desktopLayout=await page.evaluate(()=>{
+    const rect=selector=>{const el=document.querySelector(selector);if(!el)return null;const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height};};
+    const stage=document.getElementById('compareStage');
+    return {
+      stage:rect('#compareStage'),
+      toolbar:rect('.capture-visual-column .capture-viewer-toolbar'),
+      slider:rect('.capture-visual-column .capture-slider-panel'),
+      phase:rect('.capture-phase-section'),
+      gallery:rect('.capture-island-gallery'),
+      lab:rect('.capture-lab'),
+      objectFit: getComputedStyle(document.getElementById('beforeImage')).objectFit,
+      phaseColumns:getComputedStyle(document.querySelector('.capture-phase-tabs')).gridTemplateColumns
+    };
+  });
+  assert.ok(desktopLayout.stage&&desktopLayout.stage.width>=900&&desktopLayout.stage.height>=500,
+    'DeX desktop capture must occupy a large landscape area instead of a narrow centered strip: '+JSON.stringify(desktopLayout));
+  assert.ok(desktopLayout.toolbar.bottom<=desktopLayout.stage.top+2&&desktopLayout.slider.bottom<=desktopLayout.stage.top+2,
+    'Save, side-by-side, enlarge and before/after slider controls must sit above the large capture: '+JSON.stringify(desktopLayout));
+  assert.ok(desktopLayout.phase&&desktopLayout.phase.left>=desktopLayout.stage.right-4,
+    'The time-of-day selector must sit beside the capture in the right-hand column: '+JSON.stringify(desktopLayout));
+  assert.ok(desktopLayout.gallery&&desktopLayout.gallery.top>=desktopLayout.stage.bottom-2&&desktopLayout.gallery.left<=desktopLayout.lab.left+4&&desktopLayout.gallery.width>=desktopLayout.lab.width-20,
+    'The full island photo carousel must remain below the comparison and span the complete work area: '+JSON.stringify(desktopLayout));
+  assert.equal(desktopLayout.objectFit,'cover','The 16:9 captures must fill the large desktop frame without letterboxing.');
   assert.equal(await page.locator('#compareZone option').count(),4,'Four coastal zones must be selectable.');
   assert.equal(await page.locator('[data-phase]:not([disabled])').count(),4,'All four hour tabs must be available.');
   assert.equal(await page.locator('#differenceToggle').isEnabled(),true,'Difference map control must be available.');
