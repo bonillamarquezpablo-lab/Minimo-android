@@ -117,7 +117,7 @@ async function buildComparisonShots(page) {
   const sourcePlan=JSON.parse(fs.readFileSync(planPath,'utf8'));
   const expanded=expandCapturePlan(sourcePlan);
   const requestedIslands=new Set(String(process.env.HRAFN_CAPTURE_ISLANDS||'')
-    .split(',').map(value=>value.trim()).filter(value=>/^\\d+$/.test(value))
+    .split(',').map(value=>value.trim()).filter(value=>/^[0-9]+$/.test(value))
     .map(value=>Number(value)-1));
   const selectedZones=requestedIslands.size
     ?expanded.zones.filter(request=>!request.zone?.absolute&&requestedIslands.has(Number(request.zone?.islandIndex)))
