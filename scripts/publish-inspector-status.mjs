@@ -319,6 +319,9 @@ async function main(){
     if(sourceComparison.captureReview){
       console.log('[INSPECTOR_CAPTURE_REVIEW_ATTACHED] '+JSON.stringify({
         id:sourceComparison.captureReview.id,
+        label:sourceComparison.captureReview.label,
+        scope:sourceComparison.captureReview.scope,
+        status:sourceComparison.captureReview.status,
         runId:sourceComparison.captureReview.runId,
         baseline:sourceComparison.captureReview.baseline,
         candidate:sourceComparison.captureReview.candidate,
