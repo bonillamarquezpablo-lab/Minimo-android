@@ -3964,9 +3964,9 @@ vec3 sandHeightGrad(vec2 p){
  vec3 fine=noise21Grad(p*5.7+vec2(1.7,5.4));
  vec3 warp=noise21Grad(p*.37+vec2(7.1,2.4));
  float phase=dot(p,vec2(.83,.56))*3.8+(warp.x-.5)*5.5;
- float height=(macro.x-.5)*.11+(fine.x-.5)*.055+sin(phase)*.012;
+ float height=(macro.x-.5)*.16+(fine.x-.5)*.075+sin(phase)*.018;
  vec2 phaseGradient=vec2(.83,.56)*3.8+warp.yz*(.37*5.5);
- vec2 gradient=macro.yz*(1.35*.11)+fine.yz*(5.7*.055)+cos(phase)*phaseGradient*.012;
+ vec2 gradient=macro.yz*(1.35*.16)+fine.yz*(5.7*.075)+cos(phase)*phaseGradient*.018;
  return vec3(height,gradient);
 }
 void main(void){
@@ -4028,7 +4028,7 @@ void main(void){
  vec3 reliefField=sandHeightGrad(worldXZ);
  float h=reliefField.x;vec2 slope=reliefField.yz;
  vec3 reliefGradient=vec3(slope.x,0.0,slope.y);
- vec3 heightNormal=normalize(baseNormal-tangent*dot(reliefGradient,tangent)*.68-bitangent*dot(reliefGradient,bitangent)*.68);
+ vec3 heightNormal=normalize(baseNormal-tangent*dot(reliefGradient,tangent)*1.12-bitangent*dot(reliefGradient,bitangent)*1.12);
  vec3 n=normalize(mix(heightNormal,mappedNormal,mix(.58,.34,humidity)));
  vec3 lightDir=normalize(beachLightDir),viewDir=normalize(cameraPos-vWorldPos),halfDir=normalize(lightDir+viewDir);
  float ndl=max(0.0,dot(n,lightDir)),roughness=mix(max(.78,sandRoughness),.44,humidity);
