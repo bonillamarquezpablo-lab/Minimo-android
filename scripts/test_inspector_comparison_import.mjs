@@ -483,6 +483,56 @@ try{
   const scrollAfterTouch=await compareScrollPanel.evaluate(el=>el.scrollTop);
   assert.ok(scrollAfterTouch>scrollBeforeTouch.top+10,
     'A vertical finger gesture must continue scrolling the comparison pane instead of being trapped by the divider: '+JSON.stringify({scrollBeforeTouch,scrollAfterTouch}));
+
+  // Advanced precision tools remain collapsed and do not increase the initial workbench height.
+  const precision=remotePage.locator('details.capture-precision-tools');
+  assert.equal(await precision.count(),1,'The advanced precision drawer must be present exactly once.');
+  assert.equal(await precision.evaluate(el=>el.open),false,'Advanced tools must start folded to preserve the same screen footprint.');
+  await precision.locator('summary').click();
+  assert.equal(await precision.evaluate(el=>el.open),true,'The precision drawer must expand on demand.');
+  const zoom=precision.locator('[data-zoom]');
+  await zoom.evaluate(el=>{el.value='2';el.dispatchEvent(new Event('input',{bubbles:true}));});
+  const zoomState=await remotePage.locator('#compareStage').evaluate(stage=>{
+    const before=getComputedStyle(document.getElementById('beforeImage')).transform;
+    const after=getComputedStyle(document.getElementById('afterImage')).transform;
+    const clip=document.getElementById('afterImage').style.clipPath;
+    const range=Number(document.getElementById('compareRange').value);
+    const width=stage.getBoundingClientRect().width;
+    const match=clip.match(/([0-9.]+)%\\)$/);
+    const local=match?Number(match[1]):NaN;
+    const seam=width/2+2*(width*local/100-width/2);
+    return {before,after,clip,range,seam};
+  });
+  assert.ok(zoomState.before.includes('matrix(2')&&zoomState.after.includes('matrix(2'),
+    'Zoom must be synchronized across both source images: '+JSON.stringify(zoomState));
+  assert.ok(Number.isFinite(zoomState.seam)&&Math.abs(zoomState.seam-zoomState.range*remoteBox.width/100)<2,
+    'The wipe divider must remain aligned with the viewport while zoomed: '+JSON.stringify(zoomState));
+  const opacity=precision.locator('[data-opacity]');
+  await opacity.evaluate(el=>{el.value='55';el.dispatchEvent(new Event('input',{bubbles:true}));});
+  assert.equal(await remotePage.locator('#afterImage').evaluate(el=>el.style.opacity),'0.55',
+    'Opacity must affect the DESPUÉS layer without changing the ANTES layer.');
+  await precision.locator('[data-pan]').click();
+  const stageBox=await remotePage.locator('#compareStage').boundingBox();
+  const transformBeforePan=await remotePage.locator('#beforeImage').evaluate(el=>getComputedStyle(el).transform);
+  await remotePage.mouse.move(stageBox.x+stageBox.width*.5,stageBox.y+stageBox.height*.5);
+  await remotePage.mouse.down();
+  await remotePage.mouse.move(stageBox.x+stageBox.width*.57,stageBox.y+stageBox.height*.55,{steps:5});
+  await remotePage.mouse.up();
+  const transformAfterPan=await remotePage.locator('#beforeImage').evaluate(el=>getComputedStyle(el).transform);
+  assert.notEqual(transformAfterPan,transformBeforePan,'Pan mode must move the synchronized image layers together.');
+  await precision.locator('[data-loupe]').click();
+  await remotePage.mouse.move(stageBox.x+stageBox.width*.45,stageBox.y+stageBox.height*.45);
+  const loupeState=await remotePage.locator('.capture-ab-loupe').evaluate(el=>({hidden:el.hidden,before:getComputedStyle(el.querySelector('.capture-loupe-before')).backgroundImage,after:getComputedStyle(el.querySelector('.capture-loupe-after')).backgroundImage}));
+  assert.equal(loupeState.hidden,false,'The A/B loupe must appear over the comparison without adding layout height.');
+  assert.ok(loupeState.before!=='none'&&loupeState.after!=='none','The A/B loupe must show both original image sources.');
+  await precision.locator('[data-zoom-reset]').click();
+  assert.equal(await remotePage.locator('#afterImage').evaluate(el=>el.style.opacity),'1','Reset must restore the original comparison opacity.');
+  assert.equal(await remotePage.locator('[data-zoom]').inputValue(),'1','Reset must return synchronized zoom to 1x.');
+  const blink=remotePage.locator('.capture-slider-actions button').filter({hasText:'Parpadeo'});
+  await blink.click();
+  assert.equal(await blink.getAttribute('aria-pressed'),'true','Blink mode must toggle on.');
+  await blink.click();
+  assert.equal(await blink.getAttribute('aria-pressed'),'false','Blink mode must toggle off cleanly.');
   await touchSession.detach();
   await remoteContext.close();
 
