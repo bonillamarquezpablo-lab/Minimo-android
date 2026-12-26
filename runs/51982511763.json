@@ -129,16 +129,32 @@
       "durationMs": 0,
       "exitCode": 1,
       "error": "La captura A/B terminó con errores: Error: inspecc-48c0-near-01-s0-natural: falta x. debe ser un número válido.\n    at finite (file:///home/runner/work/Minimo-android/Minimo-android/scripts/scene-capture-inspection.mjs:10:39)\n    at validateCamera (file:///home/runner/work/Minimo-android/Minimo-"
+    },
+    {
+      "name": "Guardar capturas automáticamente en el historial",
+      "script": "scripts/publish-inspector-status.mjs",
+      "startedAt": "2026-12-26T18:03:13.018Z",
+      "finishedAt": "2026-12-26T18:03:13.018Z",
+      "status": "failed",
+      "durationMs": 2,
+      "exitCode": 1,
+      "error": "No hay zonas registradas en el manifiesto A/B parcial."
     }
   ],
   "capturePersistence": {
     "status": "failed",
     "runId": "51982511763",
     "branch": "inspector-status",
+    "historyPath": "runs/51982511763/previews/",
+    "historyUrl": "https://github.com/bonillamarquezpablo-lab/Minimo-android/tree/inspector-status/runs/51982511763/previews",
+    "historyMode": "automatic-trusted-branch-publication",
     "zones": 0,
     "assets": 0,
     "previews": {},
-    "error": "La captura A/B terminó con errores: Error: inspecc-48c0-near-01-s0-natural: falta x. debe ser un número válido.\n    at finite (file:///home/runner/work/Minimo-android/Minimo-android/scripts/scene-capture-inspection.mjs:10:39)\n    at validateCamera (file:///home/runner/work/Minimo-android/Minimo-"
+    "partial": true,
+    "completeness": "partial",
+    "complete": false,
+    "error": "No hay zonas registradas en el manifiesto A/B parcial."
   },
   "results": {
     "player": {
@@ -164186,10 +164202,16 @@
         "status": "failed",
         "runId": "51982511763",
         "branch": "inspector-status",
+        "historyPath": "runs/51982511763/previews/",
+        "historyUrl": "https://github.com/bonillamarquezpablo-lab/Minimo-android/tree/inspector-status/runs/51982511763/previews",
+        "historyMode": "automatic-trusted-branch-publication",
         "zones": 0,
         "assets": 0,
         "previews": {},
-        "error": "La captura A/B terminó con errores: Error: inspecc-48c0-near-01-s0-natural: falta x. debe ser un número válido.\n    at finite (file:///home/runner/work/Minimo-android/Minimo-android/scripts/scene-capture-inspection.mjs:10:39)\n    at validateCamera (file:///home/runner/work/Minimo-android/Minimo-"
+        "partial": true,
+        "completeness": "partial",
+        "complete": false,
+        "error": "No hay zonas registradas en el manifiesto A/B parcial."
       },
       "warnings": [
         "Pixel differences identify changes; edge energy is an auxiliary sharpness indicator, not a subjective quality verdict.",
@@ -164224,5 +164246,16 @@
     "hrafn-before-after/difference-noon.png",
     "hrafn-before-after/difference-dusk.png",
     "hrafn-before-after/difference-midnight.png"
-  ]
+  ],
+  "reportUrl": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/51982511763/inspection-report.md",
+  "statusPublication": {
+    "status": "published",
+    "runId": "51982511763",
+    "branch": "inspector-status",
+    "publishedAt": "2026-12-26T18:03:14.372Z",
+    "comparisonCatalog": {
+      "status": "not-required",
+      "path": null
+    }
+  }
 }
