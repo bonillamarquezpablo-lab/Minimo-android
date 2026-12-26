@@ -18,6 +18,7 @@ for(const token of [
   'scripts/scene-capture-plan.json','framesPerBuild','manifest.zones',
   "focus:'coast'",'const shoreRadius=Math.max(4,islandRadius*.90),shoreAngle=Math.PI/4','zone.radiusMeters=12;','zone.cameraDistanceMeters=8',
   "zone.label=(zone.label||request.label||request.id)+' — costa'",
+  "process.env.HRAFN_CAPTURE_ISLANDS||''",'const selectedZones=requestedIslands.size','requestedIslands.has(Number(request.zone?.islandIndex))','HRAFN_CAPTURE_ISLANDS'
   "scope: 'capture-batch'", "cameraMatching: 'same-runtime-camera-replay'", "selectedProfiles: ['coastline-light-depth-shadows']"
 ]) assert.ok(capture.includes(token),'Missing deterministic multi-zone A/B capture feature: '+token);
 assert.match(capture,/width: 384, height: 832/);
