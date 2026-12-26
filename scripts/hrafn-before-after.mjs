@@ -6,6 +6,10 @@ import { expandCapturePlan, createZoneInspectionShots } from './scene-capture-in
 
 const beforeUrl = process.env.HRAFN_BEFORE_URL;
 const afterUrl = process.env.HRAFN_AFTER_URL;
+function revisionFor(label){
+  const value=label==='before'?process.env.HRAFN_BEFORE_REVISION:process.env.HRAFN_AFTER_REVISION;
+  return String(value||'').trim();
+}
 const output = path.resolve(process.env.HRAFN_COMPARE_OUT || 'artifacts/hrafn-before-after');
 const captureSeed = Number.parseInt(process.env.HRAFN_CAPTURE_SEED || process.env.CAPTURE_SEED || '20261110', 10) >>> 0;
 const viewport = { width: 384, height: 832 };
@@ -335,7 +339,7 @@ async function bootGame(label, url) {
       }))
     })), 5000, label + ' startup diagnostics').catch(() => ({ evaluationFailedOrRendererBlocked: true }));
     manifest.builds[label] = {
-      url, startupReady: false, startupWaitMs: Date.now() - startupStartedAt,
+      url, revision: revisionFor(label)||null, startupReady: false, startupWaitMs: Date.now() - startupStartedAt,
       pageErrors: errors, consoleErrors, startupDiagnostics
     };
     saveManifest();
@@ -411,6 +415,7 @@ async function bootGame(label, url) {
   manifest.builds[label] = {
     url,
     build: readiness.build,
+    revision: revisionFor(label)||null,
     performance,
     worldReady: readiness.worldReady,
     gameRunning: readiness.gameRunning,
@@ -491,12 +496,15 @@ try {
   before=null;
 
   after = await bootGame('after', afterUrl);
-  if(manifest.builds.before.build&&manifest.builds.after.build&&manifest.builds.before.build===manifest.builds.after.build){
-    throw new Error('Comparación rechazada: antes y después apuntan al mismo build '+manifest.builds.after.build+'.');
+  const beforeRevision=revisionFor('before'),afterRevision=revisionFor('after');
+  if(!/^[a-f0-9]{40}$/.test(beforeRevision)||!/^[a-f0-9]{40}$/.test(afterRevision)){
+    throw new Error('Comparación rechazada: faltan los SHA completos de la revisión ANTES o DESPUÉS.');
   }
-  if(manifest.builds.before.build!=='0.6.404'||manifest.builds.after.build!=='0.6.409'){
-    throw new Error('Comparación rechazada: se exige 0.6.404 (ANTES) → 0.6.409 (DESPUÉS); recibidos '+String(manifest.builds.before.build)+' → '+String(manifest.builds.after.build)+'.');
+  if(beforeRevision===afterRevision){
+    throw new Error('Comparación rechazada: ANTES y DESPUÉS apuntan al mismo commit '+afterRevision+'.');
   }
+  manifest.builds.before.revision=beforeRevision;
+  manifest.builds.after.revision=afterRevision;
   manifest.builds.after.captures=[];
   for(const shot of comparisonPlan.shots){
     const phase=phases.find(item=>item.id===shot.phaseId);
