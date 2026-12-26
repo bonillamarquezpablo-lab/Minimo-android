@@ -299,12 +299,12 @@
         </button>
       </section>
       <section class="wb-primary-panel" id="wbTabPartida" role="tabpanel" aria-labelledby="wbTabButtonPartida" data-wb-panel="partida">
-        <button class="wb-back-home" type="button" data-wb-home><span aria-hidden="true">←</span> Volver al centro</button>
+        <div class="wb-panel-nav-actions"><button class="wb-back-home" type="button" data-wb-home><span aria-hidden="true">←</span> Volver al centro</button><a class="wb-open-installed-game" data-wb-open-installed-app href="https://bonillamarquezpablo-lab.github.io/Minimo-android/" aria-label="Abrir EL SIN NOMBRE en la aplicación instalada">▶ Abrir juego instalado</a></div>
         <div class="wb-pane-intro"><span class="wb-pane-kicker">PRUEBA EN VIVO</span><h3>Partida y medición</h3><p>Abre el juego, registra los tirones y termina para guardar el informe.</p></div>
         <div id="wbGameSessionSlot"></div>
       </section>
       <section class="wb-primary-panel" id="wbTabInforme" role="tabpanel" aria-labelledby="wbTabButtonInforme" data-wb-panel="informe" hidden>
-        <button class="wb-back-home" type="button" data-wb-home><span aria-hidden="true">←</span> Volver al centro</button>
+        <div class="wb-panel-nav-actions"><button class="wb-back-home" type="button" data-wb-home><span aria-hidden="true">←</span> Volver al centro</button><a class="wb-open-installed-game" data-wb-open-installed-app href="https://bonillamarquezpablo-lab.github.io/Minimo-android/" aria-label="Abrir EL SIN NOMBRE en la aplicación instalada">▶ Abrir juego instalado</a></div>
         <div class="wb-pane-intro"><span class="wb-pane-kicker">INFORME DE LA SESIÓN MEDIDA</span><h3>Informe de tu partida del Inspector</h3><p>Resumen, incidencias y métricas de la última partida medida.</p></div>
         <section class="wb-live-session-report" id="wbLiveSessionReport" aria-live="polite">
           <div class="wb-live-report-state" id="wbLiveReportState">Todavía no hay una sesión finalizada desde este Inspector.</div>
@@ -318,16 +318,16 @@
         </details>
       </section>
       <section class="wb-primary-panel" id="wbTabCapturas" role="tabpanel" aria-labelledby="wbTabButtonCapturas" data-wb-panel="capturas" hidden>
-        <button class="wb-back-home" type="button" data-wb-home><span aria-hidden="true">←</span> Volver al centro</button>
+        <div class="wb-panel-nav-actions"><button class="wb-back-home" type="button" data-wb-home><span aria-hidden="true">←</span> Volver al centro</button><a class="wb-open-installed-game" data-wb-open-installed-app href="https://bonillamarquezpablo-lab.github.io/Minimo-android/" aria-label="Abrir EL SIN NOMBRE en la aplicación instalada">▶ Abrir juego instalado</a></div>
         <div id="wbCaptureComparisonSlot" class="wb-capture-comparison-slot"></div>
       </section>
       <section class="wb-primary-panel" id="wbTabHerramientas" role="tabpanel" aria-labelledby="wbTabButtonHerramientas" data-wb-panel="herramientas" hidden>
-        <button class="wb-back-home" type="button" data-wb-home><span aria-hidden="true">←</span> Volver al centro</button>
+        <div class="wb-panel-nav-actions"><button class="wb-back-home" type="button" data-wb-home><span aria-hidden="true">←</span> Volver al centro</button><a class="wb-open-installed-game" data-wb-open-installed-app href="https://bonillamarquezpablo-lab.github.io/Minimo-android/" aria-label="Abrir EL SIN NOMBRE en la aplicación instalada">▶ Abrir juego instalado</a></div>
         <div class="wb-pane-intro"><span class="wb-pane-kicker">SISTEMAS AVANZADOS</span><h3>Más herramientas</h3><p>Abre solo el bloque que necesites.</p></div>
         <div id="wbSingleToolGroups" class="wb-single-tool-groups"></div><div id="wbToolsFooterSlot"></div>
       </section>
       <section class="wb-primary-panel" id="wbTabHistoria" role="tabpanel" aria-labelledby="wbTabButtonHistoria" data-wb-panel="historia" hidden>
-        <button class="wb-back-home" type="button" data-wb-home><span aria-hidden="true">←</span> Volver al centro</button>
+        <div class="wb-panel-nav-actions"><button class="wb-back-home" type="button" data-wb-home><span aria-hidden="true">←</span> Volver al centro</button><a class="wb-open-installed-game" data-wb-open-installed-app href="https://bonillamarquezpablo-lab.github.io/Minimo-android/" aria-label="Abrir EL SIN NOMBRE en la aplicación instalada">▶ Abrir juego instalado</a></div>
         <div class="wb-pane-intro"><span class="wb-pane-kicker">MEMORIA DEL PROYECTO</span><h3>Historia y actualizaciones</h3><p>Versiones y cambios del proyecto. Cada entrada conserva el enlace original.</p></div>
         <div class="wb-history-root" id="wbGameHistoryRoot"><p class="wb-history-status" id="wbGameHistoryStatus" role="status" aria-live="polite">El historial se carga al abrir este apartado.</p><div class="wb-history-list" id="wbGameHistoryList"></div><button class="wb-history-older" id="wbGameHistoryMore" type="button" hidden>Cargar actualizaciones anteriores</button></div>
       </section>`;
