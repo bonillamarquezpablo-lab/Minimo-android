@@ -28,7 +28,7 @@ async function main() {
   assert.ok(pushBranchNames.includes('main'), 'Production changes must continue to be validated on main.');
   assert.match(workflow,/group: scene-capture-s26-graphics-\$\{\{ github\.event\.pull_request\.number \|\| github\.ref \}\}/);
   assert.match(workflow,/cancel-in-progress: false/);
-  assert.ok(workflow.includes('One active final coastal A/B Inspector group serializes shared capture-history writes without cancelling in-progress captures'));
+  assert.ok(workflow.includes('-coast-final'),'The final coastal A/B capture must use its isolated concurrency group.');
   assert.match(workflow,/GITHUB_EVENT_NAME/);
   assert.match(workflow,/workflow_dispatch/);
   assert.doesNotMatch(workflow,/if: false # Phase 1/);
