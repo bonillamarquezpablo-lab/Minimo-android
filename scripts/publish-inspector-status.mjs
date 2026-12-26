@@ -271,8 +271,8 @@ function buildPublishedComparisonIndex(comparison,persistence){
       framesPerBuild:comparison?.capturePlan?.framesPerBuild??null
     },
     builds:{
-      before:{build:builds.before?.build||null},
-      after:{build:builds.after?.build||null}
+      before:{build:builds.before?.build||null,revision:builds.before?.revision||null},
+      after:{build:builds.after?.build||null,revision:builds.after?.revision||null}
     },
     phases:(Array.isArray(comparison?.phases)?comparison.phases:[]).map(phase=>({
       id:phase.id,hour:phase.hour,capturedZones:phase.capturedZones??null
