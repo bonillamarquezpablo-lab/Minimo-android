@@ -60,7 +60,22 @@
       imageLayers.forEach(img=>{img.style.transform=scale>1?'translate3d('+panX+'px,'+panY+'px,0) scale('+scale+')':'';img.style.transformOrigin='center center';});
       stage.classList.toggle('capture-detail-zoomed',scale>1);
       zoomReadout.textContent=scale.toFixed(1).replace('.',',')+'×';
+      syncWipeClip();
     };
+    const syncWipeClip=()=>{
+      if(!after||stage.classList.contains('is-side-by-side'))return;
+      const rect=stage.getBoundingClientRect();if(!rect.width)return;
+      const viewportX=rect.width*(Math.max(0,Math.min(100,Number(range.value)||0))/100);
+      const localX=scale>1?(rect.width/2+(viewportX-rect.width/2-panX)/scale):viewportX;
+      const pct=Math.max(0,Math.min(100,localX/rect.width*100));
+      const clip='inset(0px 0px 0px '+pct+'%)';
+      if(after.style.clipPath!==clip)after.style.clipPath=clip;
+    };
+    range.addEventListener('input',syncWipeClip);
+    stage.addEventListener('pointermove',syncWipeClip);
+    stage.addEventListener('pointerdown',syncWipeClip);
+    const clipObserver=new MutationObserver(syncWipeClip);
+    if(after)clipObserver.observe(after,{attributes:true,attributeFilter:['style']});
     zoomInput.addEventListener('input',()=>{scale=Number(zoomInput.value)||1;if(scale===1){panX=0;panY=0;}applyZoom();});
     opacityInput.addEventListener('input',()=>{const v=Math.max(0,Math.min(100,Number(opacityInput.value)||0));if(after)after.style.opacity=String(v/100);opacityReadout.textContent=v+'%';});
     panButton.addEventListener('click',()=>{panMode=!panMode;panButton.setAttribute('aria-pressed',String(panMode));stage.classList.toggle('capture-pan-mode',panMode);});
