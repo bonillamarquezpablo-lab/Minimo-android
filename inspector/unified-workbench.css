@@ -3743,7 +3743,7 @@ html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativ
   }
   html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #captureComparisonSlot .capture-compare-stage{
     order:2!important;align-self:center!important;
-    width:min(100%,122dvh,1200px)!important;
+    width:min(100%,120.8889dvh,1200px)!important;
     height:auto!important;min-height:0!important;max-height:68dvh!important;
     aspect-ratio:16/9!important;margin:0 auto!important;
     border-radius:12px!important;
@@ -3752,7 +3752,7 @@ html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativ
     width:100%!important;height:100%!important;object-fit:cover!important;
   }
   html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #captureComparisonSlot .capture-empty-state{
-    order:2!important;width:min(100%,122dvh,1200px)!important;min-height:0!important;
+    order:2!important;width:min(100%,120.8889dvh,1200px)!important;min-height:0!important;
     aspect-ratio:16/9!important;margin:0 auto!important;
   }
   html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #captureComparisonSlot .capture-asset-status{
@@ -3790,7 +3790,7 @@ html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativ
   }
   html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #captureComparisonSlot .capture-slider-panel{order:1!important}
   html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #captureComparisonSlot .capture-compare-stage{
-    order:2!important;width:min(100%,122dvh,1200px)!important;
+    order:2!important;width:min(100%,120.8889dvh,1200px)!important;
     height:auto!important;min-height:0!important;max-height:68dvh!important;aspect-ratio:16/9!important;
   }
   html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #captureComparisonSlot .capture-empty-state{order:2!important}
