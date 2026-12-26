@@ -36,6 +36,7 @@ function phaseSkipReason(name){
 const startedAt=new Date().toISOString();
 const started=Date.now();
 const STATUS_TOKEN=process.env.INSPECTOR_GITHUB_TOKEN||'';
+const DEFER_STATUS_PUBLISH=process.env.INSPECTOR_DEFER_STATUS_PUBLISH==='1';
 const STATUS_REPOSITORY=process.env.GITHUB_REPOSITORY||'';
 const STATUS_RUN_ID=process.env.GITHUB_RUN_ID||'';
 const STATUS_BRANCH=process.env.INSPECTOR_STATUS_BRANCH||'inspector-status';
@@ -78,6 +79,13 @@ async function publishComparisonPreviews(){
   const previews={};
   let published=0;
   const result={status:'failed',runId:STATUS_RUN_ID||null,branch:STATUS_BRANCH,zones:0,assets:0,previews,error:null};
+  if(DEFER_STATUS_PUBLISH&&!STATUS_TOKEN){
+    result.status='pending-approval';
+    result.deferred=true;
+    result.zones=zones.length;
+    result.reason='Las capturas verificadas se guardarán en el historial cuando se apruebe la publicación protegida.';
+    return result;
+  }
   try{
     if(!STATUS_TOKEN||!STATUS_REPOSITORY||!STATUS_RUN_ID)throw new Error('No hay credenciales de GitHub para guardar las capturas en el historial.');
     if(comparisonManifest.failure)throw new Error('La captura A/B terminó con errores: '+String(comparisonManifest.failure).slice(0,260));
@@ -249,7 +257,7 @@ async function main(){
   let comparisonPreviewPersistence={status:'not-required',zones:0,assets:0,previews:{}};
   if(INSPECTOR_LEVEL==='deep'&&!SKIP_VISUAL_CAPTURES){
     comparisonPreviewPersistence=await publishComparisonPreviews();
-    if(comparisonPreviewPersistence.status!=='published'){
+    if(comparisonPreviewPersistence.status==='failed'){
       phases.push({name:'Guardar capturas en el historial del Inspector',script:'GitHub Contents API',startedAt:new Date().toISOString(),finishedAt:new Date().toISOString(),status:'failed',durationMs:0,exitCode:1,error:comparisonPreviewPersistence.error||'No se confirmó el guardado de las capturas.'});
       writeJson(path.join(OUT,'manifest.json'),{schema:1,startedAt,level:INSPECTOR_LEVEL,phases,finishedAt:null});
     }
