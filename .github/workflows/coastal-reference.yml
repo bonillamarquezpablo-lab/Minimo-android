@@ -242,6 +242,8 @@ jobs:
         env:
           INSPECTOR_TEST_URL: http://127.0.0.1:4175/
           HRAFN_BEFORE_URL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.inspection_level == 'deep') || (github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') || (github.event_name == 'push' && github.ref == 'refs/heads/fix/beach-depth-shadows-0410')) && 'http://127.0.0.1:4176/' || '' }}
+          HRAFN_BEFORE_REVISION: ${{ steps.baseline.outputs.sha }}
+          HRAFN_AFTER_REVISION: ${{ github.sha }}
           HRAFN_AFTER_URL: http://127.0.0.1:4175/
           CAPTURE_PLAN_INPUT: ${{ inputs.capture_plan }}
           CAPTURE_SEED: '20261110'
