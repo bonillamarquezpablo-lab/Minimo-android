@@ -465,6 +465,7 @@ try{
 
   // Exercise actual touch input through Chromium's input pipeline, not synthetic DOM events.
   const touchSession=await remoteContext.newCDPSession(remotePage);
+  await touchSession.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
   async function touchSwipe(selector,startX,endX,startY,endY){
     const target=remotePage.locator(selector);
     await target.scrollIntoViewIfNeeded();
@@ -493,12 +494,19 @@ try{
   }));
   assert.ok(mobileGalleryBefore.scrollWidth>mobileGalleryBefore.width+40,
     'The mobile photo carousel must have horizontal overflow for a finger swipe: '+JSON.stringify(mobileGalleryBefore));
+  await mobileGallery.evaluate(el=>{
+    window.__galleryTouchTrace={start:0,move:0,end:0,pointerDown:0,pointerMove:0};
+    ['touchstart','touchmove','touchend'].forEach(type=>el.addEventListener(type,()=>window.__galleryTouchTrace[type==='touchstart'?'start':type==='touchmove'?'move':'end']++,{capture:true,passive:true}));
+    ['pointerdown','pointermove'].forEach(type=>el.addEventListener(type,()=>window.__galleryTouchTrace[type==='pointerdown'?'pointerDown':'pointerMove']++,{capture:true,passive:true}));
+  });
+  const galleryStyleBefore=await mobileGallery.evaluate(el=>({touchAction:getComputedStyle(el).touchAction,overflowX:getComputedStyle(el).overflowX,scrollSnap:getComputedStyle(el).scrollSnapType,rect:el.getBoundingClientRect().toJSON()}));
   await touchSwipe('#captureRecentGrid',.82,.22,.5,.5);
   const mobileGalleryAfter=await mobileGallery.evaluate(el=>({
-    left:el.scrollLeft,selected:el.querySelector('.capture-island-card.is-selected')?.getAttribute('data-recent-zone')
+    left:el.scrollLeft,selected:el.querySelector('.capture-island-card.is-selected')?.getAttribute('data-recent-zone'),
+    trace:window.__galleryTouchTrace
   }));
   assert.ok(mobileGalleryAfter.left>mobileGalleryBefore.left+20,
-    'A horizontal finger swipe must scroll the photo carousel: '+JSON.stringify({mobileGalleryBefore,mobileGalleryAfter}));
+    'A horizontal finger swipe must scroll the photo carousel: '+JSON.stringify({mobileGalleryBefore,mobileGalleryAfter,galleryStyleBefore}));
   assert.equal(mobileGalleryAfter.selected,mobileGalleryBefore.selected,
     'A finger swipe must not accidentally select another island: '+JSON.stringify({mobileGalleryBefore,mobileGalleryAfter}));
 
