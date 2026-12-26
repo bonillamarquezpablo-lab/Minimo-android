@@ -4194,10 +4194,3 @@ html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativ
   }
 }
 
-
-/* Keep the mobile comparison pane genuinely scrollable after the tighter header. */
-@media(max-width:899px){
-  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureViewCompare #captureComparisonSlot{
-    padding-bottom:32px!important;
-  }
-}
