@@ -36,6 +36,7 @@ assert.ok(scopedPush.includes('branches: [main, fix/beach-depth-shadows-0410]')&
 for(const file of ['scripts/fauna-visual-capture.mjs','scripts/create_fauna_contact_sheet.py','scripts/run-unified-inspector.mjs','scripts/publish-inspector-status.mjs','scripts/test_fauna_visual_capture_contract.cjs','scripts/test_capture_reliability_contract.cjs','scripts/test_inspector_capture_skip_contract.cjs','scripts/test_inspector_workflows_contract.cjs','.github/workflows/coastal-reference.yml']){
   assert.ok(scopedPush.includes(file),'Missing scoped fauna path: '+file);
 }
+assert.match(scopedPush,/^\s+- 'scripts\/publish-inspector-status\.mjs'$/m,'The automatic Inspector must rerun when its verified-image publisher changes.');
 assert.ok(!/^  pull_request:/m.test(mainTriggers),'Pull requests must not launch the full Inspector.');
 assert.doesNotMatch(scopedPush,/scripts\/build_site\.py|scripts\/test_mobile_startup_loading\.cjs|scripts\/test_wildlife_runtime_contract\.cjs/,'General build and runtime changes must not launch the full cloud lab.');
 const hrafnTriggers=hrafn.slice(hrafn.indexOf('on:\n'),hrafn.indexOf('\npermissions:'));
