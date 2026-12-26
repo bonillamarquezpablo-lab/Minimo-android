@@ -6539,11 +6539,23 @@ function getFrameMaintenanceTimingSnapshot(){
  return snapshot;
 }
 """
-    frame_loop_marker = "engine.runRenderLoop(()=>{\n  const now=performance.now(),rawFrameMs=Math.max(0,now-last),dt=Math.max(0,Math.min(.10,rawFrameMs/1000));last=now;"
-    frame_loop_replacement = frame_loop_marker
-    frame_loop_replacement = frame_maintenance_timing_code + "\n" + frame_loop_replacement + "\n  const preWorldMaintenanceStarted=performance.now();let maintenanceStarted=preWorldMaintenanceStarted;\n  /* Gull transforms are applied in onBeforeRender after Babylon animation evaluation. */\n  maintenanceStarted=performance.now();maintainActiveEnemyVisuals(now);recordFrameMaintenanceTiming('enemyVisualRecovery',maintenanceStarted);\n  maintenanceStarted=performance.now();maintainNpcOverlayAnchors(now);recordFrameMaintenanceTiming('npcOverlayMaintenance',maintenanceStarted);\n  lastPreWorldMaintenanceMs=performance.now()-preWorldMaintenanceStarted;recordFrameMaintenanceTiming('total',preWorldMaintenanceStarted);"
+    native_frame_loop_marker = "engine.runRenderLoop(()=>{\n  const now=performance.now(),rawFrameMs=Math.max(0,now-last),dt=Math.max(0,Math.min(.10,rawFrameMs/1000));last=now;"
+    named_frame_loop_marker = "const gameRenderFrame=()=>{\n  const now=performance.now(),rawFrameMs=Math.max(0,now-last),dt=Math.max(0,Math.min(.10,rawFrameMs/1000));last=now;"
+    if html.count(native_frame_loop_marker) == 1:
+        frame_loop_marker = native_frame_loop_marker
+    elif (html.count(named_frame_loop_marker) == 1
+          and html.count("engine.runRenderLoop(gameRenderFrame);") == 1
+          and "pauseForCapture:()=>{engine.stopRenderLoop()" in html
+          and "resumeAfterCapture:()=>{last=performance.now();engine.runRenderLoop(gameRenderFrame)" in html):
+        # The named callback is the same native Babylon runRenderLoop. It lets
+        # the Inspector stop only frame scheduling while reading one completed
+        # full-quality WebGL frame, then resume this exact callback.
+        frame_loop_marker = named_frame_loop_marker
+    else:
+        raise SystemExit("No se encontró un único bucle nativo de Babylon (inline o callback reutilizable) para preservar la frecuencia de refresco del dispositivo.")
+    frame_loop_replacement = frame_maintenance_timing_code + "\\n" + frame_loop_marker + "\\n  const preWorldMaintenanceStarted=performance.now();let maintenanceStarted=preWorldMaintenanceStarted;\\n  /* Gull transforms are applied in onBeforeRender after Babylon animation evaluation. */\\n  maintenanceStarted=performance.now();maintainActiveEnemyVisuals(now);recordFrameMaintenanceTiming('enemyVisualRecovery',maintenanceStarted);\\n  maintenanceStarted=performance.now();maintainNpcOverlayAnchors(now);recordFrameMaintenanceTiming('npcOverlayMaintenance',maintenanceStarted);\\n  lastPreWorldMaintenanceMs=performance.now()-preWorldMaintenanceStarted;recordFrameMaintenanceTiming('total',preWorldMaintenanceStarted);"
     if html.count(frame_loop_marker) != 1:
-        raise SystemExit("No se encontró el bucle nativo de Babylon para preservar la frecuencia de refresco del dispositivo.")
+        raise SystemExit("El callback nativo de Babylon debe aparecer exactamente una vez.")
     html = html.replace(frame_loop_marker, frame_loop_replacement, 1)
 
     frame_clock_marker = "let last=performance.now(),mapClock=0,progressClock=0,fpsHudTime=0,fpsHudFrames=0;"
