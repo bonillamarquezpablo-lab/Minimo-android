@@ -81,7 +81,7 @@ assert.ok(workbenchCss.includes(".capture-lab-hero") &&
  "The comparison workspace must have a distinct responsive visual-lab layout.");
 
 assert.ok(/phase1-live\.js\?v=12/.test(html) &&
- /app\.js\?v=20261226\.3/.test(html),
+ /app\.js\?v=20261226\.4/.test(html),
  "The live report and zone comparison scripts must use fresh cache keys.");
 assert.ok(app.includes("function getPhaseCaptureUrl") && app.includes("evidence-zone-grid") && app.includes("evidence-card-state"),"The gallery must group full-resolution pairs by island and hour.");
 
@@ -247,3 +247,7 @@ assert.ok(workbenchCss.includes("height:auto !important") &&
  workbenchCss.includes("max-height:none !important"),
  "The mobile comparison must remain a compact landscape frame, never a tall portrait panel.");
 
+
+assert.ok(app.includes("stage.dataset.ready!=='true'") && app.includes("comparisonMode!=='wipe'") && app.includes("grid.addEventListener('pointerleave'"),"El deslizador solo debe arrastrarse con imágenes verificadas y el carrusel debe recuperarse al soltar el ratón fuera.");
+assert.ok(workbenchCss.includes("scroll-snap-type:none;scroll-behavior:auto") && workbenchCss.includes("touch-action:pan-x pan-y") && workbenchCss.includes("cursor:ew-resize"),"El carrusel y el comparador deben conservar el gesto de arrastre sin bloquear el desplazamiento vertical táctil.");
+assert.ok(html.includes("unified-workbench.css?v=36&drag=2&touch=2"),"La hoja de estilos corregida debe cargar con una clave de caché nueva.");
