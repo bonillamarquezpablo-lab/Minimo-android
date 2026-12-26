@@ -485,6 +485,9 @@ try {
   if(manifest.builds.before.build&&manifest.builds.after.build&&manifest.builds.before.build===manifest.builds.after.build){
     throw new Error('Comparación rechazada: antes y después apuntan al mismo build '+manifest.builds.after.build+'.');
   }
+  if(manifest.builds.before.build!=='0.6.404'||manifest.builds.after.build!=='0.6.409'){
+    throw new Error('Comparación rechazada: se exige 0.6.404 (ANTES) → 0.6.409 (DESPUÉS); recibidos '+String(manifest.builds.before.build)+' → '+String(manifest.builds.after.build)+'.');
+  }
   manifest.builds.after.captures=[];
   for(const shot of comparisonPlan.shots){
     const phase=phases.find(item=>item.id===shot.phaseId);
