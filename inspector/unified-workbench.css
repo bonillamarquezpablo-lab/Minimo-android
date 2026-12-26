@@ -3691,8 +3691,8 @@ html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativ
 @media(min-width:900px){
   html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #captureComparisonSlot .capture-lab{
     display:grid!important;
-    grid-template-columns:minmax(0,1.7fr) minmax(300px,.8fr)!important;
-    grid-template-rows:auto auto auto auto auto auto!important;
+    grid-template-columns:minmax(0,1fr) minmax(300px,340px)!important;
+    grid-template-rows:repeat(8,auto)!important;
     align-items:start!important;
     gap:10px 14px!important;
   }
