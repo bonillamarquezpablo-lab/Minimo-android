@@ -116,7 +116,7 @@ assert.ok(html.includes("roughness=mix(max(.78,sandRoughness),.44,humidity);"),"
 assert.ok(html.includes("vec3 noise21Grad(vec2 p)")&&html.includes("vec3 sandHeightGrad(vec2 p)"),"Sand relief must use an analytic multi-scale gradient.");
 assert.ok(html.includes("vec3 reliefField=sandHeightGrad(worldXZ);"),"Sand relief must be sampled once per fragment rather than through repeated finite differences.");
 assert.ok(html.includes("vec3 reliefGradient=vec3(slope.x,0.0,slope.y);")&&html.includes("dot(reliefGradient,tangent)")&&html.includes("dot(reliefGradient,bitangent)"),"Relief gradients must be projected into the local tangent frame to avoid directional artifacts around the coast.");
-assert.ok(html.includes("float directionalOcclusion=clamp(max(0.0,dot(slope,lightDir.xz))*grazing*.22,0.0,.08);"),"Micro-shadows must respond to the real light direction.");
+assert.ok(html.includes("float grazing=1.0-abs(dot(baseNormal,lightDir));"),"Directional self-shadow must use the actual solar grazing angle.");
 assert.ok(html.includes("float contactOcclusion=cavity*(.20+.62*grazing);"),"Contact occlusion must preserve visible sand depth even under high sun.");
 assert.ok(html.includes("float directionalOcclusion=clamp(max(0.0,dot(slope,lightDir.xz))*grazing*.34,0.0,.12);"),"Directional self-shadow must respond to the real solar direction.");
 assert.ok(html.includes("float microShadow=clamp(contactOcclusion+directionalOcclusion,0.0,.22);"),"Combined micro-shadows must stay bounded to prevent black bands.");
