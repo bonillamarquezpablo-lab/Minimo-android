@@ -84,18 +84,13 @@ async function captureZoneFrame(page, shot, phase, label) {
     if (!cameraVerified) {
       throw new Error('La cámara no alcanzó la zona solicitada: '+JSON.stringify({expected:camera,actual:cameraReadback}));
     }
-    // Both the legacy baseline and the current candidate use the same live Babylon
-    // loop during capture. Two ordinary browser RAF turns let the changed camera/time
-    // reach the compositor without requiring candidate-only pause/resume APIs or
-    // disabling reflections / changing the visual quality of either build.
-    const frameReady=await new Promise(resolve=>{
-      let settled=false;
-      const finish=value=>{if(settled)return;settled=true;clearTimeout(timeout);resolve(value);};
-      const timeout=setTimeout(()=>finish(false),15000);
-      requestAnimationFrame(()=>requestAnimationFrame(()=>finish(true)));
-    });
-    if(!frameReady)throw new Error('El navegador no terminó los dos fotogramas normales preparados para la captura.');
-    return {clockState,cameraReadback,cameraVerified,frameReady,renderPaused:false,frameStrategy:'same-live-render-loop-two-raf'};
+    // Both the legacy baseline and the current candidate expose the same test-only
+    // Babylon scene.render() hook. Render exactly one full-quality frame after the
+    // camera, clock and tide are fixed; do not pause the game loop, disable reflections,
+    // or change any scene quality setting.
+    if(typeof api.render!=='function')throw new Error('El juego no expone api.render() para preparar una imagen determinista.');
+    api.render();
+    return {clockState,cameraReadback,cameraVerified,frameReady:true,renderPaused:false,frameStrategy:'same-explicit-babylon-frame'};
   }, {camera:shot.camera,hour:phase.hour,tide:shot.tide||'natural'}), 30000, label+' '+shot.zoneId+' '+phase.id+' preparación y congelación del fotograma');
 
   // Camera and atmosphere time are fixed. Keep the ordinary Babylon loop live
