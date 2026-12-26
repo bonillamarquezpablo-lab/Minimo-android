@@ -97,7 +97,8 @@ assert.ok(builder.includes('if(profileDiagnosticsEnabled||gpuTimerQueryAutoEnabl
 assert.ok(builder.includes('Math.min(deviceDpr,isTouchDevice?(highHeadroomQualityMobile?deviceDpr:1.45):1.65)') && builder.includes('qualityLabDprOptions=[1.8,2.1,2.5,3.0,3.75]'), 'Preserve the existing flagship-tier DPR policy and expose manual DPR overrides only in the debug lab.');
 assert.ok(atmosphere.includes("this.quality === 'mobile-high'"), 'Flagship touch devices must use the dedicated mobile-high atmosphere tier.');
 assert.ok(atmosphere.includes('pipeline.fxaaEnabled = !mobileHigh;'), 'The mobile-high tier must not stack FXAA on top of native MSAA.');
-assert.ok(atmosphere.includes("this.quality === 'high' && !this.isTouchDevice"), 'Volumetric rays and SSAO must remain desktop-only.');
+assert.ok(atmosphere.includes("const desktopGodRays = this.quality === 'high' && !this.isTouchDevice;") && atmosphere.includes("const mobileHighGodRays = this.quality === 'mobile-high' && this.isTouchDevice;") && atmosphere.includes("{ postProcessRatio: 1.0, passRatio: 0.18 }"), 'Desktop and flagship mobile may use god rays, but mobile must preserve the native-resolution scene composite and downsample only the internal scattering pass.');
+assert.ok(atmosphere.includes("if (this.quality === 'high' && !this.isTouchDevice)"), 'SSAO and SSR remain desktop-only.');
 assert.ok(atmosphere.includes("this.quality === 'low' || this.isTouchDevice"), 'Touch devices must keep one standard shadow map instead of a cascaded shadow pass.');
 assert.ok(validator.includes('missing_graphics_quality'), 'The release validator must reject missing mobile rendering guardrails.');
 assert.ok(qualityLab.includes('pointer-events:none'), 'The debug quality lab panel must not intercept pointer events on the underlying campaign selector.');
