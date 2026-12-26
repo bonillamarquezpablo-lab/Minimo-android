@@ -207,12 +207,16 @@ assert.ok(html.indexOf('id="compareStage"')<html.indexOf('id="captureRecentGrid"
  html.includes("Nueva captura rápida"),
  "The phone layout must show the selected comparison first, the island carousel beneath it, and keep the optional quick-capture form collapsed.");
 
-assert.ok(html.indexOf('id="compareZoneTrigger"')<html.indexOf('id="compareStage"') &&
- html.indexOf('id="compareStage"')<html.indexOf('id="captureRecentGrid"') &&
+const captureSideStart=html.indexOf('<aside class="capture-side-controls"');
+const captureSideEnd=html.indexOf("</aside>",captureSideStart);
+assert.ok(html.indexOf('id="compareStage"')<html.indexOf('id="captureRecentGrid"') &&
  html.indexOf('id="captureRecentGrid"')<html.indexOf('class="capture-selection-details"') &&
- html.includes('CAMBIAR ZONA') && html.includes('capture-phase-compact') &&
- html.includes('Archivo de capturas original'),
- "The zone and time controls must stay beside the selected comparison; the archive remains below the island gallery.");
+ captureSideStart>=0&&captureSideEnd>captureSideStart &&
+ html.indexOf('id="compareZoneTrigger"')>captureSideStart&&html.indexOf('id="compareZoneTrigger"')<captureSideEnd &&
+ html.indexOf('capture-phase-compact')>captureSideStart&&html.indexOf('capture-phase-compact')<captureSideEnd &&
+ html.indexOf('id="compareDownloadMenu"')>captureSideStart&&html.indexOf('id="compareDownloadMenu"')<captureSideEnd &&
+ html.includes('CAMBIAR ZONA') && html.includes('Archivo de capturas original'),
+ "The zone, time and viewer actions must share the side rail; the archive remains below the full-width island gallery.");
 assert.ok(workbenchCss.includes("height:auto") &&
  workbenchCss.includes("aspect-ratio:16/9") &&
  workbenchCss.includes("object-fit:contain !important") &&
