@@ -10,7 +10,7 @@
 <link rel="manifest" href="../manifest.webmanifest">
 <title>Inspector Center · EL SIN NOMBRE</title>
 <link rel="stylesheet" href="style.css?v=phase1-live-9">
-<link rel="stylesheet" href="unified-workbench.css?v=36&drag=2&touch=2&header=clean-v2&quiet=v4">
+<link rel="stylesheet" href="unified-workbench.css?v=36&drag=2&touch=2&header=clean-v2&quiet=v4&precision=2">
 </head>
 <body>
 <div class="app-shell">
@@ -424,6 +424,32 @@
               </details>
               <button class="capture-tool-button" id="compareSideBySide" type="button" aria-pressed="false">Lado a lado</button>
               <button class="capture-tool-button" id="compareFullscreen" type="button" aria-label="Ampliar comparación a pantalla completa">⛶ <span>Ampliar</span></button>
+              <details class="capture-precision-menu" id="comparePrecisionMenu">
+                <summary aria-label="Abrir herramientas de precisión" title="Herramientas de precisión"><span aria-hidden="true">⌖</span> Precisión</summary>
+                <div class="capture-precision-popover" role="group" aria-label="Herramientas avanzadas de comparación">
+                  <div class="capture-precision-row">
+                    <span class="capture-precision-label">Zoom sincronizado</span>
+                    <div class="capture-precision-zoom">
+                      <button type="button" id="compareZoomOut" aria-label="Reducir zoom" disabled>−</button>
+                      <output id="compareZoomValue" aria-live="polite">100%</output>
+                      <button type="button" id="compareZoomIn" aria-label="Ampliar zoom" disabled>＋</button>
+                      <button type="button" id="compareZoomReset" disabled>1:1</button>
+                    </div>
+                  </div>
+                  <div class="capture-precision-row">
+                    <span class="capture-precision-label">Detalle sincronizado</span>
+                    <div class="capture-precision-actions">
+                      <button type="button" id="compareLensToggle" aria-pressed="false" disabled>Lupa 2×</button>
+                      <button type="button" id="compareFlickerToggle" aria-pressed="false" disabled>Parpadeo A/B</button>
+                    </div>
+                  </div>
+                  <label class="capture-precision-opacity" for="compareOpacityRange">
+                    <span>Opacidad DESPUÉS</span><output id="compareOpacityValue">100%</output>
+                    <input id="compareOpacityRange" type="range" min="10" max="100" step="5" value="100" disabled>
+                  </label>
+                  <p class="capture-precision-hint">Ctrl + rueda para ampliar · Arrastra la imagen ampliada para mover ambas versiones.</p>
+                </div>
+              </details>
             </div>
           </div>
           <div class="capture-slider-panel">
@@ -650,7 +676,7 @@
     <button class="guide-finish" id="guideFinish" type="button">Terminar guía</button>
   </aside>
 </div>
-<script src="app.js?v=20261226.4&drag=2" defer></script>
+<script src="app.js?v=20261226.4&drag=2&precision=2" defer></script>
 <script type="module" src="phase1-live.js?v=12"></script>
 <script src="explorer-patrol.js?v=2" defer></script>
 <script src="../scripts/diagnostic-triage-core.js?v=1" defer></script>
