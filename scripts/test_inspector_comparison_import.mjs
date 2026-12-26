@@ -401,7 +401,8 @@ try{
       viewportWidth:document.documentElement.clientWidth,
       compareWidth:compare?.scrollWidth,
       compareClientWidth:compare?.clientWidth,
-      compareTouchAction:getComputedStyle(stage).touchAction,\n      galleryBeforeOptions:!!(gallery&&options&&gallery.compareDocumentPosition(options)&Node.DOCUMENT_POSITION_FOLLOWING),
+      compareTouchAction:getComputedStyle(stage).touchAction,
+      galleryBeforeOptions:!!(gallery&&options&&gallery.compareDocumentPosition(options)&Node.DOCUMENT_POSITION_FOLLOWING),
       optionsClosed:options?.open===false
     };
   });
