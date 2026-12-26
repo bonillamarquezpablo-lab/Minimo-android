@@ -1,6 +1,11 @@
 (() => {
   'use strict';
+  // Trigger the final mobile selector and command-center integration checks.
   const OWNER='bonillamarquezpablo-lab', REPO='Minimo-android', WORKFLOW='coastal-reference.yml';
+  // Capture against the installed main build and the current candidate branch. [24-pair Island 1 review]
+  const CAPTURE_BRANCH='feat/arena-cinematic-06409';
+  const CAPTURE_BASELINE='main';
+  const CAPTURE_24_BASELINE='c6fc592095ffd453dfbf7830421a5d7087391fc5';
   const STATUS_BRANCH='inspector-status';
   const API='https://api.github.com/repos/'+OWNER+'/'+REPO;
   const GITHUB_WORKFLOW='https://github.com/'+OWNER+'/'+REPO+'/actions/workflows/'+WORKFLOW;
@@ -18,7 +23,13 @@
   const number=(v,d=1)=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v))?Number(v).toLocaleString('es-ES',{maximumFractionDigits:d}):'—';
   const formatElapsed=ms=>{if(!Number.isFinite(ms)||ms<0)return '—';const s=Math.round(ms/1000);if(s<60)return s+' s';const m=Math.floor(s/60),r=s%60;return m+' min '+String(r).padStart(2,'0')+' s';};
   let chosenLevel='quick',activeRun=null,progressData=null,jobsData=null,activePhase='dawn',activeCompareZone='',comparePosition=50,differenceVisible=false,comparisonMode='wipe',radarData=null,selectedIsland=null,selectedStructure=null;
+  let publishedComparisonData=null,publishedComparisonRun=null,lastPublishedComparisonLookupAt=0;
+  let originalComparisonData=null,focusedComparisonData=null,recentComparisonData=null,latestComparisonData=null,comparisonCatalog=null,lastCatalogLookupAt=0,comparisonCatalogWarning='';
+  let importedComparison=null;
+  const importedComparisonObjectUrls=new Set();
   let currentToken='',refreshTimer=null,fetchBusy=false,refreshQueued=false,launching=false,latestRuns=[],activeRuns=[],selectedRunId=null,lastError=null,lastRunsFetchAt=0,lastJobsFetchAt=0,jobsRunId=null,lastProgressFetchAt=0,progressRunId=null,progressRunStatus=null,usedCachedApiResponse=false;
+  let liveCaptureProgressData=null,liveCaptureProgressRunId=null,lastLiveCaptureLookupAt=0;
+  let liveCapturePollTimer=null,liveCapturePollKey='',liveCapturePollBusy=false;
   let lastApiFailure='';
   const API_CACHE_PREFIX='elsn-inspector-public-api:';
   const apiResponseCache=new Map();
@@ -119,6 +130,13 @@
     const publisher=jobs.find(job=>String(job.name||'').includes('Publicar informes y capturas en historial protegido'));
     return inspection?.status==='completed'&&publisher?.status==='waiting';
   }
+  function publicationSaving(run=activeRun){
+    if(!run||!['in_progress','waiting'].includes(run.status))return false;
+    const jobs=Array.isArray(jobsData?.jobs)?jobsData.jobs:[];
+    const inspection=jobs.find(job=>String(job.name||'').includes('Inspector único: todas las pruebas'));
+    const publisher=jobs.find(job=>String(job.name||'').includes('Guardar automáticamente informes y capturas en el historial'));
+    return inspection?.status==='completed'&&publisher?.status==='in_progress';
+  }
   function renderActiveRuns(){
     activeRuns=(latestRuns||[]).filter(run=>isInspectorRun(run)&&['in_progress','queued','waiting','requested'].includes(run.status))
       .sort((a,b)=>Date.parse(b.created_at||0)-Date.parse(a.created_at||0));
@@ -140,8 +158,9 @@
     list.innerHTML=activeRuns.map(run=>{
       const info=statusInfo(run),selected=run.id===activeRun?.id;
       const publicationPending=selected&&publicationApprovalPending(run);
-      const label=publicationPending?'Publicación pendiente':info.label;
-      const line=publicationPending?'Pruebas terminadas · esperando aprobación':run.status==='in_progress'?'En marcha '+runAgeLabel(run):'En cola '+runAgeLabel(run);
+      const publicationIsSaving=selected&&publicationSaving(run);
+      const label=publicationPending?'Publicación pendiente':publicationIsSaving?'Guardando capturas':info.label;
+      const line=publicationPending?'Pruebas terminadas · esperando aprobación':publicationIsSaving?'Pruebas terminadas · guardando imágenes':run.status==='in_progress'?'En marcha '+runAgeLabel(run):'En cola '+runAgeLabel(run);
       return '<button type="button" class="active-run-card '+(selected?'selected':'')+'" data-active-run="'+esc(run.id)+'" aria-pressed="'+String(selected)+'">'+
         '<span class="active-run-top"><strong class="active-run-number">#'+esc(run.run_number)+'</strong><span class="active-run-status '+info.kind+'"><i></i>'+label+'</span><span class="active-run-time">'+esc(line)+'</span></span>'+
         '<span class="active-run-branch">'+esc(run.head_branch||'Rama desconocida')+' <span>· '+esc(String(run.head_sha||'').slice(0,8))+'</span></span>'+
@@ -175,7 +194,8 @@
     const failed=normalized.filter(p=>p.status==='failed'||p.status==='timed_out').length;
     const running=normalized.find(p=>p.status==='running'||p.status==='in_progress');
     const publicationPending=publicationApprovalPending(activeRun);
-    const queued=['queued','waiting','requested'].includes(activeRun?.status)&&!publicationPending;
+    const publicationIsSaving=publicationSaving(activeRun);
+    const queued=['queued','waiting','requested'].includes(activeRun?.status)&&!publicationPending&&!publicationIsSaving;
     const percent=normalized.length?Math.round(done/normalized.length*100):null;
     const indeterminate=!queued&&activeRun?.status==='in_progress'&&done===0;
     $('progressValue').textContent=queued?'—':indeterminate?'↻':percent===null?'—':percent+'%';
@@ -184,10 +204,12 @@
     $('progressTrack').style.width=indeterminate?'':(percent??0)+'%';
     $('progressTrack').classList.toggle('indeterminate',indeterminate);
     const runningGuide=running?phaseGuide(running.name):null;
-    $('runPhaseStatus').textContent=publicationPending?'PRUEBAS TERMINADAS · PUBLICACIÓN PENDIENTE':queued?'EN COLA':running?(failed?'EN CURSO · CON AVISOS':'EN CURSO'):failed?'REVISAR':done===normalized.length&&normalized.length?'COMPLETADA':'PREPARANDO';
-    $('runPhaseTitle').textContent=publicationPending?'Inspección completada; falta aprobar el guardado del historial':queued?'Esperando a que GitHub asigne un runner':running?runningGuide.title:failed?failed+' comprobación(es) necesitan revisión':done===normalized.length&&normalized.length?'Inspección completada':'Preparando la siguiente fase';
+    $('runPhaseStatus').textContent=publicationPending?'PRUEBAS TERMINADAS · PUBLICACIÓN PENDIENTE':publicationIsSaving?'GUARDANDO CAPTURAS EN EL HISTORIAL':queued?'EN COLA':running?(failed?'EN CURSO · CON AVISOS':'EN CURSO'):failed?'REVISAR':done===normalized.length&&normalized.length?'COMPLETADA':'PREPARANDO';
+    $('runPhaseTitle').textContent=publicationPending?'Esperando aprobación para guardar el historial':publicationIsSaving?'Inspección completada; guardando las imágenes':queued?'Esperando a que GitHub asigne un runner':running?runningGuide.title:failed?failed+' comprobación(es) necesitan revisión':done===normalized.length&&normalized.length?'Inspección completada':'Preparando la siguiente fase';
     $('runPhaseDescription').textContent=publicationPending
-      ?'Las pruebas ya han terminado y los informes están empaquetados. El historial y la galería se guardarán cuando se apruebe la publicación protegida.'
+      ?'Esta es una ejecución anterior que todavía espera aprobación para publicar el historial.'
+      :publicationIsSaving
+        ?'Las pruebas han terminado. El Centro está guardando las imágenes verificadas y la comparación para que puedas abrirlas y usar el deslizador.'
       :queued
         ?'La prueba está en cola. Todavía no ha empezado; el porcentaje aparecerá cuando GitHub publique sus pasos.'
       :running
@@ -281,6 +303,270 @@
     finally{window.clearTimeout(timeout);}
     return null;
   }
+  async function fetchLiveCaptureProgress(run,force=false){
+    const runId=String(run?.id||'');
+    if(!/^\d+$/.test(runId))return null;
+    const now=Date.now();
+    if(!force&&liveCaptureProgressRunId===runId&&now-lastLiveCaptureLookupAt<3000)return liveCaptureProgressData;
+    lastLiveCaptureLookupAt=now;
+    const controller=new AbortController();
+    const timeout=window.setTimeout(()=>controller.abort(),4500);
+    try{
+      const response=await fetch(RAW+'/active-capture-progress.json?cache='+now,{
+        method:'GET',mode:'cors',credentials:'omit',cache:'no-store',signal:controller.signal
+      });
+      if(!response.ok)return null;
+      const snapshot=await response.json();
+      if(String(snapshot?.runId||'')!==runId)return null;
+      liveCaptureProgressData=snapshot;
+      liveCaptureProgressRunId=runId;
+      return snapshot;
+    }catch(_){return null;}
+    finally{window.clearTimeout(timeout);}
+  }
+  function renderLiveCapturePreview(){
+    const live=liveCaptureProgressData;
+    const panel=$('liveCapturePreview');
+    if(!panel)return;
+    const validStatus=['running','completed'].includes(String(live?.status||''));
+    const livePairs=Array.isArray(live.livePairs)?live.livePairs:[];
+    const latest=[...livePairs].reverse().find(pair=>
+      pair?.cameraVerified===true&&pair?.cameraReadback?.activeCameraMatchesCapture===true&&
+      safeComparisonUrl(pair.beforeUrl)&&safeComparisonUrl(pair.afterUrl)
+    );
+    const beforeUrl=latest?safeComparisonUrl(latest.beforeUrl):'';
+    const afterUrl=latest?safeComparisonUrl(latest.afterUrl):'';
+    const progress=live.progress||{};
+    const percent=Math.max(0,Math.min(100,Number(progress.percent)||0));
+    const before=Math.max(0,Number(progress.beforeVerified)||0);
+    const after=Math.max(0,Number(progress.afterVerified)||0);
+    const expected=Math.max(1,Number(progress.expected)||Number(live?.capturePlan?.framesPerBuild)||24);
+    panel.hidden=!(validStatus&&(live.status==='running'||latest));
+    if(!validStatus)return;
+    const setPreview=(imageId,placeholderId,url,alt)=>{
+      const image=$(imageId),placeholder=$(placeholderId),safeUrl=safeComparisonUrl(url);
+      if(!image)return;
+      if(safeUrl){
+        if(image.dataset.captureUrl!==safeUrl){image.src=safeUrl;image.dataset.captureUrl=safeUrl;}
+        image.alt=alt;
+        if(placeholder)placeholder.hidden=true;
+      }else{
+        image.removeAttribute('src');image.dataset.captureUrl='';
+        if(placeholder)placeholder.hidden=false;
+      }
+    };
+    setPreview('liveBeforePreview','liveBeforePlaceholder',beforeUrl,'Captura ANTES · '+(latest?.zoneLabel||'Isla 1'));
+    setPreview('liveAfterPreview','liveAfterPlaceholder',afterUrl,'Captura DESPUÉS · '+(latest?.zoneLabel||'Isla 1'));
+    $('liveCaptureStatus').textContent=live.status==='running'?'CAPTURANDO':'COMPLETADO';
+    $('liveCapturePairLabel').textContent=latest
+      ?(latest.zoneLabel||latest.zoneId||'Isla 1')+' · '+(PHASES.find(phase=>phase.id===latest.phaseId)?.label||latest.phaseId||'Hora no indicada')
+      :'Esperando la primera pareja con cámara verificada…';
+    $('liveCaptureProgressText').textContent=Math.round(percent)+'% · ANTES '+before+'/'+expected+' · DESPUÉS '+after+'/'+expected;
+    const bar=$('liveCaptureProgressBar');
+    if(bar)bar.style.width=percent+'%';
+    const track=panel.querySelector('[role="progressbar"]');
+    if(track)track.setAttribute('aria-valuenow',String(Math.round(percent)));
+  }
+  function scheduleLiveCapturePolling(run){
+    const runId=String(run?.id||'');
+    if(!/^\d+$/.test(runId)){
+      if(liveCapturePollTimer)window.clearInterval(liveCapturePollTimer);
+      liveCapturePollTimer=null;liveCapturePollKey='';
+      return;
+    }
+    const liveInterval=run.status==='in_progress'?3500:0;
+    const pollKey=runId+':'+run.status;
+    if(liveCapturePollKey===pollKey&&liveCapturePollTimer)return;
+    if(liveCapturePollTimer)window.clearInterval(liveCapturePollTimer);
+    liveCapturePollTimer=null;
+    liveCapturePollKey=pollKey;
+    if(liveCaptureProgressRunId===runId&&liveCaptureProgressData)renderLiveCapturePreview();
+    if(liveInterval>0){
+      const refreshLive=async()=>{
+        if(liveCapturePollBusy||document.visibilityState!=='visible')return;
+        liveCapturePollBusy=true;
+        try{
+          const snapshot=await fetchLiveCaptureProgress(run);
+          if(snapshot)renderLiveCapturePreview();
+        }finally{liveCapturePollBusy=false;}
+      };
+      refreshLive();
+      liveCapturePollTimer=window.setInterval(()=>refreshDashboard(false),liveInterval);
+    }
+  }
+  async function fetchComparisonIndex(runId){
+    const id=String(runId||'');
+    if(!/^\d+$/.test(id))return null;
+    const controller=new AbortController();
+    const timeout=window.setTimeout(()=>controller.abort(),9000);
+    try{
+      const response=await fetch(RAW+'/runs/'+id+'-comparison.json?cache='+Date.now(),{
+        method:'GET',mode:'cors',credentials:'omit',cache:'no-store',signal:controller.signal
+      });
+      if(response.ok)return await response.json();
+    }catch(_){}
+    finally{window.clearTimeout(timeout);}
+    return null;
+  }
+  function hasVerifiedCommonCameraReference(phase){
+    const keys=['x','y','z','targetX','targetY','targetZ'];
+    const hasCoordinates=camera=>keys.every(key=>camera&&camera[key]!==null&&camera[key]!==undefined&&camera[key]!==''&&Number.isFinite(Number(camera[key])));
+    const reference=phase?.referenceCamera||null;
+    // The A/B report generator validates both live readbacks against this shared pose
+    // and their camera fingerprints before it publishes the comparison index.
+    if(phase?.before?.cameraVerified===true&&phase?.after?.cameraVerified===true&&hasCoordinates(reference))return true;
+    const before=phase?.before?.camera||{},after=phase?.after?.camera||{};
+    return hasCoordinates(before)&&hasCoordinates(after)&&keys.every(key=>Math.abs(Number(before[key])-Number(after[key]))<=.001);
+  }
+  function countVerifiedComparisonPairs(data){
+    return (data?.zones||[]).reduce((total,zone)=>total+
+      (Array.isArray(zone.phases)?zone.phases.filter(row=>row?.before?.cameraVerified===true&&row?.after?.cameraVerified===true).length:0),0);
+  }
+  function mergePublishedComparisonSets(original,focused,catalog,recent=null,latest=null){
+    const namespace=(data,prefix,label)=>{
+      const previews={};
+      const zones=(data.zones||[]).map(zone=>{
+        const id=prefix+':'+zone.id;
+        previews[id]=data.previews?.[zone.id]||zone.previews||{};
+        return {...zone,id,label:label+' · '+(zone.label||zone.id),
+          captureReview:data.review||null,captureRunId:String(data.runId||''),
+          captureGeneratedAt:data.generatedAt||null};
+      });
+      return {zones,previews,review:data.review||null,runId:String(data.runId||''),generatedAt:data.generatedAt||null};
+    };
+    const latestIsSeparate=!!(latest&&String(latest.runId)!==String(recent?.runId||''));
+    const latestSet=latestIsSeparate?namespace(latest,'latest','ÚLTIMA TANDA PUBLICADA'):{zones:[],previews:{}};
+    const recentSet=recent?namespace(recent,'recent','PRIMEROS PLANOS RECIENTES · INDEPENDIENTES'):{zones:[],previews:{}};
+    const detail=namespace(focused,'focus','PRIMEROS PLANOS ENLAZADOS');
+    const archive=namespace(original,'original','ARCHIVO ORIGINAL');
+    const zones=[...latestSet.zones,...recentSet.zones,...detail.zones,...archive.zones];
+    return {
+      schema:1,runId:latest?.runId||recent?.runId||focused.runId,builds:latest?.builds||recent?.builds||focused.builds||original.builds,
+      captureReview:latestIsSeparate?latest?.review||null:(recent?.review||null),
+      captureRunId:String(latestIsSeparate?latest?.runId||'':recent?.runId||''),
+      captureGeneratedAt:latestIsSeparate?latest?.generatedAt||null:(recent?.generatedAt||null),
+      zones,previews:{...latestSet.previews,...recentSet.previews,...detail.previews,...archive.previews},
+      sourceSets:{
+        originalRunId:String(original.runId),originalPairCount:countVerifiedComparisonPairs(original),
+        focusedRunId:String(focused.runId),focusedPairCount:countVerifiedComparisonPairs(focused),
+        recentRunId:String(recent?.runId||''),recentPairCount:recent?countVerifiedComparisonPairs(recent):0,
+        latestRunId:String(latestIsSeparate?latest?.runId||'':''),latestPairCount:latestIsSeparate?countVerifiedComparisonPairs(latest):0,
+        latestIncluded:latestIsSeparate,recentIndependent:!!recent,matchedCameras:focused.matchedCameras===true,recentMatchedToOriginalArchive:recent?recent.matchedCameras===true:null,latestMatchedToOriginalArchive:latestIsSeparate?latest?.matchedCameras===true:(latest?latest.matchedCameras===true:null),recentUsesSameRuntimeCameraReplay:recent?.capturePlan?.cameraMatching==='same-runtime-camera-replay',latestUsesSameRuntimeCameraReplay:latestIsSeparate?latest?.capturePlan?.cameraMatching==='same-runtime-camera-replay':(latest?latest.capturePlan?.cameraMatching==='same-runtime-camera-replay':false)
+      },
+      previewPersistence:{
+        status:'published',completeness:'complete',complete:true,zones:zones.length,
+        assets:Number(latestIsSeparate?(latest?.previewPersistence?.assets||0):0)+Number(recent?.previewPersistence?.assets||0)+Number(focused.previewPersistence?.assets||0)+Number(original.previewPersistence?.assets||0),
+        historyUrl:(latestIsSeparate?latest?.previewPersistence?.historyUrl:null)||recent?.previewPersistence?.historyUrl||focused.previewPersistence?.historyUrl||original.previewPersistence?.historyUrl||null,
+        publishedAt:(latestIsSeparate?latest?.previewPersistence?.publishedAt:null)||recent?.previewPersistence?.publishedAt||focused.previewPersistence?.publishedAt||original.previewPersistence?.publishedAt||null,
+        assetMode:latestIsSeparate?'latest-run-plus-original-archive-and-closeups':recent?'original-archive-plus-matched-and-independent-closeups':'linked-original-archive-and-matched-closeups'
+      },
+      capturePlan:latestIsSeparate?latest.capturePlan:recent?.capturePlan||focused.capturePlan||null
+    };
+  }
+  async function loadComparisonCatalog(force=false){
+    if(!force&&originalComparisonData&&focusedComparisonData&&
+       (!comparisonCatalog?.recent||recentComparisonData)&&(!comparisonCatalog?.latest||latestComparisonData)&&
+       Date.now()-lastCatalogLookupAt<120000)return true;
+    lastCatalogLookupAt=Date.now();
+    try{
+      const response=await fetch(RAW+'/comparison-catalog.json?cache='+Date.now(),{
+        method:'GET',mode:'cors',credentials:'omit',cache:'no-store'
+      });
+      if(!response.ok)return false;
+      const catalog=await response.json();
+      const originalId=String(catalog?.original?.runId||'');
+      const focusedId=String(catalog?.focused?.runId||'');
+      const recentId=String(catalog?.recent?.runId||'');
+      const latestId=String(catalog?.latest?.runId||'');
+      if(catalog?.schema!==1||!/^\d+$/.test(originalId)||!/^\d+$/.test(focusedId)||
+         catalog?.focused?.matchedCameras!==true||String(catalog?.focused?.sourceOriginalRunId||'')!==originalId||
+         Number(catalog?.original?.pairCount)!==104||Number(catalog?.focused?.pairCount)!==16)return false;
+      if(catalog?.recent&&(!/^\d+$/.test(recentId)||Number(catalog.recent.pairCount)!==24||
+         catalog.recent.matchedCameras!==false))return false;
+      const allowedLatestScopes=['island-coast-smoke-4','island-coast-closeup-24','island-coast-40','full','single-view','single-coast-zone','capture-batch'];
+      if(catalog?.latest&&(!/^\d+$/.test(latestId)||!Number.isInteger(Number(catalog.latest.pairCount))||
+         Number(catalog.latest.pairCount)<1||!allowedLatestScopes.includes(String(catalog.latest.captureScope||''))||
+         catalog.latest.matchedCameras!==false))return false;
+      const [original,focused,recent,latest]=await Promise.all([
+        fetchComparisonIndex(originalId),fetchComparisonIndex(focusedId),
+        recentId?fetchComparisonIndex(recentId):Promise.resolve(null),
+        latestId?fetchComparisonIndex(latestId):Promise.resolve(null)
+      ]);
+      if(!hasPublishedComparison(original)||!hasPublishedComparison(focused))return false;
+      if(String(original.runId)!==originalId||String(focused.runId)!==focusedId||
+         String(focused.sourceOriginalRunId||focused.capturePlan?.referenceRunId||'')!==originalId||
+         countVerifiedComparisonPairs(original)!==104||countVerifiedComparisonPairs(focused)!==16)return false;
+      const referencePairs=(focused.zones||[]).reduce((total,zone)=>total+
+        (zone.phases||[]).filter(row=>row?.before?.referenceCameraVerified===true&&row?.after?.referenceCameraVerified===true).length,0);
+      if(referencePairs!==16)return false;
+      const recentValid=!!(recentId&&hasPublishedComparison(recent)&&String(recent.runId)===recentId&&
+         recent.capturePlan?.scope==='island-coast-closeup-24'&&
+         recent.previewPersistence?.completeness==='complete'&&countVerifiedComparisonPairs(recent)===24);
+      const latestValid=!!(latestId&&hasPublishedComparison(latest)&&String(latest.runId)===latestId&&
+         latest.capturePlan?.scope===String(catalog.latest?.captureScope||'')&&
+         latest.previewPersistence?.completeness==='complete'&&
+         countVerifiedComparisonPairs(latest)===Number(catalog.latest?.pairCount));
+      // A stale or briefly unavailable new index must not hide the original archive.
+      comparisonCatalogWarning=(recentId&&!recentValid)||(latestId&&!latestValid)
+        ?'La última tanda no se ha podido cargar por completo. El archivo y las comparaciones enlazadas siguen disponibles.'
+        :'';
+      const previousLatestId=String(comparisonCatalog?.latest?.runId||'');
+      const availableRecent=recentValid?recent:null;
+      const availableLatest=latestValid?latest:null;
+      comparisonCatalog=catalog;
+      originalComparisonData=original;
+      focusedComparisonData=focused;
+      recentComparisonData=availableRecent;
+      latestComparisonData=availableLatest;
+      publishedComparisonData=mergePublishedComparisonSets(original,focused,catalog,availableRecent,availableLatest);
+      const newestAvailable=availableLatest||availableRecent;
+      if(newestAvailable?.zones?.length&&String(newestAvailable.runId)!==previousLatestId){
+        const prefix=availableLatest&&String(availableLatest.runId)!==String(availableRecent?.runId||'')?'latest:':'recent:';
+        const defaultLatestZone=newestAvailable.zones.find(zone=>/wet-dry-transition/.test(String(zone.id||'')))||newestAvailable.zones[0];
+        activeCompareZone=prefix+defaultLatestZone.id;
+      }
+      publishedComparisonRun={id:newestAvailable?.runId||focusedId,status:'completed',
+        name:newestAvailable?'Últimas capturas y archivo de comparaciones':'Archivo original y primeros planos enlazados'};
+      lastPublishedComparisonLookupAt=Date.now();
+      return true;
+    }catch(_){return false;}
+  }
+  async function fetchComparisonProgress(run){
+    if(!run?.id)return null;
+    const controller=new AbortController();
+    const timeout=window.setTimeout(()=>controller.abort(),9000);
+    try{
+      const response=await fetch(RAW+'/runs/'+run.id+'-comparison.json?cache='+Date.now(),{
+        method:'GET',mode:'cors',credentials:'omit',cache:'no-store',signal:controller.signal
+      });
+      if(response.ok)return await response.json();
+    }catch(_){}
+    finally{window.clearTimeout(timeout);}
+    return null;
+  }
+  async function loadPublishedComparison(preferredRun=null,force=false){
+    if(!force&&publishedComparisonData&&Date.now()-lastPublishedComparisonLookupAt<120000)return publishedComparisonData;
+    if(await loadComparisonCatalog(force))return publishedComparisonData;
+    const candidates=[
+      ...(preferredRun?.status==='completed'?[preferredRun]:[]),
+      ...(latestRuns||[]).filter(run=>run.status==='completed'&&isInspectorRun(run)&&
+        (!preferredRun||String(run.id)!==String(preferredRun.id)))
+    ].filter((run,index,all)=>all.findIndex(item=>String(item.id)===String(run.id))===index).slice(0,5);
+    const records=await Promise.all(candidates.map(async candidate=>({
+      candidate,record:await fetchComparisonProgress(candidate)
+    })));
+    for(const item of records){
+      const comparison=item.record?.results?.beforeAfter||item.record?.beforeAfter||item.record;
+      if(hasPublishedComparison(comparison)){
+        publishedComparisonData=comparison;
+        publishedComparisonRun=item.candidate;
+        lastPublishedComparisonLookupAt=Date.now();
+        return comparison;
+      }
+    }
+    lastPublishedComparisonLookupAt=Date.now();
+    return publishedComparisonData;
+  }
   function findLatestInspectorRun(runs){
     const matching=(runs||[]).filter(isInspectorRun);
     const live=matching.filter(run=>['in_progress','queued','waiting','requested'].includes(run.status));
@@ -290,7 +576,7 @@
   function hasUsableReport(manifest){return !!(manifest?.finishedAt&&((manifest.results?.custom?.islands?.length||0)>0||(manifest.results?.beforeAfter?.phases?.length||0)>0||Object.keys(manifest.results?.beforeAfter?.previews||{}).length>0));}
   async function loadLastGoodManifest(excludeRunId=null,force=false){
     if(!force&&lastGoodManifest&&lastGoodRun&&Date.now()-lastGoodLookupAt<180000)return lastGoodManifest;
-    const candidates=(latestRuns||[]).filter(r=>r.id!==excludeRunId&&r.status==='completed'&&(r.name?.includes('Inspector único')||r.path?.includes(WORKFLOW))).slice(0,5);
+    const candidates=(latestRuns||[]).filter(r=>r.id!==excludeRunId&&r.status==='completed'&&r.conclusion==='success'&&r.event!=='pull_request'&&(r.name?.includes('Inspector único')||r.path?.includes(WORKFLOW))).slice(0,5);
     const reports=await Promise.all(candidates.map(async candidate=>({candidate,report:await fetchProgress(candidate)})));
     for(const item of reports){
       if(hasUsableReport(item.report)){
@@ -342,6 +628,12 @@
         renderRunShell(activeRun);
       }
       const run=activeRun;
+      scheduleLiveCapturePolling(run);
+      const liveCapturePromise=run?.status==='in_progress'?fetchLiveCaptureProgress(run,force):Promise.resolve(null);
+      const comparisonNeedsRefresh=!publishedComparisonData||
+        (run?.status==='completed'&&String(publishedComparisonRun?.id)!==String(run.id))||
+        Date.now()-lastPublishedComparisonLookupAt>120000;
+      await loadPublishedComparison(run,comparisonNeedsRefresh);
       if(!run){
         await loadLastGoodManifest(null,force&&!lastGoodManifest);
         const display=composeDisplayManifest(null,lastGoodManifest);renderLastGoodNotice(display);
@@ -391,6 +683,23 @@
       renderCompare(displayManifest);
       renderRadar(displayManifest);
       renderTelemetry(displayManifest);
+      const liveCapture=await liveCapturePromise;
+      if(liveCapture)renderLiveCapturePreview();
+      if(liveCapture?.status==='running'&&liveCapture.progress){
+        const live=liveCapture.progress;
+        const percent=Math.max(0,Math.min(100,Number(live.percent)||0));
+        const before=Math.max(0,Number(live.beforeVerified)||0);
+        const after=Math.max(0,Number(live.afterVerified)||0);
+        const etaMs=Number(live.estimatedRemainingMs);
+        const eta=Number.isFinite(etaMs)&&etaMs>=0?' · quedan '+formatElapsed(etaMs):'';
+        const progressMessage='Capturas en curso: '+Math.round(percent)+'% · ANTES '+before+' · DESPUÉS '+after+eta;
+        setCaptureSaveStatus(progressMessage);
+        if($('captureCloseup24Status'))$('captureCloseup24Status').textContent=progressMessage;
+      }else if(liveCapture?.status==='completed'){
+        const completionMessage='Capturas completadas · '+Math.max(0,Number(liveCapture.progress?.verifiedPairs)||0)+' parejas verificadas.';
+        setCaptureSaveStatus(completionMessage);
+        if($('captureCloseup24Status'))$('captureCloseup24Status').textContent=completionMessage;
+      }
       const latest=jobs.jobs?.find(job=>job.status==='in_progress');
       const current=latest?.steps?.find(step=>step.status==='in_progress');
       if(!phases.length&&!allSteps.length&&run.status==='in_progress'){
@@ -467,6 +776,125 @@
     finally{launching=false;$('launchButton').disabled=false;$('launchButton').innerHTML='Iniciar inspección <span aria-hidden="true">↗</span>';}
   }
   $('launchButton').addEventListener('click',launchInspection);
+
+  let captureLaunching=false;
+  async function launchSingleCapture(){
+    if(captureLaunching)return;
+    const status=$('captureRunStatus');
+    const button=$('captureRunButton');
+    saveToken();
+    if(!currentToken){
+      const details=$('tokenDetails');
+      if(details)details.open=true;
+      status.textContent='Abre Conexión avanzada, introduce tu token de GitHub con permiso Actions: Read and write y pulsa de nuevo.';
+      $('githubToken')?.focus();
+      return;
+    }
+    const island=Number($('captureIslandIndex')?.value||1);
+    const profile=$('captureProfile')?.value||'wet-dry-transition';
+    const phase=$('capturePhase')?.value||'dawn';
+    if(!Number.isInteger(island)||island<1||island>13||!['wet-dry-transition','surf-foam'].includes(profile)||!['dawn','noon','dusk','midnight','all'].includes(phase)){
+      status.textContent='Revisa la isla, la vista y la hora seleccionadas.';
+      return;
+    }
+    captureLaunching=true;
+    button.disabled=true;
+    button.textContent='Enviando captura…';
+    status.textContent='Preparando una captura puntual para la isla '+island+'…';
+    const existingIds=new Set(latestRuns.map(run=>run.id)),clickedAt=Date.now();
+    const inputs={
+      inspection_level:'deep',
+      capture_only:true,
+      capture_island_index:String(island),
+      capture_profile:profile,
+      capture_phase:phase,
+      before_ref:CAPTURE_BASELINE
+    };
+    try{
+      const response=await fetch(API+'/actions/workflows/'+WORKFLOW+'/dispatches',{
+        method:'POST',
+        headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+currentToken,'X-GitHub-Api-Version':'2022-11-28','Content-Type':'application/json'},
+        body:JSON.stringify({ref:CAPTURE_BRANCH,inputs})
+      });
+      if(!response.ok){
+        const body=await response.text();
+        throw new Error('GitHub rechazó la captura ('+response.status+'): '+body.slice(0,260));
+      }
+      activePhase=phase==='all'?'dawn':phase;
+      document.querySelectorAll('[data-phase]').forEach(item=>item.setAttribute('aria-pressed',String(item.dataset.phase===activePhase)));
+      status.textContent='Solicitud aceptada. Localizando la captura…';
+      const run=await findNewDispatch(existingIds,CAPTURE_BRANCH,clickedAt);
+      if(run){
+        selectedRunId=run.id;
+        activeRun=run;
+        status.textContent='Captura en marcha · ejecución #'+(run.run_number||run.id)+'. Al terminar aparecerá guardada aquí.';
+        await refreshDashboard(true);
+      }else{
+        status.textContent='GitHub aceptó la captura. El Centro actualizará el estado cuando aparezca la ejecución.';
+        await refreshDashboard(true);
+      }
+    }catch(error){
+      status.textContent='No se pudo iniciar la captura: '+String(error?.message||error);
+    }finally{
+      captureLaunching=false;
+      button.disabled=false;
+      button.textContent='Capturar y guardar';
+    }
+  }
+  $('captureRunButton')?.addEventListener('click',launchSingleCapture);
+  async function launchIslandCloseup24Capture(){
+    if(captureLaunching)return;
+    const button=$('captureCloseup24Button');
+    const status=$('captureCloseup24Status');
+    if(!button||!status)return;
+    saveToken();
+    if(!currentToken){
+      const details=$('tokenDetails');
+      if(details)details.open=true;
+      status.textContent='Abre Conexión avanzada, introduce tu token de GitHub con permiso Actions: Read and write y vuelve a pulsar.';
+      $('githubToken')?.focus();
+      return;
+    }
+    captureLaunching=true;
+    button.disabled=true;
+    button.textContent='Preparando comparación…';
+    status.textContent='Comparando tu versión instalada 0.6.404 con la candidata 0.6.409. Se generarán 24 parejas en Isla 1.';
+    const existingIds=new Set(latestRuns.map(run=>run.id)),clickedAt=Date.now();
+    const inputs={
+      inspection_level:'deep',
+      capture_island_coast_closeup_24:true,
+      before_ref:CAPTURE_24_BASELINE
+    };
+    try{
+      const response=await fetch(API+'/actions/workflows/'+WORKFLOW+'/dispatches',{
+        method:'POST',
+        headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+currentToken,'X-GitHub-Api-Version':'2022-11-28','Content-Type':'application/json'},
+        body:JSON.stringify({ref:CAPTURE_BRANCH,inputs})
+      });
+      if(!response.ok){
+        const body=await response.text();
+        throw new Error('GitHub rechazó la comparación ('+response.status+'): '+body.slice(0,260));
+      }
+      status.textContent='Solicitud aceptada. Localizando la ejecución…';
+      const run=await findNewDispatch(existingIds,CAPTURE_BRANCH,clickedAt);
+      if(run){
+        selectedRunId=run.id;
+        activeRun=run;
+        status.textContent='Comparación en marcha · ejecución #'+(run.run_number||run.id)+'. El progreso aparecerá aquí y las imágenes se publicarán automáticamente.';
+        await refreshDashboard(true);
+      }else{
+        status.textContent='GitHub aceptó la comparación. El Centro actualizará el estado cuando aparezca la ejecución.';
+        await refreshDashboard(true);
+      }
+    }catch(error){
+      status.textContent='No se pudo iniciar la comparación: '+String(error?.message||error);
+    }finally{
+      captureLaunching=false;
+      button.disabled=false;
+      button.textContent='Comparar 24 parejas';
+    }
+  }
+  $('captureCloseup24Button')?.addEventListener('click',launchIslandCloseup24Capture);
 
   function metricDelta(before,after,direction){
     if(!Number.isFinite(Number(before))||!Number.isFinite(Number(after)))return {label:'Sin comparación',kind:'neutral'};
@@ -674,6 +1102,7 @@
     updateCounts();
   }
   function safeComparisonUrl(value){
+    if(typeof value==='string'&&importedComparisonObjectUrls.has(value))return value;
     const prefix=RAW+'/';
     if(typeof value!=='string'||!value.startsWith(prefix)||value.includes('..'))return '';
     const clean=value.split(/[?#]/)[0].toLowerCase();
@@ -688,6 +1117,510 @@
     }
     return '';
   }
+  function enableGalleryDrag(grid){
+    if(!grid)return;
+    let drag=null,suppress=false;
+    grid.addEventListener('pointerdown',e=>{
+      if(!e.isPrimary||e.button!==0||e.pointerType!=='mouse')return;
+      drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:grid.scrollLeft,moved:false};
+    });
+    grid.addEventListener('pointermove',e=>{
+      if(!drag||drag.id!==e.pointerId)return;
+      const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+      if(!drag.moved){
+        if(Math.hypot(dx,dy)<6)return;
+        drag.moved=true;suppress=true;grid.classList.add('is-mouse-dragging');
+        try{grid.setPointerCapture(e.pointerId);}catch(_){}
+      }
+      e.preventDefault();grid.scrollLeft=drag.left-dx;
+    });
+    const finish=e=>{
+      if(!drag||drag.id!==e.pointerId)return;
+      drag=null;grid.classList.remove('is-mouse-dragging');
+      try{if(grid.hasPointerCapture(e.pointerId))grid.releasePointerCapture(e.pointerId);}catch(_){}
+    };
+    grid.addEventListener('pointerup',finish);
+    grid.addEventListener('pointercancel',e=>{finish(e);suppress=false;});
+    grid.addEventListener('lostpointercapture',finish);
+    grid.addEventListener('click',e=>{if(suppress){e.preventDefault();e.stopImmediatePropagation();suppress=false;}},true);
+    grid.addEventListener('pointerdown',()=>{suppress=false;},true);
+    grid.addEventListener('dragstart',e=>e.preventDefault());
+  }
+  enableGalleryDrag($('captureRecentGrid'));
+  function renderIslandGallery(data){
+    const grid=$('captureRecentGrid');
+    const meta=$('captureRecentMeta');
+    if(!grid)return;
+    const zones=Array.isArray(data?.zones)?data.zones:[];
+    const previews=data?.previews||{};
+    const beforeBuild=String(data?.builds?.before?.build||'ANTES');
+    const afterBuild=String(data?.builds?.after?.build||'DESPUÉS');
+    const groups=new Map();
+    const sourceRank=id=>id.startsWith('latest:')?5:id.startsWith('recent:')?4:id.startsWith('focus:')?3:1;
+    const sourceLabel=id=>{
+      if(id.startsWith('latest:'))return 'NUEVA';
+      if(id.startsWith('recent:')){
+        return String(comparisonCatalog?.latest?.runId||'')===String(comparisonCatalog?.recent?.runId||'')
+          ?'NUEVA':'RECIENTE';
+      }
+      return id.startsWith('focus:')?'ENLAZADA':'ARCHIVO';
+    };
+    const viewLabel=zone=>{
+      const profile=String(zone.cameraProfile||zone.id||'');
+      if(zone.islandIndex===0&&profile.includes('wet-dry-transition'))return 'Arena húmeda y seca';
+      if(zone.islandIndex===0&&profile.includes('surf-foam'))return 'Espuma y rompiente';
+      let label=String(zone.label||zone.id||'Vista de costa');
+      const prefixes=[
+        'NUEVAS · ISLA 01 · ','NUEVAS · ISLA 1 · ','RECIENTES · ENCUADRES INDEPENDIENTES · ',
+        'ÚLTIMA TANDA PUBLICADA · ','PRIMEROS PLANOS RECIENTES · INDEPENDIENTES · ',
+        'PRIMEROS PLANOS ENLAZADOS · ','COMPARACIONES ENLAZADAS · ','ARCHIVO HISTÓRICO · ','ARCHIVO ORIGINAL · '
+      ];
+      for(const prefix of prefixes){if(label.startsWith(prefix)){label=label.slice(prefix.length);break;}}
+      const islandPrefix=label.match(/^Isla [0-9]+ [—-] /i);
+      if(islandPrefix)label=label.slice(islandPrefix[0].length);
+      return label.trim()||'Vista de costa';
+    };
+    for(const zone of zones){
+      if(!Number.isInteger(zone.islandIndex)||zone.islandIndex<0||zone.islandIndex>12)continue;
+      const zonePreviews=previews[zone.id]||zone.previews||{};
+      const rows=Array.isArray(zone.phases)?zone.phases:[];
+      const usable=row=>row?.before?.cameraVerified===true&&row?.after?.cameraVerified===true&&
+        getPhaseCaptureUrl(zonePreviews,'before',row.id)&&getPhaseCaptureUrl(zonePreviews,'after',row.id);
+      const row=rows.find(item=>item.id===activePhase&&usable(item))||
+        rows.find(item=>item.id==='dawn'&&usable(item))||rows.find(usable);
+      if(!row)continue;
+      const id=String(zone.id||'');
+      const source=sourceLabel(id);
+      const profile=String(zone.cameraProfile||zone.id||'');
+      const item={
+        zoneId:id,phaseId:row.id,islandIndex:zone.islandIndex,
+        view:viewLabel(zone),profile,source,
+        review:zone.captureReview||null,runId:String(zone.captureRunId||''),
+        before:getPhaseCaptureUrl(zonePreviews,'before',row.id),
+        after:getPhaseCaptureUrl(zonePreviews,'after',row.id),
+        score:sourceRank(id)*100+(zone.islandIndex===0&&profile.includes('wet-dry-transition')?8:0)+(activeCompareZone===id?1000:0)
+      };
+      if(!groups.has(zone.islandIndex))groups.set(zone.islandIndex,{index:zone.islandIndex,views:[],preferred:null});
+      const group=groups.get(zone.islandIndex);
+      group.views.push(item);
+      if(!group.preferred||item.score>group.preferred.score)group.preferred=item;
+    }
+    const islands=[...groups.values()].sort((a,b)=>a.index-b.index);
+    if(meta)meta.textContent=islands.length
+      ?islands.length+' islas · '+islands.reduce((sum,item)=>sum+item.views.length,0)+' vistas guardadas'
+      :'Esperando capturas verificadas';
+    if(!islands.length){
+      grid.innerHTML='<div class="capture-recent-empty">Las islas aparecerán aquí cuando haya comparaciones verificadas.</div>';
+      return;
+    }
+    grid.innerHTML=islands.map(group=>{
+      const item=group.preferred;
+      const selected=group.views.some(view=>view.zoneId===activeCompareZone);
+      const counts={
+        fresh:group.views.filter(view=>view.source==='NUEVA').length,
+        recent:group.views.filter(view=>view.source==='RECIENTE').length,
+        linked:group.views.filter(view=>view.source==='ENLAZADA').length,
+        archive:group.views.filter(view=>view.source==='ARCHIVO').length
+      };
+      const summary=[
+        counts.fresh?counts.fresh+' nuevas':null,
+        counts.recent?counts.recent+' recientes':null,
+        counts.linked?counts.linked+' enlazadas':null,
+        counts.archive?counts.archive+' archivo':null
+      ].filter(Boolean).join(' · ');
+      return '<button class="capture-recent-card capture-island-card'+(selected?' is-selected':'')+'" type="button" data-recent-zone="'+esc(item.zoneId)+'" data-recent-phase="'+esc(item.phaseId)+'" data-island-index="'+group.index+'" aria-pressed="'+String(selected)+'" aria-label="Abrir Isla '+(group.index+1)+', '+esc(item.view)+'">'+
+        '<span class="capture-recent-image"><img src="'+esc(item.after)+'" alt="Miniatura de Isla '+(group.index+1)+' · '+esc(item.view)+'" loading="lazy" decoding="async"><span>DESPUÉS · v'+esc(afterBuild)+'</span></span>'+
+        '<span class="capture-recent-card-copy"><strong>Isla '+String(group.index+1).padStart(2,'0')+'</strong><small>'+esc(item.view)+'</small><small class="capture-island-source">'+esc(summary||'Vista guardada')+'</small>'+
+        (item.review?'<small class="capture-island-review" title="'+esc(item.review.title||item.review.label||'')+'">'+esc(item.review.label||('REV '+item.review.id))+'</small><small class="capture-island-run">LOTE #'+esc(item.runId||item.review.runId||'—')+' · '+(item.review.cameraMatching==='same-runtime-camera-replay'?'MISMA CÁMARA A/B':'CÁMARA DE REFERENCIA')+'</small>':'')+
+        '<small class="capture-island-version">v'+esc(beforeBuild)+' → v'+esc(afterBuild)+'</small></span>'+
+      '</button>';
+    }).join('');
+    grid.querySelectorAll('[data-recent-zone]').forEach(button=>button.addEventListener('click',()=>{
+      window.__ELSN_CAPTURE_NAV__?.("comparativas");
+      activeCompareZone=button.dataset.recentZone||'';
+      activePhase=button.dataset.recentPhase||'dawn';
+      document.querySelectorAll('[data-phase]').forEach(item=>item.setAttribute('aria-pressed',String(item.dataset.phase===activePhase)));
+      renderCompare(progressData);
+      requestAnimationFrame(()=>{
+        const comparePanel=document.getElementById('captureViewCompare');
+        if(comparePanel)comparePanel.scrollTop=0;
+      });
+    }));
+  }
+
+  function hasPublishedComparison(data){
+    const zones=Array.isArray(data?.zones)?data.zones:[];
+    if(!zones.length||data?.previewPersistence?.status!=='published')return false;
+    const previews=data.previews||{};
+    return zones.some(zone=>{
+      const source=previews[zone.id]||zone.previews||{};
+      return (zone.phases||[]).some(phase=>
+        phase?.before?.cameraVerified===true&&phase?.after?.cameraVerified===true&&
+        !!getPhaseCaptureUrl(source,'before',phase.id)&&!!getPhaseCaptureUrl(source,'after',phase.id)
+      );
+    });
+  }
+
+  async function readComparisonZipEntry(bytes,entry){
+    const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+    const offset=Number(entry.localOffset);
+    if(!Number.isInteger(offset)||offset<0||offset+30>bytes.length||view.getUint32(offset,true)!==0x04034b50){
+      throw new Error('El ZIP contiene una entrada dañada: '+entry.name);
+    }
+    const nameLength=view.getUint16(offset+26,true),extraLength=view.getUint16(offset+28,true);
+    const start=offset+30+nameLength+extraLength;
+    const end=start+entry.compressedSize;
+    if(end>bytes.length)throw new Error('La imagen está incompleta dentro del ZIP: '+entry.name);
+    const compressed=bytes.subarray(start,end);
+    let output;
+    if(entry.method===0){
+      output=compressed.slice();
+    }else if(entry.method===8){
+      if(typeof DecompressionStream!=='function')throw new Error('Este navegador no permite abrir ZIP directamente. Actualiza Chrome e inténtalo otra vez.');
+      const stream=new Blob([compressed]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+      output=new Uint8Array(await new Response(stream).arrayBuffer());
+    }else{
+      throw new Error('El ZIP usa un método de compresión no compatible ('+entry.method+').');
+    }
+    if(output.length!==entry.uncompressedSize)throw new Error('La imagen no se pudo descomprimir completa: '+entry.name);
+    return output;
+  }
+  function parseComparisonZipDirectory(bytes){
+    const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+    const minimum=Math.max(0,bytes.length-65557);
+    let eocd=-1;
+    for(let i=bytes.length-22;i>=minimum;i--){
+      if(view.getUint32(i,true)===0x06054b50){eocd=i;break;}
+    }
+    if(eocd<0)throw new Error('No encuentro la estructura ZIP. Comprueba que has elegido el paquete de comparación.');
+    const disk=view.getUint16(eocd+4,true),directoryDisk=view.getUint16(eocd+6,true);
+    const diskEntries=view.getUint16(eocd+8,true),entryCount=view.getUint16(eocd+10,true);
+    const directorySize=view.getUint32(eocd+12,true),directoryOffset=view.getUint32(eocd+16,true);
+    if(disk!==0||directoryDisk!==0||diskEntries!==entryCount||entryCount===0xffff||directoryOffset===0xffffffff||directorySize===0xffffffff){
+      throw new Error('El ZIP está dividido en partes o usa ZIP64; selecciona el paquete de 16 parejas.');
+    }
+    if(directoryOffset+directorySize>bytes.length)throw new Error('El índice del ZIP está incompleto.');
+    const decoder=new TextDecoder('utf-8');
+    const entries=new Map();
+    let cursor=directoryOffset;
+    for(let i=0;i<entryCount;i++){
+      if(cursor+46>bytes.length||view.getUint32(cursor,true)!==0x02014b50)throw new Error('No se puede leer el índice del ZIP.');
+      const flags=view.getUint16(cursor+8,true);
+      if(flags&1)throw new Error('El ZIP está protegido con contraseña.');
+      const method=view.getUint16(cursor+10,true);
+      const compressedSize=view.getUint32(cursor+20,true),uncompressedSize=view.getUint32(cursor+24,true);
+      const nameLength=view.getUint16(cursor+28,true),extraLength=view.getUint16(cursor+30,true),commentLength=view.getUint16(cursor+32,true);
+      const localOffset=view.getUint32(cursor+42,true);
+      const name=decoder.decode(bytes.subarray(cursor+46,cursor+46+nameLength));
+      if(!name.endsWith('/')){
+        if(compressedSize===0xffffffff||uncompressedSize===0xffffffff||localOffset===0xffffffff)throw new Error('El ZIP usa una entrada ZIP64 no compatible: '+name);
+        entries.set(name,{name,method,compressedSize,uncompressedSize,localOffset});
+      }
+      cursor+=46+nameLength+extraLength+commentLength;
+    }
+    if(!entries.size)throw new Error('El ZIP no contiene archivos.');
+    return entries;
+  }
+  const COMPARISON_CACHE_DB='elsn-inspector-coastal-comparison';
+  const COMPARISON_CACHE_STORE='archive';
+  const COMPARISON_CACHE_KEY='verified-16-pairs';
+  const COMPARISON_PHASES=['dawn','noon','dusk','midnight'];
+
+  function openComparisonCache(){
+    return new Promise((resolve,reject)=>{
+      if(!window.indexedDB){reject(new Error('Este navegador no permite guardar la comparación en el dispositivo.'));return;}
+      let request;
+      try{request=indexedDB.open(COMPARISON_CACHE_DB,1);}catch(error){reject(error);return;}
+      request.onupgradeneeded=()=>{
+        if(!request.result.objectStoreNames.contains(COMPARISON_CACHE_STORE))request.result.createObjectStore(COMPARISON_CACHE_STORE);
+      };
+      request.onsuccess=()=>resolve(request.result);
+      request.onerror=()=>reject(request.error||new Error('No se pudo abrir el almacenamiento local.'));
+      request.onblocked=()=>reject(new Error('Cierra otras pestañas del Inspector y vuelve a intentarlo.'));
+    });
+  }
+  async function saveComparison(record){
+    const db=await openComparisonCache();
+    return new Promise((resolve,reject)=>{
+      const tx=db.transaction(COMPARISON_CACHE_STORE,'readwrite');
+      tx.objectStore(COMPARISON_CACHE_STORE).put(record,COMPARISON_CACHE_KEY);
+      tx.oncomplete=()=>{db.close();resolve(true);};
+      tx.onerror=()=>{db.close();reject(tx.error||new Error('No se pudo guardar la comparación en este dispositivo.'));};
+      tx.onabort=()=>{db.close();reject(tx.error||new Error('Chrome canceló el guardado local.'));};
+    });
+  }
+  async function readSavedComparison(){
+    const db=await openComparisonCache();
+    return new Promise((resolve,reject)=>{
+      const tx=db.transaction(COMPARISON_CACHE_STORE,'readonly');
+      const request=tx.objectStore(COMPARISON_CACHE_STORE).get(COMPARISON_CACHE_KEY);
+      request.onsuccess=()=>resolve(request.result||null);
+      request.onerror=()=>reject(request.error||new Error('No se pudo recuperar la comparación guardada.'));
+      tx.oncomplete=()=>db.close();
+      tx.onerror=()=>{db.close();reject(tx.error||new Error('Falló la lectura del archivo guardado.'));};
+    });
+  }
+  async function deleteSavedComparison(){
+    const db=await openComparisonCache();
+    return new Promise((resolve,reject)=>{
+      const tx=db.transaction(COMPARISON_CACHE_STORE,'readwrite');
+      tx.objectStore(COMPARISON_CACHE_STORE).delete(COMPARISON_CACHE_KEY);
+      tx.oncomplete=()=>{db.close();resolve(true);};
+      tx.onerror=()=>{db.close();reject(tx.error||new Error('No se pudo borrar la comparación local.'));};
+    });
+  }
+  async function sha256Hex(bytes){
+    const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
+    return Array.from(digest,value=>value.toString(16).padStart(2,'0')).join('');
+  }
+  async function validateImageBlob(blob,kind,label,expectedSha=null){
+    if(!(blob instanceof Blob)||blob.size<10000)throw new Error('Imagen vacía o dañada: '+label);
+    const bytes=new Uint8Array(await blob.arrayBuffer()),png=kind!=='difference';
+    const signatureOk=png
+      ?bytes.length>24&&bytes[0]===137&&bytes[1]===80&&bytes[2]===78&&bytes[3]===71
+      :bytes.length>4&&bytes[0]===255&&bytes[1]===216&&bytes[2]!==0&&bytes[bytes.length-2]===255&&bytes[bytes.length-1]===217;
+    if(!signatureOk)throw new Error('Formato de imagen incorrecto: '+label);
+    const bitmap=await createImageBitmap(blob),width=bitmap.width,height=bitmap.height;
+    bitmap.close?.();
+    if(width!==1704||height!==960)throw new Error('La imagen no mide 1704 × 960: '+label);
+    const digest=await sha256Hex(bytes);
+    if(expectedSha&&digest!==expectedSha)throw new Error('No coincide la huella de seguridad: '+label);
+    return {sha256:digest,size:blob.size};
+  }
+  function parseComparisonZipDirectory(bytes){
+    const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength),minimum=Math.max(0,bytes.length-65557);
+    let eocd=-1;
+    for(let i=bytes.length-22;i>=minimum;i--){if(view.getUint32(i,true)===0x06054b50){eocd=i;break;}}
+    if(eocd<0)throw new Error('No encuentro la estructura ZIP. Elige el paquete de 16 parejas.');
+    const disk=view.getUint16(eocd+4,true),directoryDisk=view.getUint16(eocd+6,true);
+    const diskEntries=view.getUint16(eocd+8,true),entryCount=view.getUint16(eocd+10,true);
+    const directorySize=view.getUint32(eocd+12,true),directoryOffset=view.getUint32(eocd+16,true);
+    if(disk!==0||directoryDisk!==0||diskEntries!==entryCount||entryCount===0xffff||directoryOffset===0xffffffff||directorySize===0xffffffff){
+      throw new Error('El ZIP está dividido en partes o usa ZIP64.');
+    }
+    if(entryCount<16||entryCount>1000||directoryOffset+directorySize>bytes.length)throw new Error('El índice ZIP no es válido.');
+    const decoder=new TextDecoder('utf-8'),entries=new Map();
+    let cursor=directoryOffset,total=0;
+    for(let i=0;i<entryCount;i++){
+      if(cursor+46>bytes.length||view.getUint32(cursor,true)!==0x02014b50)throw new Error('No se puede leer el índice del ZIP.');
+      const flags=view.getUint16(cursor+8,true);
+      if(flags&1)throw new Error('El ZIP está protegido con contraseña.');
+      const method=view.getUint16(cursor+10,true),compressedSize=view.getUint32(cursor+20,true),uncompressedSize=view.getUint32(cursor+24,true);
+      const nameLength=view.getUint16(cursor+28,true),extraLength=view.getUint16(cursor+30,true),commentLength=view.getUint16(cursor+32,true);
+      const localOffset=view.getUint32(cursor+42,true),name=decoder.decode(bytes.subarray(cursor+46,cursor+46+nameLength));
+      if(!name.endsWith('/')){
+        if(compressedSize===0xffffffff||uncompressedSize===0xffffffff||localOffset===0xffffffff)throw new Error('El ZIP usa ZIP64.');
+        if(name.startsWith('/')||name.split(/[\\/]+/).includes('..')||entries.has(name))throw new Error('Ruta o archivo duplicado dentro del ZIP.');
+        entries.set(name,{name,method,compressedSize,uncompressedSize,localOffset});total+=uncompressedSize;
+      }
+      cursor+=46+nameLength+extraLength+commentLength;
+    }
+    if(!entries.size||total>180000000)throw new Error('El contenido del ZIP supera el límite permitido.');
+    return entries;
+  }
+  async function readComparisonZipEntry(bytes,entry){
+    const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength),offset=Number(entry.localOffset);
+    if(!Number.isInteger(offset)||offset<0||offset+30>bytes.length||view.getUint32(offset,true)!==0x04034b50)throw new Error('Entrada ZIP dañada: '+entry.name);
+    if(entry.uncompressedSize>50000000)throw new Error('Archivo demasiado grande: '+entry.name);
+    const first=offset+30+view.getUint16(offset+26,true)+view.getUint16(offset+28,true),last=first+entry.compressedSize;
+    if(last>bytes.length)throw new Error('La imagen está incompleta: '+entry.name);
+    const compressed=bytes.subarray(first,last);
+    let output;
+    if(entry.method===0)output=compressed.slice();
+    else if(entry.method===8){
+      if(typeof DecompressionStream!=='function')throw new Error('Actualiza Chrome para importar este ZIP.');
+      output=new Uint8Array(await new Response(new Blob([compressed]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+    }else throw new Error('Método ZIP no compatible: '+entry.method);
+    if(output.length!==entry.uncompressedSize)throw new Error('No se pudo descomprimir: '+entry.name);
+    return output;
+  }
+  function buildComparisonView(record,urlSet){
+    const previews={},zones=Array.isArray(record?.zones)?record.zones:[];
+    for(const zone of zones)previews[zone.id]={label:zone.label,islandIndex:zone.islandIndex,before:{},after:{},difference:{},phases:(zone.phases||[]).map(row=>({id:row.id,hour:row.hour,comparison:row.comparison||null}))};
+    for(const image of record.images||[]){
+      if(!previews[image.zoneId]||!COMPARISON_PHASES.includes(image.phase)||!['before','after','difference'].includes(image.kind)||!(image.blob instanceof Blob))continue;
+      const url=URL.createObjectURL(image.blob);urlSet.add(url);previews[image.zoneId][image.kind][image.phase]=url;
+    }
+    return {
+      builds:record.builds||{before:{build:'0.6.407'},after:{build:'0.6.409'}},
+      capturePlan:record.capturePlan||null,zones,previews,
+      previewPersistence:{status:'published',completeness:'complete',zones:zones.length,assets:(record.images||[]).length,historyUrl:null,assetMode:'verified-local-indexeddb-archive',sourceArchiveName:record.sourceArchiveName||'capturas-originales.zip',savedAt:record.savedAt||null}
+    };
+  }
+  async function restoreSavedComparison(){
+    const status=$('compareImportStatus'),reset=$('compareImportReset');
+    try{
+      const record=await readSavedComparison();
+      if(!record)return false;
+      const v=record.verification||{};
+      if(record.schema!==1||v.status!=='passed'||v.archiveImages!==104||v.archiveHashesVerified!==104||
+        v.selectedPairs!==16||v.selectedImages!==32||v.cameraMatches!==16||
+        !Array.isArray(record.images)||record.images.length!==48||!Array.isArray(record.zones)||record.zones.length!==4){
+        throw new Error('La comparación guardada no ha superado las comprobaciones. Vuelve a importar el ZIP de 16 parejas.');
+      }
+      const seen=new Set(),zoneIds=new Set(record.zones.map(zone=>zone.id));
+      for(const image of record.images){
+        const key=image.zoneId+'/'+image.phase+'/'+image.kind;
+        if(seen.has(key)||!zoneIds.has(image.zoneId)||!COMPARISON_PHASES.includes(image.phase))throw new Error('Hay imágenes duplicadas o mal asignadas.');
+        seen.add(key);
+        const audit=await validateImageBlob(image.blob,image.kind,key,image.sha256);
+        if(audit.size!==image.size)throw new Error('Tamaño de imagen incorrecto: '+key);
+      }
+      if(seen.size!==48)throw new Error('No están las 48 imágenes verificadas.');
+      const newUrls=new Set(),view=buildComparisonView(record,newUrls);
+      for(const oldUrl of importedComparisonObjectUrls)URL.revokeObjectURL(oldUrl);
+      importedComparisonObjectUrls.clear();
+      for(const url of newUrls)importedComparisonObjectUrls.add(url);
+      importedComparison=view;activeCompareZone='';activePhase='dawn';differenceVisible=false;comparePosition=50;
+      if($('compareRange'))$('compareRange').value='50';
+      if($('differenceToggle'))$('differenceToggle').checked=false;
+      if(reset)reset.hidden=false;
+      if(status)status.textContent='Comparación recuperada automáticamente · 16 parejas · 48 imágenes verificadas.';
+      renderCompare(progressData,true);
+      return true;
+    }catch(error){
+      if(status)status.textContent='No se pudo recuperar la comparación guardada: '+String(error?.message||error);
+      return false;
+    }
+  }
+  async function importComparisonArchive(file){
+    const status=$('compareImportStatus'),input=$('compareImportZip'),reset=$('compareImportReset');
+    if(!file)return;
+    const newUrls=new Set(),storedImages=[];
+    try{
+      if(!/\.zip$/i.test(file.name||''))throw new Error('Selecciona el ZIP de las 16 parejas, no el archivo de las 104 capturas.');
+      if(file.size<1000000||file.size>250000000)throw new Error('El tamaño del ZIP no coincide con el paquete esperado.');
+      if(status)status.textContent='Comprobando las 104 originales y las 16 parejas…';
+      const bytes=new Uint8Array(await file.arrayBuffer()),entries=parseComparisonZipDirectory(bytes);
+      const findEntry=suffix=>{
+        const matches=[...entries.values()].filter(entry=>entry.name===suffix||entry.name.endsWith('/'+suffix));
+        if(matches.length!==1)throw new Error('Falta un archivo único dentro del ZIP: '+suffix);
+        return matches[0];
+      };
+      const readJson=async suffix=>{
+        const entry=findEntry(suffix);
+        if(entry.uncompressedSize>12000000)throw new Error('El manifiesto supera el tamaño permitido.');
+        return JSON.parse(new TextDecoder().decode(await readComparisonZipEntry(bytes,entry)));
+      };
+      const [viewer,manifest,verification]=await Promise.all([readJson('viewer-data.json'),readJson('manifest.json'),readJson('verification.json')]);
+      const validation=manifest?.captureValidation||{};
+      if(verification?.status!=='passed'||verification.archiveImages!==104||verification.archiveHashesVerified!==104||
+        verification.selectedPairs!==16||verification.selectedImages!==32||verification.cameraMatches!==16||verification.resolution!=='1704x960'||
+        validation.status!=='passed'||validation.verifiedPairs!==16||validation.verifiedImages!==32||
+        validation.sha256VerifiedImages!==32||validation.sourceArchiveVerifiedImages!==104||
+        validation.cameraSynchronizedPairs!==16||validation.resolution!=='1704x960'){
+        throw new Error('El paquete no contiene la verificación completa de las 104 capturas y las 16 parejas.');
+      }
+      const pairs=Array.isArray(viewer?.pairs)?viewer.pairs:[];
+      if(pairs.length!==16)throw new Error('Se esperaban 16 parejas exactas y el ZIP contiene '+pairs.length+'.');
+      const manifestZones=new Map((manifest.zones||[]).map(zone=>[zone.id,zone]));
+      const previews={},zoneMap=new Map(),seenPairs=new Set();
+      let checkedPngs=0,checkedDiffs=0;
+      for(const pair of pairs){
+        if(!pair.zoneId||!COMPARISON_PHASES.includes(pair.phase))throw new Error('Zona u hora no válida dentro del ZIP.');
+        const pairKey=pair.zoneId+'/'+pair.phase;
+        if(seenPairs.has(pairKey))throw new Error('Pareja repetida: '+pairKey);
+        seenPairs.add(pairKey);
+        if(pair.cameraVerified!==true||!/^1704\s*[×x]\s*960$/.test(String(pair.resolution||'')))throw new Error('Cámara o resolución no verificadas: '+pairKey);
+        const sourceZone=manifestZones.get(pair.zoneId),sourcePhase=sourceZone?.phases?.find(row=>row.id===pair.phase);
+        if(!sourcePhase?.before?.cameraVerified||!sourcePhase?.after?.cameraVerified)throw new Error('Falta verificación de cámara: '+pairKey);
+        for(const key of ['x','y','z','targetX','targetY','targetZ']){
+          const a=Number(sourcePhase.before.camera?.[key]),b=Number(sourcePhase.after.camera?.[key]);
+          if(!Number.isFinite(a)||!Number.isFinite(b)||Math.abs(a-b)>.001)throw new Error('Las cámaras no coinciden: '+pairKey);
+        }
+        const captures={};
+        for(const kind of ['before','after']){
+          const capture=sourcePhase[kind];
+          if(typeof capture?.file!=='string'||capture.file!==pair[kind]||!capture.file.startsWith(kind+'/')||capture.file.split(/[\\/]+/).includes('..'))throw new Error('Ruta de imagen no coincide con el manifiesto.');
+          const imageBytes=await readComparisonZipEntry(bytes,findEntry(capture.file));
+          if(imageBytes.length!==Number(capture.bytes))throw new Error('Tamaño incorrecto: '+capture.file);
+          const blob=new Blob([imageBytes],{type:'image/png'});
+          const audit=await validateImageBlob(blob,kind,pairKey+'/'+kind,capture.sha256);
+          const url=URL.createObjectURL(blob);newUrls.add(url);captures[kind]=url;
+          storedImages.push({zoneId:pair.zoneId,phase:pair.phase,kind,blob,sha256:audit.sha256,size:audit.size});
+          checkedPngs++;
+        }
+        const differencePath='previews/'+pair.zoneId+'-'+pair.phase+'-difference.jpg';
+        const diffBytes=await readComparisonZipEntry(bytes,findEntry(differencePath));
+        const diffBlob=new Blob([diffBytes],{type:'image/jpeg'});
+        const diffAudit=await validateImageBlob(diffBlob,'difference',pairKey+'/difference');
+        const diffUrl=URL.createObjectURL(diffBlob);newUrls.add(diffUrl);captures.difference=diffUrl;
+        storedImages.push({zoneId:pair.zoneId,phase:pair.phase,kind:'difference',blob:diffBlob,sha256:diffAudit.sha256,size:diffAudit.size});
+        checkedDiffs++;
+        let zone=zoneMap.get(pair.zoneId);
+        if(!zone){
+          zone={id:pair.zoneId,label:pair.zoneLabel||pair.zoneId,islandIndex:Number(pair.island)-1,phases:[]};
+          zoneMap.set(pair.zoneId,zone);
+          previews[pair.zoneId]={label:zone.label,islandIndex:zone.islandIndex,before:{},after:{},difference:{},phases:[]};
+        }
+        const comparison=sourcePhase.comparison||{changedPixelRatio:Number(pair.changedPixelRatio)||null,meanAbsoluteRgbDelta:Number(pair.meanAbsoluteRgbDelta)||null};
+        zone.phases.push({id:pair.phase,hour:Number(pair.hour),before:{cameraVerified:true,camera:sourcePhase.before.camera},after:{cameraVerified:true,camera:sourcePhase.after.camera},comparison});
+        previews[pair.zoneId].before[pair.phase]=captures.before;
+        previews[pair.zoneId].after[pair.phase]=captures.after;
+        previews[pair.zoneId].difference[pair.phase]=captures.difference;
+      }
+      if(checkedPngs!==32||checkedDiffs!==16||zoneMap.size!==4||seenPairs.size!==16)throw new Error('No se han validado las 32 capturas, los 16 mapas y las cuatro zonas.');
+      for(const zone of zoneMap.values()){
+        if(zone.phases.length!==4||COMPARISON_PHASES.some(phase=>!zone.phases.some(row=>row.id===phase)))throw new Error('Falta una hora en '+zone.id+'.');
+        zone.phases.sort((a,b)=>COMPARISON_PHASES.indexOf(a.id)-COMPARISON_PHASES.indexOf(b.id));
+        const values=zone.phases.map(row=>Number(row.comparison?.changedPixelRatio)).filter(Number.isFinite);
+        zone.averageChangedPixelRatio=values.length?values.reduce((sum,value)=>sum+value,0)/values.length:null;
+        previews[zone.id].phases=zone.phases.map(row=>({id:row.id,hour:row.hour,comparison:row.comparison}));
+      }
+      const next={
+        builds:{before:{build:String(viewer.beforeBuild||verification.beforeBuild||'0.6.407').split('·')[0].trim()},after:{build:String(viewer.afterBuild||verification.afterBuild||'0.6.409').split('·')[0].trim()}},
+        capturePlan:manifest.capturePlan,zones:[...zoneMap.values()],previews,
+        previewPersistence:{status:'published',completeness:'complete',zones:4,assets:storedImages.length,historyUrl:null,assetMode:'local-original-zip-import'}
+      };
+      const storageBytes=storedImages.reduce((sum,image)=>sum+image.size,0);
+      let cacheSaved=false,storagePersisted=false,cacheWarning='';
+      try{
+        const estimate=await navigator.storage?.estimate?.();
+        if(estimate?.quota&&estimate?.usage!==undefined&&estimate.quota-estimate.usage<storageBytes*1.15)throw new Error('No hay suficiente espacio libre en Chrome para guardar las 48 imágenes.');
+        try{storagePersisted=await navigator.storage?.persist?.()===true;}catch(_){}
+        await saveComparison({
+          schema:1,savedAt:new Date().toISOString(),sourceArchiveName:file.name||'ELSN-comparativa-16-parejas.zip',
+          verification:{status:'passed',archiveImages:104,archiveHashesVerified:104,selectedPairs:16,selectedImages:32,cameraMatches:16},
+          builds:next.builds,capturePlan:manifest.capturePlan,zones:next.zones,images:storedImages,storageBytes,storagePersisted
+        });
+        cacheSaved=true;
+      }catch(error){cacheWarning=String(error?.message||error);}
+      for(const oldUrl of importedComparisonObjectUrls)URL.revokeObjectURL(oldUrl);
+      importedComparisonObjectUrls.clear();
+      for(const url of newUrls)importedComparisonObjectUrls.add(url);
+      importedComparison=next;activeCompareZone='';activePhase='dawn';differenceVisible=false;comparePosition=50;
+      if($('compareRange'))$('compareRange').value='50';
+      if($('differenceToggle'))$('differenceToggle').checked=false;
+      if(reset)reset.hidden=false;
+      renderCompare(progressData,true);
+      if(status)status.textContent=cacheSaved
+        ?'Comparación guardada en este dispositivo · 16 parejas · 48 imágenes · se recuperará automáticamente la próxima vez.'+(storagePersisted?'':' Chrome no garantizó almacenamiento permanente.')
+        :'Comparación cargada para esta sesión · 16 parejas · 48 imágenes. No se pudo guardar para la próxima visita: '+cacheWarning;
+      if(input)input.value='';
+    }catch(error){
+      for(const url of newUrls)URL.revokeObjectURL(url);
+      if(status)status.textContent='No se pudo importar el ZIP: '+String(error?.message||error);
+      if(input)input.value='';
+    }
+  }
+  $('compareImportZip')?.addEventListener('change',event=>{
+    const file=event.target.files?.[0];
+    importComparisonArchive(file);
+  });
+  $('compareImportReset')?.addEventListener('click',async()=>{
+    for(const oldUrl of importedComparisonObjectUrls)URL.revokeObjectURL(oldUrl);
+    importedComparisonObjectUrls.clear();
+    importedComparison=null;activeCompareZone='';
+    try{
+      await deleteSavedComparison();
+      if($('compareImportStatus'))$('compareImportStatus').textContent='Comparación borrada de este dispositivo. Mostrando el historial normal.';
+    }catch(error){
+      if($('compareImportStatus'))$('compareImportStatus').textContent='No se pudo borrar la comparación local: '+String(error?.message||error);
+    }
+    renderCompare(progressData,true);
+  });
+
+
   function setCaptureSaveStatus(message){
     const node=$('compareSaveStatus');
     if(node)node.textContent=String(message||'');
@@ -807,7 +1740,7 @@
     }
     const currentSrc=(image.getAttribute('src')||'').split(/[?#]/)[0];
     if(forceReload||currentSrc!==safeUrl){
-      image.src=safeUrl+(safeUrl.includes('?')?'&':'?')+'refresh='+Date.now();
+      image.src=importedComparisonObjectUrls.has(safeUrl)?safeUrl:(safeUrl+(safeUrl.includes('?')?'&':'?')+'refresh='+Date.now());
     }else if(image.complete&&image.naturalWidth>0){
       image.dataset.captureState='ready';
       updateCaptureAssetStatus();
@@ -885,6 +1818,95 @@
       updateCaptureDownloadButtons();
     }
   }
+  // Keep the new Island 1 batch discoverable before the linked and archived camera sets.
+  // The searchable mobile chooser is built from the same verified public comparison catalogue.
+  function zonePickerGroup(zone){
+    const id=String(zone?.id||'');
+    if(id.startsWith('latest:')||id.startsWith('recent:'))return {key:'new',label:'NUEVAS CAPTURAS',badge:'NUEVA'};
+    if(id.startsWith('focus:'))return {key:'linked',label:'PRIMEROS PLANOS ENLAZADOS',badge:'ENLAZADA'};
+    return {key:'archive',label:'ARCHIVO ORIGINAL',badge:'ARCHIVO'};
+  }
+  function zonePickerTitle(zone){
+    return String(zone?.label||zone?.id||'Comparación')
+      .replace(/^(?:ÚLTIMA TANDA PUBLICADA|PRIMEROS PLANOS RECIENTES · INDEPENDIENTES|PRIMEROS PLANOS ENLAZADOS|ARCHIVO ORIGINAL)\s*[·:]\s*/i,'')
+      .replace(/^PRIMER PLANO\s*[·:]\s*/i,'');
+  }
+  function zonePickerProfile(zone){
+    const profile=String(zone?.cameraProfile||zone?.capturePurpose||'');
+    if(profile==='surf-foam')return 'Espuma y rompiente';
+    if(profile==='wet-dry-transition')return 'Arena húmeda y seca';
+    const title=zonePickerTitle(zone).replace(/^Isla\s+0*\d+\s*[—–-]\s*/i,'');
+    return title.replace(/\s*[—–-]\s*encuadre\s+\d+\/\d+$/i,'').trim()||'Vista costera';
+  }
+  function setZonePickerOpen(open){
+    const menu=$('compareZoneMenu'),trigger=$('compareZoneTrigger');
+    if(!menu||!trigger)return;
+    menu.hidden=!open;
+    trigger.setAttribute('aria-expanded',String(!!open));
+    trigger.classList.toggle('is-open',!!open);
+    if(open){filterZonePickerOptions();$('compareZoneSearch')?.focus();}
+  }
+  function filterZonePickerOptions(){
+    const search=$('compareZoneSearch'),list=$('compareZoneOptions');
+    if(!search||!list)return;
+    const query=search.value.trim().toLocaleLowerCase('es');
+    list.querySelectorAll('[data-compare-zone-option]').forEach(button=>{
+      button.hidden=!!query&&!button.textContent.toLocaleLowerCase('es').includes(query);
+    });
+    list.querySelectorAll('[data-zone-picker-group]').forEach(group=>{
+      group.hidden=!group.querySelector('[data-compare-zone-option]:not([hidden])');
+    });
+  }
+  function renderZonePicker(zones,selectedZone){
+    const trigger=$('compareZoneTrigger'),menu=$('compareZoneMenu'),list=$('compareZoneOptions');
+    const native=$('compareZone'),title=$('compareZoneCurrent'),badge=$('compareZoneBadge');
+    if(!trigger||!menu||!list||!native)return;
+    if(!Array.isArray(zones)||!zones.length||!selectedZone){
+      trigger.disabled=true;
+      if(title)title.textContent='Esperando nuevas capturas…';
+      if(badge)badge.textContent='SIN CAPTURAS';
+      list.replaceChildren();native.disabled=true;return;
+    }
+    trigger.disabled=false;
+    const group=zonePickerGroup(selectedZone);
+    const island=Number.isInteger(selectedZone.islandIndex)?selectedZone.islandIndex+1:null;
+    if(badge)badge.textContent=group.key==='new'?(island?'NUEVA · ISLA '+String(island).padStart(2,'0'):'NUEVA TANDA'):group.badge;
+    const view=zonePickerTitle(selectedZone).match(/encuadre\s+\d+\/\d+/i);
+    if(title)title.textContent=zonePickerProfile(selectedZone)+(view?' · '+view[0]:'');
+    const signature=zones.map(zone=>String(zone.id)+':'+String(zone.label||'')).join('|');
+    if(native.dataset.signature!==signature){
+      native.replaceChildren();
+      zones.forEach(zone=>{const option=document.createElement('option');option.value=zone.id;option.textContent=zone.label||zone.id;native.appendChild(option);});
+      native.dataset.signature=signature;
+    }
+    native.disabled=false;native.value=selectedZone.id;
+    list.replaceChildren();
+    [
+      {key:'new',label:'NUEVAS CAPTURAS'},
+      {key:'linked',label:'PRIMEROS PLANOS ENLAZADOS'},
+      {key:'archive',label:'ARCHIVO ORIGINAL'}
+    ].forEach(definition=>{
+      const items=zones.filter(zone=>zonePickerGroup(zone).key===definition.key);
+      if(!items.length)return;
+      const section=document.createElement('section');
+      section.className='capture-zone-option-group';section.dataset.zonePickerGroup=definition.key;
+      const heading=document.createElement('h5');heading.className='capture-zone-option-heading';
+      heading.textContent=definition.label+(definition.key==='new'?' · '+items.length+' vistas':' · '+items.length+' zonas');
+      section.appendChild(heading);
+      items.forEach(zone=>{
+        const button=document.createElement('button');
+        button.type='button';button.className='capture-zone-option';button.dataset.compareZoneOption=zone.id;
+        button.setAttribute('role','option');button.setAttribute('aria-selected',String(zone.id===selectedZone.id));
+        const number=Number.isInteger(zone.islandIndex)?String(zone.islandIndex+1).padStart(2,'0'):'—';
+        const zoneView=zonePickerTitle(zone).match(/encuadre\s+(\d+\/\d+)/i);
+        button.innerHTML='<span class="capture-zone-option-copy"><small>ISLA '+number+(zoneView?' · VISTA '+esc(zoneView[1]):'')+'</small><strong>'+esc(zonePickerProfile(zone))+'</strong></span><span class="capture-zone-option-mark" aria-hidden="true">'+(zone.id===selectedZone.id?'✓':'›')+'</span>';
+        section.appendChild(button);
+      });
+      list.appendChild(section);
+    });
+    filterZonePickerOptions();
+  }
+
   function setCompareControlsEnabled(enabled,hasDifference=false){
     const range=$('compareRange'),reset=$('compareReset'),fullscreen=$('compareFullscreen'),difference=$('differenceToggle');
     if(range)range.disabled=!enabled||comparisonMode==='side-by-side';
@@ -910,13 +1932,57 @@
 
   setCompareControlsEnabled(false);
   function renderCompare(manifest,forceRetry=false){
-    const data=manifest?.results?.beforeAfter,previews=data?.previews||{},zones=Array.isArray(data?.zones)?data.zones:[];
+    const reportComparison=manifest?.results?.beforeAfter;
+    const publishedData=hasPublishedComparison(publishedComparisonData)?publishedComparisonData:reportComparison;
+    const publishedReady=hasPublishedComparison(publishedData)&&publishedData?.previewPersistence?.completeness==='complete';
+    // The compact trusted history index is preferred; the full report is the
+    // backward-compatible fallback. A local ZIP is only used when neither exists.
+    const data=publishedReady?publishedData:(importedComparison||publishedData);
+    const previews=data?.previews||{},zones=Array.isArray(data?.zones)?data.zones:[];
+    const automaticStatus=$('compareImportStatus');
+    const automaticDetails=$('compareImportDetails');
+    if(automaticStatus&&publishedReady){
+      const verifiedPairs=countVerifiedComparisonPairs(publishedData);
+      let detailText='';
+      if(publishedData.sourceSets){
+        const recentSummary=publishedData.sourceSets.recentPairCount
+          ?' · Nuevos primeros planos: '+publishedData.sourceSets.recentPairCount+' parejas (encuadre independiente; no emparejado con las cámaras antiguas)'
+          :'';
+        const latestSummary=publishedData.sourceSets.latestPairCount
+          ?' · Última tanda automática: '+publishedData.sourceSets.latestPairCount+' parejas'
+          :'';
+        detailText='Archivo original: '+publishedData.sourceSets.originalPairCount+' parejas · Primeros planos enlazados: '+publishedData.sourceSets.focusedPairCount+' parejas'+recentSummary+latestSummary+' · '+zones.length+' zonas cargadas · '+(publishedData.builds?.before?.build||'ANTES')+' → '+(publishedData.builds?.after?.build||'DESPUÉS')+'. Todo listo; no hace falta importar ningún ZIP.';
+      }else{
+        detailText='Comparación cargada automáticamente · '+zones.length+' zonas · '+verifiedPairs+' parejas verificadas · '+(publishedData.builds?.before?.build||'ANTES')+' → '+(publishedData.builds?.after?.build||'DESPUÉS')+'. No hace falta importar el ZIP.';
+      }
+      if(comparisonCatalogWarning)detailText+=' · '+comparisonCatalogWarning;
+      automaticStatus.textContent=zones.length+' vistas guardadas · '+verifiedPairs+' parejas verificadas';
+      if(automaticDetails)automaticDetails.textContent=detailText;
+    }
+    if(automaticDetails&&publishedReady&&publishedData.captureReview?.id){
+      const review=publishedData.captureReview;
+      automaticDetails.textContent+=' · REV '+review.id+' · '+(review.title||'Revisión visual')+
+        ' · LOTE #'+(review.runId||publishedData.captureRunId||'—')+
+        ' · '+(review.status||'pendiente de revisión visual');
+    }
+    if(!zones.length)renderIslandGallery(data);
+    const persistence=data?.previewPersistence||manifest?.capturePersistence;
+    const historyLink=$('compareHistoryLink');
+    if(historyLink){
+      const prefix='https://github.com/'+OWNER+'/'+REPO+'/tree/inspector-status/runs/';
+      const url=typeof persistence?.historyUrl==='string'&&persistence.historyUrl.startsWith(prefix)&&persistence.historyUrl.endsWith('/previews')
+        ?persistence.historyUrl:'';
+      historyLink.href=url||'#';
+      historyLink.hidden=!url;
+    }
     $('beforeBuild').textContent=data?.builds?.before?.build||'—';
     $('afterBuild').textContent=data?.builds?.after?.build||'—';
     const zoneSelect=$('compareZone');
     let selectedZone=null,selectedPreviews=null,selectedPhase=null,stripMode=false;
     if(zones.length){
-      if(!activeCompareZone||!zones.some(zone=>zone.id===activeCompareZone))activeCompareZone=zones[0].id;
+      const preferredZone=zones.find(zone=>String(zone.id||'').startsWith('latest:'))||
+        zones.find(zone=>String(zone.id||'').startsWith('recent:'))||zones[0];
+      if(!activeCompareZone||!zones.some(zone=>zone.id===activeCompareZone))activeCompareZone=preferredZone.id;
       selectedZone=zones.find(zone=>zone.id===activeCompareZone)||zones[0];
       selectedPreviews=previews[selectedZone.id]||selectedZone.previews||null;
       if(zoneSelect){
@@ -935,9 +2001,24 @@
         zoneSelect.value=selectedZone.id;
         if(current&&current!==selectedZone.id)zoneSelect.value=selectedZone.id;
       }
+      renderZonePicker(zones,selectedZone);
+      renderIslandGallery(data);
       const island=Number.isInteger(selectedZone.islandIndex)?' · Isla '+(selectedZone.islandIndex+1):'';
-      $('compareZoneMeta').textContent=(selectedZone.label||selectedZone.id)+island+' · cámara y hora sincronizadas en ambos builds';
+      const selectedReview=selectedZone.captureReview||null;
+      const reviewMeta=selectedReview?.id
+        ?' · REV '+selectedReview.id+' · '+(selectedReview.title||'Revisión visual')+
+          ' · LOTE #'+(selectedReview.runId||selectedZone.captureRunId||'—')+
+          ' · '+(selectedReview.cameraPolicy||'Cámaras A/B verificadas')
+        :'';
+      $('compareZoneMeta').textContent=(selectedZone.label||selectedZone.id)+island+reviewMeta+' · hora registrada y cámara comprobada frente a la solicitud';
       const phaseRows=selectedZone.phases||selectedPreviews?.phases||[];
+      const usablePhase=row=>!!(row?.before?.cameraVerified&&row?.after?.cameraVerified&&
+        getPhaseCaptureUrl(selectedPreviews,'before',row.id)&&getPhaseCaptureUrl(selectedPreviews,'after',row.id));
+      if(!phaseRows.some(row=>row.id===activePhase&&usablePhase(row))){
+        const firstAvailable=phaseRows.find(usablePhase);
+        if(firstAvailable)activePhase=firstAvailable.id;
+      }
+      document.querySelectorAll('[data-phase]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.phase===activePhase)));
       selectedPhase=phaseRows.find(row=>row.id===activePhase)||null;
       const legacyStripMode=typeof selectedPreviews?.before==='string'&&typeof selectedPreviews?.after==='string';
       const phaseBeforeUrl=getPhaseCaptureUrl(selectedPreviews,'before',activePhase);
@@ -949,24 +2030,42 @@
       const ready=!!cameraVerified(selectedPhase)&&!!phaseBeforeUrl&&!!phaseAfterUrl;
       const setCompareText=(id,value)=>{const target=$(id);if(target)target.textContent=value;};
       const phaseIndexForHeading=PHASES.findIndex(phase=>phase.id===activePhase);
-      const phaseComparison=selectedPhase?.comparison||{};
+      const comparison=selectedPhase?.comparison||{};
+      const phaseComparison=comparison;
+      const sandRegion=comparison?.sandRegion?.status==='measured'&&Number.isFinite(Number(comparison?.sandRegion?.changedPixelRatio))?comparison.sandRegion:null;
       const measuredZoneRatios=phaseRows.map(row=>row?.comparison?.changedPixelRatio).filter(value=>value!==null&&value!==undefined&&Number.isFinite(Number(value))).map(Number);
       const zoneAverage=selectedZone.averageChangedPixelRatio!==null&&selectedZone.averageChangedPixelRatio!==undefined
         ?Number(selectedZone.averageChangedPixelRatio)
         :measuredZoneRatios.length?measuredZoneRatios.reduce((sum,value)=>sum+value,0)/measuredZoneRatios.length:null;
       setCompareText('compareZoneCount',String(zones.length));
-      setCompareText('comparePhaseCount',availablePhases+' / 4');
+      setCompareText('comparePhaseCount',availablePhases+' / '+phaseRows.length);
       setCompareText('compareZoneDelta',zoneAverage!==null&&zoneAverage!==undefined&&Number.isFinite(Number(zoneAverage))?number(Number(zoneAverage)*100,1)+'%':'—');
-      setCompareText('compareCaptureState',availablePhases===4?'Completa':availablePhases>0?'Parcial':'Pendiente');
-      setCompareText('compareCaptureStateNote',availablePhases+' de 4 horas verificadas');
+      setCompareText('compareCaptureState',availablePhases===phaseRows.length&&phaseRows.length>0?'Completa':availablePhases>0?'Parcial':'Pendiente');
+      setCompareText('compareCaptureStateNote',availablePhases+' de '+phaseRows.length+' horas verificadas');
       setCompareText('compareOverallStatus',ready?'COMPARACIÓN DISPONIBLE':availablePhases?'EVIDENCIA PARCIAL':'ESPERANDO CAPTURAS');
+      setCompareText('compareChangedHeading','Imagen completa · píxeles diferentes');
+      setCompareText('compareSandHeading','Arena · diferencia dentro de la máscara mineral');
       setCompareText('compareChangedRatio',phaseComparison.changedPixelRatio!==null&&phaseComparison.changedPixelRatio!==undefined?number(Number(phaseComparison.changedPixelRatio)*100,1)+'%':'—');
       setCompareText('compareChangedPixels',phaseComparison.changedPixels!==null&&phaseComparison.changedPixels!==undefined?number(phaseComparison.changedPixels,0)+' de '+number(phaseComparison.totalPixels,0)+' píxeles':'Sin medición disponible');
-      setCompareText('compareCameraStatus',cameraVerified(selectedPhase)?'Verificada en ambos builds':'Pendiente de verificar');
+      setCompareText('compareSandChangedRatio',sandRegion?number(Number(sandRegion.changedPixelRatio)*100,1)+'%':'Sin medición disponible');
+      setCompareText('compareSandChangedPixels',sandRegion?number(sandRegion.changedPixels,0)+' de '+number(sandRegion.maskPixelCount,0)+' píxeles de la máscara':'Sin medición de arena');
+      setCompareText('compareSandCoverage',sandRegion?number(sandRegion.maskCoveragePct,1)+'% de la imagen':'—');
+      setCompareText('compareSandMeanDelta',sandRegion?number(sandRegion.meanAbsoluteRgbDelta,2)+' / 255 RGB':'—');
+      const commonCameraVerified=hasVerifiedCommonCameraReference(selectedPhase);
+      const cameraBadge=$('compareCameraBadge');
+      if(cameraBadge){
+        cameraBadge.textContent=commonCameraVerified?'CÁMARA SINCRONIZADA':'SIN REFERENCIA COMÚN';
+        cameraBadge.classList.toggle('is-unverified',!commonCameraVerified);
+        cameraBadge.setAttribute('aria-label',commonCameraVerified?'Cámara sincronizada y verificada en ambas versiones':'La misma posición de cámara no está verificada entre las dos versiones');
+      }
+      setCompareText('compareCameraStatus',commonCameraVerified?'Cámara sincronizada y verificada':'Capturas válidas por separado; falta una referencia común');
+
       setCompareText('compareMeanDelta',phaseComparison.meanAbsoluteRgbDelta!==null&&phaseComparison.meanAbsoluteRgbDelta!==undefined?number(phaseComparison.meanAbsoluteRgbDelta,2)+' / 255 RGB':'—');
       setCompareText('compareEdgeDelta',phaseComparison.edgeEnergyDeltaPct!==null&&phaseComparison.edgeEnergyDeltaPct!==undefined?(Number(phaseComparison.edgeEnergyDeltaPct)>0?'+':'')+number(phaseComparison.edgeEnergyDeltaPct,1)+'%':'—');
-      setCompareText('compareCaptureStatus',ready?'Lista · cámara verificada':'No disponible para esta hora');
-      setCompareText('compareVersionPair',(data?.builds?.before?.build||'Anterior')+' → '+(data?.builds?.after?.build||'Nueva'));
+      setCompareText('compareCaptureStatus',ready?(commonCameraVerified?'Lista · cámara sincronizada':'Imágenes válidas · cámara no comparada'):'No disponible para esta hora');
+      const beforeBuildRevision=data?.builds?.before?.revision?String(data.builds.before.revision).slice(0,12):'sin SHA';
+       const afterBuildRevision=data?.builds?.after?.revision?String(data.builds.after.revision).slice(0,12):'sin SHA';
+       setCompareText('compareVersionPair',(data?.builds?.before?.build||'Anterior')+' · '+beforeBuildRevision+' → '+(data?.builds?.after?.build||'Nueva')+' · '+afterBuildRevision);
       setCompareText('phaseName',PHASES[phaseIndexForHeading]?.label||activePhase);
       setCompareText('phaseTime',PHASES[phaseIndexForHeading]?.time||'');
       document.querySelectorAll('[data-phase]').forEach(button=>{
@@ -1010,7 +2109,7 @@
                   :'La inspección terminó sin imágenes publicadas. Revisa los archivos de la ejecución.';
         const archiveUrl=manifest?._sourceRun?.html_url?manifest._sourceRun.html_url+'#artifacts':'';
         setCompareEmpty('Capturas pendientes',message,false,archiveUrl);
-        $('phaseMeta').textContent=availablePhases+' / 4 horas disponibles';
+        $('phaseMeta').textContent=availablePhases+' / '+phaseRows.length+' horas disponibles';
         setCompareText('compareCaptureState',persistence?.status==='failed'?'No guardadas':persistence?.completeness==='partial'?'Parciales':'Pendiente');
         setCompareText('compareCaptureStatus','Esperando archivos');
         setCaptureSaveStatus(persistence?.status==='failed'?'El último guardado falló: '+String(persistence.error||'error de almacenamiento'):persistence?.completeness==='partial'?'Capturas parciales guardadas · '+(persistence.assets||0)+' archivos.':'Las descargas se activan al cargar las imágenes.');
@@ -1028,6 +2127,10 @@
       const sourceLabel=manifest?._isLastGood&&manifest?._sourceRun?' · informe #'+(manifest._sourceRun.run_number||'anterior'):'';
       if(persistence?.status==='published'){
         const partial=persistence?.completeness==='partial';
+        const captureRunStatus=$('captureRunStatus');
+        if(captureRunStatus)captureRunStatus.textContent=partial
+          ?'Captura parcial guardada. Las imágenes válidas ya están disponibles en esta galería.'
+          :'Captura guardada en el historial. Puedes abrirla, mover el deslizador o descargar las imágenes.';
         setCaptureSaveStatus((partial?'Capturas parciales guardadas · ':'Guardadas en el historial · ')+(persistence.assets||0)+' archivos · '+(persistence.zones||zones.length)+' zonas'+sourceLabel+'.');
         $('compareOverallStatus').textContent=partial?'CAPTURAS PARCIALES GUARDADAS':'CAPTURAS GUARDADAS';
       }else if(manifest?._isLastGood){
@@ -1040,9 +2143,9 @@
       $('phaseTime').textContent=PHASES[phaseIndex]?.time||'';
       $('beforeTag').textContent='ANTES · '+(data?.builds?.before?.build||'versión anterior');
       $('afterTag').textContent='DESPUÉS · '+(data?.builds?.after?.build||'candidata');
-      const comparison=selectedPhase?.comparison;
-      const changed=comparison?.changedPixelRatio;
-      $('phaseMeta').textContent='Zona '+(zones.findIndex(zone=>zone.id===selectedZone.id)+1)+' / '+zones.length+' · '+(changed!=null?number(changed*100,1)+'% de píxeles distintos':'4 horas capturadas');
+      const phaseSummaryComparison=selectedPhase?.comparison;
+      const changed=phaseSummaryComparison?.changedPixelRatio;
+      $('phaseMeta').textContent='Zona '+(zones.findIndex(zone=>zone.id===selectedZone.id)+1)+' / '+zones.length+' · '+(changed!=null?number(changed*100,1)+'% de píxeles distintos':availablePhases+' horas capturadas');
       updateCompareOverlay();
       return;
     }
@@ -1113,6 +2216,24 @@
   }
   document.querySelectorAll('[data-phase]').forEach(button=>button.addEventListener('click',()=>{activePhase=button.dataset.phase;document.querySelectorAll('[data-phase]').forEach(x=>x.setAttribute('aria-pressed',String(x===button)));renderCompare(progressData);}));
   $('compareZone')?.addEventListener('change',event=>{activeCompareZone=event.target.value;renderCompare(progressData);});
+  $('compareZoneTrigger')?.addEventListener('click',()=>{
+    const menu=$('compareZoneMenu');
+    setZonePickerOpen(!!menu?.hidden);
+  });
+  $('compareZoneSearch')?.addEventListener('input',filterZonePickerOptions);
+  $('compareZoneOptions')?.addEventListener('click',event=>{
+    const option=event.target.closest('[data-compare-zone-option]');
+    if(!option)return;
+    activeCompareZone=option.dataset.compareZoneOption||'';
+    const native=$('compareZone');
+    if(native)native.value=activeCompareZone;
+    setZonePickerOpen(false);
+    renderCompare(progressData);
+  });
+  document.addEventListener('click',event=>{
+    if(!event.target.closest('.capture-zone-picker'))setZonePickerOpen(false);
+  });
+  document.addEventListener('keydown',event=>{if(event.key==='Escape')setZonePickerOpen(false);});
   $('compareDownloadBefore')?.addEventListener('click',()=>downloadCurrentCapture('before'));
   $('compareDownloadAfter')?.addEventListener('click',()=>downloadCurrentCapture('after'));
   $('compareDownloadDifference')?.addEventListener('click',()=>downloadCurrentCapture('difference'));
@@ -1141,14 +2262,15 @@
     updateCompareOverlay();
   }
   compareStagePointer?.addEventListener('pointerdown',event=>{
-    if(compareStagePointer.hidden||!event.isPrimary||event.button!==0)return;
+    if(compareStagePointer.hidden||!event.isPrimary||event.button!==0||event.target.closest('button,a,input'))return;
+    event.preventDefault();
     comparePointerId=event.pointerId;
     compareStagePointer.classList.add('is-dragging');
     try{compareStagePointer.setPointerCapture(event.pointerId);}catch(_){}
     setComparePositionFromPointer(event);
   });
   compareStagePointer?.addEventListener('pointermove',event=>{
-    if(comparePointerId===event.pointerId)setComparePositionFromPointer(event);
+    if(comparePointerId===event.pointerId){event.preventDefault();setComparePositionFromPointer(event);}
   });
   const stopComparePointer=event=>{
     if(comparePointerId!==event.pointerId)return;
@@ -1158,6 +2280,7 @@
   };
   compareStagePointer?.addEventListener('pointerup',stopComparePointer);
   compareStagePointer?.addEventListener('pointercancel',stopComparePointer);
+  compareStagePointer?.addEventListener('dragstart',event=>event.preventDefault());
   compareStagePointer?.addEventListener('lostpointercapture',event=>{
     if(comparePointerId===event.pointerId){comparePointerId=null;compareStagePointer.classList.remove('is-dragging');}
   });
@@ -1177,20 +2300,32 @@
   async function toggleCompareFullscreen(){
     const stage=$('compareStage');
     if(!stage||stage.hidden)return;
-    try{
-      if(document.fullscreenElement===stage)await document.exitFullscreen();
-      else if(stage.requestFullscreen)await stage.requestFullscreen();
-    }catch(_){
-      if(fullscreenButton)fullscreenButton.title='El navegador no ha permitido ampliar la comparación.';
+    if(stage.classList.contains('is-zoomed')||document.fullscreenElement===stage){
+      if(document.fullscreenElement===stage){try{await document.exitFullscreen();}catch(_){}}
+      stage.classList.remove('is-zoomed');
+      document.body.classList.remove('capture-zoom-open');
+      if(fullscreenButton){fullscreenButton.innerHTML='⛶ <span>Ampliar</span>';fullscreenButton.setAttribute('aria-label','Ampliar comparación');fullscreenButton.setAttribute('aria-pressed','false');}
+      updateCompareOverlay();
+      return;
     }
+    try{if(stage.requestFullscreen)await stage.requestFullscreen();}catch(_){}
+    // Keep a zoomed, full-screen crop even when the browser accepts Fullscreen API.
+    stage.classList.add('is-zoomed');
+    document.body.classList.add('capture-zoom-open');
+    if(fullscreenButton){fullscreenButton.innerHTML='↙ <span>Salir</span>';fullscreenButton.setAttribute('aria-label','Salir de la ampliación');fullscreenButton.setAttribute('aria-pressed','true');}
+    updateCompareOverlay();
   }
   fullscreenButton?.addEventListener('click',toggleCompareFullscreen);
   document.addEventListener('fullscreenchange',()=>{
     if(!fullscreenButton)return;
     const active=document.fullscreenElement===$('compareStage');
-    fullscreenButton.innerHTML=active?'↙ <span>Salir</span>':'⛶ <span>Ampliar</span>';
-    fullscreenButton.setAttribute('aria-label',active?'Salir de pantalla completa':'Ampliar comparación a pantalla completa');
-    fullscreenButton.setAttribute('aria-pressed',String(active));
+    const stage=$('compareStage');
+    if(!active&&stage&&!stage.classList.contains('is-zoomed')){
+      document.body.classList.remove('capture-zoom-open');
+    }
+    fullscreenButton.innerHTML=(active||stage?.classList.contains('is-zoomed'))?'↙ <span>Salir</span>':'⛶ <span>Ampliar</span>';
+    fullscreenButton.setAttribute('aria-label',(active||stage?.classList.contains('is-zoomed'))?'Salir de la ampliación':'Ampliar comparación');
+    fullscreenButton.setAttribute('aria-pressed',String(active||!!stage?.classList.contains('is-zoomed')));
   });
 
   function coordinate(item){const x=Number(item?.position?.x??item?.x),z=Number(item?.position?.z??item?.z);return Number.isFinite(x)&&Number.isFinite(z)?{x,z}:null;}
@@ -1347,7 +2482,7 @@
     $('artifactsLink').addEventListener('click',()=>{if(activeRun?.html_url)window.open(activeRun.html_url+'#artifacts','_blank','noopener');});
   }
   const DASHBOARD_REFRESH_INTERVAL_MS=15000;
-  loadSessionToken();setLevel('quick');bindEvents();refreshDashboard(true);
+  loadSessionToken();setLevel('quick');bindEvents();refreshDashboard(true);restoreSavedComparison();
   refreshTimer=setInterval(()=>{if(document.visibilityState==='visible')refreshDashboard(false);},DASHBOARD_REFRESH_INTERVAL_MS);
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshDashboard(true);});
   window.addEventListener('online',()=>refreshDashboard(true));
