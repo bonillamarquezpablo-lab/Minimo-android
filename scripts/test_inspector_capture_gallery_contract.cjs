@@ -186,7 +186,7 @@ const captureAuditPosition=html.indexOf('<details class="capture-import-status c
 const compareViewPosition=html.indexOf('id="captureViewCompare"');
 const compareSlotPosition=html.indexOf('<div id="captureComparisonSlot"></div>',compareViewPosition);
 assert.ok(captureAuditPosition>compareSlotPosition &&
-  html.indexOf('id="compareImportStatus"')>captureSlotPosition &&
+  html.indexOf('id="compareImportStatus"')>compareSlotPosition &&
   html.includes('id="compareImportDetails"') &&
   html.includes('aria-label="Capturas del juego"'),
   "The live archive count and expandable audit must sit after the comparison and island gallery, not above the tabs.");
