@@ -4027,7 +4027,8 @@ void main(void){
  // One analytic gradient sample supplies the multi-scale relief normal at a fraction of finite-difference cost.
  vec3 reliefField=sandHeightGrad(worldXZ);
  float h=reliefField.x;vec2 slope=reliefField.yz;
- vec3 heightNormal=normalize(baseNormal-tangent*slope.x*.68+bitangent*slope.y*.68);
+ vec3 reliefGradient=vec3(slope.x,0.0,slope.y);
+ vec3 heightNormal=normalize(baseNormal-tangent*dot(reliefGradient,tangent)*.68-bitangent*dot(reliefGradient,bitangent)*.68);
  vec3 n=normalize(mix(heightNormal,mappedNormal,mix(.58,.34,humidity)));
  vec3 lightDir=normalize(beachLightDir),viewDir=normalize(cameraPos-vWorldPos),halfDir=normalize(lightDir+viewDir);
  float ndl=max(0.0,dot(n,lightDir)),roughness=mix(max(.78,sandRoughness),.44,humidity);
