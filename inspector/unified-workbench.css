@@ -3868,6 +3868,12 @@ html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativ
   html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-island-gallery{
     order:2!important;display:block!important;width:100%!important;max-width:100%!important;
   }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-selection-details{
+    order:3!important;width:100%!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-metrics{
+    order:4!important;width:100%!important;
+  }
 }
 html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-tool-button,
 html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-save-menu>summary{
