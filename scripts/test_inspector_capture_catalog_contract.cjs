@@ -57,10 +57,13 @@ assert.ok(publisher.includes("function buildCaptureReview(comparison)") &&
           publisher.includes("c6fc592095ffd453dfbf7830421a5d7087391fc5") &&
           publisher.includes("review:comparison?.captureReview||null"),
   'The publisher must attach review metadata only to the exact 0.6.404 to 0.6.409 Island 1 comparison.');
-assert.ok(publisher.includes("const preservedRecent=previousLatest") &&
+assert.ok(publisher.includes("const previousLatestIsAccepted24=previousLatest") &&
+          publisher.includes("Number(previousLatest.pairCount)===24") &&
+          publisher.includes("String(previousLatest.captureScope||'')==='island-coast-closeup-24'") &&
+          publisher.includes("const preservedRecent=previousLatestIsAccepted24?previousLatest:existingCatalog?.recent") &&
           publisher.includes("if(preservedRecent)catalog.recent=preservedRecent") &&
           !publisher.includes("catalog.recent={runId:RUN_ID,indexPath:indexPath"),
-  'Publishing a new review must keep the previously accepted batch as RECENT instead of replacing it with the new batch.');
+  'A 4-pair capture batch may become LATEST but must preserve the accepted 24-pair Island 1 batch as RECENT.');
 assert.ok(html.includes('app.js?v=20261226.4') &&
           html.includes('REV R01 · COMPARACIÓN VISUAL') &&
           html.includes('pendiente de tu revisión visual'),
