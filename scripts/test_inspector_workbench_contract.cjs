@@ -72,7 +72,7 @@ assert.ok(css.includes("body.wb-inspector-immersive .app-shell") && css.includes
 assert.ok(!js.includes("wbCaptureGallerySlot") && !js.includes("wbCaptureEvidenceSlot") && !js.includes("data-wb-go-partida"),"Capturas must not contain the manual game gallery, automatic test evidence, or a button to open the game.");
 assert.ok(!js.includes("closest(\".capture-vault\")"),"Manual in-game screenshot storage must not be moved into the Capturas tab.");
 
-assert.ok(html.includes("unified-workbench.css?v=32") && html.includes("unified-workbench.js?v=31"),"The refreshed incident queue and live-report assets must not be hidden behind stale browser cache keys.");
+assert.ok(html.includes("unified-workbench.css?v=33") && html.includes("unified-workbench.js?v=31"),"The refreshed incident queue and live-report assets must not be hidden behind stale browser cache keys.");
 assert.ok(js.includes("wb-live-report-coverage") && js.includes("Muestras descartadas"),"The live Inspector report must expose sample retention coverage and discarded readings.");
 
 
@@ -92,7 +92,7 @@ assert.ok(css.includes(".wb-live-control-stack") && css.includes(".wb-live-secon
 assert.ok(js.includes("for(const group of groups)") && js.includes("wb-single-tool-group"),"Existing world, performance, character and test tools must remain accessible in one expandable tool area.");
 for(const marker of [".wb-five-heading",".wb-primary-nav",".wb-primary-tab",".wb-primary-panel",".wb-game-advanced",".wb-history-entry"])
   assert.ok(css.includes(marker),"The compact single-screen Inspector styling is missing: "+marker);
-assert.ok(html.includes("unified-workbench.css?v=32") && html.includes("unified-workbench.js?v=31"),"The installed-app shortcut and touch controls must use fresh cache keys.");
+assert.ok(html.includes("unified-workbench.css?v=33") && html.includes("unified-workbench.js?v=31"),"The installed-app shortcut and touch controls must use fresh cache keys.");
 
 const pwaManifest=JSON.parse(fs.readFileSync("manifest.webmanifest","utf8"));
 assert.ok(pwaManifest.scope==="./" && pwaManifest.start_url==="./","The game and Inspector must remain in the same root PWA scope.");
@@ -108,3 +108,6 @@ console.log("Five-tab Inspector navigation, expandable existing tools and full r
 
 assert.ok(html.includes('id="liveGameFrameWrap" hidden') && css.includes(".wb-primary-panel[hidden]{display:none!important}"),"The game frame must remain collapsed until the player starts a measurement and inactive main tabs must stay hidden.");
 assert.ok(css.includes(".topbar .guide-fab{display:none!important}"),"The old long guided tour must not crowd the new simple home screen.");
+
+assert.ok(css.includes("grid-template-columns:minmax(0,1.65fr) minmax(310px,.85fr)!important") && css.includes("position:sticky!important;top:8px;align-self:start"),"Desktop Inspector must keep the comparison desk beside the island gallery while scrolling.");
+assert.ok(css.includes(".capture-viewer-toolbar{order:0}") && css.includes(".capture-slider-panel{order:1}") && css.includes("max-height:48dvh!important"),"Comparison actions and slider must precede the image and the image must fit the viewport.");
