@@ -1,0 +1,21 @@
+/* Compact advanced workbench: no new rows or fixed viewport growth. */
+#captureComparisonSlot .capture-side-controls{gap:4px}
+#captureComparisonSlot .capture-viewer-toolbar,
+#captureComparisonSlot .capture-slider-panel,
+#captureComparisonSlot .capture-zone-select{padding:7px;gap:5px}
+#captureComparisonSlot .capture-viewer-tools{display:flex;flex-wrap:wrap;gap:4px}
+#captureComparisonSlot .capture-slider-actions{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+#captureComparisonSlot .capture-slider-actions>button{padding:4px 7px;font-size:10px}
+#captureComparisonSlot .capture-zone-copy p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#captureComparisonSlot .capture-zone-copy:focus-within p,#captureComparisonSlot .capture-zone-copy:hover p{display:block}
+#captureComparisonSlot .capture-phase-tabs{gap:4px}
+#captureComparisonSlot .capture-phase-card{min-height:0;padding:4px;gap:4px}
+#captureComparisonSlot .capture-phase-card img{content-visibility:auto}
+#captureComparisonSlot .compare-stage:focus-visible{outline:2px solid #c6a567;outline-offset:2px}
+#captureComparisonSlot .capture-blink-before #afterImage{visibility:hidden!important}
+#captureComparisonSlot .capture-blink-after #afterImage{visibility:visible!important;clip-path:none!important}
+#captureComparisonSlot .capture-island-carousel{overscroll-behavior-inline:contain;scroll-behavior:auto}
+#captureComparisonSlot .capture-island-carousel img{content-visibility:auto}
+#captureComparisonSlot .capture-island-carousel :focus-visible{outline:2px solid #c6a567;outline-offset:2px}
+@media(min-width:1200px){#captureComparisonSlot .capture-phase-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){#captureComparisonSlot *{scroll-behavior:auto!important;transition:none!important}}
