@@ -196,6 +196,8 @@ assert.ok(source.includes("this.camera.detachPostProcess(this.godRays)") &&
   source.includes("scatteringPass.refreshRate = 1") &&
   source.includes("const rayActive = rayFactor > 0.015;"),
   "Volumetric scattering must be detached, not merely set to zero exposure, outside dawn/dusk so it cannot darken full daylight or night.");
+assert.ok(source.includes("godRaysActive: !!this._godRaysAttached"),
+  "Atmosphere telemetry must report whether the VLS post-process is actually attached, not merely whether it was created.");
 assert.ok(source.includes("if (this.quality === 'high' && !this.isTouchDevice)"), "SSAO and SSR remain desktop-only; mobile gets only the small sun-shaft pass.");
 assert.ok(source.includes("this.quality === 'low' || this.isTouchDevice"), 'Touch devices must not create the cascaded-shadow multipass.');
 assert.ok(source.includes("const poolSize = this.quality === 'low' ? 1 : 2"), 'Mobile Quality must keep both local hearth lights enabled.');
