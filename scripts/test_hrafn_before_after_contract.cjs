@@ -18,7 +18,7 @@ for(const token of [
   'scripts/scene-capture-plan.json','framesPerBuild','manifest.zones',
   "focus:'coast'",'const shoreRadius=Math.max(4,islandRadius*.90),shoreAngle=Math.PI/4','zone.radiusMeters=12;','zone.cameraDistanceMeters=8',
   "zone.label=(zone.label||request.label||request.id)+' — costa'",
-  "process.env.HRAFN_CAPTURE_ISLANDS||''",'const selectedZones=requestedIslands.size','requestedIslands.has(Number(request.zone?.islandIndex))','HRAFN_CAPTURE_ISLANDS',
+  "process.env.HRAFN_CAPTURE_ISLANDS||''",'const selectedZones=requestedIslands.size','expanded.zones.filter(zone=>zone.absolute!==true&&Number.isInteger(zone.islandIndex)&&requestedIslands.has(zone.islandIndex))','HRAFN_CAPTURE_ISLANDS',
   "scope: 'capture-batch'", "cameraMatching: 'same-runtime-camera-replay'", "selectedProfiles: ['coastline-light-depth-shadows']"
 ]) assert.ok(capture.includes(token),'Missing deterministic multi-zone A/B capture feature: '+token);
 assert.match(capture,/width: 384, height: 832/);
@@ -36,6 +36,7 @@ assert.match(capture,/if\(shots\.length>120\)/);
 assert.match(capture,/beforeRevision===afterRevision/);
 assert.match(capture,/\^\[a-f0-9\]\{40\}\$/);
 assert.doesNotMatch(capture,/manifest\.builds\.before\.build!==\s*'0\.6\.404'/,'The A/B comparator must allow a source-code comparison when both commits share the same release version.');
+assert.doesNotMatch(capture,/request\.zone\?\.islandIndex/,'Normalized zones must be filtered by their top-level zero-based islandIndex.');
 assert.match(capture,/cameraReadback/);
 assert.match(capture,/framesPerBuild:expected/);
 assert.match(planner,/export function createZoneInspectionShots/);
