@@ -750,8 +750,6 @@ jobs:
         env:
           INSPECTOR_GITHUB_TOKEN: ${{ github.token }}
           INSPECTOR_STATUS_BRANCH: inspector-status
-          INSPECTOR_CAPTURE_REVIEW_ID: ELSN-ISLA1-06404-06409-R01
-          INSPECTOR_CAPTURE_REVIEW_TITLE: Arena V4 + cielo, estrellas y contraste
         run: node scripts/autonomous-lab-agents.mjs
 
       - name: Validate autonomous specialist agent contracts
@@ -763,4 +761,6 @@ jobs:
         env:
           INSPECTOR_GITHUB_TOKEN: ${{ github.token }}
           INSPECTOR_STATUS_BRANCH: inspector-status
+          INSPECTOR_CAPTURE_REVIEW_ID: ELSN-ISLA1-06404-06409-R01
+          INSPECTOR_CAPTURE_REVIEW_TITLE: Arena V4 + cielo, estrellas y contraste
         run: node scripts/publish-inspector-status.mjs
