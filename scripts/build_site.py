@@ -6544,7 +6544,7 @@ function getFrameMaintenanceTimingSnapshot(){
     if html.count(native_frame_loop_marker) == 1:
         frame_loop_marker = native_frame_loop_marker
     elif (html.count(named_frame_loop_marker) == 1
-          and html.count("engine.runRenderLoop(gameRenderFrame);") == 1
+          and html.count("engine.runRenderLoop(gameRenderFrame);") == 2
           and "pauseForCapture:()=>{engine.stopRenderLoop()" in html
           and "resumeAfterCapture:()=>{last=performance.now();engine.runRenderLoop(gameRenderFrame)" in html):
         # The named callback is the same native Babylon runRenderLoop. It lets
