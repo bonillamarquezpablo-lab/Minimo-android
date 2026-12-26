@@ -2381,6 +2381,35 @@
   $('compareOpacityRange')?.addEventListener('input',event=>{
     compareOverlayOpacity=Math.max(.1,Math.min(1,(Number(event.target.value)||100)/100));updateCompareOverlay();
   });
+  // Portal the closed-details controls to body while open so nested tab overflow and stacking contexts cannot clip them.
+  const precisionMenu=$('comparePrecisionMenu'),precisionPopover=$('capturePrecisionPopover');
+  const precisionHome=precisionPopover?.parentElement,precisionHomeNext=precisionPopover?.nextSibling;
+  function positionPrecisionPopover(){
+    if(!precisionMenu?.open||!precisionPopover||precisionPopover.parentElement!==document.body)return;
+    const anchor=precisionMenu.querySelector('summary')?.getBoundingClientRect();
+    if(!anchor)return;
+    const width=Math.min(300,window.innerWidth-24);
+    const height=precisionPopover.getBoundingClientRect().height||168;
+    const left=Math.max(12,Math.min(window.innerWidth-width-12,anchor.right-width));
+    const top=Math.max(12,Math.min(window.innerHeight-height-12,anchor.bottom+6));
+    precisionPopover.style.left=left+'px';precisionPopover.style.right='auto';
+    precisionPopover.style.top=top+'px';precisionPopover.style.bottom='auto';
+  }
+  precisionMenu?.addEventListener('toggle',()=>{
+    if(precisionMenu.open&&precisionPopover){
+      document.body.appendChild(precisionPopover);
+      requestAnimationFrame(positionPrecisionPopover);
+    }else if(precisionPopover&&precisionHome&&precisionPopover.parentElement===document.body){
+      precisionPopover.style.left='';precisionPopover.style.right='';precisionPopover.style.top='';precisionPopover.style.bottom='';
+      precisionHome.insertBefore(precisionPopover,precisionHomeNext);
+    }
+  });
+  document.addEventListener('pointerdown',event=>{
+    if(precisionMenu?.open&&!precisionMenu.contains(event.target)&&!precisionPopover?.contains(event.target))precisionMenu.open=false;
+  });
+  window.addEventListener('resize',positionPrecisionPopover);
+  window.addEventListener('scroll',positionPrecisionPopover,true);
+
   compareStagePointer?.addEventListener('keydown',event=>{
     if(event.key==='+'||event.key==='='){event.preventDefault();setCompareZoom(compareZoom+.25);}
     else if(event.key==='-'){event.preventDefault();setCompareZoom(compareZoom-.25);}
