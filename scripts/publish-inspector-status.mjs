@@ -424,7 +424,7 @@ async function main(){
     if(agentReport){
       agentReport.statusBranchPublication='published';
       agentReport.statusBranchPublishedAt=new Date().toISOString();
-      const agentBytes=Buffer.from(JSON.stringify(agentReport,null,2)+'\\n');
+      const agentBytes=Buffer.from(JSON.stringify(agentReport,null,2)+'\n');
       await putFile('runs/'+RUN_ID+'-agents.json',agentBytes,'Publish autonomous specialist report for run '+RUN_ID);
       await putFile('latest-agents.json',agentBytes,'Update latest autonomous specialist report for run '+RUN_ID);
       autonomousAgentsPublication={status:'published',runId:RUN_ID,branch:BRANCH,path:'runs/'+RUN_ID+'-agents.json',latestPath:'latest-agents.json'};
