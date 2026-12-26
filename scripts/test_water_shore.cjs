@@ -112,7 +112,11 @@ assert.ok(html.includes("const foamWaveCrest=smooth01(primaryBreakerCrest*.78+cr
 assert.ok(html.includes("const whitewater=breakStrength*leadingCellular*.64*shallowWashContact;"),"Whitewater must retain a clear, broken white crest.");
 assert.ok(html.includes("const alpha=Math.min(.80,filmAlpha+whitewater*.76+trailingFoam*.70);"),"Foam must remain readable over the water film.");
 assert.ok(html.includes("vec3 wetColor=dryColor*vec3(.84,.82,.76)+vec3(.010,.009,.006);"),"Wet sand must darken naturally when saturated.");
-assert.ok(html.includes("roughness=mix(max(.70,sandRoughness),.31,humidity);"),"Wet sand must retain broad, soft highlights instead of plastic gloss.");
+assert.ok(html.includes("roughness=mix(max(.78,sandRoughness),.44,humidity);"),"Wet sand must retain a broad, soft highlight lobe instead of plastic gloss.");
+assert.ok(html.includes("vec3 noise21Grad(vec2 p)")&&html.includes("vec3 sandHeightGrad(vec2 p)"),"Sand relief must use an analytic multi-scale gradient.");
+assert.ok(html.includes("vec3 reliefField=sandHeightGrad(worldXZ);"),"Sand relief must be sampled once per fragment rather than through repeated finite differences.");
+assert.ok(html.includes("float directionalOcclusion=clamp(max(0.0,dot(slope,lightDir.xz))*grazing*.22,0.0,.08);"),"Micro-shadows must respond to the real light direction.");
+assert.ok(html.includes("float microShadow=clamp(cavity*grazing*.24+directionalOcclusion,0.0,.12);"),"Micro-shadows must remain bounded to avoid black bands.");
 assert.match(html,/mesh\.receiveShadows=false;mesh\.castShadows=false;mesh\.hasVertexAlpha=true/,"The auxiliary wet-sand layer must not introduce hard shadow bands.");
 assert.match(html,/washMaterial\.bumpTexture=M\.water\.bumpTexture\|\|albedoNormalWater/,"The moving sheet must use animated ocean normals.");
 assert.match(html,/washMaterial\.diffuseFresnelParameters/,"The water film must have a grazing-angle Fresnel response.");
