@@ -34,6 +34,7 @@ assert.match(capture,/await page\.waitForTimeout\(750\)/);
 assert.match(capture,/if\(shots\.length>120\)/);
 assert.match(capture,/if\(manifest\.builds\.before\.build&&manifest\.builds\.after\.build&&manifest\.builds\.before\.build===manifest\.builds\.after\.build\)/);
 assert.match(capture,/Comparación rechazada: antes y después apuntan al mismo build/);
+assert.match(capture,/manifest\.builds\.before\.build!=='0\.6\.404'\|\|manifest\.builds\.after\.build!=='0\.6\.409'/);
 assert.match(capture,/cameraReadback/);
 assert.match(capture,/framesPerBuild:expected/);
 assert.match(planner,/export function createZoneInspectionShots/);
