@@ -22,7 +22,7 @@ assert.match(inspectorJob,/INSPECTOR_DEFER_STATUS_PUBLISH: '1'/,
 assert.match(inspectorJob,/el-sin-nombre-status-payload-/,
   'The diagnostic job must package a final manifest for the publisher.');
 assert.match(publisherJob,/needs: unified-inspector/);
-assert.match(publisherJob,/^\s*if:\s*always\(\)\s*$/m,
+assert.match(publisherJob,/^\s*if:\s*always\(\)\s*&&/m,
   'The protected publisher must run when a status artifact exists, even after failed Inspector phases, so verified partial captures can be recovered.');
 assert.doesNotMatch(publisherJob,/^    if:.*needs\.unified-inspector\.result == 'success'/m,
   'A later Inspector failure must not block publication of already verified partial captures.');
