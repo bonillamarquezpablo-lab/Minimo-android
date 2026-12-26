@@ -8,15 +8,9 @@
   "scope": "./",
   "shortcuts": [
     {
-      "name": "Abrir juego",
-      "short_name": "Jugar",
-      "description": "Abre EL SIN NOMBRE en la pantalla principal.",
-      "url": "./"
-    },
-    {
       "name": "Centro de Inspección",
       "short_name": "Inspección",
-      "description": "Compara capturas, revisa la arena y consulta el estado del juego.",
+      "description": "Abre el Centro de Inspección dentro de EL SIN NOMBRE.",
       "url": "./inspector/"
     }
   ],
@@ -31,5 +25,8 @@
       "type": "image/svg+xml",
       "purpose": "any maskable"
     }
-  ]
+  ],
+  "launch_handler": {
+    "client_mode": "navigate-existing"
+  }
 }
