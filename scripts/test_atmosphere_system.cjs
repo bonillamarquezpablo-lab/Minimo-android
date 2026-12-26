@@ -190,6 +190,12 @@ assert.ok(source.includes("const enabled = this.quality !== 'low';") && source.i
 assert.ok(source.includes('pipeline.fxaaEnabled = !mobileHigh;'), 'Mobile-high must use native MSAA without an extra FXAA pass.');
 assert.ok(source.includes("const desktopGodRays = this.quality === 'high' && !this.isTouchDevice;") && source.includes("const mobileHighGodRays = this.quality === 'mobile-high' && this.isTouchDevice;"), "God rays must be enabled on desktop and only the high-headroom mobile tier.");
 assert.ok(source.includes("const ratio = mobileHighGodRays") && source.includes("{ postProcessRatio: 1.0, passRatio: 0.18 }") && source.includes("const samples = mobileHighGodRays ? 16 : 64;"), "Mobile god rays must keep the scene composite at native resolution while limiting only the internal scattering pass to 18% and 16 samples.");
+assert.ok(source.includes("this.camera.detachPostProcess(this.godRays)") &&
+  source.includes("this.camera.attachPostProcess(this.godRays)") &&
+  source.includes("scatteringPass.refreshRate = 0") &&
+  source.includes("scatteringPass.refreshRate = 1") &&
+  source.includes("const rayActive = rayFactor > 0.015;"),
+  "Volumetric scattering must be detached, not merely set to zero exposure, outside dawn/dusk so it cannot darken full daylight or night.");
 assert.ok(source.includes("if (this.quality === 'high' && !this.isTouchDevice)"), "SSAO and SSR remain desktop-only; mobile gets only the small sun-shaft pass.");
 assert.ok(source.includes("this.quality === 'low' || this.isTouchDevice"), 'Touch devices must not create the cascaded-shadow multipass.');
 assert.ok(source.includes("const poolSize = this.quality === 'low' ? 1 : 2"), 'Mobile Quality must keep both local hearth lights enabled.');
