@@ -7,6 +7,8 @@ const live=fs.readFileSync("inspector/phase1-live.js","utf8");
 const app=fs.readFileSync("inspector/app.js","utf8");
 const workbench=fs.readFileSync("inspector/unified-workbench.js","utf8");
 const workbenchCss=fs.readFileSync("inspector/unified-workbench.css","utf8");
+const compactJs=fs.readFileSync("inspector/compact-advanced.js","utf8");
+const compactCss=fs.readFileSync("inspector/compact-advanced.css","utf8");
 const css=fs.readFileSync("inspector/style.css","utf8");
 
 for(const id of ["compareZone","compareRange","beforeImage","afterImage","differenceImage","phaseName","phaseTime","phaseMeta","compareZoneCount","comparePhaseCount","compareZoneDelta","compareCaptureState","compareOverallStatus","compareChangedRatio","compareChangedPixels","compareCameraStatus","compareMeanDelta","compareEdgeDelta","compareCaptureStatus","compareVersionPair","compareFullscreen","compareReset"])
@@ -171,6 +173,16 @@ assert.ok(css.includes("#comparativa .capture-compare-stage") &&
  css.includes("max-height:none"),
  "The exact 16:9 override must win over legacy mobile stage-height rules.");
 console.log("Compact history index and mobile 16:9 override contract: PASS");
+
+assert.ok(html.includes('compact-advanced.css?v=1') && html.includes('compact-advanced.js?v=1'),
+ "The compact advanced workbench assets must load with the capture screen.");
+assert.doesNotThrow(()=>new Function(compactJs),"The additive precision controls must remain valid JavaScript.");
+for(const feature of ["capture-precision-tools","Zoom sincronizado","Lupa A/B","Opacidad DESPUÉS","data-zoom-reset","preloadNear","capture-ab-loupe","setPointerCapture"])
+ assert.ok(compactJs.includes(feature),"Advanced compact interaction missing: "+feature);
+assert.ok(compactCss.includes(".capture-precision-body") && compactCss.includes(".capture-ab-loupe") &&
+ compactCss.includes("content-visibility:auto") && compactCss.includes("prefers-reduced-motion"),
+ "Advanced tools must stay folded into the existing layout, virtualize offscreen thumbnails and respect reduced motion.");
+
 
 
 assert.ok(html.indexOf('<article class="panel compare-panel capture-lab">')>=0 &&
