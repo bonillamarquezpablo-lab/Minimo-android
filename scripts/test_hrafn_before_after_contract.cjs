@@ -26,6 +26,10 @@ for(const token of [
 assert.ok(capture.includes('const offshoreDistance=islandRadius*.3888;'),'Coastal capture must include the complete offshore waterline framing.');
 assert.ok(capture.includes('const cameraHeight=Math.max(8,islandRadius*.14);'),'Coastal capture must include the complete offshore waterline framing.');
 assert.ok(capture.includes('1.085R sand ring'),'Coastal capture must include the complete offshore waterline framing.');
+assert.ok(capture.includes("const islandRadius=Number(island?.r),shoreAngle=Math.PI/4;") &&
+  capture.includes("const offshoreDistance=islandRadius*.3888;") &&
+  capture.includes("const cameraHeight=Math.max(8,islandRadius*.14);"),
+  'The offshore camera must keep island radius and shoreline angle in scope for every phase.');
 assert.match(capture,/width: 384, height: 832/);
 assert.match(capture,/deviceScaleFactor = 3\.75/);
 assert.match(capture,/isMobile: true, hasTouch: true/);
