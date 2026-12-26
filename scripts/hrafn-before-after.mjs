@@ -59,14 +59,16 @@ const phases = [
 
 async function captureZoneFrame(page, shot, phase, label) {
   const prepared = await withTimeout(page.evaluate(async ({camera, hour, tide}) => {
-    const clock = window.__ELSN_ATMOSPHERE_CONTROLS;
+    const clock = window.__ELSN_ATMOSPHERE_CONTROLS || window.__ELSN_ATMOSPHERE;
     const api = window.__ELSN_TEST__;
-    if (!clock || typeof clock.pause !== 'function' || typeof clock.setTime !== 'function' ||
-        !api || typeof api.setCamera !== 'function' ||
-        typeof api.setWaterState !== 'function' || typeof api.sceneViewSnapshot !== 'function' ||
-        typeof api.waitForCaptureFrame !== 'function' || typeof api.pauseForCapture !== 'function' ||
-        typeof api.resumeAfterCapture !== 'function') {
-      throw new Error('El juego no expone todas las API necesarias para congelar y capturar un fotograma.');
+    const missing=[];
+    if (!clock || typeof clock.pause !== 'function' || typeof clock.setTime !== 'function') missing.push('atmosphere.pause/setTime');
+    if (!api || typeof api.setCamera !== 'function') missing.push('__ELSN_TEST__.setCamera');
+    if (!api || typeof api.setWaterState !== 'function') missing.push('__ELSN_TEST__.setWaterState');
+    if (!api || typeof api.sceneViewSnapshot !== 'function') missing.push('__ELSN_TEST__.sceneViewSnapshot');
+    if (missing.length) {
+      throw new Error('El juego no expone las API básicas de captura: '+missing.join(', ')+
+        '. Diagnóstico: '+JSON.stringify({clockControls:!!window.__ELSN_ATMOSPHERE_CONTROLS,atmosphere:!!window.__ELSN_ATMOSPHERE,testApi:!!api,methods:api?Object.keys(api).filter(key=>/camera|water|capture|render/i.test(key)):[]}));
     }
     clock.pause();
     const clockState = clock.setTime(hour);
@@ -82,13 +84,18 @@ async function captureZoneFrame(page, shot, phase, label) {
     if (!cameraVerified) {
       throw new Error('La cámara no alcanzó la zona solicitada: '+JSON.stringify({expected:camera,actual:cameraReadback}));
     }
-    // Wait for the normal Babylon loop to draw this exact camera/time state,
-    // then stop scheduling frames so capture readback does not compete with rendering.
-    const frameReady=await api.waitForCaptureFrame();
-    if(!frameReady)throw new Error('El motor no terminó de dibujar el fotograma preparado para la captura.');
-    const renderPaused=api.pauseForCapture();
-    if(!renderPaused)throw new Error('No se pudo pausar el bucle de render tras el fotograma preparado.');
-    return {clockState,cameraReadback,cameraVerified,frameReady,renderPaused};
+    // Both the legacy baseline and the current candidate use the same live Babylon
+    // loop during capture. Two ordinary browser RAF turns let the changed camera/time
+    // reach the compositor without requiring candidate-only pause/resume APIs or
+    // disabling reflections / changing the visual quality of either build.
+    const frameReady=await new Promise(resolve=>{
+      let settled=false;
+      const finish=value=>{if(settled)return;settled=true;clearTimeout(timeout);resolve(value);};
+      const timeout=setTimeout(()=>finish(false),15000);
+      requestAnimationFrame(()=>requestAnimationFrame(()=>finish(true)));
+    });
+    if(!frameReady)throw new Error('El navegador no terminó los dos fotogramas normales preparados para la captura.');
+    return {clockState,cameraReadback,cameraVerified,frameReady,renderPaused:false,frameStrategy:'same-live-render-loop-two-raf'};
   }, {camera:shot.camera,hour:phase.hour,tide:shot.tide||'natural'}), 30000, label+' '+shot.zoneId+' '+phase.id+' preparación y congelación del fotograma');
 
   try {
