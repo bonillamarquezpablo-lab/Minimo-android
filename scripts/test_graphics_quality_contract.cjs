@@ -60,7 +60,14 @@ assert.ok(adaptiveCode.includes('startupAgeMs<20000') && adaptiveCode.includes('
 assert.ok(!adaptiveCode.includes('qualityDprSlowSamples') && !adaptiveCode.includes('qualityDprStableSamples'), 'The adaptive controller must use its bounded rolling frame/CPU windows instead of stale counters.');
 assert.ok(builder.includes('let lastWorldUpdateMs=0,lastRenderCpuMs=0;'), 'Shared frame-loop timing bindings must remain available after the Quality-scale change.');
 assert.ok(builder.includes('targetFrameRate=isPerformanceMode?30:60') && builder.includes('renderDpr:qualityDprCurrent') && builder.includes('qualityScaleAdaptive:!!(qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive)'), 'Performance diagnostics must retain the 60 FPS Quality target and report adaptive internal render scale.');
-assert.ok(builder.includes('frame_loop_replacement = frame_loop_marker') && builder.includes('frame_clock_replacement = frame_clock_marker') && !builder.includes('frameIntervalMs=1000/targetFrameRate') && !builder.includes('if(now+.5<nextRenderAt)return'), 'Quality must not throttle Babylon rendering below the display refresh rate.');
+assert.ok((builder.includes('frame_loop_replacement = frame_loop_marker') ||
+  (builder.includes('frame_loop_replacement = frame_maintenance_timing_code +') &&
+   builder.includes('frame_loop_marker = named_frame_loop_marker') &&
+   builder.includes('engine.runRenderLoop(gameRenderFrame);'))) &&
+  builder.includes('frame_clock_replacement = frame_clock_marker') &&
+  !builder.includes('frameIntervalMs=1000/targetFrameRate') &&
+  !builder.includes('if(now+.5<nextRenderAt)return'),
+  'Quality must use Babylon native runRenderLoop without inserting a frame cap or custom pacing.');
 assert.ok(builder.includes('window.__ELSN_RENDER_RESOLUTION=()=>') && builder.includes('engine.getRenderWidth()') && builder.includes('engine.getRenderHeight()') && builder.includes('physicalPixelWidth') && builder.includes('physicalPixelHeight') && builder.includes('physicalPixelCoveragePct'), 'The runtime must report actual framebuffer dimensions and physical-panel pixel coverage.');
 assert.ok(builder.includes('qualityLabFsr1Requested') && builder.includes('const fsr1InputScale=.87;') && builder.includes('if(fsr1Candidate){'), 'FSR1 must remain available behind the explicit debug opt-in.');
 const lab=fs.readFileSync('scripts/quality-render-lab.js','utf8');
