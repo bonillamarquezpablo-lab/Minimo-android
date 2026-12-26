@@ -257,3 +257,17 @@ assert.ok(workbenchCss.includes("height:auto !important") &&
 assert.ok(app.includes("stage.dataset.ready!=='true'") && app.includes("comparisonMode!=='wipe'") && app.includes("grid.addEventListener('pointerleave'"),"El deslizador solo debe arrastrarse con imágenes verificadas y el carrusel debe recuperarse al soltar el ratón fuera.");
 assert.ok(workbenchCss.includes("scroll-snap-type:none;scroll-behavior:auto") && workbenchCss.includes("touch-action:pan-x pan-y") && workbenchCss.includes("cursor:ew-resize"),"El carrusel y el comparador deben conservar el gesto de arrastre sin bloquear el desplazamiento vertical táctil.");
 assert.ok(html.includes("unified-workbench.css?v=36&drag=2&touch=2"),"La hoja de estilos corregida debe cargar con una clave de caché nueva.");
+
+assert.ok(html.includes('<span class="capture-lab-kicker">COMPARACIÓN</span>') &&
+  html.includes('<h3 class="capture-visually-hidden">Comparar versiones</h3>') &&
+  !html.includes('COMPARACIÓN VISUAL') && !html.includes('<h3>Comparar versiones</h3>'),
+  "The comparison header must collapse its two visible title lines into one quiet label while keeping an accessible heading.");
+assert.ok(html.includes('<h3 id="captureRecentTitle">Galería de islas</h3>') &&
+  !html.includes('GALERÍA DEL ARCHIPIÉLAGO') && !html.includes('>Elige una isla</h3>'),
+  "The island gallery must use one unified heading instead of a kicker plus a second line.");
+assert.ok(workbenchCss.includes('min-height:24px!important') &&
+  workbenchCss.includes('min-height:26px!important') &&
+  workbenchCss.includes('.capture-visually-hidden') &&
+  workbenchCss.includes('.capture-island-gallery-hint{'),
+  "The back action, tabs and capture labels must be visually compact without removing accessible names or controls.");
+
