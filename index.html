@@ -4063,8 +4063,43 @@ void main(void){
   material.backFaceCulling=false;material.alpha=1;material.transparencyMode=B.Material.MATERIAL_ALPHABLEND;material.disableDepthWrite=false;
   mesh.material=material;mesh.isPickable=false;mesh.receiveShadows=false;mesh.castShadows=false;mesh.hasVertexAlpha=true;
   mesh.metadata=Object.assign({},mesh.metadata||{},{livingBeachSurface:true,islandIndex:index,wetnessSimulation:true,coastalStateMap:true,shaderFoamLace:true});
+  // ShaderMaterial is intentionally custom and does not inherit Babylon's light/shadow
+  // includes. Add one native shadow-only receiver over the active coast mesh so trees,
+  // rocks and buildings cast real directional shadows onto sand without replacing its PBR shader.
+  // Only the currently active island owns this extra draw; it is disposed on island change.
+  let shadowReceiver=null,shadowMaterial=null;
+  if(shadowGen&&typeof B.BackgroundMaterial==='function'){
+   try{
+    shadowMaterial=new B.BackgroundMaterial('LivingBeachShadowOnly_'+index,scene);
+    shadowMaterial.shadowOnly=true;
+    shadowMaterial.shadowLights=[sun];
+    shadowMaterial.shadowLevel=.46;
+    shadowMaterial.maxSimultaneousLights=1;
+    shadowMaterial.alpha=.40;
+    shadowMaterial.transparencyMode=B.Material.MATERIAL_ALPHABLEND;
+    shadowMaterial.disableDepthWrite=true;
+    shadowMaterial.backFaceCulling=false;
+    shadowReceiver=mesh.clone('LivingBeachShadowReceiver_'+index,null,true);
+    if(shadowReceiver){
+     shadowReceiver.material=shadowMaterial;
+     shadowReceiver.position.y+=.014;
+     shadowReceiver.isVisible=true;shadowReceiver.visibility=1;
+     shadowReceiver.isPickable=false;shadowReceiver.receiveShadows=true;shadowReceiver.castShadows=false;
+     shadowReceiver.renderingGroupId=mesh.renderingGroupId;
+     shadowReceiver.computeWorldMatrix(true);
+     shadowReceiver.metadata=Object.assign({},shadowReceiver.metadata||{},{livingBeachShadowReceiver:true,islandIndex:index,shadowOnly:true});
+    }else{
+     shadowMaterial.dispose(false,false);shadowMaterial=null;
+    }
+   }catch(shadowReceiverError){
+    console.warn('Receptor de sombras real de la arena no disponible; se conserva el relieve procedural:',shadowReceiverError);
+    try{if(shadowReceiver)shadowReceiver.dispose(false,false);}catch(_){}
+    try{if(shadowMaterial)shadowMaterial.dispose(false,false);}catch(_){}
+    shadowReceiver=null;shadowMaterial=null;
+   }
+  }
   const baseY=new Float32Array(positions.length/3);for(let vertex=0;vertex<baseY.length;vertex++)baseY[vertex]=positions[vertex*3+1];
-  livingBeachLayers[index]={mesh,material,island,index,segments,rows,cols,radials,baseAlpha,coastalState,coastalGround,coastalGroundReady:new Uint8Array(coastalState.size),coastalCellLastTime:new Float32Array(coastalState.size),coastalStateTexture,positions:new Float32Array(positions),baseY,positionBuffer:mesh.getVertexBuffer(B.VertexBuffer.PositionKind),centerX:island.x,centerZ:island.z,lastStateTime:0};
+  livingBeachLayers[index]={mesh,material,shadowReceiver,shadowMaterial,island,index,segments,rows,cols,radials,baseAlpha,coastalState,coastalGround,coastalGroundReady:new Uint8Array(coastalState.size),coastalCellLastTime:new Float32Array(coastalState.size),coastalStateTexture,positions:new Float32Array(positions),baseY,positionBuffer:mesh.getVertexBuffer(B.VertexBuffer.PositionKind),centerX:island.x,centerZ:island.z,lastStateTime:0};
  }
 
  function ensureActiveCoastalIslandSystems(index){
@@ -4076,6 +4111,8 @@ void main(void){
   if(!Number.isInteger(index)||index<0)return;
   const layer=livingBeachLayers[index];
   if(layer){
+   try{if(layer.shadowReceiver)layer.shadowReceiver.dispose(false,false);}catch(_){}
+   try{if(layer.shadowMaterial)layer.shadowMaterial.dispose(false,false);}catch(_){}
    try{layer.mesh.dispose(false,false);}catch(_){}
    try{layer.material.dispose(false,false);}catch(_){}
    try{layer.coastalStateTexture.dispose();}catch(_){}
