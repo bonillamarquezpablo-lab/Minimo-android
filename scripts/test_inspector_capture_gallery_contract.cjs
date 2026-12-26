@@ -202,7 +202,7 @@ assert.ok(workbenchCss.includes('#captureViewCompare>details.capture-auto-detail
 
 assert.ok(html.includes('id="captureRecentGrid"') &&
  html.includes('capture-island-carousel') &&
- html.includes('GALERÍA DEL ARCHIPIÉLAGO'),
+ html.includes('Galería de islas'),
  "Capturas must expose the horizontal island-first gallery directly beneath the selected comparison.");
 assert.ok(app.includes("function renderIslandGallery(data)") &&
  app.includes("const groups=new Map()") &&
@@ -260,7 +260,7 @@ assert.ok(html.includes("unified-workbench.css?v=36&drag=2&touch=2"),"La hoja de
 
 assert.ok(html.includes('<span class="capture-lab-kicker">COMPARACIÓN</span>') &&
   html.includes('<h3>Comparar versiones</h3>') && workbenchCss.includes(".capture-lab-heading h3{") &&
-  !html.includes('COMPARACIÓN VISUAL') && !html.includes('<h3>Comparar versiones</h3>'),
+  !html.includes('COMPARACIÓN VISUAL'),
   "The comparison header must collapse its two visible title lines into one quiet label while keeping an accessible heading.");
 assert.ok(html.includes('<h3 id="captureRecentTitle">Galería de islas</h3>') &&
   !html.includes('GALERÍA DEL ARCHIPIÉLAGO') && !html.includes('>Elige una isla</h3>'),
