@@ -26,6 +26,10 @@ assert.match(publisherJob,/^\s*if:\s*always\(\)\s*&&/m,
   'The protected publisher must run when a status artifact exists, even after failed Inspector phases, so verified partial captures can be recovered.');
 assert.doesNotMatch(publisherJob,/^    if:.*needs\.unified-inspector\.result == 'success'/m,
   'A later Inspector failure must not block publication of already verified partial captures.');
+assert.match(publisherJob,/github\.event_name != 'pull_request'/,
+  'Untrusted pull-request runs must never publish to the persistent history branch.');
+assert.match(publisherJob,/github\.ref_name == 'main'/,
+  'History writes must be restricted to the allowlisted trusted project branches.');
 assert.match(publisherJob,/environment:\s*\n\s+name: inspector-status-publish/,
   'Only the history publisher must require approval.');
 assert.match(publisherJob,/permissions:\s*\n\s+contents: write/);
