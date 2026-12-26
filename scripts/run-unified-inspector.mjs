@@ -44,24 +44,34 @@ const STATUS_REPOSITORY=process.env.GITHUB_REPOSITORY||'';
 const STATUS_RUN_ID=process.env.GITHUB_RUN_ID||'';
 const STATUS_BRANCH=process.env.INSPECTOR_STATUS_BRANCH||'inspector-status';
 let progressQueue=Promise.resolve();
-let statusSha=null;
 function queueProgressPublish(){
   if(!STATUS_TOKEN||!STATUS_REPOSITORY||!STATUS_RUN_ID)return;
   progressQueue=progressQueue.then(async()=>{
     const manifest=readJson(path.join(OUT,'manifest.json'));
     if(!manifest)return;
     const endpoint='https://api.github.com/repos/'+STATUS_REPOSITORY+'/contents/runs/'+STATUS_RUN_ID+'.json';
-    if(!statusSha){
-      const existing=await fetch(endpoint+'?ref='+encodeURIComponent(STATUS_BRANCH),{headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+STATUS_TOKEN,'X-GitHub-Api-Version':'2022-11-28'}});
-      if(existing.ok)statusSha=(await existing.json()).sha||null;
+    const headers={Accept:'application/vnd.github+json',Authorization:'Bearer '+STATUS_TOKEN,'X-GitHub-Api-Version':'2022-11-28','Content-Type':'application/json'};
+    const payloadBase={message:'Update inspector progress for run '+STATUS_RUN_ID,content:Buffer.from(JSON.stringify(manifest,null,2)+'\n').toString('base64'),branch:STATUS_BRANCH};
+    let lastConflict=null;
+    for(let attempt=0;attempt<5;attempt++){
+      const existing=await fetch(endpoint+'?ref='+encodeURIComponent(STATUS_BRANCH),{headers,cache:'no-store'});
+      let latestSha=null;
+      if(existing.ok)latestSha=(await existing.json()).sha||null;
       else if(existing.status!==404)throw new Error('Could not read existing progress record: HTTP '+existing.status);
+      const payload={...payloadBase};
+      if(latestSha)payload.sha=latestSha;
+      const response=await fetch(endpoint,{method:'PUT',headers,body:JSON.stringify(payload)});
+      if(response.ok){
+        const saved=await response.json();
+        if(!saved.content?.sha&&!saved.commit?.sha)throw new Error('GitHub did not confirm the progress record update.');
+        return;
+      }
+      const detail=(await response.text()).slice(0,500);
+      if(response.status!==409||attempt===4)throw new Error('GitHub progress update failed: HTTP '+response.status+' '+detail);
+      lastConflict=detail;
+      await new Promise(resolve=>setTimeout(resolve,150*(attempt+1)));
     }
-    const payload={message:'Update inspector progress for run '+STATUS_RUN_ID,content:Buffer.from(JSON.stringify(manifest,null,2)+'\n').toString('base64'),branch:STATUS_BRANCH};
-    if(statusSha)payload.sha=statusSha;
-    const response=await fetch(endpoint,{method:'PUT',headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+STATUS_TOKEN,'X-GitHub-Api-Version':'2022-11-28','Content-Type':'application/json'},body:JSON.stringify(payload)});
-    if(!response.ok)throw new Error('GitHub progress update failed: HTTP '+response.status+' '+(await response.text()).slice(0,500));
-    const saved=await response.json();
-    statusSha=saved.content?.sha||null;
+    throw new Error('GitHub progress update exhausted conflict retries: '+String(lastConflict||'unknown conflict'));
   }).catch(error=>console.error('[INSPECTOR_PROGRESS_PUBLISH_FAILED]',String(error?.message||error)));
 }
 
