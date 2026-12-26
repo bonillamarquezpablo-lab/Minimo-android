@@ -255,7 +255,7 @@ assert.ok(workbenchCss.includes("height:auto !important") &&
 
 
 assert.ok(app.includes("compareStagePointer.dataset.ready!=='true'") && app.includes("comparisonMode!=='wipe'") && app.includes("grid.addEventListener('pointerleave'"),"El deslizador solo debe arrastrarse con imágenes verificadas y el carrusel debe recuperarse al soltar el ratón fuera.");
-assert.ok(workbenchCss.includes("scroll-snap-type:none;scroll-behavior:auto") && workbenchCss.includes("touch-action:pan-x pan-y") && workbenchCss.includes("cursor:ew-resize"),"El carrusel y el comparador deben conservar el gesto de arrastre sin bloquear el desplazamiento vertical táctil.");
+assert.ok(workbenchCss.includes("scroll-snap-type:none;scroll-behavior:auto") && workbenchCss.includes("touch-action:pan-y pinch-zoom") && workbenchCss.includes("cursor:ew-resize"),"El carrusel y el comparador deben conservar el gesto de arrastre sin bloquear el desplazamiento vertical táctil.");
 assert.ok(html.includes("unified-workbench.css?v=36&drag=2&touch=2"),"La hoja de estilos corregida debe cargar con una clave de caché nueva.");
 
 assert.ok(html.includes('id="comparePrecisionMenu"') &&
