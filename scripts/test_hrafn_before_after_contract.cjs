@@ -30,8 +30,14 @@ assert.match(capture,/SM-S948B/);
 assert.match(capture,/deviceMemory/);
 assert.match(capture,/hardwareConcurrency/);
 assert.match(capture,/captureZoneFrame/);
-assert.ok(capture.includes("typeof api.captureCanvasBlob==='function'")&&capture.includes('page.screenshot(')&&capture.includes('compositor fallback via CDP'),'Large WebGL captures must prefer a full-resolution composited browser frame, then use async toBlob and CDP recovery.');
-assert.ok(capture.includes("page.screenshot({")&&capture.includes("type:'png',scale:'device',fullPage:false")&&capture.includes("method='playwright-composited-device-frame'"),'The compositor must be tried first at the full physical device scale.');
+assert.ok(capture.includes("typeof api.stop!=='function'||typeof api.render!=='function'||typeof api.captureCanvas!=='function'") &&
+  capture.includes('api.stop();') && capture.includes('api.render();') &&
+  capture.includes("typeof api.captureCanvasBlob==='function'") && capture.includes('api.captureCanvas()'),
+  'Large WebGL captures must stop the continuous loop and read one exact full-resolution Babylon canvas frame.');
+assert.ok(!capture.includes('page.screenshot(') && !capture.includes('Page.captureScreenshot') &&
+  capture.includes("frameStrategy:'shared-stop-render-canvas'") &&
+  capture.includes("const prefix='data:image/png;base64,'"),
+  'The Inspector must read the frozen native-resolution game canvas directly instead of timing out on continuous WebGL composition.');
 assert.ok((capture.match(/width:result.width,height:result.height/g)||[]).length===2,'Before and after records must persist the actual full-resolution PNG dimensions for Inspector validation.');
 assert.ok(capture.includes('const expectedWidth=Number(prepared.cameraReadback?.viewport?.width)')&&capture.includes('dimensions.width===expectedWidth&&dimensions.height===expectedHeight'),'Every capture method must be checked against the exact physical game canvas resolution.');
 assert.ok(game.includes('captureCanvasBlob:()=>new Promise(resolve=>')&&game.includes("targetCanvas.toBlob(blob=>")&&game.includes('const gameRenderFrame=()=>{')&&game.includes('waitForCaptureFrame:()=>new Promise(resolve=>')&&game.includes('pauseForCapture:()=>{engine.stopRenderLoop()')&&game.includes('resumeAfterCapture:()=>{last=performance.now();engine.runRenderLoop(gameRenderFrame)'), 'The game must expose async PNG capture and pause/resume the existing Babylon render loop without changing scene quality.');
