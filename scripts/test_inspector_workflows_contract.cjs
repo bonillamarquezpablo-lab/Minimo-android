@@ -52,6 +52,7 @@ assert.match(mainTriggers,/schedule:/,'The Inspector must run on its unattended 
 assert.match(workflow,/timezone: 'Europe\/Madrid'/,'Nightly runs must follow the Madrid time zone.');
 assert.ok(workflow.includes("INSPECTOR_LEVEL: ${{ inputs.inspection_level || ((github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') && 'deep') || ((github.event_name == 'push' && github.ref == 'refs/heads/fix/beach-depth-shadows-0410') && 'deep') || (github.event_name == 'schedule' && 'complete') || (github.event_name == 'push' && 'complete') || 'quick' }}"),'Manual runs default to Quick, nightly and ordinary scoped pushes to Complete, the coast candidate to Deep and Sunday runs to Deep.');
 assert.match(workflow,/git fetch --no-tags origin "\$BASE_REF"/);
+assert.ok(workflow.includes('ln -s "$GITHUB_WORKSPACE/.asset-cache" "$RUNNER_TEMP/hrafn-before-source/.asset-cache"'),'The baseline build must reuse the verified asset cache.');
 assert.match(workflow,/git rev-parse "\$GITHUB_SHA\^"/);
 assert.match(workflow,/for attempt in \$\(seq 1 32\); do/);
 assert.match(workflow,/CANDIDATE_VERSION=/);
