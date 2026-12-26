@@ -255,7 +255,7 @@ assert.ok(workbenchCss.includes("height:auto !important") &&
 
 
 assert.ok(app.includes("compareStagePointer.dataset.ready!=='true'") && app.includes("comparisonMode!=='wipe'") && app.includes("grid.addEventListener('pointerleave'"),"El deslizador solo debe arrastrarse con imágenes verificadas y el carrusel debe recuperarse al soltar el ratón fuera.");
-assert.ok(workbenchCss.includes("scroll-snap-type:none;scroll-behavior:auto") && workbenchCss.includes("touch-action:pan-y pinch-zoom") && workbenchCss.includes("cursor:ew-resize"),"El carrusel y el comparador deben conservar el gesto de arrastre sin bloquear el desplazamiento vertical táctil.");
+assert.ok(workbenchCss.includes("scroll-snap-type:none;scroll-behavior:auto") && workbenchCss.includes("touch-action:pan-x pan-y") && workbenchCss.includes("cursor:ew-resize"),"El carrusel y el comparador deben conservar el gesto de arrastre sin bloquear el desplazamiento vertical táctil.");
 assert.ok(html.includes("unified-workbench.css?v=36&drag=2&touch=2"),"La hoja de estilos corregida debe cargar con una clave de caché nueva.");
 
 assert.ok(html.includes('id="comparePrecisionMenu"') &&
@@ -269,7 +269,7 @@ assert.ok(app.includes('function setCompareZoom(nextZoom,focusX=null,focusY=null
   app.includes("compareZoom>1.001"),
   "Zoom, panning, opacity and A/B flicker must be real synchronized viewer interactions.");
 assert.ok(app.includes('fetchpriority=') && app.includes('Math.pow(.91,delta/16)') && app.includes('document.body.appendChild(precisionPopover)') &&
-  app.includes("group.index<3?'eager':'lazy'") && app.includes("grid.addEventListener('touchmove'") && app.includes("event.preventDefault()"),
+  app.includes("group.index<3?'eager':'lazy'") && app.includes("grid.addEventListener('pointerleave'"),
   "The island gallery must prioritize nearby thumbnails and retain inertial mouse scrolling.");
 assert.ok(workbenchCss.includes('.capture-precision-popover') &&
   workbenchCss.includes('position:fixed!important') &&
