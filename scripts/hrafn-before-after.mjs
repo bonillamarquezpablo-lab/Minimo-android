@@ -119,7 +119,23 @@ async function buildComparisonShots(page) {
   const shots=[];
   const zones=[];
   for(const request of expanded.zones){
-    const zone={...request.zone,focus:'terrain',angles:[45],times:[6],tides:['natural'],includeOverview:false,includeTopDown:false};
+    const zone={...request.zone,focus:'coast',angles:[45],times:[6],tides:['natural'],includeOverview:false,includeTopDown:false};
+    if(Number.isInteger(zone.islandIndex)&&!zone.absolute){
+      const island=runtime.islands[zone.islandIndex];
+      const islandRadius=Number(island?.r);
+      if(!Number.isFinite(islandRadius)||islandRadius<=0)throw new Error('No hay radio válido para encuadrar la costa de '+request.id+'.');
+      // Put the target on the sandy shoreline and the camera just offshore,
+      // looking back across the wet/dry sand, foam and shallow-water band.
+      const shoreRadius=Math.max(4,islandRadius*.90),shoreAngle=Math.PI/4;
+      zone.center={
+        x:Number((Math.sin(shoreAngle)*shoreRadius).toFixed(3)),
+        y:Number(zone.center?.y)||2.2,
+        z:Number((Math.cos(shoreAngle)*shoreRadius).toFixed(3))
+      };
+      zone.radiusMeters=12;
+      zone.cameraDistanceMeters=8;
+      zone.label=(zone.label||request.label||request.id)+' — costa';
+    }
     const zoneRecord={id:request.id,label:zone.label||request.label||request.id,islandIndex:zone.islandIndex??null,phases:[]};
     for(const phase of phases){
       const phaseRequest={...request,id:request.id+'-'+phase.id,zone:{...zone,times:[phase.hour]}};
