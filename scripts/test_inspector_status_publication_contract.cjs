@@ -110,8 +110,9 @@ assert.match(dashboard,/function publicationSaving\(run=activeRun\)/);
 assert.match(dashboard,/GUARDANDO CAPTURAS EN EL HISTORIAL/);
 assert.match(dashboard,/El Centro está guardando las imágenes verificadas/);
 
-const captureReviewPublisherStep=workflow.split('- name: Publish final inspection manifest and verified capture gallery')[1]?.split(/^\\s{6}- name:/m)[0]||'';
-const autonomousAgentStep=workflow.split('- name: Run autonomous specialist NPCs')[1]?.split(/^\\s{6}- name:/m)[0]||'';
+const nextWorkflowStep=String.fromCharCode(10)+'      - name:';
+const captureReviewPublisherStep=workflow.split('- name: Publish final inspection manifest and verified capture gallery')[1]?.split(nextWorkflowStep)[0]||'';
+const autonomousAgentStep=workflow.split('- name: Run autonomous specialist NPCs')[1]?.split(nextWorkflowStep)[0]||'';
 assert.ok(captureReviewPublisherStep.includes('INSPECTOR_CAPTURE_REVIEW_ID: ELSN-ISLA1-06404-06409-R01') &&
           captureReviewPublisherStep.includes('INSPECTOR_CAPTURE_REVIEW_TITLE: Arena V4 + cielo, estrellas y contraste'),
   'The R01 review identity must be passed to the actual verified-capture publisher, not to an unrelated workflow step.');
