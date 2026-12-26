@@ -9,14 +9,15 @@ const hrafn=fs.readFileSync('.github/workflows/hrafn-geometry-measurements.yml',
 const validate=fs.readFileSync('.github/workflows/validate-pr.yml','utf8');
 const deploy=fs.readFileSync('.github/workflows/deploy-pages.yml','utf8');
 const statusPublisher=fs.readFileSync('scripts/publish-inspector-status.mjs','utf8');
-assert.match(workflow,/cancel-in-progress: false/);
-assert.match(workflow,/Manual runs are isolated by selected branch and exact commit/);
-assert.match(workflow,/group: scene-capture-s26-graphics-.*github\.sha/);
+assert.match(workflow,/cancel-in-progress: true/);
+assert.match(workflow,/One active Inspector per branch prevents parallel writes colliding in shared capture history/);
+assert.match(workflow,/group: scene-capture-s26-graphics-.*github\.event\.pull_request\.number \|\| github\.ref/);
 assert.match(workflow,/workflow_dispatch:/);
 assert.ok(workflow.includes("CAPTURE_AB_ONLY: \${{ (github.event_name == 'push' && github.ref == 'refs/heads/fix/beach-depth-shadows-0410') && '1' || '0' }}"),'Only the isolated coast candidate may skip general Inspector phases.');
 assert.ok(workflow.includes("HRAFN_CAPTURE_ISLANDS: \${{ (github.event_name == 'push' && github.ref == 'refs/heads/fix/beach-depth-shadows-0410') && '1' || '' }}"),'The candidate A/B run must be scoped to Island 1.');
 assert.ok(rs.includes("const CAPTURE_AB_ONLY=process.env.CAPTURE_AB_ONLY==='1'")&&rs.includes("Ejecución aislada: solo A/B costero"),'The special candidate run must retain only A/B and its report while normal Inspector levels remain unchanged.');
 assert.ok(hrafnCapture.includes("process.env.HRAFN_CAPTURE_ISLANDS||''")&&hrafnCapture.includes('const selectedZones=requestedIslands.size'),'The coastal A/B script must be able to restrict shots to selected islands.');
+assert.ok(hrafnCapture.includes('expanded.zones.filter(zone=>zone.absolute!==true&&Number.isInteger(zone.islandIndex)&&requestedIslands.has(zone.islandIndex))')&&!hrafnCapture.includes('request.zone?.islandIndex'),'The normalized capture planner exposes islandIndex at the top level; Island 1 maps to zero-based index 0.');
 const unifiedInspectorStep=workflow.indexOf('node scripts/run-unified-inspector.mjs');
 const statusPublisherStep=workflow.indexOf('node scripts/publish-inspector-status.mjs');
 assert.ok(unifiedInspectorStep>=0&&statusPublisherStep>unifiedInspectorStep,'The complete A/B publisher must run after the unified Inspector has written its comparison manifest.');
