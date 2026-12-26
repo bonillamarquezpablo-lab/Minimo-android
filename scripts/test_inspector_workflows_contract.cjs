@@ -24,6 +24,7 @@ assert.ok(unifiedInspectorStep>=0&&statusPublisherStep>unifiedInspectorStep,'The
 const publisherBlock=workflow.slice(statusPublisherStep-320,statusPublisherStep+120);
 assert.match(publisherBlock,/INSPECTOR_GITHUB_TOKEN: \$\{\{ github\.token \}\}/,'The automatic Inspector publisher needs the workflow write token.');
 assert.match(publisherBlock,/INSPECTOR_STATUS_BRANCH: inspector-status/,'The comparison must be published to the branch consumed by the Inspector Center.');
+assert.match(publisherBlock,/if: success\(\) && hashFiles\('artifacts\/unified-inspector\/manifest\.json'\) != ''/,'Cancelled or failed capture runs must not publish incomplete comparison galleries.');
 for(const token of ['publishComparisonPreviews','buildPublishedComparisonIndex','comparison-catalog.json','phasePreviews','cameraVerified']) {
   assert.ok(statusPublisher.includes(token),'The status publisher must publish verified per-phase A/B imagery and the catalog: '+token);
 }
