@@ -521,8 +521,8 @@ async function bootGame(label, url) {
     }
     return trace.samples;
   });
-  const inspectionVisualProfile = await enableInspectionVisualQuality(page,label);
   const performance = await sampleGraphicsPerformance(page, label, startupHeapTrace);
+  const inspectionVisualProfile = await enableInspectionVisualQuality(page,label);
   manifest.builds[label] = {
     url,
     build: readiness.build,
