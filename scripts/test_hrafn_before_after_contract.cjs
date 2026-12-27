@@ -115,17 +115,21 @@ assert.match(app,/setCompareImageFrame/);
 assert.match(app,/compareZone/);
 assert.match(app,/width='400%'/);
 const performanceSamplingPosition=capture.indexOf('const performance = await sampleGraphicsPerformance(page, label, startupHeapTrace);');
-const visualCaptureProfilePosition=capture.indexOf('const inspectionVisualProfile = await enableInspectionVisualQuality(page,label);');
+const visualCaptureProfilePosition=capture.indexOf("const inspectionVisualProfile = captureVisualProfileMode==='high-depth'");
+assert.ok(capture.includes("const captureVisualProfileMode=(process.env.HRAFN_CAPTURE_VISUAL_PROFILE||'native').trim().toLowerCase()") &&
+  capture.includes("if(!['native','high-depth'].includes(captureVisualProfileMode))"),
+  'The A/B capture must default to native runtime lighting and validate an explicit high-depth opt-in.');
 assert.ok(performanceSamplingPosition>=0&&visualCaptureProfilePosition>performanceSamplingPosition,
-  'Gameplay performance must be sampled before temporary high-depth capture effects are enabled.');
+  'Gameplay performance must be sampled before any optional high-depth capture effects are enabled.');
 assert.ok(capture.includes('async function enableInspectionVisualQuality(page,label)') &&
   capture.includes('new B.SSAO2RenderingPipeline') &&
   capture.includes('new B.CascadedShadowGenerator(2048,atmosphere.sunLight)') &&
   capture.includes('cascaded.numCascades=2') &&
   capture.includes('map.refreshRate=1') &&
+  capture.includes("scope:'native-game-renderer'") &&
   capture.includes('captureVisualProfile: inspectionVisualProfile') &&
   capture.includes("appliedTo:'baseline-and-candidate'"),
-  'Both sides of the A/B must use the same capture-only SSAO and freshly refreshed cascaded shadows.');
+  'The optional high-depth profile must remain available, while the default A/B preserves each build's native render pipeline.');
 assert.ok(report.includes('format="PNG"') && report.includes('compress_level=6') && !report.includes('quality=90'),
   'Per-phase full-resolution captures must be retained as lossless PNG rather than JPEG.');
 assert.ok(publisher.includes("89504e470d0a1a0a") &&
