@@ -2,11 +2,11 @@
   "schema": 1,
   "project": "EL SIN NOMBRE",
   "kind": "autonomous-specialist-agent-report",
-  "generatedAt": "2026-12-27T05:18:30.256Z",
+  "generatedAt": "2026-12-27T05:29:38.926Z",
   "run": {
-    "id": "52059832363",
-    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/52059832363",
-    "commit": "25c6fcb30023b59e55611ac7549fd5589a9982ea",
+    "id": "52061064795",
+    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/52061064795",
+    "commit": "d0663e01efdbb3746ed76fe7d3fa37f41d382b9c",
     "ref": "refs/heads/fix/beach-depth-shadows-0410"
   },
   "summary": {
@@ -56,7 +56,7 @@
         {
           "status": "measured",
           "metric": "afterFps",
-          "value": 1,
+          "value": 0,
           "unit": "fps",
           "evidence": "Hrafn before/after report"
         },
@@ -133,14 +133,14 @@
           "status": "failed-phase",
           "phase": "Referencias costeras, agua, visibilidad y capturas de entorno",
           "result": "failed",
-          "durationMs": 56089,
+          "durationMs": 70664,
           "error": "exit=1 signal=none"
         },
         {
           "status": "failed-phase",
           "phase": "Lámina de referencias costeras",
           "result": "failed",
-          "durationMs": 37,
+          "durationMs": 36,
           "error": "exit=1 signal=none"
         }
       ],
