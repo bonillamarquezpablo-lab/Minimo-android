@@ -11,9 +11,11 @@ assert.ok(app.includes("const CAPTURE_BRANCH='feat/arena-cinematic-06409'") && a
   'The 24-pair capture action must compare the exact 0.6.409 candidate against installed main 0.6.404.');
 assert.ok(app.includes('capture_island_coast_closeup_24:true') && app.includes('before_ref:CAPTURE_24_BASELINE'),
   'The Inspector button must dispatch the 24-pair Island 1 run against the exact baseline.');
-const inspectorShortcut=(manifest.shortcuts||[]).find(item=>item.url==='./inspector/');
-assert.ok(inspectorShortcut && manifest.scope==='./' && manifest.display==='fullscreen',
-  'The installed EL SIN NOMBRE PWA must expose an in-scope full-screen Inspector shortcut.');
+const pwaScope='https://bonillamarquezpablo-lab.github.io/Minimo-android/';
+const inspectorShortcut=(manifest.shortcuts||[]).find(item=>item.url===pwaScope+'inspector/');
+assert.ok(inspectorShortcut && manifest.id===pwaScope && manifest.start_url===pwaScope &&
+  manifest.scope===pwaScope && manifest.display==='fullscreen',
+  'The installed EL SIN NOMBRE PWA must expose an explicit canonical in-scope full-screen Inspector shortcut.');
 const scopeMatch=app.match(/const allowedLatestScopes=\[([^\]]+)\]/);
 assert.ok(scopeMatch,'The Inspector must explicitly validate supported latest-capture scopes.');
 const uiScopes=[...scopeMatch[1].matchAll(/'([^']+)'/g)].map(match=>match[1]);
