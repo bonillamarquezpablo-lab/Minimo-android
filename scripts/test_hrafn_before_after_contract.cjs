@@ -66,7 +66,7 @@ assert.ok(capture.includes("typeof api.stop!=='function'||typeof api.render!=='f
 const standardCaptureBody=capture.slice(capture.indexOf('async function captureZoneFrame'),capture.indexOf('async function captureBeachLayerDiagnostics'));
 assert.equal(standardCaptureBody.split('api.render();').length-1,1,'Each standard A/B image must request exactly one explicit scene render.');
 assert.ok(capture.includes("async function captureBeachLayerDiagnostics(page, shot, phase, label)") &&
-  capture.includes("const modes = ['sand-only','no-shadow-receiver','no-terrain','no-submerged-sand','no-water','no-foam']") &&
+  capture.includes("const modes = ['sand-only','no-shadow-receiver','no-terrain','no-submerged-sand','no-water','no-foam','no-footprints','no-trails']") &&
   capture.includes("api.setBeachDiagnosticLayers('restore')") &&
   capture.includes("manifest.beachLayerDiagnostics=await captureBeachLayerDiagnostics"),
   'The candidate A/B must capture reversible beach-layer isolation frames and restore all visibility states afterward.');
