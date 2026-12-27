@@ -15197,6 +15197,7 @@ function update(dt){
   }
   function auditBeachRenderingConfiguration(){
    const index=activeBeachIslandIndex,layer=livingBeachLayers[index]||null,shoreFoundation=shoreFoundationMeshes[index]||null;
+   const work=GroundDynamics.counts();
    if(!layer)return {schema:1,available:false,islandIndex:index};
    const texture=layer.coastalStateTexture,material=layer.material,shadowMaterial=layer.shadowMaterial,shadowReceiver=layer.shadowReceiver;
    const size=texture&&typeof texture.getSize==='function'?texture.getSize():null;
@@ -15291,9 +15292,9 @@ function update(dt){
      wash:activeFoam?inspectPolarSeam(activeFoam.washPositions,activeFoam.washNormals,activeFoam.washRows,activeFoam.segments,activeFoam.cols):{available:false}
     },
     performance:{
-     workBudgetMs:GroundDynamics.counts().beachWorkBudgetMs,
-      cellBudgetMs:GroundDynamics.counts().beachWorkBudgetMs*.68,
-     lastUpdateMs:beachUpdateLastMs,lastSliceMs:beachWorkLastSliceMs,maxSliceMs:beachWorkMaxSliceMs,
+     workBudgetMs:work.beachWorkBudgetMs,
+     cellBudgetMs:work.beachWorkBudgetMs*.68,
+     lastUpdateMs:beachUpdateLastMs,lastSliceMs:work.beachWorkLastSliceMs,maxSliceMs:work.beachWorkMaxSliceMs,
      updateP95Ms:p95,textureUploads:beachStateTextureUploads,
      cellsLast:beachUpdateCellsLast,cellsTotal:beachUpdateCellsTotal
     }
