@@ -14542,7 +14542,9 @@ function update(dt){
 
  // La fauna es contenido ambiental opcional: no debe retener el arranque de la campaña.
  // Su carga se programa después de publicar worldReady y de mostrar el selector.
- if(window.__elSinNombreBackgroundModelTasks){
+ // Las sesiones coastref mantienen el estado skipped-coastal-reference para no contaminar
+ // las capturas de playa con imports de GLB de animales.
+ if(window.__elSinNombreBackgroundModelTasks&&!coastalReferenceMode){
   window.__elSinNombreBackgroundModelTasks.fauna='queued-after-entry';
  }
  // La estimación GPU/RAM inspecciona el conjunto completo de mallas y texturas.
