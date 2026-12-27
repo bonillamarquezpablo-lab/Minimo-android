@@ -23,6 +23,9 @@ assert.ok(optionalFiles.includes("./guest.html") && optionalFiles.includes("./ic
   "Guest entry points and the decorative icon must remain isolated as optional resources.");
 for (const file of [
   "./index.html",
+  "./manifest.webmanifest",
+  "./icon-192.png",
+  "./icon-512.png",
   "./assets/runtime/el-sin-nombre-runtime-__ELSN_GAME_VERSION__.js",
   "./assets/vendor/babylon.js",
   "./assets/vendor/babylonjs.loaders.min.js",
