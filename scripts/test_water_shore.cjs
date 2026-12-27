@@ -50,6 +50,7 @@ assert.match(html,/const breakerTravel=\.24\*Math\.sin\(oceanTime\*1\.08/,"The b
 assert.match(html,/retreatResidue=new Float32Array\(segments\+1\),backwashVelocity=new Float32Array\(segments\+1\)/,"Each shoreline segment must track its backwash velocity.");
 assert.match(html,/const measuredBackwashVelocity=Number\.isFinite\(previousShore\)\?retreat\/Math\.max\(\.001,foamElapsed\):0/,"Backwash must be measured from seaward shoreline movement per second.");
 assert.match(html,/const shorelineBandFade=smooth01\(\(radialOffsetFromShore\+1\.50\)\/\.18\)\*\(1-smooth01\(\(radialOffsetFromShore-\.58\)\/\.22\)\)/,"Visible foam must fade at the shoreline-band edge.");
+assert.ok(html.includes('foam.foamCenter[col]=Math.max(shoreline-.35,Math.min(shoreline-.10,foam.foamCenter[col]));'),"The moving foam centre must be clamped to the current shoreline on both ebb and flood so stale vertices cannot drift offshore.");
 assert.match(html,/const trailingFoam=residual\*washTrailingProfile\[vertex\]\*\(\.18\+\.30\*backwashStrength\)\*exposedSandContact/,"Backwash strength must control exposed-sand residual foam.");
 assert.match(html,/physicalBackwashVelocity:\{implemented:true,unit:'m\/s'/,"The coast must report measured backwash speed in metres per second.");
 assert.ok(html.includes("NorseBeachState.closePolarMeshSeam({positions:waveBodyPositions,normals:waveBodyNormals") &&
