@@ -54,6 +54,14 @@ on:
         required: false
         type: boolean
         default: false
+      capture_visual_profile:
+        description: 'Por defecto conserva las sombras e iluminación reales de cada versión. high-depth activa SSAO/CSM solo para diagnóstico.'
+        required: false
+        type: choice
+        options:
+          - native
+          - high-depth
+        default: native
       before_ref:
         description: 'Rama o etiqueta que sirve como ANTES de la comparación visual.'
         required: false
@@ -262,6 +270,7 @@ jobs:
           INSPECTOR_STATUS_BRANCH: inspector-status
           CAPTURE_AB_ONLY: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/fix/beach-depth-shadows-0410') && '1' || '0' }}
           HRAFN_CAPTURE_ISLANDS: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/fix/beach-depth-shadows-0410') && '1' || '' }}
+          HRAFN_CAPTURE_VISUAL_PROFILE: ${{ (github.event_name == 'workflow_dispatch' && inputs.capture_visual_profile) || 'native' }}
         run: |
           if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && [ -n "$CAPTURE_PLAN_INPUT" ]; then
             export CAPTURE_PLAN_JSON="$CAPTURE_PLAN_INPUT"
