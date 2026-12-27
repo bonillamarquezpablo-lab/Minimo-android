@@ -111,7 +111,7 @@ assert.ok(css.includes(".topbar .guide-fab{display:none!important}"),"The old lo
 
 assert.ok(css.includes("grid-template-columns:minmax(0,1fr) minmax(300px,340px)!important") && css.includes(".capture-side-controls{\n    grid-column:2!important;grid-row:2!important"),"Desktop Inspector must place the complete control rail beside the comparison image.");
 assert.ok(css.includes(".capture-island-gallery{\n    grid-column:1/-1!important;grid-row:3!important") && css.includes("display:block!important;width:100%!important"),"The island photo carousel must remain below the comparison across the full width.");
-assert.ok(css.includes("width:min(100%,117.3333dvh,1200px)!important") && css.includes("max-height:66dvh!important") && css.includes("object-fit:cover!important"),"The comparison capture must use the available DeX screen area without letterboxing.");
+assert.ok(css.includes("object-fit:contain!important") && css.lastIndexOf("object-fit:contain!important")>css.lastIndexOf("object-fit:cover!important") && css.includes("aspect-ratio:var(--capture-image-ratio,1.777778)!important"),"The DeX comparison must preserve the complete original capture instead of cropping a 16:9 slice.");
 const sideRailStart=html.indexOf('<aside class="capture-side-controls"');
 const sideRailEnd=html.indexOf("</aside>",sideRailStart);
 assert.ok(sideRailStart>=0&&sideRailEnd>sideRailStart,"The comparison must have one dedicated right-hand control rail.");
