@@ -140,7 +140,7 @@ assert.ok(report.includes("pixel_change_threshold = 12") &&
   report.includes("pixelChangeThreshold"),
   'The headline change ratio must ignore tiny per-pixel shifts while retaining the raw ratio for audit.');
 assert.ok(report.includes("Δ ≥ 12/255") &&
-  report.includes("Each build preserves its own native runtime lighting and shadow pipeline"),
+  report.includes("Cada build conserva su propio renderizador nativo"),
   'The report must explain the visible-change threshold and whether the native or optional high-depth profile was used.');
 assert.ok(workflow.includes("capture_visual_profile:") &&
   workflow.includes("default: native") &&
