@@ -4105,8 +4105,13 @@ void main(void){
   material.setFloat('beachTime',0);material.setFloat('shoreFoamStrength',.82);material.setFloat('drySandStrength',1);material.setFloat('wetSandStrength',1);material.setFloat('shorelineSmoothness',1);material.setFloat('beachSolarEnergy',1);
   material.setVector3('cameraPos',scene.activeCamera&&scene.activeCamera.position?scene.activeCamera.position:v(0,6,0));material.setVector3('beachLightDir',sun&&sun.direction?sun.direction.scale(-1):v(-.36,.90,.25));
   material.backFaceCulling=true;material.alpha=1;material.transparencyMode=B.Material.MATERIAL_ALPHATESTANDBLEND;material.disableDepthWrite=false;
+  // LivingCoastalSand intentionally shares the rendered heightfield surface. Bias its
+  // raster depth slightly toward the camera instead of lifting vertices and opening an
+  // artificial ledge at the wet/dry shoreline.
+  material.zOffset=0;
+  material.zOffsetUnits=-1;
   mesh.material=material;mesh.isPickable=false;mesh.receiveShadows=false;mesh.castShadows=false;mesh.hasVertexAlpha=true;
-  mesh.metadata=Object.assign({},mesh.metadata||{},{livingBeachSurface:true,islandIndex:index,wetnessSimulation:true,coastalStateMap:true,shaderFoamLace:true,polarSeamNormalsSmoothed:true,polarSeamMaxPositionGap,polarSeamMaxPositionGapBeforeRepair:polarSeam.maxPositionGapBeforeRepairMeters,polarSeamMaxNormalDelta,coastalMeshRows:rows,coastalMeshColumns:cols,coastalMeshRadialStepMeters:radialStepMeters,coastalDynamicNormalRefreshes:0,coastalDynamicNormalRefreshLastMs:0,coastalDynamicNormalRefreshMaxMs:0});
+  mesh.metadata=Object.assign({},mesh.metadata||{},{livingBeachSurface:true,islandIndex:index,wetnessSimulation:true,coastalStateMap:true,shaderFoamLace:true,polarSeamNormalsSmoothed:true,polarSeamMaxPositionGap,polarSeamMaxPositionGapBeforeRepair:polarSeam.maxPositionGapBeforeRepairMeters,polarSeamMaxNormalDelta,coastalMeshRows:rows,coastalMeshColumns:cols,coastalMeshRadialStepMeters:radialStepMeters,coastalDynamicNormalRefreshes:0,coastalDynamicNormalRefreshLastMs:0,coastalDynamicNormalRefreshMaxMs:0,coastalSandDepthBiasUnits:-1});
   // Visual acceptance gate: verify real sun shadows over the live wet/dry beach surface.
   // ShaderMaterial is intentionally custom and does not inherit Babylon's light/shadow
   // includes. Add one native shadow-only receiver over the active coast mesh so trees,
@@ -15232,6 +15237,11 @@ function update(dt){
      seamMaxNormalDelta:Number(layer.normalSeamMaxNormalDelta)||0,
      seamMaxPositionGapMeters:Number(layer.normalSeamMaxPositionGap)||0,
      pending:layer.normalRefreshPending===true
+    },
+    sandDepthBias:{
+     zOffset:Number(layer.material?.zOffset)||0,
+     zOffsetUnits:Number(layer.material?.zOffsetUnits)||0,
+     worldSpaceLiftMeters:0
     },
     angularSeam:{maxPositionGapMeters:maxSeamPositionGap,maxNormalDelta:maxSeamNormalDelta,positionsContinuous:maxSeamPositionGap<=.0001,normalsContinuous:maxSeamNormalDelta<=.00001},
     stateTexture:{
