@@ -12,6 +12,8 @@ assert.ok(html.includes("const allowed=['restore','all','sand-only','no-shadow-r
   html.includes("mode==='no-submerged-sand'"),
   'Beach layer isolation must target only the active island and separate its hidden shore foundation, heightfield, seabed, shadow, water, foam and footprints.');
 assert.ok(html.includes('function auditBeachRenderingConfiguration()'));
+assert.ok(html.includes('shoreFoundation:{') && html.includes('visible:shoreFoundation?.isVisible===true') && html.includes('minimumWorldY:shoreFoundation?.getBoundingInfo?.()?.boundingBox?.minimumWorld?.y??null'),
+  'The runtime beach audit must report the hidden island shore foundation bounds and visibility.');
 assert.ok(html.includes('polarSeams:{') &&
   html.includes("foam:activeFoam?inspectPolarSeam") &&
   html.includes("breaker:activeFoam?inspectPolarSeam") &&
