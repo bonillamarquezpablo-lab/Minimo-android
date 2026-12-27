@@ -78,7 +78,7 @@ Reglas:
 - Mantener un único receptor adicional para la isla activa.
 - El receptor no debe proyectar sombras ni crear colisiones.
 - El material receptor debe ser de una sola cara (`backFaceCulling = true`).
-- La superficie visible `LivingCoastalSand` comparte altura con `IslandHeightfield`; su `ShaderMaterial` usa `zOffsetUnits = -1` para resolver el empate de profundidad en el rasterizador, sin mover vértices ni abrir un escalón en la orilla.
+- La superficie visible `LivingCoastalSand` sigue la altura triangulada de `IslandHeightfield` con una separación física de contacto de 18 mm (`+0.018` m); su `ShaderMaterial` añade `zOffsetUnits = -1` como protección adicional de profundidad en vistas lejanas. No se debe aumentar la separación física para tapar un artefacto ni abrir un escalón en la orilla.
 - El receptor `shadowOnly` comparte la geometría de arena, pero usa `zOffsetUnits = -2` frente al `-1` de la arena visible. Ese paso adicional de sesgo de rasterización separa las superficies coplanares en el búfer de profundidad; no elevar físicamente ninguna de las dos mallas.
 - El Inspector registra ambos sesgos por separado (`sandDepthBias` y `shadowReceiver`) para distinguir un z-fighting de superficie de un artefacto del mapa de sombras.
 - El receptor y su material deben liberarse cuando se reconstruya o retire la capa.
