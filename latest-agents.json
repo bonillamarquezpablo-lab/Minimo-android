@@ -2,25 +2,27 @@
   "schema": 1,
   "project": "EL SIN NOMBRE",
   "kind": "autonomous-specialist-agent-report",
-  "generatedAt": "2026-12-27T03:17:16.296Z",
+  "generatedAt": "2026-12-27T03:18:28.004Z",
   "run": {
-    "id": "52048222213",
-    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/52048222213",
-    "commit": "0285f44bb4120e3cff50814a0187978b07407cf6",
+    "id": "52049508944",
+    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/52049508944",
+    "commit": "aaacb83287d9731a7f6341a7656e3b5dc7f5e438",
     "ref": "refs/heads/fix/beach-depth-shadows-0410"
   },
   "summary": {
-    "inspectionLevel": "deep",
-    "phases": 12,
+    "inspectionLevel": null,
+    "phases": 0,
     "passed": 0,
-    "failed": 3,
-    "skipped": 9,
+    "failed": 0,
+    "skipped": 0,
     "unknown": 0,
     "evidenceMissing": [
+      "artifacts/unified-inspector/manifest.json",
       "artifacts/player-startup/manifest.json",
       "artifacts/texture-readiness-smoke/manifest.json",
       "artifacts/structure-grounding/manifest.json",
-      "artifacts/custom-scene-captures/manifest.json"
+      "artifacts/custom-scene-captures/manifest.json",
+      "artifacts/hrafn-before-after/manifest.json"
     ],
     "faunaVerdict": null,
     "faunaFailures": 0,
@@ -51,23 +53,8 @@
         "draw calls",
         "startup"
       ],
-      "status": "evidence-found",
-      "findings": [
-        {
-          "status": "measured",
-          "metric": "afterFps",
-          "value": 1,
-          "unit": "fps",
-          "evidence": "Hrafn before/after report"
-        },
-        {
-          "status": "compared",
-          "metric": "fpsDeltaPercent",
-          "value": 0,
-          "unit": "%",
-          "evidence": "Same-run before/after comparison"
-        }
-      ],
+      "status": "insufficient-data",
+      "findings": [],
       "guardrail": "Never recommend lowering visual quality or removing gameplay systems as a first-line fix."
     },
     {
@@ -122,58 +109,12 @@
         "artifacts",
         "regression gates"
       ],
-      "status": "issues-found",
-      "findings": [
-        {
-          "status": "failed-phase",
-          "phase": "Comparación gráfica móvil S26 Ultra ANTES/DESPUÉS + FPS — cuatro fases horarias",
-          "result": "failed",
-          "durationMs": 585394,
-          "error": "exit=1 signal=none"
-        },
-        {
-          "status": "failed-phase",
-          "phase": "Informe visual ANTES/DESPUÉS y mapas de diferencias",
-          "result": "failed",
-          "durationMs": 52,
-          "error": "exit=1 signal=none"
-        },
-        {
-          "status": "failed-phase",
-          "phase": "Guardar capturas en el historial del Inspector",
-          "result": "failed",
-          "durationMs": 0,
-          "error": "La captura A/B terminó con errores: page.evaluate: ReferenceError: BEACH_NORMAL_REBUILD_THRESHOLD_METERS is not defined\n    at auditBeachRenderingConfiguration (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.409.js:17598:22)\n    at Object.beachRenderingAudit (http://127.0.0.1:417"
-        }
-      ],
+      "status": "no-run-data",
+      "findings": [],
       "guardrail": "Skipped phases are not passes. Missing test evidence never counts as a successful validation."
     }
   ],
   "tasks": [
-    {
-      "id": "investigate-scripts-hrafn-before-after-mjs",
-      "priority": "P1",
-      "owner": "npc-validation",
-      "title": "Investigar fase fallida: Comparación gráfica móvil S26 Ultra ANTES/DESPUÉS + FPS — cuatro fases horarias",
-      "evidence": "exit=1 signal=none",
-      "nextAction": "Reproducir la fase aislada, revisar sus logs y añadir una prueba de regresión antes de modificar el juego."
-    },
-    {
-      "id": "investigate-scripts-create-hrafn-ab-report-py",
-      "priority": "P1",
-      "owner": "npc-validation",
-      "title": "Investigar fase fallida: Informe visual ANTES/DESPUÉS y mapas de diferencias",
-      "evidence": "exit=1 signal=none",
-      "nextAction": "Reproducir la fase aislada, revisar sus logs y añadir una prueba de regresión antes de modificar el juego."
-    },
-    {
-      "id": "investigate-github-contents-api",
-      "priority": "P1",
-      "owner": "npc-validation",
-      "title": "Investigar fase fallida: Guardar capturas en el historial del Inspector",
-      "evidence": "La captura A/B terminó con errores: page.evaluate: ReferenceError: BEACH_NORMAL_REBUILD_THRESHOLD_METERS is not defined\n    at auditBeachRenderingConfiguration (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.409.js:17598:22)\n    at Object.beachRenderingAudit (http://127.0.0.1:417",
-      "nextAction": "Reproducir la fase aislada, revisar sus logs y añadir una prueba de regresión antes de modificar el juego."
-    },
     {
       "id": "collect-warrior-visual-evidence",
       "priority": "P2",
@@ -181,6 +122,14 @@
       "title": "Recoger evidencia visual de todos los guerreros y aldeanos cercanos",
       "evidence": "El informe de sesión no incluye getGameNpcVisualDiagnostics.",
       "nextAction": "Ejecutar la inspección bajo demanda y conservar la imagen de la cámara del juego junto al inventario de cuerpos, mallas y animaciones."
+    },
+    {
+      "id": "collect-performance-evidence",
+      "priority": "P2",
+      "owner": "npc-performance",
+      "title": "Completar evidencia de rendimiento comparable",
+      "evidence": "No se ha localizado una métrica FPS válida en el manifiesto Hrafn.",
+      "nextAction": "Comprobar el contrato del perfilador y mantener separados los resultados emulados de los obtenidos en Adreno."
     },
     {
       "id": "collect-visual-evidence",
