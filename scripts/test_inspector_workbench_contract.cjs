@@ -100,7 +100,7 @@ assert.ok(html.includes('<link rel="manifest" href="../manifest.webmanifest">'),
 assert.ok(pwaManifest.shortcuts.some(shortcut=>shortcut.name==="Centro de Inspección"&&shortcut.url==="./inspector/"),"The installed app must expose a direct shortcut to the Inspector.");
 assert.ok(!pwaManifest.shortcuts.some(shortcut=>shortcut.name==="Abrir juego"),"Do not add a separate game-launch action to the Inspector correction.");
 assert.ok(pwaManifest.launch_handler?.client_mode==="navigate-existing","Incoming in-scope links must navigate the existing installed app window when supported.");
-assert.ok(pwaManifest.handle_links==="preferred","Android/Chromium must prefer opening shared in-scope Inspector URLs in the installed PWA.");
+assert.ok(!Object.prototype.hasOwnProperty.call(pwaManifest,"handle_links"),"Do not rely on the unsupported handle_links manifest proposal for Android WebAPK routing.");
 const requiredPwaIcons = [
   {src:"./icon-192.png",size:192},
   {src:"./icon-512.png",size:512}
