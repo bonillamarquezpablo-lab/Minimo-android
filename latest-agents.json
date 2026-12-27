@@ -2,12 +2,12 @@
   "schema": 1,
   "project": "EL SIN NOMBRE",
   "kind": "autonomous-specialist-agent-report",
-  "generatedAt": "2026-12-27T05:39:30.670Z",
+  "generatedAt": "2026-12-27T05:39:57.729Z",
   "run": {
-    "id": "52063856341",
-    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/52063856341",
-    "commit": "f8dad36c7058e3c0716e2029915530ba8cc7efe9",
-    "ref": "refs/pull/471/merge"
+    "id": "52063849788",
+    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/52063849788",
+    "commit": "bf40d5d0c31673e2c7d955425fe313bc3e8bbaae",
+    "ref": "refs/heads/fix/beach-depth-shadows-0410"
   },
   "summary": {
     "inspectionLevel": null,
