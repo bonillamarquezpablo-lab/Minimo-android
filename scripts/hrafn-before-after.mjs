@@ -310,7 +310,8 @@ const manifest = {
   builds: {},
   phases: [],
   warnings: [
-    'Pixel differences identify changes; edge energy is an auxiliary sharpness indicator, not a subjective quality verdict.',\n    'Both builds receive the same temporary high-depth capture profile: SSAO and 2-cascade 2048 px shadows; production mobile rendering is untouched.',
+    'Pixel differences identify changes; edge energy is an auxiliary sharpness indicator, not a subjective quality verdict.',
+    'Both builds receive the same temporary high-depth capture profile: SSAO and 2-cascade 2048 px shadows; production mobile rendering is untouched.',
     'Performance values use S26 Ultra capability emulation on SwiftShader; they are not physical Adreno measurements.',
     'Both versions use the same deterministic random seed, menu flow, scene-readiness gate and frozen clock.'
   ]
@@ -520,7 +521,8 @@ async function bootGame(label, url) {
     }
     return trace.samples;
   });
-  const inspectionVisualProfile = await enableInspectionVisualQuality(page,label);\n  const performance = await sampleGraphicsPerformance(page, label, startupHeapTrace);
+  const inspectionVisualProfile = await enableInspectionVisualQuality(page,label);
+  const performance = await sampleGraphicsPerformance(page, label, startupHeapTrace);
   manifest.builds[label] = {
     url,
     build: readiness.build,
@@ -529,7 +531,8 @@ async function bootGame(label, url) {
     worldReady: readiness.worldReady,
     gameRunning: readiness.gameRunning,
     readiness: readiness.readiness,
-    initialClock: readiness.clock,\n    captureVisualProfile: inspectionVisualProfile,
+    initialClock: readiness.clock,
+    captureVisualProfile: inspectionVisualProfile,
     pageErrors: errors,
     consoleErrors
   };
