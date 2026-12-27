@@ -87,6 +87,11 @@ assert.ok(startupCoastWarmup.includes("if(!coastalReferenceMode)")&&
   "Initial coastal stages and waits must be individually timed and diagnosed, with a bounded 8-second deadline and a fail-open recovery path.");
 assert.ok(buildSite.includes('html = html.replace(fauna_scene_marker, startup_coast_warmup_code + "\\n" + fauna_scene_marker, 1)'),
   "Initial coastal warm-up must be inserted before the complete scene/shader readiness barrier.");
+
+assert.ok(buildSite.includes("fauna_ready_guard_marker = \"\"\" if(window.__elSinNombreBackgroundModelTasks&&!coastalReferenceMode){") &&
+  buildSite.includes("fauna_ready_guard_replacement = \"\"\" if(window.__elSinNombreBackgroundModelTasks&&!coastalReferenceMode&&window.__elSinNombreBackgroundModelTasks.fauna!=='ready-before-entry'){"),
+  "The release transform must preserve coastref fauna isolation while guarding the normal game's ready-before-entry roster.");
+
 const coastInsertionAt=buildSite.indexOf("html = html.replace(fauna_scene_marker, startup_coast_warmup_code");
 assert.ok(coastInsertionAt>=0&&buildSite.includes("fauna_status_replacement =")&&
   buildSite.includes("fauna:'loading-before-entry'")&&
