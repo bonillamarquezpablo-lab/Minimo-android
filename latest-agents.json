@@ -2,27 +2,25 @@
   "schema": 1,
   "project": "EL SIN NOMBRE",
   "kind": "autonomous-specialist-agent-report",
-  "generatedAt": "2026-12-27T05:42:41.439Z",
+  "generatedAt": "2026-12-27T05:55:19.003Z",
   "run": {
-    "id": "52064137984",
-    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/52064137984",
-    "commit": "6afc6b994957412009548df51ddfeed9184c4fbb",
+    "id": "52064316626",
+    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/52064316626",
+    "commit": "1c554676be33bc89d4d4fbde4318744ddb8d3fc3",
     "ref": "refs/heads/fix/beach-depth-shadows-0410"
   },
   "summary": {
-    "inspectionLevel": null,
-    "phases": 0,
+    "inspectionLevel": "deep",
+    "phases": 12,
     "passed": 0,
-    "failed": 0,
-    "skipped": 0,
+    "failed": 5,
+    "skipped": 7,
     "unknown": 0,
     "evidenceMissing": [
-      "artifacts/unified-inspector/manifest.json",
       "artifacts/player-startup/manifest.json",
       "artifacts/texture-readiness-smoke/manifest.json",
       "artifacts/structure-grounding/manifest.json",
-      "artifacts/custom-scene-captures/manifest.json",
-      "artifacts/hrafn-before-after/manifest.json"
+      "artifacts/custom-scene-captures/manifest.json"
     ],
     "faunaVerdict": null,
     "faunaFailures": 0,
@@ -53,8 +51,23 @@
         "draw calls",
         "startup"
       ],
-      "status": "insufficient-data",
-      "findings": [],
+      "status": "evidence-found",
+      "findings": [
+        {
+          "status": "measured",
+          "metric": "afterFps",
+          "value": 0,
+          "unit": "fps",
+          "evidence": "Hrafn before/after report"
+        },
+        {
+          "status": "compared",
+          "metric": "fpsDeltaPercent",
+          "value": null,
+          "unit": "%",
+          "evidence": "Same-run before/after comparison"
+        }
+      ],
       "guardrail": "Never recommend lowering visual quality or removing gameplay systems as a first-line fix."
     },
     {
@@ -70,8 +83,13 @@
         "composition",
         "visual regressions"
       ],
-      "status": "insufficient-data",
+      "status": "evidence-collected-review-pending",
       "findings": [
+        {
+          "metric": "coastalCaptures",
+          "value": 0,
+          "unit": "captures"
+        },
         {
           "status": "visual-evidence-missing",
           "message": "No se ha conectado al análisis el manifiesto visual de fauna ni el inventario bajo demanda de guerreros."
@@ -109,12 +127,88 @@
         "artifacts",
         "regression gates"
       ],
-      "status": "no-run-data",
-      "findings": [],
+      "status": "issues-found",
+      "findings": [
+        {
+          "status": "failed-phase",
+          "phase": "Referencias costeras, agua, visibilidad y capturas de entorno",
+          "result": "failed",
+          "durationMs": 74262,
+          "error": "exit=1 signal=none"
+        },
+        {
+          "status": "failed-phase",
+          "phase": "Lámina de referencias costeras",
+          "result": "failed",
+          "durationMs": 42,
+          "error": "exit=1 signal=none"
+        },
+        {
+          "status": "failed-phase",
+          "phase": "Comparación gráfica móvil S26 Ultra ANTES/DESPUÉS + FPS — cuatro fases horarias",
+          "result": "failed",
+          "durationMs": 578525,
+          "error": "exit=1 signal=none"
+        },
+        {
+          "status": "failed-phase",
+          "phase": "Informe visual ANTES/DESPUÉS y mapas de diferencias",
+          "result": "failed",
+          "durationMs": 42,
+          "error": "exit=1 signal=none"
+        },
+        {
+          "status": "failed-phase",
+          "phase": "Guardar capturas en el historial del Inspector",
+          "result": "failed",
+          "durationMs": 0,
+          "error": "La captura A/B terminó con errores: Error: after aislamiento de capas de arena exceeded 90000 ms\n    at Timeout.<anonymous> (file:///home/runner/work/Minimo-android/Minimo-android/scripts/hrafn-before-after.mjs:32:41)\n    at listOnTimeout (node:internal/timers:585:17)\n    at process.processTimer"
+        }
+      ],
       "guardrail": "Skipped phases are not passes. Missing test evidence never counts as a successful validation."
     }
   ],
   "tasks": [
+    {
+      "id": "investigate-scripts-coastal-reference-mjs",
+      "priority": "P1",
+      "owner": "npc-validation",
+      "title": "Investigar fase fallida: Referencias costeras, agua, visibilidad y capturas de entorno",
+      "evidence": "exit=1 signal=none",
+      "nextAction": "Reproducir la fase aislada, revisar sus logs y añadir una prueba de regresión antes de modificar el juego."
+    },
+    {
+      "id": "investigate-scripts-create-coastal-contact-sheet-py",
+      "priority": "P1",
+      "owner": "npc-validation",
+      "title": "Investigar fase fallida: Lámina de referencias costeras",
+      "evidence": "exit=1 signal=none",
+      "nextAction": "Reproducir la fase aislada, revisar sus logs y añadir una prueba de regresión antes de modificar el juego."
+    },
+    {
+      "id": "investigate-scripts-hrafn-before-after-mjs",
+      "priority": "P1",
+      "owner": "npc-validation",
+      "title": "Investigar fase fallida: Comparación gráfica móvil S26 Ultra ANTES/DESPUÉS + FPS — cuatro fases horarias",
+      "evidence": "exit=1 signal=none",
+      "nextAction": "Reproducir la fase aislada, revisar sus logs y añadir una prueba de regresión antes de modificar el juego."
+    },
+    {
+      "id": "investigate-scripts-create-hrafn-ab-report-py",
+      "priority": "P1",
+      "owner": "npc-validation",
+      "title": "Investigar fase fallida: Informe visual ANTES/DESPUÉS y mapas de diferencias",
+      "evidence": "exit=1 signal=none",
+      "nextAction": "Reproducir la fase aislada, revisar sus logs y añadir una prueba de regresión antes de modificar el juego."
+    },
+    {
+      "id": "investigate-github-contents-api",
+      "priority": "P1",
+      "owner": "npc-validation",
+      "title": "Investigar fase fallida: Guardar capturas en el historial del Inspector",
+      "evidence": "La captura A/B terminó con errores: Error: after aislamiento de capas de arena exceeded 90000 ms\n    at Timeout.<anonymous> (file:///home/runner/work/Minimo-android/Minimo-android/scripts/hrafn-before-after.mjs:32:41)\n    at listOnTimeout (node:internal/timers:585:17)\n    at process.processTimer",
+      "nextAction": "Reproducir la fase aislada, revisar sus logs y añadir una prueba de regresión antes de modificar el juego."
+    },
     {
       "id": "collect-warrior-visual-evidence",
       "priority": "P2",
@@ -122,14 +216,6 @@
       "title": "Recoger evidencia visual de todos los guerreros y aldeanos cercanos",
       "evidence": "El informe de sesión no incluye getGameNpcVisualDiagnostics.",
       "nextAction": "Ejecutar la inspección bajo demanda y conservar la imagen de la cámara del juego junto al inventario de cuerpos, mallas y animaciones."
-    },
-    {
-      "id": "collect-performance-evidence",
-      "priority": "P2",
-      "owner": "npc-performance",
-      "title": "Completar evidencia de rendimiento comparable",
-      "evidence": "No se ha localizado una métrica FPS válida en el manifiesto Hrafn.",
-      "nextAction": "Comprobar el contrato del perfilador y mantener separados los resultados emulados de los obtenidos en Adreno."
     },
     {
       "id": "collect-visual-evidence",
