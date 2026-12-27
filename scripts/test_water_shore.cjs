@@ -138,7 +138,8 @@ assert.ok(atmosphere.includes("const desktopGodRays = this.quality === 'high' &&
 assert.ok(html.includes("new B.BackgroundMaterial('LivingBeachShadowOnly_'+index,scene)") &&
  html.includes("shadowMaterial.shadowOnly=true") &&
  html.includes("shadowMaterial.shadowLights=[sun]") &&
- html.includes("shadowMaterial.shadowLevel=.46") &&
+ html.includes("shadowMaterial.shadowLevel=.72") &&
+ html.includes("shadowMaterial.alpha=.24") &&
  html.includes("shadowReceiver=mesh.clone('LivingBeachShadowReceiver_'+index,null,true)") &&
  html.includes("shadowReceiver.receiveShadows=true") &&
  html.includes("shadowMaterial.zOffset=0") &&
