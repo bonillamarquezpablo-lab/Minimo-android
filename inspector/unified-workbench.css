@@ -4194,3 +4194,15 @@ html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativ
   }
 }
 
+
+
+/* Preserve the original capture orientation in the locked Capturas screen. */
+html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-compare-stage{
+  box-sizing:border-box!important;
+  min-height:0!important;
+  max-height:none!important;
+  aspect-ratio:var(--capture-image-ratio,1.777778)!important;
+}
+html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-compare-stage img{
+  object-fit:contain!important;
+}
