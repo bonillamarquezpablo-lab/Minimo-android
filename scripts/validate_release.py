@@ -1452,7 +1452,9 @@ def main() -> None:
     beach_surface_source = index_html[beach_surface_start:beach_surface_end] if beach_surface_start >= 0 and beach_surface_end > beach_surface_start else ""
     if ("island.r*(1.085-coastNoise)" not in beach_source
             or "positions.push(x,livingBeachSurfaceAt(island,index,x,z),z)" not in beach_source
-            or "layer.positions[offset+1]=livingBeachSurfaceAt(layer.island,layer.index,x,z);" not in beach_update_source
+            or "const nextY=livingBeachSurfaceAt(layer.island,layer.index,x,z);" not in beach_update_source
+            or "layer.positions[offset+1]=nextY;" not in beach_update_source
+            or "Math.abs(nextY-layer.normalReferenceY[vertex])>=BEACH_NORMAL_REBUILD_THRESHOLD_METERS" not in beach_update_source
             or "terrain.getHeightAtCoordinates(x,z)" not in beach_surface_source
             or "return terrainHeightOnIsland(island,x,z)+terrainDeformationAt(index,x,z)+.018;" not in beach_surface_source
             or "renderedTerrainSurfaceAt(x,z)" in beach_source
