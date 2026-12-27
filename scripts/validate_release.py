@@ -1517,8 +1517,15 @@ def main() -> None:
         fail("El diagnóstico de resaca debe medir segmentos, cruces, distancia mar adentro, vértices fuera de banda y CPU.")
     if "SAGA DEL NORTE · CAPÍTULO I" not in index_html or f"reportVersion:'79',build:'{EXPECTED_VERSION}'" not in index_html:
         fail("El HUD y los mensajes de runtime deben identificar la versión real del juego.")
-    if "const segments=coastColumns" not in index_html or "rows=isPerformanceMode?13:(isTouchDevice?32:48)" not in index_html:
-        fail("La malla costera debe compartir la resolución proporcional del estado intermareal.")
+    adaptive_beach_tessellation = (
+        "const segments=coastColumns,cols=segments+1;" in index_html
+        and "const beachBandWidthMeters=Math.max(.1,island.r*(1.085-.755))" in index_html
+        and "const targetRadialStepMeters=isPerformanceMode ? .68 : (isTouchDevice ? .42 : .36)" in index_html
+        and "const indexSafeRows=Math.max(2,Math.floor(65535/cols))" in index_html
+        and "const rows=Math.min(31,indexSafeRows,Math.max(minimumRadialRows" in index_html
+    )
+    if not adaptive_beach_tessellation:
+        fail("La malla costera debe usar teselado radial adaptativo submétrico y respetar el límite de índices de 16 bits.")
     if "const isFarLod=options?.far===true;const subdivisions=isFarLod?28:Math.min(360,Math.max(112,Math.ceil(is.r*2/(isTouchDevice?.42:.36))));" not in index_html:
         fail("La costa necesita un heightfield más fino para evitar escalones visibles.")
     if "Math.max(512,Math.min(2048,Math.ceil(Math.PI*2*island.r/.30)))" not in index_html:
