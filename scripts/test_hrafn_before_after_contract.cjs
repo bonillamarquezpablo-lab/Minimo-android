@@ -34,7 +34,7 @@ assert.ok(capture.includes("const islandRadius=Number(island?.r),shoreAngle=Math
 assert.match(capture,/width: 384, height: 832/);
 assert.match(capture,/deviceScaleFactor = 3\.75/);
 assert.match(capture,/targetPhysicalResolution = Object\.freeze\(\{[\s\S]*?width: Math\.round\(viewport\.width \* deviceScaleFactor\),[\s\S]*?height: Math\.round\(viewport\.height \* deviceScaleFactor\)/);
-assert.ok(capture.includes('dimensions.width!==targetPhysicalResolution.width')&&capture.includes('dimensions.height!==targetPhysicalResolution.height')&&capture.includes('targetPhysicalResolution }),'),
+assert.ok(capture.includes('dimensions.width!==targetPhysicalResolution.width')&&capture.includes('dimensions.height!==targetPhysicalResolution.height')&&capture.includes('viewport: { ...viewport, deviceScaleFactor, targetPhysicalResolution },'),
   'Every published image must preserve the complete 1440×3120 emulated S26 Ultra physical framebuffer.');
 assert.match(capture,/isMobile: true, hasTouch: true/);
 assert.match(capture,/SM-S948B/);
