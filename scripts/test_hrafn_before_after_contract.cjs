@@ -153,7 +153,9 @@ assert.ok(game.includes("maxRadialRows:63") &&
   'The A/B manifest source must expose the 63-row index-safe mesh budget, actual radial spacing, dynamic-normal cost and shadow receiver depth bias.');
 assert.ok(game.includes("mode==='no-shore-foundation'") &&
   game.includes("shoreFoundationMeshes[islandIndex]||null") &&
-  game.includes("workBudgetMs:GroundDynamics.counts().beachWorkBudgetMs"),
+  game.includes("workBudgetMs:GroundDynamics.counts().beachWorkBudgetMs") &&
+  game.includes("shoreFoundation:{") && capture.includes("La auditoría de arena falló en") &&
+  capture.includes("'no-shore-foundation'"),
   'The visual audit must isolate the buried island foundation and read its performance budget through the owning subsystem.');
 assert.ok(game.includes("material.zOffsetUnits=-1;") &&
   game.includes("coastalSandDepthBiasUnits:-1") &&
