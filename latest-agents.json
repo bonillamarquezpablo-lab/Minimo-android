@@ -2,18 +2,18 @@
   "schema": 1,
   "project": "EL SIN NOMBRE",
   "kind": "autonomous-specialist-agent-report",
-  "generatedAt": "2026-12-27T17:22:32.358Z",
+  "generatedAt": "2026-12-27T17:45:30.606Z",
   "run": {
-    "id": "52142514641",
-    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/52142514641",
-    "commit": "b0cc0caf6cec76c80a24a3d1bb1b1c9f89be5cdb",
+    "id": "52144270656",
+    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/52144270656",
+    "commit": "19a88a27b84f857e9a8e68471747979deb1c669d",
     "ref": "refs/heads/fix/beach-depth-shadows-0410"
   },
   "summary": {
     "inspectionLevel": "deep",
     "phases": 12,
-    "passed": 0,
-    "failed": 5,
+    "passed": 1,
+    "failed": 4,
     "skipped": 7,
     "unknown": 0,
     "evidenceMissing": [
@@ -56,7 +56,7 @@
         {
           "status": "measured",
           "metric": "afterFps",
-          "value": 3,
+          "value": 0,
           "unit": "fps",
           "evidence": "Hrafn before/after report"
         },
@@ -133,28 +133,21 @@
           "status": "failed-phase",
           "phase": "Referencias costeras, agua, visibilidad y capturas de entorno",
           "result": "failed",
-          "durationMs": 175005,
-          "error": "exit=1 signal=none"
-        },
-        {
-          "status": "failed-phase",
-          "phase": "Lámina de referencias costeras",
-          "result": "failed",
-          "durationMs": 44,
+          "durationMs": 560359,
           "error": "exit=1 signal=none"
         },
         {
           "status": "failed-phase",
           "phase": "Comparación gráfica móvil S26 Ultra ANTES/DESPUÉS + FPS — cuatro fases horarias",
           "result": "failed",
-          "durationMs": 645868,
+          "durationMs": 711795,
           "error": "exit=1 signal=none"
         },
         {
           "status": "failed-phase",
           "phase": "Informe visual ANTES/DESPUÉS y mapas de diferencias",
           "result": "failed",
-          "durationMs": 45,
+          "durationMs": 56,
           "error": "exit=1 signal=none"
         },
         {
@@ -174,14 +167,6 @@
       "priority": "P1",
       "owner": "npc-validation",
       "title": "Investigar fase fallida: Referencias costeras, agua, visibilidad y capturas de entorno",
-      "evidence": "exit=1 signal=none",
-      "nextAction": "Reproducir la fase aislada, revisar sus logs y añadir una prueba de regresión antes de modificar el juego."
-    },
-    {
-      "id": "investigate-scripts-create-coastal-contact-sheet-py",
-      "priority": "P1",
-      "owner": "npc-validation",
-      "title": "Investigar fase fallida: Lámina de referencias costeras",
       "evidence": "exit=1 signal=none",
       "nextAction": "Reproducir la fase aislada, revisar sus logs y añadir una prueba de regresión antes de modificar el juego."
     },
