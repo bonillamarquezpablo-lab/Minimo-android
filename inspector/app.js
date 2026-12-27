@@ -430,6 +430,8 @@
         previews[id]=data.previews?.[zone.id]||zone.previews||{};
         return {...zone,id,label:label+' · '+(zone.label||zone.id),
           captureReview:data.review||null,captureRunId:String(data.runId||''),
+          captureCameraMatching:String(data.capturePlan?.cameraMatching||''),
+          captureReferenceRunId:String(data.capturePlan?.referenceRunId||data.sourceOriginalRunId||''),
           captureGeneratedAt:data.generatedAt||null};
       });
       return {zones,previews,review:data.review||null,runId:String(data.runId||''),generatedAt:data.generatedAt||null};
@@ -1197,6 +1199,9 @@
         zoneId:id,phaseId:row.id,islandIndex:zone.islandIndex,
         view:viewLabel(zone),profile,source,
         review:zone.captureReview||null,runId:String(zone.captureRunId||''),
+        cameraMatching:String(zone.captureCameraMatching||''),
+        sameRuntimeCameraReplay:zone.captureCameraMatching==='same-runtime-camera-replay',
+        referenceRunId:String(zone.captureReferenceRunId||''),
         before:getPhaseCaptureUrl(zonePreviews,'before',row.id),
         after:getPhaseCaptureUrl(zonePreviews,'after',row.id),
         score:sourceRank(id)*100+(zone.islandIndex===0&&profile.includes('wet-dry-transition')?8:0)+(activeCompareZone===id?1000:0)
@@ -1232,6 +1237,8 @@
       return '<button class="capture-recent-card capture-island-card'+(selected?' is-selected':'')+'" type="button" data-recent-zone="'+esc(item.zoneId)+'" data-recent-phase="'+esc(item.phaseId)+'" data-island-index="'+group.index+'" aria-pressed="'+String(selected)+'" aria-label="Abrir Isla '+(group.index+1)+', '+esc(item.view)+'">'+
         '<span class="capture-recent-image"><img src="'+esc(item.after)+'" alt="Miniatura de Isla '+(group.index+1)+' · '+esc(item.view)+'" loading="lazy" decoding="async"><span>DESPUÉS · v'+esc(afterBuild)+'</span></span>'+
         '<span class="capture-recent-card-copy"><strong>Isla '+String(group.index+1).padStart(2,'0')+'</strong><small>'+esc(item.view)+'</small><small class="capture-island-source">'+esc(summary||'Vista guardada')+'</small>'+
+        (item.sameRuntimeCameraReplay?'<small class="capture-island-camera-mode">MISMA CÁMARA A/B · COMPARACIÓN DIRECTA</small>':
+          (item.source==='ENLAZADA'||item.source==='ARCHIVO'?'<small class="capture-island-camera-mode is-archive">REFERENCIA DEL ARCHIVO HISTÓRICO</small>':''))+
         (item.review?'<small class="capture-island-review" title="'+esc(item.review.title||item.review.label||'')+'">'+esc(item.review.label||('REV '+item.review.id))+'</small>':'')+(item.runId||item.review?.runId?'<small class="capture-island-run">LOTE #'+esc(item.runId||item.review.runId)+'</small>':'')+
         '<small class="capture-island-version">v'+esc(beforeBuild)+' → v'+esc(afterBuild)+'</small></span>'+
       '</button>';
