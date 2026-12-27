@@ -14,6 +14,17 @@ const deployWorkflow=fs.readFileSync('.github/workflows/deploy-pages.yml','utf8'
 const startupSmoke=fs.readFileSync('scripts/player-startup-smoke.mjs','utf8');
 
 const expectedVersion=fs.readFileSync('VERSION','utf8').trim();
+
+const pwaManifest=JSON.parse(fs.readFileSync('manifest.webmanifest','utf8'));
+const pwaScope='https://bonillamarquezpablo-lab.github.io/Minimo-android/';
+assert.equal(pwaManifest.id,pwaScope,"The installed PWA must keep one stable canonical app identity.");
+assert.equal(pwaManifest.start_url,pwaScope,"The PWA must launch from its canonical GitHub Pages base URL.");
+assert.equal(pwaManifest.scope,pwaScope,"Android must receive the exact project-pages scope that contains the Inspector URL.");
+const inspectorShortcut=(pwaManifest.shortcuts||[]).find(item=>item.name==="Centro de Inspección");
+assert.equal(inspectorShortcut?.url,pwaScope+"inspector/","The Inspector shortcut must target the installed app's in-scope URL.");
+assert.ok(serviceWorker.includes("event.respondWith(networkFirst(request, SHELL_CACHE).catch(() => Response.error()));"),
+  "The PWA manifest must refresh from the network and update its cached fallback so Android can receive scope changes.");
+
 assert.ok(buildSite.includes('"icon-192.png"') && buildSite.includes('"icon-512.png"'),
   "The production site builder must copy both PWA PNG icons into dist.");
 assert.ok(validator.includes('"icon-192.png"') && validator.includes('"icon-512.png"'),
