@@ -3921,7 +3921,7 @@ M.water.diffuseTexture.uOffset=(oceanTime*.010)%1;M.water.diffuseTexture.vOffset
  // and a moisture/foam state per shoreline sample. It uses the same analytical terrain height,
  // so it never changes the walkable collision profile.
  const livingBeachLayers=new Array(land.length);
- // Match the visible beach overlay to the exact triangulated heightfield where the island exists.
+ // Match the visible beach overlay to the triangulated heightfield with a controlled +18 mm contact lift.
  // Beyond the circular heightfield edge, keep using the owning island's analytical seabed profile;
  // never fall back to terrainSurfaceAt's generic offshore sentinel.
  function livingBeachSurfaceAt(island,index,x,z){
@@ -4105,9 +4105,9 @@ void main(void){
   material.setFloat('beachTime',0);material.setFloat('shoreFoamStrength',.82);material.setFloat('drySandStrength',1);material.setFloat('wetSandStrength',1);material.setFloat('shorelineSmoothness',1);material.setFloat('beachSolarEnergy',1);
   material.setVector3('cameraPos',scene.activeCamera&&scene.activeCamera.position?scene.activeCamera.position:v(0,6,0));material.setVector3('beachLightDir',sun&&sun.direction?sun.direction.scale(-1):v(-.36,.90,.25));
   material.backFaceCulling=true;material.alpha=1;material.transparencyMode=B.Material.MATERIAL_ALPHATESTANDBLEND;material.disableDepthWrite=false;
-  // LivingCoastalSand intentionally shares the rendered heightfield surface. Bias its
-  // raster depth slightly toward the camera instead of lifting vertices and opening an
-  // artificial ledge at the wet/dry shoreline.
+  // LivingCoastalSand follows the rendered heightfield with an 18 mm contact lift. Add a
+  // small raster-depth bias as a second safeguard for distant-view depth precision; do not
+  // increase the physical lift or create a ledge at the wet/dry shoreline.
   material.zOffset=0;
   material.zOffsetUnits=-1;
   mesh.material=material;mesh.isPickable=false;mesh.receiveShadows=false;mesh.castShadows=false;mesh.hasVertexAlpha=true;
