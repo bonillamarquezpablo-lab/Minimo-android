@@ -3951,6 +3951,12 @@ M.water.diffuseTexture.uOffset=(oceanTime*.010)%1;M.water.diffuseTexture.vOffset
    indices.push(a,b,c,b,d,c);
   }
   const normals=[];B.VertexData.ComputeNormals(positions,indices,normals);
+  const polarSeam=window.NorseBeachState.closePolarMeshSeam({positions,normals,colors,rows,segments,cols});
+  const polarSeamMaxPositionGap=polarSeam.maxPositionGapMeters;
+  const polarSeamMaxNormalDelta=polarSeam.maxNormalDelta;
+  if(!polarSeam.positionsContinuous||!polarSeam.normalsContinuous||!polarSeam.finitePositions||!polarSeam.finiteNormals){
+   throw new Error('La malla de arena no cierra su costura polar: '+JSON.stringify(polarSeam));
+  }
   const mesh=new B.Mesh('LivingCoastalSand_'+index,scene),data=new B.VertexData();
   data.positions=positions;data.indices=indices;data.normals=normals;data.uvs=uvs;data.colors=colors;data.applyToMesh(mesh,true);
   if(!B.Effect.ShadersStore.norseLivingBeachVertexShader){
@@ -4094,7 +4100,7 @@ void main(void){
     shadowMaterial.alpha=.40;
     shadowMaterial.transparencyMode=B.Material.MATERIAL_ALPHABLEND;
     shadowMaterial.disableDepthWrite=true;
-    shadowMaterial.backFaceCulling=false;
+    shadowMaterial.backFaceCulling=true;
     shadowReceiver=mesh.clone('LivingBeachShadowReceiver_'+index,null,true);
     if(shadowReceiver){
      shadowReceiver.material=shadowMaterial;
@@ -4537,6 +4543,11 @@ void main(void){
    indices[cursor++]=b;indices[cursor++]=d;indices[cursor++]=c;
   }
   const normals=[];B.VertexData.ComputeNormals(positions,indices,normals);
+  const foamSeam=window.NorseBeachState.closePolarMeshSeam({positions,normals,colors,uvs:foamUvs,rows,segments,cols,copyUV:true});
+  for(let row=0;row<rows;row++){
+   const first=row*cols,last=first+segments;
+   foamPattern[last]=foamPattern[first];foamAlphaMask[last]=foamAlphaMask[first];
+  }
   const mesh=new B.Mesh('ContinuousOrganicShoreFoam_'+index,scene),data=new B.VertexData();
   data.positions=positions;data.indices=indices;data.normals=normals;data.uvs=foamUvs;data.colors=colors;data.applyToMesh(mesh,true);
   const material=new B.StandardMaterial('OrganicShoreFoamMaterial_'+index,scene);
@@ -4581,6 +4592,7 @@ void main(void){
    waveBodyIndices[waveBodyCursor++]=b;waveBodyIndices[waveBodyCursor++]=d;waveBodyIndices[waveBodyCursor++]=c;
   }
   const waveBodyNormals=[];B.VertexData.ComputeNormals(waveBodyPositions,waveBodyIndices,waveBodyNormals);
+  const waveBodySeam=window.NorseBeachState.closePolarMeshSeam({positions:waveBodyPositions,normals:waveBodyNormals,colors:waveBodyColors,uvs:waveBodyUvs,rows:waveBodyRows,segments,cols,copyUV:true});
   const waveBodyMesh=new B.Mesh('VolumetricShoreBreaker_'+index,scene),waveBodyData=new B.VertexData();
   waveBodyData.positions=waveBodyPositions;waveBodyData.indices=waveBodyIndices;waveBodyData.normals=waveBodyNormals;waveBodyData.uvs=waveBodyUvs;waveBodyData.colors=waveBodyColors;waveBodyData.applyToMesh(waveBodyMesh,true);
   const waveBodyMaterial=new B.StandardMaterial('VolumetricShoreBreakerMaterial_'+index,scene);
@@ -4637,6 +4649,15 @@ void main(void){
    if(washDiagnosticDepths)washDiagnosticDepths[last]=washDiagnosticDepths[first];
   }
   const washNormals=[];B.VertexData.ComputeNormals(washPositions,washIndices,washNormals);
+  const washSeam=window.NorseBeachState.closePolarMeshSeam({positions:washPositions,normals:washNormals,colors:washColors,uvs:washUvs,rows:washRows,segments,cols,copyUV:true});
+  for(let row=0;row<washRows;row++){
+   const first=row*cols,last=first+segments;
+   washPattern[last]=washPattern[first];
+   washLeadingCellular[last]=washLeadingCellular[first];
+   washTrailingProfile[last]=washTrailingProfile[first];
+   washFilmCoverage[last]=washFilmCoverage[first];
+   if(washDiagnosticDepths)washDiagnosticDepths[last]=washDiagnosticDepths[first];
+  }
   const washMesh=new B.Mesh('ShoreBreakerWash_'+index,scene),washData=new B.VertexData();
   washData.positions=washPositions;washData.indices=washIndices;washData.normals=washNormals;washData.uvs=washUvs;washData.colors=washColors;washData.applyToMesh(washMesh,true);
   const washMaterial=new B.StandardMaterial('ShoreBreakerWaterFilmMaterial_'+index,scene);
@@ -4659,7 +4680,7 @@ void main(void){
   }
   washMesh.material=washMaterial;washMesh.isPickable=false;washMesh.receiveShadows=false;washMesh.castShadows=false;
   washMesh.hasVertexAlpha=true;washMesh.renderingGroupId=0;
-  tidalFoamMeshes.push({mesh,positions,foamUvs,colors,foamPattern,foamAlphaMask,lastShoreline,retreatResidue,backwashVelocity,foamCenter,angleValues,angleCos,angleSin,island,centerX:island.x,centerZ:island.z,index,segments,rows,cols,radialOffsets,terrainProfileCenters,terrainProfile,waveBodyMesh,waveBodyPositions,waveBodyNormals,waveBodyColors,waveBodyUvs,waveBodyIndices,waveBodyNormalRefreshCounter:0,waveBodyOffsets,waveBodyRows,waveBodyCrestProfile,waveBodyShoulderProfile,waveBodySteepFaceProfile,waveBodyEdgeProfile,waveBodyTerrainSamples,waveBodyWaterSamples,washMesh,washPositions,washUvs,washColors,washPattern,washLeadingCellular,washTrailingProfile,washFilmCoverage,washLipProfile,washFractions,washRows,washDiagnosticDepths});
+  tidalFoamMeshes.push({mesh,positions,foamUvs,colors,foamPattern,foamAlphaMask,lastShoreline,retreatResidue,backwashVelocity,foamCenter,angleValues,angleCos,angleSin,island,centerX:island.x,centerZ:island.z,index,segments,rows,cols,radialOffsets,terrainProfileCenters,terrainProfile,waveBodyMesh,waveBodyPositions,waveBodyNormals,waveBodyColors,waveBodyUvs,waveBodyIndices,waveBodyNormalRefreshCounter:0,foamNormalRefreshCounter:0,waveBodyOffsets,waveBodyRows,waveBodyCrestProfile,waveBodyShoulderProfile,waveBodySteepFaceProfile,waveBodyEdgeProfile,waveBodyTerrainSamples,waveBodyWaterSamples,washMesh,washPositions,washUvs,washColors,washPattern,washLeadingCellular,washTrailingProfile,washFilmCoverage,washLipProfile,washFractions,washRows,washDiagnosticDepths});
  }
  let activeTidalFoamIslandIndex=-2;
  function syncActiveTidalFoamIsland(){
