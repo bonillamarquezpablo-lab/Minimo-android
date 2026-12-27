@@ -15048,9 +15048,22 @@ function update(dt){
    const indices=Number(layer.mesh?.getTotalIndices?.())||0;
    const finitePositions=layer.positions&&typeof layer.positions.every==='function'
     ?layer.positions.every(Number.isFinite):false;
+   const normals=layer.mesh?.getVerticesData?.(B.VertexBuffer.NormalKind)||[];
+   let maxSeamNormalDelta=0,maxSeamPositionGap=0;
+   for(let row=0;row<layer.rows;row++){
+    const first=(row*layer.cols)*3,last=(row*layer.cols+layer.segments)*3;
+    maxSeamPositionGap=Math.max(maxSeamPositionGap,Math.hypot(
+     layer.positions[first]-layer.positions[last],
+     layer.positions[first+1]-layer.positions[last+1],
+     layer.positions[first+2]-layer.positions[last+2]));
+    maxSeamNormalDelta=Math.max(maxSeamNormalDelta,Math.hypot(
+     normals[first]-normals[last],normals[first+1]-normals[last+1],normals[first+2]-normals[last+2]));
+   }
+   const finiteNormals=normals.length===layer.positions.length&&normals.every(Number.isFinite);
    return {
     schema:1,available:true,islandIndex:index,island:land[index]?.name||null,
-    geometry:{segments:layer.segments,radialRows:layer.rows,gridColumns:layer.cols,vertices,triangles:Math.floor(indices/3),finitePositions},
+    geometry:{segments:layer.segments,radialRows:layer.rows,gridColumns:layer.cols,vertices,triangles:Math.floor(indices/3),finitePositions,finiteNormals},
+    angularSeam:{maxPositionGapMeters:maxSeamPositionGap,maxNormalDelta:maxSeamNormalDelta,positionsContinuous:maxSeamPositionGap<=.0001,normalsContinuous:maxSeamNormalDelta<=.00001},
     stateTexture:{
      width:size?.width??null,height:size?.height??null,
      gridColumns:layer.coastalState?.columns??null,gridRows:layer.coastalState?.rows??null,
