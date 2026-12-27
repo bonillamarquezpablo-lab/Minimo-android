@@ -148,6 +148,27 @@ async function captureBeachLayerDiagnostics(page, shot, phase, label) {
         let audit=null,auditError=null;
         try{audit=api.beachRenderingAudit?.()||null;}
         catch(error){auditError=String(error?.message||error);}
+        if(auditError)throw new Error('La auditoría de arena falló en '+mode+': '+auditError);
+        if(!audit?.available)throw new Error('La auditoría de arena no está disponible en '+mode+'.');
+        const hiddenByMode={
+          'sand-only':['shadow','shore-foundation','terrain','submerged-sand','foam','footprints','trail','water'],
+          'no-shadow-receiver':['shadow'],
+          'no-shore-foundation':['shore-foundation'],
+          'no-terrain':['terrain'],
+          'no-submerged-sand':['submerged-sand'],
+          'no-water':['water','submerged-sand'],
+          'no-foam':['foam'],
+          'no-footprints':['footprints'],
+          'no-trails':['trail']
+        }[mode]||[];
+        for(const hiddenType of hiddenByMode){
+          if((state?.layers||[]).some(layer=>layer.type===hiddenType&&layer.visible)){
+            throw new Error('La capa '+hiddenType+' sigue visible en el aislamiento '+mode+'.');
+          }
+        }
+        if(mode==='no-shore-foundation'&&audit.shoreFoundation?.visible!==false){
+          throw new Error('El aislamiento de la base de isla no la oculta realmente.');
+        }
         results.push({mode,state,dataUrl,audit,auditError});
       }
     }finally{
