@@ -188,7 +188,15 @@ assert.ok(html.includes("dynamicNormals:{") &&
  html.includes("depthBiasUnits:Number(shadowMaterial?.zOffsetUnits)||0") &&
  html.includes("worldSpaceLiftMeters:0"),
  "Inspector audit must expose adaptive mesh spacing, live normal-refresh cost and shadow receiver depth bias.");
-assert.match(html,/addModelShadow\(root,isPerformanceMode\?1:2\);/,"Tree canopies must cast real world shadows with a bounded caster budget on mobile.");
+const treeShadowStart=html.indexOf('function createTree(');
+const treeShadowEnd=html.indexOf('function isSafeShrubGroundPoint',treeShadowStart);
+const treeShadowSource=html.slice(treeShadowStart,treeShadowEnd);
+assert.ok(treeShadowStart>=0&&treeShadowEnd>treeShadowStart&&
+ html.includes('casterFilter=null')&&
+ html.includes("const candidates=typeof casterFilter==='function'?meshes.filter(casterFilter):meshes;")&&
+ treeShadowSource.includes('addModelShadow(root,isPerformanceMode?1:2,mesh=>mesh.material===trunkMat)')&&
+ !treeShadowSource.includes('addModelShadow(root,isPerformanceMode?1:2);'),
+ "Tree trunks and branches must cast bounded real shadows; dense opaque foliage remains intact but cannot create a solid shadow band across the beach.");
 assert.match(html,/mesh\.receiveShadows=false;mesh\.castShadows=false;mesh\.hasVertexAlpha=true/,"The auxiliary wet-sand layer must not introduce hard shadow bands.");
 assert.match(html,/washMaterial\.bumpTexture=M\.water\.bumpTexture\|\|albedoNormalWater/,"The moving sheet must use animated ocean normals.");
 assert.match(html,/washMaterial\.diffuseFresnelParameters/,"The water film must have a grazing-angle Fresnel response.");
