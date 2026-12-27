@@ -5,6 +5,7 @@ const runner=fs.readFileSync('scripts/run-unified-inspector.mjs','utf8');
 const workflow=fs.readFileSync('.github/workflows/coastal-reference.yml','utf8');
 assert.match(runner,/INSPECTOR_SKIP_VISUAL_CAPTURES===['"]1['"]/);
 assert.match(runner,/function phaseSkipReason\(name\)/);
+assert.ok(runner.includes('Referencias costeras, agua, visibilidad y capturas de entorno')&&runner.includes('Lámina de referencias costeras'),'The isolated coast candidate run must retain the individual foam/wash/breaker diagnostic captures.');
 assert.match(runner,/SKIP_VISUAL_CAPTURES&&phaseLevel\(name\)>1/);
 assert.match(runner,/INSPECTOR_LEVEL==='deep'&&!SKIP_VISUAL_CAPTURES/);
 const triggers=workflow.slice(workflow.indexOf('on:\n'),workflow.indexOf('\npermissions:'));
