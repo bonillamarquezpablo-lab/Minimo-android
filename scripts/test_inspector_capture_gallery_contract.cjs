@@ -263,7 +263,9 @@ assert.ok(app.includes("function syncCompareStageAspectRatio()") &&
  app.includes("image.naturalWidth/PHASES.length") &&
  app.includes("stage.style.setProperty('aspect-ratio'") &&
  workbenchCss.includes("aspect-ratio:var(--capture-image-ratio,1.777778)!important") &&
- workbenchCss.lastIndexOf("object-fit:contain!important")>workbenchCss.lastIndexOf("object-fit:cover!important"),
+ workbenchCss.includes('object-fit:contain!important') &&
+ workbenchCss.includes('.capture-compare-stage[data-capture-orientation="landscape"] img') &&
+ workbenchCss.includes('object-fit:cover!important'),
  "The comparison must size itself from the original image ratio and show portrait captures in full without cropping.");
 
 
