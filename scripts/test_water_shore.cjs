@@ -119,7 +119,7 @@ assert.ok(html.includes("const trailingFoam=residual*washTrailingProfile[vertex]
 assert.ok(html.includes("const crossBreakerPhase=(foamWaveX*.31-foamWaveZ)*.041+oceanTime*.79+angle*1.2;"),"A smaller cross swell must break up the single-direction shoreline crest.");
 assert.ok(html.includes("const foamWaveCrest=smooth01(primaryBreakerCrest*.78+crossBreakerCrest*.22);"),"The breaker must blend two travelling wave directions.");
 assert.ok(html.includes("const whitewater=breakStrength*leadingCellular*.64*shallowWashContact;"),"Whitewater must retain a clear, broken white crest.");
-assert.ok(html.includes("const alpha=Math.min(.80,filmAlpha+whitewater*.76+trailingFoam*.70);"),"Foam must remain readable over the water film.");
+assert.ok(html.includes("const washRadialOffsetFromShore=radius-shoreline;")&&html.includes("const washBandFade=washRadialOffsetFromShore>=.80||washRadialOffsetFromShore<=-1.50?0:smooth01((washRadialOffsetFromShore+1.50)/.18)*(1-smooth01((washRadialOffsetFromShore-.54)/.20));")&&html.includes("const alpha=Math.min(.80,(filmAlpha+whitewater*.76+trailingFoam*.70)*washBandFade);"),"The advancing film and whitewater must remain visible only inside the same physical shoreline corridor as the foam crest.");
 assert.ok(html.includes("vec3 wetColor=dryColor*vec3(.84,.82,.76)+vec3(.010,.009,.006);"),"Wet sand must darken naturally when saturated.");
 assert.ok(html.includes("roughness=mix(max(.78,sandRoughness),.44,humidity);"),"Wet sand must retain a broad, soft highlight lobe instead of plastic gloss.");
 assert.ok(html.includes("vec3 noise21Grad(vec2 p)")&&html.includes("vec3 sandHeightGrad(vec2 p)"),"Sand relief must use an analytic multi-scale gradient.");
