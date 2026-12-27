@@ -116,13 +116,7 @@ assert.ok(diagnostic.includes("backFaceCulling:layer.material?.backFaceCulling")
   diagnostic.includes("material.backFaceCulling=backFaceCulling;material.transparencyMode=transparencyMode"),
   "Temporary material diagnostic overrides must be restored between capture modes.");
 
-console.log('COASTAL MESH CONTINUITY CONTRACT OK: single seabed profile, 5 cm seam audit, GPU ocean and centralized release version.');
 
-const beachAuditStart = html.indexOf("function auditBeachRenderingConfiguration(){");
-const beachAuditEnd = html.indexOf("window.__ELSN_TEST__={",beachAuditStart);
-assert.ok(beachAuditStart>=0 && beachAuditEnd>beachAuditStart,
-  "The beach rendering audit must remain available to isolated A/B captures.");
-const beachAudit = html.slice(beachAuditStart,beachAuditEnd);
 assert.ok(beachAudit.includes("const work=GroundDynamics.counts();") &&
   beachAudit.includes("lastSliceMs:work.beachWorkLastSliceMs") &&
   beachAudit.includes("maxSliceMs:work.beachWorkMaxSliceMs") &&
@@ -131,3 +125,4 @@ assert.ok(beachAudit.includes("const work=GroundDynamics.counts();") &&
 assert.doesNotMatch(beachAudit,/lastSliceMs:beachWorkLastSliceMs|maxSliceMs:beachWorkMaxSliceMs/,
   "The beach audit must not reference inaccessible child-closure variables that crash sand-only isolation.");
 console.log("COASTAL AUDIT SCOPE CONTRACT OK: isolated beach diagnostics read timing through GroundDynamics.");
+console.log('COASTAL MESH CONTINUITY CONTRACT OK: single seabed profile, 5 cm seam audit, GPU ocean and centralized release version.');
