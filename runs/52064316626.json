@@ -2,7 +2,6 @@
   "schema": 1,
   "startedAt": "2026-12-27T05:44:20.613Z",
   "level": "deep",
-  "visualCapturesSkipped": false,
   "phases": [
     {
       "name": "Arranque del juego y modelo vikingo real",
@@ -13,6 +12,35 @@
       "exitCode": null,
       "error": "Ejecución aislada: comparación A/B más aislamiento individual de las capas de costa; se omiten los diagnósticos generales.",
       "finishedAt": "2026-12-27T05:44:20.614Z"
+    },
+    {
+      "name": "Texturas, carga y preparación de cámara",
+      "script": "scripts/texture-readiness-smoke.mjs",
+      "startedAt": "2026-12-27T05:44:20.642Z",
+      "status": "skipped",
+      "durationMs": 0,
+      "exitCode": null,
+      "error": "Ejecución aislada: comparación A/B más aislamiento individual de las capas de costa; se omiten los diagnósticos generales.",
+      "finishedAt": "2026-12-27T05:44:20.642Z"
+    },
+    {
+      "name": "Cimentación, estructuras y simulación de reparación en entorno desechable",
+      "script": "scripts/coastal-structure-grounding-smoke.mjs",
+      "startedAt": "2026-12-27T05:44:20.642Z",
+      "status": "skipped",
+      "durationMs": 0,
+      "exitCode": null,
+      "error": "Ejecución aislada: comparación A/B más aislamiento individual de las capas de costa; se omiten los diagnósticos generales.",
+      "finishedAt": "2026-12-27T05:44:20.642Z"
+    },
+    {
+      "name": "Referencias costeras, agua, visibilidad y capturas de entorno",
+      "script": "scripts/coastal-reference.mjs",
+      "startedAt": "2026-12-27T05:44:20.643Z",
+      "status": "running",
+      "durationMs": null,
+      "exitCode": null,
+      "error": null
     }
   ],
   "finishedAt": null
