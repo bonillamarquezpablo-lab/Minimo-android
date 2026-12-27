@@ -252,18 +252,19 @@ assert.ok(workbenchCss.includes("height:auto") &&
  workbenchCss.includes("min-height:0") &&
  workbenchCss.includes("position:static !important") &&
  workbenchCss.includes("overflow-x:clip"),
- "Mobile captures must show the full landscape image at a compact 16:9 height without sticky-tab overlap or horizontal page overflow.");
+ "Mobile captures must preserve the complete source image, including portrait captures, without sticky-tab overlap or horizontal page overflow.");
 
 assert.ok(workbenchCss.includes("details.capture-selection-details:not([open]) > :not(summary)") &&
  workbenchCss.includes("details.capture-request-details:not([open]) > :not(summary)") &&
  workbenchCss.includes("details.capture-metrics:not([open]) > :not(summary)") &&
  workbenchCss.includes("display:none !important"),
  "Closed mobile capture accordions must actually hide their controls and metrics instead of expanding the page.");
-assert.ok(workbenchCss.includes("height:auto !important") &&
- workbenchCss.includes("aspect-ratio:16/9 !important") &&
- workbenchCss.includes("min-height:0 !important") &&
- workbenchCss.includes("max-height:none !important"),
- "The mobile comparison must remain a compact landscape frame, never a tall portrait panel.");
+assert.ok(app.includes("function syncCompareStageAspectRatio()") &&
+ app.includes("image.naturalWidth/PHASES.length") &&
+ app.includes("stage.style.setProperty('aspect-ratio'") &&
+ workbenchCss.includes("aspect-ratio:var(--capture-image-ratio,1.777778)!important") &&
+ workbenchCss.lastIndexOf("object-fit:contain!important")>workbenchCss.lastIndexOf("object-fit:cover!important"),
+ "The comparison must size itself from the original image ratio and show portrait captures in full without cropping.");
 
 
 assert.ok(app.includes("stage.dataset.ready!=='true'") && app.includes("comparisonMode!=='wipe'") && app.includes("grid.addEventListener('pointerleave'"),"El deslizador solo debe arrastrarse con imágenes verificadas y el carrusel debe recuperarse al soltar el ratón fuera.");
