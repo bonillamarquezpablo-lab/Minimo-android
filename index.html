@@ -15222,7 +15222,7 @@ function update(dt){
      segments:layer.segments,radialRows:layer.rows,gridColumns:layer.cols,
      radialStepMeters:Number(layer.radialStepMeters)||null,
      vertices,triangles:Math.floor(indices/3),finitePositions,finiteNormals,
-     adaptiveBudget:{targetMeters:isPerformanceMode?.68:(isTouchDevice?.42:.36),maxRadialRows:31,indexSafeRows:Math.floor(65535/layer.cols)}
+     adaptiveBudget:{targetMeters:isPerformanceMode ? .68 : (isTouchDevice ? .42 : .36),maxRadialRows:31,indexSafeRows:Math.floor(65535/layer.cols)}
     },
     dynamicNormals:{
      thresholdMeters:BEACH_NORMAL_REBUILD_THRESHOLD_METERS,
