@@ -44,6 +44,10 @@ assert.ok(sw.includes('"./scripts/npc-dialogue-core.js"') &&
   sw.includes('url.pathname.endsWith("/scripts/npc-dialogue-core.js")') &&
   sw.includes('url.pathname.endsWith("/scripts/npc-dialogue-runtime.js")'),
   'NPC dialogue modules must be served from SHELL_CACHE after an offline restart.');
+assert.ok(sw.includes('"./icon-192.png"') && sw.includes('"./icon-512.png"') &&
+  sw.includes('url.pathname.endsWith("/icon-192.png")') &&
+  sw.includes('url.pathname.endsWith("/icon-512.png")'),
+  'Both Android PWA icons must be precached and served from SHELL_CACHE for offline WebAPK updates.');
 assert.ok(sw.includes('"./assets/asset-manifest.json"') &&
   sw.includes('"./assets/audio/menu/winter_s_final_toll.mp3"') &&
   sw.includes('"./assets/audio/gameplay/the_weight_of_empire.mp3"'),
