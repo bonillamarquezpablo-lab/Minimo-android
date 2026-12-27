@@ -89,7 +89,7 @@ assert.ok(buildSite.includes('html = html.replace(fauna_scene_marker, startup_co
   "Initial coastal warm-up must be inserted before the complete scene/shader readiness barrier.");
 
 
-assert.ok(validator.includes("if(\"if(window.__elSinNombreBackgroundModelTasks&&!coastalReferenceMode&&window.__elSinNombreBackgroundModelTasks.fauna!=='ready-before-entry')\" not in index_html or") &&
+assert.ok(validator.includes("if(window.__elSinNombreBackgroundModelTasks&&!coastalReferenceMode&&window.__elSinNombreBackgroundModelTasks.fauna!=='ready-before-entry')\" not in index_html") &&
   validator.includes("faunaBackgroundLoad:window.__elSinNombreBackgroundModelTasks&&window.__elSinNombreBackgroundModelTasks.fauna||'not-started'"),
   "The release validator must require the coastref guard and the real deferred-fauna state in the packaged HTML.");
 
