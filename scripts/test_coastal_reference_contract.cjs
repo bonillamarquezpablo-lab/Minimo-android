@@ -205,3 +205,14 @@ assert.ok(builder.includes('water_gpu_required_markers') && builder.includes('cl
   'The release build must install and validate the GPU ocean path.');
 assert.match(captureRunner, /waterGpu\?\.materialReady/);
 assert.match(captureRunner, /dynamicPositionUploads/);
+
+assert.ok(captureRunner.includes("sharedDirectionalLightEnabled: !!a.sunLight?.isEnabled()") &&
+  captureRunner.includes("moonDiscVisible: !!a.moonDisc && a.moonDisc.isEnabled() && a.moonDisc.visibility > 0.5") &&
+  captureRunner.includes("directLightIntensity: Number(a.sunLight?.intensity) || 0"),
+  "The coastal atmosphere audit must measure the permanently shared sun/moon directional slot and the moon disc, not a removed moonLight object.");
+assert.ok(captureRunner.includes("state.sharedDirectionalLightEnabled && !state.moonDiscVisible && state.directLightIntensity > 0.6") &&
+  captureRunner.includes("state.sharedDirectionalLightEnabled && state.moonDiscVisible && state.directLightIntensity > 0.2"),
+  "Day/night acceptance must validate strong noon sunlight and visible midnight moonlight through the shared directional slot.");
+assert.ok(!captureRunner.includes("a.moonLight") && !captureRunner.includes("state.moonEnabled") && !captureRunner.includes("state.sunEnabled"),
+  "Do not reintroduce a stale expectation for a separate moon directional light.");
+console.log("COASTAL ATMOSPHERE SHARED-LIGHT ACCEPTANCE CONTRACT OK");
