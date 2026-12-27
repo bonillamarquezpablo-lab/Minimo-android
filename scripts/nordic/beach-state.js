@@ -294,10 +294,114 @@
       dimensions: () => ({ size, worldSize, pixelSize, originX, originZ, ringOffsetX, ringOffsetZ })
     };
   }
+  // Close a polar mesh whose last angular column duplicates U=0 at U=1.
+  // Positions/colours and optional world-space UVs are copied exactly; normals are
+  // averaged and normalized so the renderer cannot create a lighting crease.
+  function closePolarMeshSeam(options) {
+    const opts = options || {};
+    const rows = Math.floor(Number(opts.rows));
+    const segments = Math.floor(Number(opts.segments));
+    const cols = Math.floor(Number(opts.cols) || segments + 1);
+    const positions = opts.positions;
+    const normals = opts.normals || null;
+    const colors = opts.colors || null;
+    const uvs = opts.uvs || null;
+    if (!Number.isInteger(rows) || rows < 1 ||
+        !Number.isInteger(segments) || segments < 3 || cols !== segments + 1) {
+      throw new RangeError("Polar seam requires rows >= 1 and cols = segments + 1.");
+    }
+    const vertexCount = rows * cols;
+    if (!positions || positions.length < vertexCount * 3) {
+      throw new RangeError("Polar seam positions do not cover the requested grid.");
+    }
+    if (normals && normals.length < vertexCount * 3) {
+      throw new RangeError("Polar seam normals do not cover the requested grid.");
+    }
+    if (colors && colors.length < vertexCount * 4) {
+      throw new RangeError("Polar seam colours do not cover the requested grid.");
+    }
+    if (uvs && uvs.length < vertexCount * 2) {
+      throw new RangeError("Polar seam UVs do not cover the requested grid.");
+    }
+    let maxPositionGapMeters = 0;
+    let maxNormalDelta = 0;
+    let maxNormalDeltaBefore = 0;
+    let finitePositions = true;
+    let finiteNormals = !normals || normals.length >= vertexCount * 3;
+    for (let row = 0; row < rows; row++) {
+      const firstVertex = row * cols;
+      const lastVertex = firstVertex + segments;
+      const first3 = firstVertex * 3;
+      const last3 = lastVertex * 3;
+      const dx = Number(positions[last3]) - Number(positions[first3]);
+      const dy = Number(positions[last3 + 1]) - Number(positions[first3 + 1]);
+      const dz = Number(positions[last3 + 2]) - Number(positions[first3 + 2]);
+      const gap = Math.hypot(dx, dy, dz);
+      if (Number.isFinite(gap)) maxPositionGapMeters = Math.max(maxPositionGapMeters, gap);
+      else finitePositions = false;
+
+      // Preserve U=1 on the sand-state texture: WRAP_ADDRESSMODE samples it as U=0.
+      // UV copying is opt-in for meshes whose coordinates are truly world-periodic.
+      for (let axis = 0; axis < 3; axis++) positions[last3 + axis] = positions[first3 + axis];
+      if (colors) {
+        const first4 = firstVertex * 4, last4 = lastVertex * 4;
+        for (let channel = 0; channel < 4; channel++) colors[last4 + channel] = colors[first4 + channel];
+      }
+      if (uvs && opts.copyUV === true) {
+        const first2 = firstVertex * 2, last2 = lastVertex * 2;
+        for (let channel = 0; channel < 2; channel++) uvs[last2 + channel] = uvs[first2 + channel];
+      }
+      if (normals) {
+        const nx0 = Number(normals[first3]), ny0 = Number(normals[first3 + 1]), nz0 = Number(normals[first3 + 2]);
+        const nx1 = Number(normals[last3]), ny1 = Number(normals[last3 + 1]), nz1 = Number(normals[last3 + 2]);
+        const before = Math.hypot(nx0 - nx1, ny0 - ny1, nz0 - nz1);
+        if (Number.isFinite(before)) maxNormalDeltaBefore = Math.max(maxNormalDeltaBefore, before);
+        else finiteNormals = false;
+        let nx = nx0 + nx1, ny = ny0 + ny1, nz = nz0 + nz1;
+        let length = Math.hypot(nx, ny, nz);
+        if (!Number.isFinite(length) || length < 1e-8) {
+          nx = Number.isFinite(nx0) ? nx0 : 0;
+          ny = Number.isFinite(ny0) ? ny0 : 1;
+          nz = Number.isFinite(nz0) ? nz0 : 0;
+          length = Math.hypot(nx, ny, nz) || 1;
+        }
+        nx /= length; ny /= length; nz /= length;
+        normals[first3] = normals[last3] = nx;
+        normals[first3 + 1] = normals[last3 + 1] = ny;
+        normals[first3 + 2] = normals[last3 + 2] = nz;
+        const after = Math.hypot(
+          Number(normals[first3]) - Number(normals[last3]),
+          Number(normals[first3 + 1]) - Number(normals[last3 + 1]),
+          Number(normals[first3 + 2]) - Number(normals[last3 + 2])
+        );
+        if (Number.isFinite(after)) maxNormalDelta = Math.max(maxNormalDelta, after);
+        else finiteNormals = false;
+      }
+    }
+    for (let i = 0; i < vertexCount * 3; i++) {
+      if (!Number.isFinite(Number(positions[i]))) { finitePositions = false; break; }
+    }
+    if (normals) {
+      for (let i = 0; i < vertexCount * 3; i++) {
+        if (!Number.isFinite(Number(normals[i]))) { finiteNormals = false; break; }
+      }
+    }
+    return {
+      rows, segments, cols,
+      maxPositionGapMeters,
+      maxNormalDeltaBefore,
+      maxNormalDelta,
+      positionsContinuous: finitePositions && maxPositionGapMeters <= 0.0001,
+      normalsContinuous: !normals || (finiteNormals && maxNormalDelta <= 0.00001),
+      finitePositions,
+      finiteNormals
+    };
+  }
+
   function wrapTick(value) {
     const numeric = Math.floor(Number(value) || 0);
     return ((numeric % 65536) + 65536) % 65536;
   }
 
-  return { createCoastalGrid, createFootprintAtlas, coastalColumnCount, smooth01 };
+  return { createCoastalGrid, createFootprintAtlas, coastalColumnCount, smooth01, closePolarMeshSeam };
 });
