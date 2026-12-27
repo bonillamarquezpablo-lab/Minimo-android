@@ -95,9 +95,9 @@ for(const marker of [".wb-five-heading",".wb-primary-nav",".wb-primary-tab",".wb
 assert.ok(html.includes("unified-workbench.css?v=36") && html.includes("unified-workbench.js?v=31"),"The installed-app shortcut and touch controls must use fresh cache keys.");
 
 const pwaManifest=JSON.parse(fs.readFileSync("manifest.webmanifest","utf8"));
-assert.ok(pwaManifest.scope==="./" && pwaManifest.start_url==="./","The game and Inspector must remain in the same root PWA scope.");
+assert.ok(pwaManifest.scope==="https://bonillamarquezpablo-lab.github.io/Minimo-android/" && pwaManifest.start_url==="https://bonillamarquezpablo-lab.github.io/Minimo-android/","The game and Inspector must remain in the same canonical root PWA scope.");
 assert.ok(html.includes('<link rel="manifest" href="../manifest.webmanifest">'),"The Inspector must reuse the same installed-app manifest as the game.");
-assert.ok(pwaManifest.shortcuts.some(shortcut=>shortcut.name==="Centro de Inspección"&&shortcut.url==="./inspector/"),"The installed app must expose a direct shortcut to the Inspector.");
+assert.ok(pwaManifest.shortcuts.some(shortcut=>shortcut.name==="Centro de Inspección"&&shortcut.url==="https://bonillamarquezpablo-lab.github.io/Minimo-android/inspector/"),"The installed app must expose a direct shortcut to the Inspector.");
 assert.ok(!pwaManifest.shortcuts.some(shortcut=>shortcut.name==="Abrir juego"),"Do not add a separate game-launch action to the Inspector correction.");
 assert.ok(pwaManifest.launch_handler?.client_mode==="navigate-existing","Incoming in-scope links must navigate the existing installed app window when supported.");
 assert.ok(!Object.prototype.hasOwnProperty.call(pwaManifest,"handle_links"),"Do not rely on the unsupported handle_links manifest proposal for Android WebAPK routing.");
