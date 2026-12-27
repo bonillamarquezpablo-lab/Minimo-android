@@ -3934,7 +3934,15 @@ M.water.diffuseTexture.uOffset=(oceanTime*.010)%1;M.water.diffuseTexture.vOffset
  }
  function buildLivingBeachLayer(island,index){
   const coastColumns=window.NorseBeachState.coastalColumnCount(island.r,isPerformanceMode,isConstrainedMobile),coastRows=isPerformanceMode?32:64;
-  const segments=coastColumns,rows=isPerformanceMode?13:(isTouchDevice?15:17),cols=segments+1;
+  const segments=coastColumns,cols=segments+1;
+  // Match the beach overlay's radial tessellation to the underlying terrain sampling.
+  // A coarse 13–17 row annulus can bridge over heightfield valleys and create coplanar slivers.
+  const beachBandWidthMeters=Math.max(.1,island.r*(1.085-.755));
+  const targetRadialStepMeters=isPerformanceMode ? .68 : (isTouchDevice ? .42 : .36);
+  const minimumRadialRows=isPerformanceMode?17:23;
+  const indexSafeRows=Math.max(2,Math.floor(65535/cols));
+  const rows=Math.min(31,indexSafeRows,Math.max(minimumRadialRows,Math.ceil(beachBandWidthMeters/targetRadialStepMeters)+1));
+  const radialStepMeters=beachBandWidthMeters/Math.max(1,rows-1);
   const positions=[],indices=[],uvs=[],colors=[],radials=[],baseAlpha=[];
   const coastalState=window.NorseBeachState.createCoastalGrid({radius:island.r,columns:coastColumns,rows:coastRows,innerRatio:.755,outerRatio:1.085});
   const coastalGround=new Float32Array(coastalState.size);
@@ -4098,7 +4106,7 @@ void main(void){
   material.setVector3('cameraPos',scene.activeCamera&&scene.activeCamera.position?scene.activeCamera.position:v(0,6,0));material.setVector3('beachLightDir',sun&&sun.direction?sun.direction.scale(-1):v(-.36,.90,.25));
   material.backFaceCulling=true;material.alpha=1;material.transparencyMode=B.Material.MATERIAL_ALPHATESTANDBLEND;material.disableDepthWrite=false;
   mesh.material=material;mesh.isPickable=false;mesh.receiveShadows=false;mesh.castShadows=false;mesh.hasVertexAlpha=true;
-  mesh.metadata=Object.assign({},mesh.metadata||{},{livingBeachSurface:true,islandIndex:index,wetnessSimulation:true,coastalStateMap:true,shaderFoamLace:true,polarSeamNormalsSmoothed:true,polarSeamMaxPositionGap,polarSeamMaxPositionGapBeforeRepair:polarSeam.maxPositionGapBeforeRepairMeters,polarSeamMaxNormalDelta});
+  mesh.metadata=Object.assign({},mesh.metadata||{},{livingBeachSurface:true,islandIndex:index,wetnessSimulation:true,coastalStateMap:true,shaderFoamLace:true,polarSeamNormalsSmoothed:true,polarSeamMaxPositionGap,polarSeamMaxPositionGapBeforeRepair:polarSeam.maxPositionGapBeforeRepairMeters,polarSeamMaxNormalDelta,coastalMeshRows:rows,coastalMeshColumns:cols,coastalMeshRadialStepMeters:radialStepMeters,coastalDynamicNormalRefreshes:0,coastalDynamicNormalRefreshLastMs:0,coastalDynamicNormalRefreshMaxMs:0});
   // Visual acceptance gate: verify real sun shadows over the live wet/dry beach surface.
   // ShaderMaterial is intentionally custom and does not inherit Babylon's light/shadow
   // includes. Add one native shadow-only receiver over the active coast mesh so trees,
@@ -4115,11 +4123,14 @@ void main(void){
     shadowMaterial.alpha=.40;
     shadowMaterial.transparencyMode=B.Material.MATERIAL_ALPHABLEND;
     shadowMaterial.disableDepthWrite=true;
+    // The overlay shares the exact coast geometry: use polygon offset instead of lifting
+    // the whole receiver in world space, which can detach shadows on sloped shoreline triangles.
+    shadowMaterial.zOffset=0;
+    shadowMaterial.zOffsetUnits=-1;
     shadowMaterial.backFaceCulling=true;
     shadowReceiver=mesh.clone('LivingBeachShadowReceiver_'+index,null,true);
     if(shadowReceiver){
      shadowReceiver.material=shadowMaterial;
-     shadowReceiver.position.y+=.014;
      shadowReceiver.isVisible=true;shadowReceiver.visibility=1;
      shadowReceiver.isPickable=false;shadowReceiver.receiveShadows=true;shadowReceiver.castShadows=false;
      shadowReceiver.renderingGroupId=mesh.renderingGroupId;
@@ -4136,7 +4147,7 @@ void main(void){
    }
   }
   const baseY=new Float32Array(positions.length/3);for(let vertex=0;vertex<baseY.length;vertex++)baseY[vertex]=positions[vertex*3+1];
-  livingBeachLayers[index]={mesh,material,shadowReceiver,shadowMaterial,island,index,segments,rows,cols,radials,baseAlpha,coastalState,coastalGround,coastalGroundReady:new Uint8Array(coastalState.size),coastalCellLastTime:new Float32Array(coastalState.size),coastalStateTexture,positions:new Float32Array(positions),baseY,positionBuffer:mesh.getVertexBuffer(B.VertexBuffer.PositionKind),centerX:island.x,centerZ:island.z,lastStateTime:0};
+  livingBeachLayers[index]={mesh,material,shadowReceiver,shadowMaterial,island,index,segments,rows,cols,radials,radialStepMeters,baseAlpha,coastalState,coastalGround,coastalGroundReady:new Uint8Array(coastalState.size),coastalCellLastTime:new Float32Array(coastalState.size),coastalStateTexture,positions:new Float32Array(positions),normals:new Float32Array(normals),normalReferenceY:new Float32Array(baseY),normalRefreshPending:false,normalRefreshCount:0,normalRefreshLastMs:0,normalRefreshMaxMs:0,normalSeamMaxNormalDelta:polarSeamMaxNormalDelta,normalSeamMaxPositionGap:polarSeamMaxPositionGap,baseY,positionBuffer:mesh.getVertexBuffer(B.VertexBuffer.PositionKind),centerX:island.x,centerZ:island.z,lastStateTime:0};
  }
 
  function ensureActiveCoastalIslandSystems(index){
@@ -4390,8 +4401,42 @@ void main(void){
   const BEACH_STATE_INTERVAL=1/12;
   const BEACH_WORK_BUDGET_MS=isTouchDevice?1.5:2.0;
   const BEACH_CELL_BUDGET_MS=BEACH_WORK_BUDGET_MS*.68;
+  const BEACH_NORMAL_REBUILD_THRESHOLD_METERS=.0025;
   let beachWorkLayer=null,beachWorkCellCursor=0,beachWorkVertexCursor=0,beachWorkScheduled=false;
   let beachWorkStartedAt=0,beachWorkLastSliceMs=0,beachWorkMaxSliceMs=0,beachWorkCellsProcessed=0;
+  // Rebuild normals only after cumulative terrain movement exceeds 2.5 mm.
+  // This keeps the GPU normal field in sync without recomputing it on every 1/12 s tide tick.
+  function refreshLivingBeachNormals(layer){
+   if(!layer||!layer.mesh||!layer.positions||!layer.mesh.getIndices())return false;
+   const startedAt=performance.now(),rebuiltNormals=[];
+   B.VertexData.ComputeNormals(layer.positions,layer.mesh.getIndices(),rebuiltNormals);
+   const seam=window.NorseBeachState.closePolarMeshSeam({
+    positions:layer.positions,normals:rebuiltNormals,
+    rows:layer.rows,segments:layer.segments,cols:layer.cols
+   });
+   if(!seam.positionsContinuous||!seam.normalsContinuous||!seam.finitePositions||!seam.finiteNormals){
+    throw new Error('Las normales dinámicas de la arena no superan la comprobación de costura: '+JSON.stringify(seam));
+   }
+   layer.normals.set(rebuiltNormals);
+   layer.mesh.updateVerticesData(B.VertexBuffer.NormalKind,layer.normals,false,false);
+   layer.mesh.updateVerticesData(B.VertexBuffer.PositionKind,layer.positions,false,false);
+   for(let vertex=0;vertex<layer.baseY.length;vertex++)layer.normalReferenceY[vertex]=layer.positions[vertex*3+1];
+   const elapsed=performance.now()-startedAt;
+   layer.normalRefreshCount++;
+   layer.normalRefreshLastMs=Number(elapsed.toFixed(3));
+   layer.normalRefreshMaxMs=Math.max(layer.normalRefreshMaxMs,elapsed);
+   layer.normalSeamMaxNormalDelta=seam.maxNormalDelta;
+   layer.normalSeamMaxPositionGap=seam.maxPositionGapMeters;
+   if(layer.mesh.metadata){
+    layer.mesh.metadata.coastalDynamicNormalRefreshes=layer.normalRefreshCount;
+    layer.mesh.metadata.coastalDynamicNormalRefreshLastMs=layer.normalRefreshLastMs;
+    layer.mesh.metadata.coastalDynamicNormalRefreshMaxMs=Number(layer.normalRefreshMaxMs.toFixed(3));
+    layer.mesh.metadata.coastalDynamicNormalSeamDelta=layer.normalSeamMaxNormalDelta;
+    layer.mesh.metadata.coastalDynamicNormalSeamGapMeters=layer.normalSeamMaxPositionGap;
+   }
+   layer.normalRefreshPending=false;
+   return true;
+  }
   // Process coastal simulation slices from GroundDynamics.update, never in a competing rAF loop.
   function scheduleBeachWorkChunk(){if(beachWorkScheduled||!beachWorkLayer)return;beachWorkScheduled=true;}
   function processBeachWorkChunk(){
@@ -4410,7 +4455,9 @@ void main(void){
    while(beachWorkVertexCursor<layer.baseY.length&&performance.now()-sliceStarted<BEACH_WORK_BUDGET_MS){
     const vertex=beachWorkVertexCursor++,offset=vertex*3,x=layer.positions[offset],z=layer.positions[offset+2];
     // Use this mesh's owning island profile. The generic terrain lookup returns its .42 m sentinel beyond 1.09R.
-    layer.positions[offset+1]=livingBeachSurfaceAt(layer.island,layer.index,x,z);
+    const nextY=livingBeachSurfaceAt(layer.island,layer.index,x,z);
+    if(Math.abs(nextY-layer.normalReferenceY[vertex])>=BEACH_NORMAL_REBUILD_THRESHOLD_METERS)layer.normalRefreshPending=true;
+    layer.positions[offset+1]=nextY;
    }
    if(beachWorkVertexCursor>vertexStart&&layer.positionBuffer&&layer.positionBuffer.isUpdatable()){const start=vertexStart*3,end=beachWorkVertexCursor*3;layer.positionBuffer.updateDirectly(layer.positions.subarray(start,end),start);}
    const sliceMs=performance.now()-sliceStarted;beachWorkLastSliceMs=Number(sliceMs.toFixed(3));beachWorkMaxSliceMs=Math.max(beachWorkMaxSliceMs,sliceMs);
@@ -4425,6 +4472,7 @@ void main(void){
     }
     layer.coastalStateTexture.update(state.rgba);beachStateTextureUploads++;
     if(!layer.positionBuffer||!layer.positionBuffer.isUpdatable())layer.mesh.updateVerticesData(B.VertexBuffer.PositionKind,layer.positions,false,false);
+    if(layer.normalRefreshPending)refreshLivingBeachNormals(layer);
     beachUpdateCellsLast=beachWorkCellsProcessed;beachUpdateCellsTotal+=beachWorkCellsProcessed;beachUpdateLastMs=performance.now()-beachWorkStartedAt;
     beachUpdateSamples[beachUpdateSampleCursor]=beachUpdateLastMs;beachUpdateSampleCursor=(beachUpdateSampleCursor+1)%beachUpdateSamples.length;beachUpdateSampleCount=Math.min(beachUpdateSampleCount+1,beachUpdateSamples.length);
     beachWorkLayer=null;beachWorkCellCursor=0;beachWorkVertexCursor=0;beachWorkCellsProcessed=0;
