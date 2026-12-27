@@ -1039,6 +1039,8 @@ if('serviceWorker' in navigator && location.protocol==='https:'){
 #intro .campaignCard:disabled:active{transform:none!important}
 #intro .campaignFooter{display:flex!important;justify-content:center!important;align-items:center!important;gap:12px!important;margin:18px 0 0!important;color:#a9936b!important;font:900 8px/1.4 system-ui,sans-serif!important;letter-spacing:2px!important;text-align:center!important}
 #intro .campaignFooter span{color:#d5b276!important;font:16px Georgia,serif!important}
+#intro .campaignInspectorLink{display:inline-flex;align-items:center;justify-content:center;min-height:30px;margin-left:10px;padding:6px 11px;border:1px solid rgba(213,178,119,.72);border-radius:5px;background:rgba(7,18,20,.62);color:#f0d49a;text-decoration:none;font:900 8px/1.2 system-ui,sans-serif;letter-spacing:1.5px;white-space:nowrap;touch-action:manipulation}
+#intro .campaignInspectorLink:focus-visible,#intro .campaignInspectorLink:hover{outline:2px solid #f0d49a;outline-offset:2px;background:rgba(213,178,119,.16)}
 #intro .introControls,#intro .introAssetStatus,#intro #start{display:none!important}
 #introCivilianInstallCard,#villagerModelBtn{display:none!important}
 @media(max-width:760px){
@@ -1473,7 +1475,7 @@ body.game-running #loading{display:none!important;visibility:hidden!important;op
     <span class="campaignCardAction" id="loadGameAction">SIN PARTIDA GUARDADA</span>
    </button>
   </div>
-  <div class="campaignFooter"><span aria-hidden="true">ᚠ</span> EXPLORA · CONSTRUYE · CONQUISTA <span aria-hidden="true">ᚠ</span></div>
+  <div class="campaignFooter"><span aria-hidden="true">ᚠ</span> EXPLORA · CONSTRUYE · CONQUISTA <span aria-hidden="true">ᚠ</span><a class="campaignInspectorLink" href="./inspector/" aria-label="Abrir el Centro de Inspección dentro de la aplicación">INSPECCIÓN</a></div>
  </div>
 </div>
 <div id="modal">
@@ -2535,14 +2537,17 @@ async function removeStrayDebugGeometry(targetScene){
   }
  }catch(shadowInitError){console.warn('Sombras dinámicas no disponibles; el juego continuará con iluminación directa:',shadowInitError);shadowGen=null;}
  const managedWorldShadowGroups=[];let managedActiveWorldShadowCount=0,managedShadowCullAt=0;
- function addModelShadow(root,maxCasters=(isUltraLowEndMobile||isGalaxyA12NachoPerformance)?1:(isConstrainedMobile?2:(isPerformanceMode?2:7))) {
+ function addModelShadow(root,maxCasters=(isUltraLowEndMobile||isGalaxyA12NachoPerformance)?1:(isConstrainedMobile?2:(isPerformanceMode?2:7)),casterFilter=null) {
   if(!root||!root.getChildMeshes)return;
   const meshes=root.getChildMeshes(false).filter(mesh=>mesh&&mesh.getTotalVertices&&mesh.getTotalVertices()>0);
   meshes.forEach(mesh=>{mesh.receiveShadows=true;});
   if(!shadowGen)return;
   // Las sombras permanecen completas en la zona jugable; las estructuras lejanas
   // salen del pase local y vuelven a entrar cuando el jugador se aproxima.
-  const casterMeshes=meshes.sort((a,b)=>(b.getTotalVertices()||0)-(a.getTotalVertices()||0)).slice(0,maxCasters);
+  // Dense opaque leaf cards were making an oversized, almost solid shadow band.
+  // Tree callers can restrict casting to woody batches; foliage still renders and receives shadows.
+  const candidates=typeof casterFilter==='function'?meshes.filter(casterFilter):meshes;
+  const casterMeshes=candidates.sort((a,b)=>(b.getTotalVertices()||0)-(a.getTotalVertices()||0)).slice(0,maxCasters);
   casterMeshes.forEach(mesh=>shadowGen.addShadowCaster(mesh));
   if(casterMeshes.length){managedWorldShadowGroups.push({root,meshes:casterMeshes,active:true});managedActiveWorldShadowCount+=casterMeshes.length;}
  }
@@ -2939,7 +2944,7 @@ async function removeStrayDebugGeometry(targetScene){
  const newGroup=(name,parent)=>{let n=new B.TransformNode(name,scene);if(parent)n.parent=parent;return n};
  const shadowTexture=new B.DynamicTexture('SoftContactShadow',{width:128,height:128},scene,false),shadowCtx=shadowTexture.getContext();
  const shadowGrad=shadowCtx.createRadialGradient(64,64,5,64,64,62);shadowGrad.addColorStop(0,'rgba(3,7,8,.34)');shadowGrad.addColorStop(.45,'rgba(3,7,8,.21)');shadowGrad.addColorStop(1,'rgba(3,7,8,0)');shadowCtx.clearRect(0,0,128,128);shadowCtx.fillStyle=shadowGrad;shadowCtx.fillRect(0,0,128,128);shadowTexture.update(false);shadowTexture.hasAlpha=true;
- const shadowMaterial=new B.StandardMaterial('SoftShadowMaterial',scene);shadowMaterial.diffuseTexture=shadowTexture;shadowMaterial.opacityTexture=shadowTexture;shadowMaterial.useAlphaFromDiffuseTexture=true;shadowMaterial.disableLighting=true;shadowMaterial.backFaceCulling=false;shadowMaterial.specularColor=new B.Color3(0,0,0);shadowMaterial.transparencyMode=B.Material.MATERIAL_ALPHABLEND;shadowMaterial.disableDepthWrite=true;
+ const shadowMaterial=new B.StandardMaterial('SoftShadowMaterial',scene);shadowMaterial.diffuseTexture=shadowTexture;shadowMaterial.opacityTexture=shadowTexture;shadowMaterial.useAlphaFromDiffuseTexture=true;shadowMaterial.disableLighting=true;shadowMaterial.backFaceCulling=true;shadowMaterial.specularColor=new B.Color3(0,0,0);shadowMaterial.transparencyMode=B.Material.MATERIAL_ALPHABLEND;shadowMaterial.disableDepthWrite=true;
  function attachContactShadow(root,name,radius=.9){const disc=B.MeshBuilder.CreateDisc(name,{radius,tessellation:28},scene);disc.parent=root;disc.rotation.x=-Math.PI/2;disc.position=v(0,.025,0);disc.material=shadowMaterial;disc.isPickable=false;return disc;}
  const land=[{x:0,z:0,r:60,name:'Isla del Cuervo'},{x:135,z:14,r:31,name:'Costa de Skall'},{x:-132,z:45,r:33,name:'Isla de los Pinos'},{x:28,z:143,r:33,name:'Bahía de Hrafn'},{x:146,z:-132,r:25,name:'Islote del Hielo'},{x:-145,z:-126,r:27,name:'Isla de las Cenizas'},{x:286,z:154,r:33,name:'Cabo de Bruma'},{x:-286,z:232,r:31,name:'Isla del Cuerno'},{x:292,z:-264,r:36,name:'Costa de las Tormentas'},{x:470,z:100,r:31,name:'Skjoldheim'},{x:-470,z:-310,r:34,name:'Isla de los Juramentos'},{x:60,z:465,r:34,name:'Isla del Altar'},{x:-45,z:-465,r:32,name:'Cabo del Vigía'}];
  const waterSubdivisions=isPerformanceMode?(isGalaxyA12NachoPerformance?32:(isConstrainedMobile?40:(isTouchDevice?160:112))):(isTouchDevice?(isConstrainedMobile?192:256):320);
@@ -3396,7 +3401,7 @@ function waterSurfaceNormalAt(x,z,t=oceanTime,step=.25,fadeRadius=WATER_DETAIL_R
   // La espuma aparece solo cuando la línea de agua retrocede y deja una película blanca en la arena.
   // La humedad de playa conserva su propia huella; esta malla dibuja únicamente el borde espumoso reciente.
   for(const foam of tidalFoamMeshes){
-   const {island,segments,rows,cols,radialOffsets,positions,colors,foamPattern,angleValues,angleCos,angleSin,index,waveBodyMesh,waveBodyNormals,waveBodyIndices,foamAlphaMask,waveBodyPositions,waveBodyColors,waveBodyOffsets,waveBodyRows,waveBodyCrestProfile,waveBodyShoulderProfile,waveBodySteepFaceProfile,waveBodyEdgeProfile,waveBodyTerrainSamples,waveBodyWaterSamples,washMesh,washPositions,washColors,washPattern,washLeadingCellular,washTrailingProfile,washFilmCoverage,washLipProfile,washFractions,washRows,washDiagnosticDepths}=foam;
+   const {island,segments,rows,cols,radialOffsets,positions,colors,foamPattern,angleValues,angleCos,angleSin,index,waveBodyMesh,waveBodyNormals,waveBodyIndices,foamAlphaMask,waveBodyPositions,waveBodyColors,waveBodyUvs,waveBodyOffsets,waveBodyRows,waveBodyCrestProfile,waveBodyShoulderProfile,waveBodySteepFaceProfile,waveBodyEdgeProfile,waveBodyTerrainSamples,waveBodyWaterSamples,washMesh,washPositions,washColors,washPattern,washLeadingCellular,washTrailingProfile,washFilmCoverage,washLipProfile,washFractions,washRows,washDiagnosticDepths}=foam;
    const retreatFade=Math.exp(-foamElapsed/3.4);
    let col=Number.isInteger(foam._norseUpdateColumn)?foam._norseUpdateColumn:0;
    for(;col<=segments;col++){
@@ -3425,6 +3430,9 @@ function waterSurfaceNormalAt(x,z,t=oceanTime,step=.25,fadeRadius=WATER_DETAIL_R
     foam.retreatResidue[col]=Math.min(.98,foam.retreatResidue[col]*retreatFade+residueDeposit);
     foam.lastShoreline[col]=shoreline;
     if(!Number.isFinite(foam.foamCenter[col]))foam.foamCenter[col]=shoreline-.10;
+    // Keep the entire moving foam ribbon inside the current shoreline corridor.
+    // This also pulls stale centres landward when the tide advances.
+    foam.foamCenter[col]=Math.max(shoreline-.35,Math.min(shoreline-.10,foam.foamCenter[col]));
     const foamWaveX=island.x+cs*shoreline,foamWaveZ=island.z+sn*shoreline;
     const foamBreakerPhase=(foamWaveX+foamWaveZ*.62)*.052+oceanTime*1.28;
     const foamAngularStep=.052*shoreline*(-sn+.62*cs)*(Math.PI*2/segments);
@@ -3480,7 +3488,7 @@ function waterSurfaceNormalAt(x,z,t=oceanTime,step=.25,fadeRadius=WATER_DETAIL_R
       const foamVisibility=Math.max(Math.min(.94,foamStrength/.16),.22,foamBreakStrength*.82);
       // Fade visible foam at the shore corridor edges. Mesh rows and segments remain untouched.
       const radialOffsetFromShore=radius-shoreline;
-      const shorelineBandFade=smooth01((radialOffsetFromShore+1.50)/.18)*(1-smooth01((radialOffsetFromShore-.58)/.22));
+      const shorelineBandFade=radialOffsetFromShore>=.80||radialOffsetFromShore<=-1.50?0:smooth01((radialOffsetFromShore+1.50)/.18)*(1-smooth01((radialOffsetFromShore-.54)/.20));
       const alpha=Math.min(.92,foamVisibility*foamAlphaMask[vertex]*(.82+.18*secondary)*foamTerrainContact*shorelineBandFade);
       colors[color]=.98;colors[color+1]=.99;colors[color+2]=1;colors[color+3]=alpha;
     }
@@ -3514,7 +3522,9 @@ function waterSurfaceNormalAt(x,z,t=oceanTime,step=.25,fadeRadius=WATER_DETAIL_R
      const flowPulse=.86+.14*(.5+.5*Math.sin(flowAxis*1.36-oceanTime*1.35+washPattern[vertex]*2.1));
      const filmStrength=Math.max(0,Math.min(1.1,oceanDepthSettings.sheetStrength));
      const filmAlpha=filmCoverage*(.20+.34*breakStrength)*flowPulse*filmStrength*shallowWashContact;
-     const alpha=Math.min(.80,filmAlpha+whitewater*.76+trailingFoam*.70);
+     const washRadialOffsetFromShore=radius-shoreline;
+      const washBandFade=washRadialOffsetFromShore>=.80||washRadialOffsetFromShore<=-1.50?0:smooth01((washRadialOffsetFromShore+1.50)/.18)*(1-smooth01((washRadialOffsetFromShore-.54)/.20));
+      const alpha=Math.min(.80,(filmAlpha+whitewater*.76+trailingFoam*.70)*washBandFade);
      washPositions[offset]=x;
      washPositions[offset+1]=window.NorseCoastalInteraction.filmSurfaceHeight(terrainY,water,filmWave);
      washPositions[offset+2]=z;
@@ -3528,29 +3538,52 @@ function waterSurfaceNormalAt(x,z,t=oceanTime,step=.25,fadeRadius=WATER_DETAIL_R
    foam._norseUpdateColumn=col;
    if(col<=segments){foamWorkComplete=false;continue;}
    foam._norseUpdateColumn=0;
-   // Re-close the duplicated angular seam after every water/shore update.
-
+   // The duplicate angular column must describe the same physical shoreline as its copied geometry.
+   foam.lastShoreline[segments]=foam.lastShoreline[0];
+   // Close the duplicate 0/360-degree column on every moving shoreline mesh before GPU upload.
+  // This is a geometry invariant, not a visual patch: all visible layers share the same seam.
+  // Keep the duplicate seam's simulation state identical as well as its rendered vertices.
+  // The shoreline solver may choose a different fallback root at 2π than at 0 radians.
+  foam.lastShoreline[segments]=foam.lastShoreline[0];
+  foam.retreatResidue[segments]=foam.retreatResidue[0];
+  foam.backwashVelocity[segments]=foam.backwashVelocity[0];
+  foam.foamCenter[segments]=foam.foamCenter[0];
+  for(let row=0;row<rows;row++){
+   const first=row*cols,last=first+segments,first3=first*3,last3=last*3,first4=first*4,last4=last*4;
+   for(let axis=0;axis<3;axis++)positions[last3+axis]=positions[first3+axis];
+   for(let channel=0;channel<4;channel++)colors[last4+channel]=colors[first4+channel];
+   foamPattern[last]=foamPattern[first];
+   foamAlphaMask[last]=foamAlphaMask[first];
+  }
+  for(let row=0;row<waveBodyRows;row++){
+   const first=row*cols,last=first+segments,first3=first*3,last3=last*3,first4=first*4,last4=last*4;
+   for(let axis=0;axis<3;axis++)waveBodyPositions[last3+axis]=waveBodyPositions[first3+axis];
+   for(let channel=0;channel<4;channel++)waveBodyColors[last4+channel]=waveBodyColors[first4+channel];
+  }
   for(let row=0;row<washRows;row++){
-   const first=row*cols,last=first+segments,first3=first*3,last3=last*3,first2=first*2,last2=last*2,first4=first*4,last4=last*4;
+   const first=row*cols,last=first+segments,first3=first*3,last3=last*3,first4=first*4,last4=last*4;
    for(let axis=0;axis<3;axis++)washPositions[last3+axis]=washPositions[first3+axis];
-   
    for(let channel=0;channel<4;channel++)washColors[last4+channel]=washColors[first4+channel];
    washPattern[last]=washPattern[first];
+   washLeadingCellular[last]=washLeadingCellular[first];
+   washTrailingProfile[last]=washTrailingProfile[first];
+   washFilmCoverage[last]=washFilmCoverage[first];
    if(washDiagnosticDepths)washDiagnosticDepths[last]=washDiagnosticDepths[first];
   }
-   waveBodyMesh.updateVerticesData(B.VertexBuffer.PositionKind,waveBodyPositions,false,false);
-    waveBodyMesh.updateVerticesData(B.VertexBuffer.ColorKind,waveBodyColors,false,false);
-    // Refresh crest normals periodically so lighting follows the moving breaker profile.
-    foam.waveBodyNormalRefreshCounter++;
-    if(foam.waveBodyNormalRefreshCounter>=(isTouchDevice?4:2)){
-     foam.waveBodyNormalRefreshCounter=0;
-     B.VertexData.ComputeNormals(waveBodyPositions,waveBodyIndices,waveBodyNormals);
-     waveBodyMesh.updateVerticesData(B.VertexBuffer.NormalKind,waveBodyNormals,false,false);
-    }
-    foam.mesh.updateVerticesData(B.VertexBuffer.PositionKind,positions,false,false);
-   foam.mesh.updateVerticesData(B.VertexBuffer.ColorKind,colors,false,false);
-   washMesh.updateVerticesData(B.VertexBuffer.PositionKind,washPositions,false,false);
-   washMesh.updateVerticesData(B.VertexBuffer.ColorKind,washColors,false,false);
+  waveBodyMesh.updateVerticesData(B.VertexBuffer.PositionKind,waveBodyPositions,false,false);
+  waveBodyMesh.updateVerticesData(B.VertexBuffer.ColorKind,waveBodyColors,false,false);
+  // Refresh breaker normals on the existing throttled cadence, then re-average the seam.
+  foam.waveBodyNormalRefreshCounter++;
+  if(foam.waveBodyNormalRefreshCounter>=(isTouchDevice?4:2)){
+   foam.waveBodyNormalRefreshCounter=0;
+   B.VertexData.ComputeNormals(waveBodyPositions,waveBodyIndices,waveBodyNormals);
+   window.NorseBeachState.closePolarMeshSeam({positions:waveBodyPositions,normals:waveBodyNormals,colors:waveBodyColors,uvs:waveBodyUvs,rows:waveBodyRows,segments,cols,copyUV:true});
+   waveBodyMesh.updateVerticesData(B.VertexBuffer.NormalKind,waveBodyNormals,false,false);
+  }
+  foam.mesh.updateVerticesData(B.VertexBuffer.PositionKind,positions,false,false);
+  foam.mesh.updateVerticesData(B.VertexBuffer.ColorKind,colors,false,false);
+  washMesh.updateVerticesData(B.VertexBuffer.PositionKind,washPositions,false,false);
+  washMesh.updateVerticesData(B.VertexBuffer.ColorKind,washColors,false,false);
   }
   tidalFoamLastUpdateMs=performance.now()-foamWorkStarted;
   tidalFoamMaxUpdateMs=Math.max(tidalFoamMaxUpdateMs,tidalFoamLastUpdateMs);
@@ -3785,6 +3818,19 @@ M.water.diffuseTexture.uOffset=(oceanTime*.010)%1;M.water.diffuseTexture.vOffset
    indices[cursor++]=b;indices[cursor++]=d;indices[cursor++]=c;
   }
   const normals=[];B.VertexData.ComputeNormals(positions,indices,normals);
+  // The polar grid duplicates U=0 at U=1. Average both endpoint normals
+  // so the shader cannot create a lighting crease along the closed shoreline.
+  let polarSeamMaxNormalDelta=0,polarSeamMaxPositionGap=0;
+  for(let row=0;row<rows;row++){
+   const first=(row*cols)*3,last=(row*cols+segments)*3;
+   const px=positions[first]-positions[last],py=positions[first+1]-positions[last+1],pz=positions[first+2]-positions[last+2];
+   polarSeamMaxPositionGap=Math.max(polarSeamMaxPositionGap,Math.hypot(px,py,pz));
+   let nx=normals[first]+normals[last],ny=normals[first+1]+normals[last+1],nz=normals[first+2]+normals[last+2];
+   const length=Math.hypot(nx,ny,nz)||1;nx/=length;ny/=length;nz/=length;
+   normals[first]=normals[last]=nx;normals[first+1]=normals[last+1]=ny;normals[first+2]=normals[last+2]=nz;
+   polarSeamMaxNormalDelta=Math.max(polarSeamMaxNormalDelta,
+    Math.hypot(normals[first]-normals[last],normals[first+1]-normals[last+1],normals[first+2]-normals[last+2]));
+  }
   const mesh=new B.Mesh('NordicSubmergedSand_'+index,scene),data=new B.VertexData();
   data.positions=positions;data.indices=indices;data.normals=normals;data.uvs=uvs;data.colors=colors;
   data.applyToMesh(mesh,true);
@@ -3893,7 +3939,7 @@ M.water.diffuseTexture.uOffset=(oceanTime*.010)%1;M.water.diffuseTexture.vOffset
  // and a moisture/foam state per shoreline sample. It uses the same analytical terrain height,
  // so it never changes the walkable collision profile.
  const livingBeachLayers=new Array(land.length);
- // Match the visible beach overlay to the exact triangulated heightfield where the island exists.
+ // Match the visible beach overlay to the triangulated heightfield with a controlled +18 mm contact lift.
  // Beyond the circular heightfield edge, keep using the owning island's analytical seabed profile;
  // never fall back to terrainSurfaceAt's generic offshore sentinel.
  function livingBeachSurfaceAt(island,index,x,z){
@@ -3906,12 +3952,22 @@ M.water.diffuseTexture.uOffset=(oceanTime*.010)%1;M.water.diffuseTexture.vOffset
  }
  function buildLivingBeachLayer(island,index){
   const coastColumns=window.NorseBeachState.coastalColumnCount(island.r,isPerformanceMode,isConstrainedMobile),coastRows=isPerformanceMode?32:64;
-  const segments=coastColumns,rows=isPerformanceMode?13:(isTouchDevice?15:17),cols=segments+1;
+  const segments=coastColumns,cols=segments+1;
+  // Match the beach overlay's radial tessellation to the underlying terrain sampling.
+  // A coarse 13–17 row annulus can bridge over heightfield valleys and create coplanar slivers.
+  const beachBandWidthMeters=Math.max(.1,island.r*(1.085-.755));
+  const targetRadialStepMeters=isPerformanceMode ? .68 : (isTouchDevice ? .42 : .36);
+  const minimumRadialRows=isPerformanceMode?17:23;
+  const indexSafeRows=Math.max(2,Math.floor(65535/cols));
+  const rows=Math.min(63,indexSafeRows,Math.max(minimumRadialRows,Math.ceil(beachBandWidthMeters/targetRadialStepMeters)+1));
+  const radialStepMeters=beachBandWidthMeters/Math.max(1,rows-1);
   const positions=[],indices=[],uvs=[],colors=[],radials=[],baseAlpha=[];
   const coastalState=window.NorseBeachState.createCoastalGrid({radius:island.r,columns:coastColumns,rows:coastRows,innerRatio:.755,outerRatio:1.085});
   const coastalGround=new Float32Array(coastalState.size);
   const coastalStateTexture=B.RawTexture.CreateRGBATexture(coastalState.rgba,coastColumns,coastRows,scene,false,false,B.Texture.BILINEAR_SAMPLINGMODE);
-  coastalStateTexture.wrapU=B.Texture.CLAMP_ADDRESSMODE;coastalStateTexture.wrapV=B.Texture.CLAMP_ADDRESSMODE;
+  // The shoreline state grid is periodic in angle: U=1 is the same seam as U=0.
+  // Repeat avoids clamping the last texel against the first duplicated mesh column.
+  coastalStateTexture.wrapU=B.Texture.WRAP_ADDRESSMODE;coastalStateTexture.wrapV=B.Texture.CLAMP_ADDRESSMODE;
   coastalStateTexture.name='BeachStateRGBA_'+index;
   for(let i=0;i<=segments;i++){
    const angle=i/segments*Math.PI*2,cs=Math.cos(angle),sn=Math.sin(angle);
@@ -3933,9 +3989,18 @@ M.water.diffuseTexture.uOffset=(oceanTime*.010)%1;M.water.diffuseTexture.vOffset
   }
   for(let row=0;row<rows-1;row++)for(let i=0;i<segments;i++){
    const a=row*cols+i,b=a+1,c=(row+1)*cols+i,d=c+1;
-   indices.push(a,b,c,b,d,c);
+   // Match Babylon's default left-handed GroundBuilder winding (positive +Y face).
+   // The former a,b,c / b,d,c order was reversed; with backFaceCulling=true it
+   // culled the entire visible sand annulus, exposing the dark heightfield below.
+   indices.push(a,c,b,b,c,d);
   }
   const normals=[];B.VertexData.ComputeNormals(positions,indices,normals);
+  const polarSeam=window.NorseBeachState.closePolarMeshSeam({positions,normals,colors,rows,segments,cols});
+  const polarSeamMaxPositionGap=polarSeam.maxPositionGapMeters;
+  const polarSeamMaxNormalDelta=polarSeam.maxNormalDelta;
+  if(!polarSeam.positionsContinuous||!polarSeam.normalsContinuous||!polarSeam.finitePositions||!polarSeam.finiteNormals){
+   throw new Error('La malla de arena no cierra su costura polar: '+JSON.stringify(polarSeam));
+  }
   const mesh=new B.Mesh('LivingCoastalSand_'+index,scene),data=new B.VertexData();
   data.positions=positions;data.indices=indices;data.normals=normals;data.uvs=uvs;data.colors=colors;data.applyToMesh(mesh,true);
   if(!B.Effect.ShadersStore.norseLivingBeachVertexShader){
@@ -3947,10 +4012,28 @@ void main(void){vec4 wp=world*vec4(position,1.0);vUV=uv;vWorldPos=wp.xyz;vNormal
    B.Effect.ShadersStore.norseLivingBeachPixelShader=`precision highp float;
 varying vec2 vUV;varying vec3 vNormalW;varying vec3 vWorldPos;varying vec4 vColor;
 uniform sampler2D sandSampler;uniform sampler2D sandRoughSampler;uniform sampler2D sandNormalSampler;uniform sampler2D beachStateSampler;
-uniform float beachTime;uniform float shoreFoamStrength;uniform float drySandStrength;uniform float wetSandStrength;uniform float shorelineSmoothness;uniform vec3 cameraPos;
+uniform float beachTime;uniform float shoreFoamStrength;uniform float drySandStrength;uniform float wetSandStrength;uniform float shorelineSmoothness;uniform vec3 cameraPos;uniform vec3 beachLightDir;uniform float beachSolarEnergy;
 vec2 rotateUv(vec2 p,float a){float c=cos(a),s=sin(a);return vec2(c*p.x-s*p.y,s*p.x+c*p.y);}
 float hash21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float noise21(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);float a=hash21(i),b=hash21(i+vec2(1.0,0.0)),c=hash21(i+vec2(0.0,1.0)),d=hash21(i+vec2(1.0,1.0));return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}
+vec3 noise21Grad(vec2 p){
+ vec2 i=floor(p),f=fract(p),u=f*f*(3.0-2.0*f);
+ float a=hash21(i),b=hash21(i+vec2(1.0,0.0)),c=hash21(i+vec2(0.0,1.0)),d=hash21(i+vec2(1.0,1.0));
+ float lower=mix(a,b,u.x),upper=mix(c,d,u.x);
+ float dx=mix((b-a)*6.0*f.x*(1.0-f.x),(d-c)*6.0*f.x*(1.0-f.x),u.y);
+ float dy=(upper-lower)*6.0*f.y*(1.0-f.y);
+ return vec3(mix(lower,upper,u.y),dx,dy);
+}
+vec3 sandHeightGrad(vec2 p){
+ vec3 macro=noise21Grad(p*1.35+vec2(4.2,8.1));
+ vec3 fine=noise21Grad(p*5.7+vec2(1.7,5.4));
+ vec3 warp=noise21Grad(p*.37+vec2(7.1,2.4));
+ float phase=dot(p,vec2(.83,.56))*3.8+(warp.x-.5)*5.5;
+ float height=(macro.x-.5)*.16+(fine.x-.5)*.075+sin(phase)*.018;
+ vec2 phaseGradient=vec2(.83,.56)*3.8+warp.yz*(.37*5.5);
+ vec2 gradient=macro.yz*(1.35*.16)+fine.yz*(5.7*.075)+cos(phase)*phaseGradient*.018;
+ return vec3(height,gradient);
+}
 void main(void){
  vec2 worldXZ=vWorldPos.xz;
  // World-space sampling prevents radial UVs from drawing concentric sand rings.
@@ -4006,24 +4089,96 @@ void main(void){
  vec3 tangent=normalize(referenceTangent-baseNormal*dot(referenceTangent,baseNormal)),bitangent=normalize(cross(baseNormal,tangent));
  tangentNormal.xy*=1.08;
  vec3 mappedNormal=normalize(tangent*tangentNormal.x+bitangent*tangentNormal.y+baseNormal*tangentNormal.z);
- vec3 n=normalize(mix(baseNormal,mappedNormal,mix(.68,.40,humidity)));
- vec3 lightDir=normalize(vec3(-.36,.90,.25)),viewDir=normalize(cameraPos-vWorldPos),halfDir=normalize(lightDir+viewDir);
- float ndl=max(0.0,dot(n,lightDir)),roughness=mix(max(.70,sandRoughness),.31,humidity);
- float specular=pow(max(0.0,dot(n,halfDir)),mix(18.0,112.0,1.0-roughness))*mix(.012,.20,humidity);
+ // One analytic gradient sample supplies the multi-scale relief normal at a fraction of finite-difference cost.
+ vec3 reliefField=sandHeightGrad(worldXZ);
+ float h=reliefField.x;vec2 slope=reliefField.yz;
+ vec3 reliefGradient=vec3(slope.x,0.0,slope.y);
+ vec3 heightNormal=normalize(baseNormal-tangent*dot(reliefGradient,tangent)*1.12-bitangent*dot(reliefGradient,bitangent)*1.12);
+ vec3 n=normalize(mix(heightNormal,mappedNormal,mix(.58,.34,humidity)));
+ vec3 lightDir=normalize(beachLightDir),viewDir=normalize(cameraPos-vWorldPos),halfDir=normalize(lightDir+viewDir);
+ float ndl=max(0.0,dot(n,lightDir)),roughness=mix(max(.78,sandRoughness),.44,humidity);
+ float specular=pow(max(0.0,dot(n,halfDir)),mix(14.0,64.0,1.0-roughness))*mix(.012,.11,humidity)*mix(.72,1.0,clamp(beachSolarEnergy,0.0,1.0))*smoothstep(-.06,.12,lightDir.y);
  float fresnel=pow(1.0-max(0.0,dot(n,viewDir)),5.0);
- color*=.76+.24*ndl;color+=vec3(.48,.62,.64)*specular+vec3(.18,.29,.31)*fresnel*humidity*.075;
+ float cavity=clamp(-h*4.6,0.0,.28)*(1.0-humidity*.48);
+ float grazing=1.0-abs(dot(baseNormal,lightDir));
+ // Keep contact occlusion visible at high sun; reserve the grazing term for directional self-shadow.
+ float contactOcclusion=cavity*(.20+.62*grazing);
+ float directionalOcclusion=clamp(max(0.0,dot(slope,lightDir.xz))*grazing*.34,0.0,.12);
+ float microShadow=clamp(contactOcclusion+directionalOcclusion,0.0,.22);
+ color*=mix(.88,1.04,ndl)*(1.0-microShadow*.65);
+ // Animated shallow-water caustics: reuse existing sand variation and water-state data.
+ float causticWarp=(broadVariation-.5)*.52+(grainVariation-.5)*.28;
+ float causticA=sin((worldXZ.x*.88+worldXZ.y*.47+causticWarp)*4.1+beachTime*1.10);
+ float causticB=sin((worldXZ.x*-.39+worldXZ.y*.92-causticWarp*.72)*4.6-beachTime*.94);
+ float causticC=sin((worldXZ.x*.68-worldXZ.y*.73+causticWarp*.36)*3.25+beachTime*.63);
+ float causticLattice=clamp(.5+.5*(causticA*causticB+.26*causticC),0.0,1.0);
+ float causticRidge=pow(causticLattice,7.0);
+ float causticSun=clamp(beachSolarEnergy,0.0,1.0)*smoothstep(.07,.46,lightDir.y);
+ float causticWater=smoothstep(.055,.54,water)*(1.0-smoothstep(.68,.98,water));
+ float causticFlicker=.90+.10*sin(beachTime*2.2+causticWarp*5.0);
+ color+=vec3(.16,.21,.17)*causticRidge*causticSun*causticWater*causticFlicker*.65*mix(.72,1.0,ndl);
+ color+=vec3(.50,.57,.60)*specular+vec3(.18,.29,.31)*fresnel*humidity*.065;
  gl_FragColor=vec4(color,clamp(vColor.a,0.0,1.0));
 }`;
   }
-  const material=new B.ShaderMaterial('LivingBeachSandMaterial_'+index,scene,'norseLivingBeach',{attributes:['position','normal','uv','color'],uniforms:['world','worldViewProjection','beachTime','shoreFoamStrength','drySandStrength','wetSandStrength','shorelineSmoothness','cameraPos'],samplers:['sandSampler','sandRoughSampler','sandNormalSampler','beachStateSampler']});
+  const material=new B.ShaderMaterial('LivingBeachSandMaterial_'+index,scene,'norseLivingBeach',{attributes:['position','normal','uv','color'],uniforms:['world','worldViewProjection','beachTime','shoreFoamStrength','drySandStrength','wetSandStrength','shorelineSmoothness','cameraPos','beachLightDir','beachSolarEnergy'],samplers:['sandSampler','sandRoughSampler','sandNormalSampler','beachStateSampler']});
   material.setTexture('sandSampler',texCoastalSand);material.setTexture('sandRoughSampler',texCoastalSandRoughnessPbr);material.setTexture('sandNormalSampler',texCoastalSandNormalPbr);material.setTexture('beachStateSampler',coastalStateTexture);
-  material.setFloat('beachTime',0);material.setFloat('shoreFoamStrength',.82);material.setFloat('drySandStrength',1);material.setFloat('wetSandStrength',1);material.setFloat('shorelineSmoothness',1);
-  material.setVector3('cameraPos',scene.activeCamera&&scene.activeCamera.position?scene.activeCamera.position:v(0,6,0));
-  material.backFaceCulling=false;material.alpha=1;material.transparencyMode=B.Material.MATERIAL_ALPHABLEND;material.disableDepthWrite=false;
+  material.setFloat('beachTime',0);material.setFloat('shoreFoamStrength',.82);material.setFloat('drySandStrength',1);material.setFloat('wetSandStrength',1);material.setFloat('shorelineSmoothness',1);material.setFloat('beachSolarEnergy',1);
+  material.setVector3('cameraPos',scene.activeCamera&&scene.activeCamera.position?scene.activeCamera.position:v(0,6,0));material.setVector3('beachLightDir',sun&&sun.direction?sun.direction.scale(-1):v(-.36,.90,.25));
+  material.backFaceCulling=true;material.alpha=1;material.transparencyMode=B.Material.MATERIAL_ALPHATESTANDBLEND;material.disableDepthWrite=false;
+  // LivingCoastalSand follows the rendered heightfield with an 18 mm contact lift. Add a
+  // small raster-depth bias as a second safeguard for distant-view depth precision; do not
+  // increase the physical lift or create a ledge at the wet/dry shoreline.
+  material.zOffset=0;
+  material.zOffsetUnits=-1;
   mesh.material=material;mesh.isPickable=false;mesh.receiveShadows=false;mesh.castShadows=false;mesh.hasVertexAlpha=true;
-  mesh.metadata=Object.assign({},mesh.metadata||{},{livingBeachSurface:true,islandIndex:index,wetnessSimulation:true,coastalStateMap:true,shaderFoamLace:true});
+  mesh.metadata=Object.assign({},mesh.metadata||{},{livingBeachSurface:true,islandIndex:index,wetnessSimulation:true,coastalStateMap:true,shaderFoamLace:true,polarSeamNormalsSmoothed:true,polarSeamMaxPositionGap,polarSeamMaxPositionGapBeforeRepair:polarSeam.maxPositionGapBeforeRepairMeters,polarSeamMaxNormalDelta,coastalMeshRows:rows,coastalMeshColumns:cols,coastalMeshRadialStepMeters:radialStepMeters,coastalDynamicNormalRefreshes:0,coastalDynamicNormalRefreshLastMs:0,coastalDynamicNormalRefreshMaxMs:0,coastalSandDepthBiasUnits:-1});
+  // Visual acceptance gate: verify real sun shadows over the live wet/dry beach surface.
+  // ShaderMaterial is intentionally custom and does not inherit Babylon's light/shadow
+  // includes. Add one native shadow-only receiver over the active coast mesh so trees,
+  // rocks and buildings cast real directional shadows onto sand without replacing its PBR shader.
+  // Only the currently active island owns this extra draw; it is disposed on island change.
+  let shadowReceiver=null,shadowMaterial=null;
+  if(shadowGen&&typeof B.BackgroundMaterial==='function'){
+   try{
+    shadowMaterial=new B.BackgroundMaterial('LivingBeachShadowOnly_'+index,scene);
+    shadowMaterial.shadowOnly=true;
+    shadowMaterial.shadowLights=[sun];
+    // Keep tree/rock shadows visible but prevent the shadow-only receiver from
+    // stamping a near-black band across the full intertidal mesh.
+    // Babylon uses 1=no shadow and 0=black; alpha further limits overlay strength.
+    shadowMaterial.shadowLevel=.72;
+    shadowMaterial.maxSimultaneousLights=1;
+    shadowMaterial.alpha=.24;
+    shadowMaterial.transparencyMode=B.Material.MATERIAL_ALPHABLEND;
+    shadowMaterial.disableDepthWrite=true;
+    // The overlay shares the exact coast geometry: use polygon offset instead of lifting
+    // the whole receiver in world space, which can detach shadows on sloped shoreline triangles.
+    shadowMaterial.zOffset=0;
+    // The visible sand uses -1. Give the coplanar shadow-only decal a distinct
+    // depth bias so it passes the depth test without z-fighting; no vertex lift.
+    shadowMaterial.zOffsetUnits=-2;
+    shadowMaterial.backFaceCulling=true;
+    shadowReceiver=mesh.clone('LivingBeachShadowReceiver_'+index,null,true);
+    if(shadowReceiver){
+     shadowReceiver.material=shadowMaterial;
+     shadowReceiver.isVisible=true;shadowReceiver.visibility=1;
+     shadowReceiver.isPickable=false;shadowReceiver.receiveShadows=true;shadowReceiver.castShadows=false;
+     shadowReceiver.renderingGroupId=mesh.renderingGroupId;
+     shadowReceiver.computeWorldMatrix(true);
+     shadowReceiver.metadata=Object.assign({},shadowReceiver.metadata||{},{livingBeachShadowReceiver:true,islandIndex:index,shadowOnly:true});
+    }else{
+     shadowMaterial.dispose(false,false);shadowMaterial=null;
+    }
+   }catch(shadowReceiverError){
+    console.warn('Receptor de sombras real de la arena no disponible; se conserva el relieve procedural:',shadowReceiverError);
+    try{if(shadowReceiver)shadowReceiver.dispose(false,false);}catch(_){}
+    try{if(shadowMaterial)shadowMaterial.dispose(false,false);}catch(_){}
+    shadowReceiver=null;shadowMaterial=null;
+   }
+  }
   const baseY=new Float32Array(positions.length/3);for(let vertex=0;vertex<baseY.length;vertex++)baseY[vertex]=positions[vertex*3+1];
-  livingBeachLayers[index]={mesh,material,island,index,segments,rows,cols,radials,baseAlpha,coastalState,coastalGround,coastalGroundReady:new Uint8Array(coastalState.size),coastalCellLastTime:new Float32Array(coastalState.size),coastalStateTexture,positions:new Float32Array(positions),baseY,positionBuffer:mesh.getVertexBuffer(B.VertexBuffer.PositionKind),centerX:island.x,centerZ:island.z,lastStateTime:0};
+  livingBeachLayers[index]={mesh,material,shadowReceiver,shadowMaterial,island,index,segments,rows,cols,radials,radialStepMeters,normalRebuildThresholdMeters:.0025,baseAlpha,coastalState,coastalGround,coastalGroundReady:new Uint8Array(coastalState.size),coastalCellLastTime:new Float32Array(coastalState.size),coastalStateTexture,positions:new Float32Array(positions),normals:new Float32Array(normals),normalReferenceY:new Float32Array(baseY),normalRefreshPending:false,normalRefreshCount:0,normalRefreshLastMs:0,normalRefreshMaxMs:0,normalSeamMaxNormalDelta:polarSeamMaxNormalDelta,normalSeamMaxPositionGap:polarSeamMaxPositionGap,baseY,positionBuffer:mesh.getVertexBuffer(B.VertexBuffer.PositionKind),centerX:island.x,centerZ:island.z,lastStateTime:0};
  }
 
  function ensureActiveCoastalIslandSystems(index){
@@ -4035,6 +4190,8 @@ void main(void){
   if(!Number.isInteger(index)||index<0)return;
   const layer=livingBeachLayers[index];
   if(layer){
+   try{if(layer.shadowReceiver)layer.shadowReceiver.dispose(false,false);}catch(_){}
+   try{if(layer.shadowMaterial)layer.shadowMaterial.dispose(false,false);}catch(_){}
    try{layer.mesh.dispose(false,false);}catch(_){}
    try{layer.material.dispose(false,false);}catch(_){}
    try{layer.coastalStateTexture.dispose();}catch(_){}
@@ -4275,8 +4432,42 @@ void main(void){
   const BEACH_STATE_INTERVAL=1/12;
   const BEACH_WORK_BUDGET_MS=isTouchDevice?1.5:2.0;
   const BEACH_CELL_BUDGET_MS=BEACH_WORK_BUDGET_MS*.68;
+  const BEACH_NORMAL_REBUILD_THRESHOLD_METERS=.0025;
   let beachWorkLayer=null,beachWorkCellCursor=0,beachWorkVertexCursor=0,beachWorkScheduled=false;
   let beachWorkStartedAt=0,beachWorkLastSliceMs=0,beachWorkMaxSliceMs=0,beachWorkCellsProcessed=0;
+  // Rebuild normals only after cumulative terrain movement exceeds 2.5 mm.
+  // This keeps the GPU normal field in sync without recomputing it on every 1/12 s tide tick.
+  function refreshLivingBeachNormals(layer){
+   if(!layer||!layer.mesh||!layer.positions||!layer.mesh.getIndices())return false;
+   const startedAt=performance.now(),rebuiltNormals=[];
+   B.VertexData.ComputeNormals(layer.positions,layer.mesh.getIndices(),rebuiltNormals);
+   const seam=window.NorseBeachState.closePolarMeshSeam({
+    positions:layer.positions,normals:rebuiltNormals,
+    rows:layer.rows,segments:layer.segments,cols:layer.cols
+   });
+   if(!seam.positionsContinuous||!seam.normalsContinuous||!seam.finitePositions||!seam.finiteNormals){
+    throw new Error('Las normales dinámicas de la arena no superan la comprobación de costura: '+JSON.stringify(seam));
+   }
+   layer.normals.set(rebuiltNormals);
+   layer.mesh.updateVerticesData(B.VertexBuffer.NormalKind,layer.normals,false,false);
+   layer.mesh.updateVerticesData(B.VertexBuffer.PositionKind,layer.positions,false,false);
+   for(let vertex=0;vertex<layer.baseY.length;vertex++)layer.normalReferenceY[vertex]=layer.positions[vertex*3+1];
+   const elapsed=performance.now()-startedAt;
+   layer.normalRefreshCount++;
+   layer.normalRefreshLastMs=Number(elapsed.toFixed(3));
+   layer.normalRefreshMaxMs=Math.max(layer.normalRefreshMaxMs,elapsed);
+   layer.normalSeamMaxNormalDelta=seam.maxNormalDelta;
+   layer.normalSeamMaxPositionGap=seam.maxPositionGapMeters;
+   if(layer.mesh.metadata){
+    layer.mesh.metadata.coastalDynamicNormalRefreshes=layer.normalRefreshCount;
+    layer.mesh.metadata.coastalDynamicNormalRefreshLastMs=layer.normalRefreshLastMs;
+    layer.mesh.metadata.coastalDynamicNormalRefreshMaxMs=Number(layer.normalRefreshMaxMs.toFixed(3));
+    layer.mesh.metadata.coastalDynamicNormalSeamDelta=layer.normalSeamMaxNormalDelta;
+    layer.mesh.metadata.coastalDynamicNormalSeamGapMeters=layer.normalSeamMaxPositionGap;
+   }
+   layer.normalRefreshPending=false;
+   return true;
+  }
   // Process coastal simulation slices from GroundDynamics.update, never in a competing rAF loop.
   function scheduleBeachWorkChunk(){if(beachWorkScheduled||!beachWorkLayer)return;beachWorkScheduled=true;}
   function processBeachWorkChunk(){
@@ -4295,13 +4486,24 @@ void main(void){
    while(beachWorkVertexCursor<layer.baseY.length&&performance.now()-sliceStarted<BEACH_WORK_BUDGET_MS){
     const vertex=beachWorkVertexCursor++,offset=vertex*3,x=layer.positions[offset],z=layer.positions[offset+2];
     // Use this mesh's owning island profile. The generic terrain lookup returns its .42 m sentinel beyond 1.09R.
-    layer.positions[offset+1]=livingBeachSurfaceAt(layer.island,layer.index,x,z);
+    const nextY=livingBeachSurfaceAt(layer.island,layer.index,x,z);
+    if(Math.abs(nextY-layer.normalReferenceY[vertex])>=BEACH_NORMAL_REBUILD_THRESHOLD_METERS)layer.normalRefreshPending=true;
+    layer.positions[offset+1]=nextY;
    }
    if(beachWorkVertexCursor>vertexStart&&layer.positionBuffer&&layer.positionBuffer.isUpdatable()){const start=vertexStart*3,end=beachWorkVertexCursor*3;layer.positionBuffer.updateDirectly(layer.positions.subarray(start,end),start);}
    const sliceMs=performance.now()-sliceStarted;beachWorkLastSliceMs=Number(sliceMs.toFixed(3));beachWorkMaxSliceMs=Math.max(beachWorkMaxSliceMs,sliceMs);
    if(beachWorkCellCursor>=state.size&&beachWorkVertexCursor>=layer.baseY.length){
+    // Preserve the exact duplicated angular endpoints after dynamic height updates.
+    for(let row=0;row<layer.rows;row++){
+     const first=row*layer.cols*3,last=(row*layer.cols+layer.segments)*3;
+     layer.positions[last]=layer.positions[first];
+     layer.positions[last+1]=layer.positions[first+1];
+     layer.positions[last+2]=layer.positions[first+2];
+     if(layer.positionBuffer&&layer.positionBuffer.isUpdatable())layer.positionBuffer.updateDirectly(layer.positions.subarray(last,last+3),last);
+    }
     layer.coastalStateTexture.update(state.rgba);beachStateTextureUploads++;
     if(!layer.positionBuffer||!layer.positionBuffer.isUpdatable())layer.mesh.updateVerticesData(B.VertexBuffer.PositionKind,layer.positions,false,false);
+    if(layer.normalRefreshPending)refreshLivingBeachNormals(layer);
     beachUpdateCellsLast=beachWorkCellsProcessed;beachUpdateCellsTotal+=beachWorkCellsProcessed;beachUpdateLastMs=performance.now()-beachWorkStartedAt;
     beachUpdateSamples[beachUpdateSampleCursor]=beachUpdateLastMs;beachUpdateSampleCursor=(beachUpdateSampleCursor+1)%beachUpdateSamples.length;beachUpdateSampleCount=Math.min(beachUpdateSampleCount+1,beachUpdateSamples.length);
     beachWorkLayer=null;beachWorkCellCursor=0;beachWorkVertexCursor=0;beachWorkCellsProcessed=0;
@@ -4312,7 +4514,7 @@ void main(void){
    beachClock+=dt;if(beachClock<BEACH_STATE_INTERVAL||beachWorkLayer)return;
    beachClock%=BEACH_STATE_INTERVAL;const layer=livingBeachLayers[activeBeachIslandIndex]||null;if(!layer)return;
    beachWorkLayer=layer;beachWorkCellCursor=0;beachWorkVertexCursor=0;beachWorkCellsProcessed=0;beachWorkStartedAt=performance.now();
-   if(layer.material){layer.material.setFloat('beachTime',beachWorkStartedAt*.001);const camera=scene.activeCamera;if(camera&&camera.position)layer.material.setVector3('cameraPos',camera.position);}scheduleBeachWorkChunk();
+   if(layer.material){layer.material.setFloat('beachTime',beachWorkStartedAt*.001);const camera=scene.activeCamera;if(camera&&camera.position)layer.material.setVector3('cameraPos',camera.position);if(sun&&sun.direction)layer.material.setVector3('beachLightDir',sun.direction.scale(-1));const atmosphere=window.__ELSN_ATMOSPHERE;const solarState=atmosphere&&typeof atmosphere.getState==='function'?atmosphere.getState():null;const weatherFactor=solarState?(solarState.weather==='clear'?1:(solarState.weather==='overcast' ? .48 : (solarState.weather==='fog' ? .30 : .12))):1;const solarEnergy=solarState?Math.max(0,Math.min(1,(solarState.daylight+solarState.twilight*.12)*weatherFactor)):1;layer.material.setFloat('beachSolarEnergy',solarEnergy);}scheduleBeachWorkChunk();
   }
   function update(dt,x,z,distance,heading,running,onShip,airborne){
    const groundDynamicsStartedAt=performance.now();
@@ -4443,6 +4645,11 @@ void main(void){
    indices[cursor++]=b;indices[cursor++]=d;indices[cursor++]=c;
   }
   const normals=[];B.VertexData.ComputeNormals(positions,indices,normals);
+  const foamSeam=window.NorseBeachState.closePolarMeshSeam({positions,normals,colors,uvs:foamUvs,rows,segments,cols,copyUV:true});
+  for(let row=0;row<rows;row++){
+   const first=row*cols,last=first+segments;
+   foamPattern[last]=foamPattern[first];foamAlphaMask[last]=foamAlphaMask[first];
+  }
   const mesh=new B.Mesh('ContinuousOrganicShoreFoam_'+index,scene),data=new B.VertexData();
   data.positions=positions;data.indices=indices;data.normals=normals;data.uvs=foamUvs;data.colors=colors;data.applyToMesh(mesh,true);
   const material=new B.StandardMaterial('OrganicShoreFoamMaterial_'+index,scene);
@@ -4487,6 +4694,7 @@ void main(void){
    waveBodyIndices[waveBodyCursor++]=b;waveBodyIndices[waveBodyCursor++]=d;waveBodyIndices[waveBodyCursor++]=c;
   }
   const waveBodyNormals=[];B.VertexData.ComputeNormals(waveBodyPositions,waveBodyIndices,waveBodyNormals);
+  const waveBodySeam=window.NorseBeachState.closePolarMeshSeam({positions:waveBodyPositions,normals:waveBodyNormals,colors:waveBodyColors,uvs:waveBodyUvs,rows:waveBodyRows,segments,cols,copyUV:true});
   const waveBodyMesh=new B.Mesh('VolumetricShoreBreaker_'+index,scene),waveBodyData=new B.VertexData();
   waveBodyData.positions=waveBodyPositions;waveBodyData.indices=waveBodyIndices;waveBodyData.normals=waveBodyNormals;waveBodyData.uvs=waveBodyUvs;waveBodyData.colors=waveBodyColors;waveBodyData.applyToMesh(waveBodyMesh,true);
   const waveBodyMaterial=new B.StandardMaterial('VolumetricShoreBreakerMaterial_'+index,scene);
@@ -4543,6 +4751,15 @@ void main(void){
    if(washDiagnosticDepths)washDiagnosticDepths[last]=washDiagnosticDepths[first];
   }
   const washNormals=[];B.VertexData.ComputeNormals(washPositions,washIndices,washNormals);
+  const washSeam=window.NorseBeachState.closePolarMeshSeam({positions:washPositions,normals:washNormals,colors:washColors,uvs:washUvs,rows:washRows,segments,cols,copyUV:true});
+  for(let row=0;row<washRows;row++){
+   const first=row*cols,last=first+segments;
+   washPattern[last]=washPattern[first];
+   washLeadingCellular[last]=washLeadingCellular[first];
+   washTrailingProfile[last]=washTrailingProfile[first];
+   washFilmCoverage[last]=washFilmCoverage[first];
+   if(washDiagnosticDepths)washDiagnosticDepths[last]=washDiagnosticDepths[first];
+  }
   const washMesh=new B.Mesh('ShoreBreakerWash_'+index,scene),washData=new B.VertexData();
   washData.positions=washPositions;washData.indices=washIndices;washData.normals=washNormals;washData.uvs=washUvs;washData.colors=washColors;washData.applyToMesh(washMesh,true);
   const washMaterial=new B.StandardMaterial('ShoreBreakerWaterFilmMaterial_'+index,scene);
@@ -4565,7 +4782,7 @@ void main(void){
   }
   washMesh.material=washMaterial;washMesh.isPickable=false;washMesh.receiveShadows=false;washMesh.castShadows=false;
   washMesh.hasVertexAlpha=true;washMesh.renderingGroupId=0;
-  tidalFoamMeshes.push({mesh,positions,foamUvs,colors,foamPattern,foamAlphaMask,lastShoreline,retreatResidue,backwashVelocity,foamCenter,angleValues,angleCos,angleSin,island,centerX:island.x,centerZ:island.z,index,segments,rows,cols,radialOffsets,terrainProfileCenters,terrainProfile,waveBodyMesh,waveBodyPositions,waveBodyNormals,waveBodyColors,waveBodyUvs,waveBodyIndices,waveBodyNormalRefreshCounter:0,waveBodyOffsets,waveBodyRows,waveBodyCrestProfile,waveBodyShoulderProfile,waveBodySteepFaceProfile,waveBodyEdgeProfile,waveBodyTerrainSamples,waveBodyWaterSamples,washMesh,washPositions,washUvs,washColors,washPattern,washLeadingCellular,washTrailingProfile,washFilmCoverage,washLipProfile,washFractions,washRows,washDiagnosticDepths});
+  tidalFoamMeshes.push({mesh,positions,foamUvs,colors,foamPattern,foamAlphaMask,foamNormals:normals,lastShoreline,retreatResidue,backwashVelocity,foamCenter,angleValues,angleCos,angleSin,island,centerX:island.x,centerZ:island.z,index,segments,rows,cols,radialOffsets,terrainProfileCenters,terrainProfile,waveBodyMesh,waveBodyPositions,waveBodyNormals,waveBodyColors,waveBodyUvs,waveBodyIndices,waveBodyNormalRefreshCounter:0,waveBodyOffsets,waveBodyRows,waveBodyCrestProfile,waveBodyShoulderProfile,waveBodySteepFaceProfile,waveBodyEdgeProfile,waveBodyTerrainSamples,waveBodyWaterSamples,washMesh,washPositions,washUvs,washColors,washPattern,washNormals,washLeadingCellular,washTrailingProfile,washFilmCoverage,washLipProfile,washFractions,washRows,washDiagnosticDepths});
  }
  let activeTidalFoamIslandIndex=-2;
  function syncActiveTidalFoamIsland(){
@@ -4683,6 +4900,7 @@ void main(void){
   const mesh=new B.Mesh('WindingPackedEarthTrail',scene),data=new B.VertexData();
   data.positions=positions;data.indices=indices;data.normals=normals;data.uvs=uvs;data.applyToMesh(mesh);
   mesh.material=packedTrailMaterial;mesh.isPickable=false;mesh.receiveShadows=false;mesh.castShadows=false;
+  mesh.metadata=Object.assign({},mesh.metadata||{},{coastalTrail:true,islandIndex:landIslandIndex(sampled[Math.floor(sampled.length*.5)].x,sampled[Math.floor(sampled.length*.5)].z)});
   mesh.computeWorldMatrix(true);mesh.refreshBoundingInfo(true);packedTrailMeshes.push(mesh);return mesh;
  }
  createTrail([[-19,-25],[-13,-18],[-7,-11],[-1,-3],[6,5],[13,13],[20,22],[27,30]],1.52);
@@ -5018,6 +5236,10 @@ void main(void){
   });
   mergeStaticDecorByMaterial(canopy,'NorseTreeCanopy');
   root.position=v(x,terrainSurfaceAt(x,z),z);root.rotation.y=baseYaw;root.scaling.setAll(scale);
+  // Keep directional tree shadows grounded and narrow: the merged woody structure casts,
+  // while dense opaque leaf batches do not project a solid canopy band across the beach.
+  // Full foliage density is preserved and the leaves continue to receive nearby shadows.
+  addModelShadow(root,isPerformanceMode?1:2,mesh=>mesh.material===trunkMat);
   return {root,canopy,x,z,radius:.62*scale,hp:3,alive:true,hitFlash:0,falling:null,fallX:0,fallZ:0,species,baseYaw,windPhase:rand(0,Math.PI*2)};
  }
  function isSafeShrubGroundPoint(is,x,z){
@@ -14103,7 +14325,7 @@ function update(dt){
    if(firstFrameRendered&&startupAssetsReady){const loading=document.getElementById('loading');if(loading)loading.style.display='none';}
   }catch(err){reportFrameError('restauración WebGL',err);}
  });
- engine.runRenderLoop(()=>{
+ const gameRenderFrame=()=>{
   const now=performance.now(),rawFrameMs=Math.max(0,now-last),dt=Math.max(0,Math.min(.10,rawFrameMs/1000));last=now;
   const worldUpdateStarted=performance.now();
   const startupProbeActive=window.__ELSN_STARTUP_PERFORMANCE_PROBE_ACTIVE__===true;
@@ -14181,7 +14403,8 @@ function update(dt){
    const ordered=Array.from(fpsFrameSamples.subarray(0,fpsFrameSampleCount)).sort((a,b)=>a-b),p95=ordered.length?ordered[Math.min(ordered.length-1,Math.floor((ordered.length-1)*.95))]:0;
    if(meter){meter.textContent=Math.round(measured)+' FPS';meter.style.color=measured>=116?'#94d8a0':measured>=90?'#e6c27f':'#ff9a83';meter.title='Objetivo: 120 FPS. Tiempo de fotograma P95: '+p95.toFixed(1)+' ms (120 FPS requiere ≤8,3 ms). DPR de renderizado: '+qualityDprCurrent.toFixed(2)+'.';}
   }catch(err){reportFrameError('contador FPS',err);}fpsHudTime=0;}
- });
+ };
+ engine.runRenderLoop(gameRenderFrame);
  function resizeGameViewport(){
   try{
    engine.resize();readStickCenter();resetStick();
@@ -14334,7 +14557,9 @@ function update(dt){
 
  // La fauna es contenido ambiental opcional: no debe retener el arranque de la campaña.
  // Su carga se programa después de publicar worldReady y de mostrar el selector.
- if(window.__elSinNombreBackgroundModelTasks){
+ // Las sesiones coastref mantienen el estado skipped-coastal-reference para no contaminar
+ // las capturas de playa con imports de GLB de animales.
+ if(window.__elSinNombreBackgroundModelTasks&&!coastalReferenceMode){
   window.__elSinNombreBackgroundModelTasks.fauna='queued-after-entry';
  }
  // La estimación GPU/RAM inspecciona el conjunto completo de mallas y texturas.
@@ -14665,7 +14890,7 @@ function update(dt){
     const beachProfile=coastalAuditProfile(island,index,'LivingCoastalSand',beach?.positions||[], 'beach');
     results.push({islandIndex:index,island:island.name,center:{x:island.x,z:island.z},radiusMeters:island.r,meshes,shorelineSolver:solver,analyticProfileChecks:[submergedProfile,beachProfile]});
     if(madeFoam){const at=tidalFoamMeshes.findIndex(item=>item.index===index);if(at>=0){const temp=tidalFoamMeshes.splice(at,1)[0];for(const mesh of [temp.mesh,temp.waveBodyMesh,temp.washMesh]){try{mesh?.material?.dispose(false,false);}catch(_){}try{mesh?.dispose(false,false);}catch(_){}}}}
-    if(madeBeach){const layer=livingBeachLayers[index];if(layer){try{layer.mesh.dispose(false,false);}catch(_){}try{layer.material.dispose(false,false);}catch(_){}try{layer.coastalStateTexture.dispose();}catch(_){}livingBeachLayers[index]=null;}}
+    if(madeBeach){const layer=livingBeachLayers[index];if(layer){try{layer.shadowReceiver?.dispose(false,false);}catch(_){}try{layer.shadowMaterial?.dispose(false,false);}catch(_){}try{layer.mesh.dispose(false,false);}catch(_){}try{layer.material.dispose(false,false);}catch(_){}try{layer.coastalStateTexture.dispose();}catch(_){}livingBeachLayers[index]=null;}}
     if(madeSeabed){try{seabed?.dispose(false,false);}catch(_){}coastalSeabedMeshes[index]=null;}
    }
    return {schema:1,scope:Number.isInteger(onlyIslandIndex)?'single-island':'all-islands',requestedIslandIndex:Number.isInteger(onlyIslandIndex)?onlyIslandIndex:null,islandCount:results.length,thresholds:{heightJumpMeters:{IslandHeightfield:1.0,NordicSubmergedSand:.80,LivingCoastalSand:.90,ShoreBreakerWash:.75},sandAboveProfileToleranceMeters:.015,seamPositionToleranceMeters:.002},durationMs:Number((performance.now()-started).toFixed(1)),islands:results};
@@ -14939,6 +15164,224 @@ function update(dt){
    const cause=!insideDryIslandFootprint?'parcel-outside-island':(Math.abs(analyticVsRenderedMeters)>.02?'analytic-vs-rendered-mesh':(Math.abs(terrainDeformationMeters)>.02?'beach-terrain-modification':(maxBaseGapMeters>.02?'base-not-seated-on-rendered-terrain':(!highTideSafe?'inside-high-tide-water':'grounded'))));
    return {island:island.name,islandIndex,x:Number(x.toFixed(3)),z:Number(z.toFixed(3)),baseY:Number(baseY.toFixed(4)),renderedTerrainY:Number(centerTerrainY.toFixed(4)),analyticTerrainY:Number(analyticCenterY.toFixed(4)),analyticVsRenderedMeters,terrainDeformationMeters,baseGapMeters:Number((baseY-centerTerrainY).toFixed(4)),maximumBaseGapMeters:Number(maxBaseGapMeters.toFixed(4)),minimumRenderedTerrainY:Number(minTerrainY.toFixed(4)),highWaterY:Number(highWaterY.toFixed(4)),highTideDryMarginMeters,highTideSafe,distanceToCoastMeters,shorelineRadiusMeters:Number.isFinite(shorelineRadius)?Number(shorelineRadius.toFixed(3)):null,insideDryIslandFootprint,baseWithinTwoCm,cause,samples};
   }
+  // Reversible isolation of rendering layers; available only to automated test captures.
+  let beachDiagnosticRestore=null,beachDiagnosticMaterialRestore=null;
+  function setBeachDiagnosticLayers(mode='restore'){
+   if(!testModeEnabled)throw new Error('Beach layer isolation requires ?test=1');
+   const sandModes=['sand-only','sand-no-cull','sand-alpha-blend','sand-legacy-material'];
+   const allowed=['restore','all',...sandModes,'no-shadow-receiver','no-shore-foundation','no-terrain','no-submerged-sand','no-water','no-foam','no-footprints','no-trails'];
+   if(!allowed.includes(mode))throw new Error('Unknown beach diagnostic mode: '+mode);
+   if(beachDiagnosticRestore){
+    for(const [mesh,visible,enabled] of beachDiagnosticRestore){
+     try{
+      if(mesh&&!mesh.isDisposed?.()){
+       mesh.isVisible=visible;
+       if(typeof mesh.setEnabled==='function')mesh.setEnabled(enabled);
+      }
+     }catch(_){}
+    }
+    beachDiagnosticRestore=null;
+   }
+   if(beachDiagnosticMaterialRestore){
+    try{
+     const {material,backFaceCulling,transparencyMode}=beachDiagnosticMaterialRestore;
+     if(material){material.backFaceCulling=backFaceCulling;material.transparencyMode=transparencyMode;}
+    }catch(_){}
+    beachDiagnosticMaterialRestore=null;
+   }
+   if(mode==='restore')return {mode,restored:true};
+   const islandIndex=activeBeachIslandIndex,layer=livingBeachLayers[islandIndex];
+   if(!layer)return {mode,available:false,islandIndex};
+   const terrain=islandTerrainMeshes[islandIndex]||null,seabed=coastalSeabedMeshes[islandIndex]||null,shoreFoundation=shoreFoundationMeshes[islandIndex]||null;
+   const related=scene.meshes.filter(mesh=>{
+    const meshIsland=Number(mesh?.metadata?.islandIndex);
+    if(Number.isFinite(meshIsland)&&meshIsland!==islandIndex)return false;
+    return /ShoreBreakerWash|ContinuousOrganicShoreFoam|VolumetricShoreBreaker|Footprint|TidalFoam|OceanSurface|WaterSurface|SeaSurface/i.test(mesh?.name||'');
+   });
+   const coastTrails=packedTrailMeshes.filter(mesh=>Number(mesh?.metadata?.islandIndex)===islandIndex);
+   const candidates=new Set([layer.mesh,layer.shadowReceiver,shoreFoundation,terrain,seabed,...related,...coastTrails].filter(Boolean));
+   beachDiagnosticRestore=Array.from(candidates,mesh=>[mesh,mesh.isVisible,typeof mesh.isEnabled==='function'?mesh.isEnabled():true]);
+   const classify=mesh=>{
+    if(mesh===layer.shadowReceiver)return 'shadow';
+    if(mesh===layer.mesh)return 'sand';
+    if(mesh===shoreFoundation)return 'shore-foundation';
+    if(mesh===terrain)return 'terrain';
+    if(mesh?.metadata?.coastalTrail===true)return 'trail';
+    if(mesh===seabed||/NordicSubmergedSand/i.test(mesh.name||''))return 'submerged-sand';
+    if(/Footprint/i.test(mesh.name||''))return 'footprints';
+    if(/Foam|ShoreBreakerWash|VolumetricShoreBreaker|TidalFoam/i.test(mesh.name||''))return 'foam';
+    if(/OceanSurface|WaterSurface|SeaSurface/i.test(mesh.name||''))return 'water';
+    return 'other';
+   };
+   const isolateSand=sandModes.includes(mode);
+   if(isolateSand){
+    beachDiagnosticMaterialRestore={
+     material:layer.material,
+     backFaceCulling:layer.material?.backFaceCulling,
+     transparencyMode:layer.material?.transparencyMode
+    };
+    if(mode==='sand-no-cull'&&layer.material)layer.material.backFaceCulling=false;
+    if(mode==='sand-alpha-blend'&&layer.material)layer.material.transparencyMode=B.Material.MATERIAL_ALPHABLEND;
+    if(mode==='sand-legacy-material'&&layer.material){
+     layer.material.backFaceCulling=false;
+     layer.material.transparencyMode=B.Material.MATERIAL_ALPHABLEND;
+    }
+   }
+   const initialState=new Map(beachDiagnosticRestore.map(([mesh,visible,enabled])=>[mesh,{visible,enabled}]));
+   for(const [mesh] of beachDiagnosticRestore){
+    const type=classify(mesh),initial=initialState.get(mesh);
+    if(isolateSand){
+     const show=type==='sand';
+     mesh.isVisible=show;
+     if(typeof mesh.setEnabled==='function')mesh.setEnabled(show);
+    }else if(mode==='no-shadow-receiver'&&type==='shadow')mesh.isVisible=false;
+    else if(mode==='no-shore-foundation'&&type==='shore-foundation')mesh.isVisible=false;
+    else if(mode==='no-terrain'&&type==='terrain')mesh.isVisible=false;
+    else if(mode==='no-submerged-sand'&&type==='submerged-sand')mesh.isVisible=false;
+    else if(mode==='no-water'&&['water','submerged-sand'].includes(type))mesh.isVisible=false;
+    else if(mode==='no-foam'&&type==='foam')mesh.isVisible=false;
+    else if(mode==='no-footprints'&&type==='footprints')mesh.isVisible=false;
+    else if(mode==='no-trails'&&type==='trail')mesh.isVisible=false;
+   }
+   return {mode,available:true,islandIndex,meshCount:candidates.size,
+    layers:Array.from(candidates,mesh=>{
+     const initial=initialState.get(mesh);
+     return {name:mesh.name,type:classify(mesh),visible:!!mesh.isVisible,
+      enabled:typeof mesh.isEnabled==='function'?mesh.isEnabled():true,
+      visibleBeforeIsolation:!!initial?.visible,enabledBeforeIsolation:!!initial?.enabled};
+    })};
+  }
+  function auditBeachRenderingConfiguration(){
+   const index=activeBeachIslandIndex,layer=livingBeachLayers[index]||null,shoreFoundation=shoreFoundationMeshes[index]||null;
+   const work=GroundDynamics.counts();
+   if(!layer)return {schema:1,available:false,islandIndex:index};
+   const texture=layer.coastalStateTexture,material=layer.material,shadowMaterial=layer.shadowMaterial,shadowReceiver=layer.shadowReceiver;
+   const size=texture&&typeof texture.getSize==='function'?texture.getSize():null;
+   const samples=Array.from(beachUpdateSamples.subarray(0,beachUpdateSampleCount)).filter(Number.isFinite).sort((a,b)=>a-b);
+   const p95=samples.length?samples[Math.min(samples.length-1,Math.ceil(samples.length*.95)-1)]:null;
+   const vertices=Number(layer.mesh?.getTotalVertices?.())||0;
+   const indices=Number(layer.mesh?.getTotalIndices?.())||0;
+   const activeFoam=tidalFoamMeshes.find(item=>item.index===index)||null;
+   const inspectPolarSeam=(positions,normals,rowCount,segmentCount,columnCount)=>{
+    if(!positions||!normals||!Number.isInteger(rowCount)||!Number.isInteger(segmentCount)||columnCount!==segmentCount+1)return {available:false};
+    let positionGap=0,normalDelta=0,finite=true;
+    for(let row=0;row<rowCount;row++){
+     const first=(row*columnCount)*3,last=(row*columnCount+segmentCount)*3;
+     const gap=Math.hypot(positions[last]-positions[first],positions[last+1]-positions[first+1],positions[last+2]-positions[first+2]);
+     const delta=Math.hypot(normals[last]-normals[first],normals[last+1]-normals[first+1],normals[last+2]-normals[first+2]);
+     if(Number.isFinite(gap))positionGap=Math.max(positionGap,gap);else finite=false;
+     if(Number.isFinite(delta))normalDelta=Math.max(normalDelta,delta);else finite=false;
+    }
+    return {available:true,rows:rowCount,segments:segmentCount,maxPositionGapMeters:positionGap,maxNormalDelta:normalDelta,finite,
+     positionsContinuous:finite&&positionGap<=.0001,normalsContinuous:finite&&normalDelta<=.00001};
+   };
+   const finitePositions=layer.positions&&typeof layer.positions.every==='function'
+    ?layer.positions.every(Number.isFinite):false;
+   const normals=layer.mesh?.getVerticesData?.(B.VertexBuffer.NormalKind)||[];
+   let maxSeamNormalDelta=0,maxSeamPositionGap=0;
+   for(let row=0;row<layer.rows;row++){
+    const first=(row*layer.cols)*3,last=(row*layer.cols+layer.segments)*3;
+    maxSeamPositionGap=Math.max(maxSeamPositionGap,Math.hypot(
+     layer.positions[first]-layer.positions[last],
+     layer.positions[first+1]-layer.positions[last+1],
+     layer.positions[first+2]-layer.positions[last+2]));
+    maxSeamNormalDelta=Math.max(maxSeamNormalDelta,Math.hypot(
+     normals[first]-normals[last],normals[first+1]-normals[last+1],normals[first+2]-normals[last+2]));
+   }
+   const finiteNormals=normals.length===layer.positions.length&&normals.every(Number.isFinite);
+   const meshIndices=layer.mesh?.getIndices?.()||[];
+   let positiveFaceNormalY=0,negativeFaceNormalY=0,degenerateFaces=0;
+   const totalFaces=Math.floor(meshIndices.length/3),sampledFaces=Math.min(512,totalFaces);
+   for(let sample=0;sample<sampledFaces;sample++){
+    const face=Math.floor(sample*Math.max(0,totalFaces-1)/Math.max(1,sampledFaces-1))*3;
+    const i1=meshIndices[face]*3,i2=meshIndices[face+1]*3,i3=meshIndices[face+2]*3;
+    const p1x=layer.positions[i1],p1z=layer.positions[i1+2];
+    const p2x=layer.positions[i2],p2z=layer.positions[i2+2];
+    const p3x=layer.positions[i3],p3z=layer.positions[i3+2];
+    // Same +Y cross-product convention used by Babylon VertexData.ComputeNormals.
+    const normalY=(p1z-p2z)*(p3x-p2x)-(p1x-p2x)*(p3z-p2z);
+    if(normalY>1e-8)positiveFaceNormalY++;
+    else if(normalY< -1e-8)negativeFaceNormalY++;
+    else degenerateFaces++;
+   }
+   return {
+    schema:1,available:true,islandIndex:index,island:land[index]?.name||null,
+    shoreFoundation:{
+     available:!!shoreFoundation,visible:shoreFoundation?.isVisible===true,
+     positionY:Number(shoreFoundation?.position?.y)||0,
+     minimumWorldY:shoreFoundation?.getBoundingInfo?.()?.boundingBox?.minimumWorld?.y??null,
+     maximumWorldY:shoreFoundation?.getBoundingInfo?.()?.boundingBox?.maximumWorld?.y??null
+    },
+    geometry:{
+     segments:layer.segments,radialRows:layer.rows,gridColumns:layer.cols,
+     radialStepMeters:Number(layer.radialStepMeters)||null,
+     vertices,triangles:Math.floor(indices/3),finitePositions,finiteNormals,
+     frontFaceWinding:{sampledFaces,positiveFaceNormalY,negativeFaceNormalY,degenerateFaces,allFacesUpward:sampledFaces>0&&positiveFaceNormalY===sampledFaces},
+     adaptiveBudget:{targetMeters:isPerformanceMode ? .68 : (isTouchDevice ? .42 : .36),maxRadialRows:63,indexSafeRows:Math.floor(65535/layer.cols)}
+    },
+    dynamicNormals:{
+     thresholdMeters:Number(layer.normalRebuildThresholdMeters)||.0025,
+     refreshes:Number(layer.normalRefreshCount)||0,
+     lastRefreshMs:Number(layer.normalRefreshLastMs)||0,
+     maxRefreshMs:Number(layer.normalRefreshMaxMs)||0,
+     seamMaxNormalDelta:Number(layer.normalSeamMaxNormalDelta)||0,
+     seamMaxPositionGapMeters:Number(layer.normalSeamMaxPositionGap)||0,
+     pending:layer.normalRefreshPending===true
+    },
+    meshState:{
+     visible:layer.mesh?.isVisible===true,
+     enabled:typeof layer.mesh?.isEnabled==='function'?layer.mesh.isEnabled():null,
+     parentName:layer.mesh?.parent?.name||null,
+     materialReady:typeof material?.isReady==='function'?!!material.isReady(layer.mesh):null,
+     minimumWorldY:layer.mesh?.getBoundingInfo?.()?.boundingBox?.minimumWorld?.y??null,
+     maximumWorldY:layer.mesh?.getBoundingInfo?.()?.boundingBox?.maximumWorld?.y??null
+    },
+    sandDepthBias:{
+     zOffset:Number(layer.material?.zOffset)||0,
+     zOffsetUnits:Number(layer.material?.zOffsetUnits)||0,
+     backFaceCulling:material?.backFaceCulling===true,
+     transparencyMode:material?.transparencyMode??null,
+     worldSpaceLiftMeters:0
+    },
+    angularSeam:{maxPositionGapMeters:maxSeamPositionGap,maxNormalDelta:maxSeamNormalDelta,positionsContinuous:maxSeamPositionGap<=.0001,normalsContinuous:maxSeamNormalDelta<=.00001},
+    stateTexture:{
+     width:size?.width??null,height:size?.height??null,
+     gridColumns:layer.coastalState?.columns??null,gridRows:layer.coastalState?.rows??null,
+     wrapU:texture?.wrapU??null,wrapV:texture?.wrapV??null,
+     periodicU:texture?.wrapU===B.Texture.WRAP_ADDRESSMODE,
+     clampedV:texture?.wrapV===B.Texture.CLAMP_ADDRESSMODE
+    },
+    material:{
+     alphaTestAndBlend:material?.transparencyMode===B.Material.MATERIAL_ALPHATESTANDBLEND,
+     backFaceCulling:material?.backFaceCulling===true,
+     depthPrePass:material?.needDepthPrePass===true,
+     alphaCutoff:Number.isFinite(material?.alphaCutOff)?material.alphaCutOff:null,
+     writesDepth:material?.disableDepthWrite===false
+    },
+    shadowReceiver:{
+     available:!!shadowReceiver,visible:!!shadowReceiver?.isVisible,
+     shadowOnly:shadowMaterial?.shadowOnly===true,
+     backFaceCulling:shadowMaterial?.backFaceCulling===true,
+     shadowLevel:shadowMaterial?.shadowLevel??null,
+     depthBias:Number(shadowMaterial?.zOffset)||0,
+     depthBiasUnits:Number(shadowMaterial?.zOffsetUnits)||0,
+     worldSpaceLiftMeters:0
+    },
+    polarSeams:{
+     beach:inspectPolarSeam(layer.positions,normals,layer.rows,layer.segments,layer.cols),
+     foam:activeFoam?inspectPolarSeam(activeFoam.positions,activeFoam.foamNormals,activeFoam.rows,activeFoam.segments,activeFoam.cols):{available:false},
+     breaker:activeFoam?inspectPolarSeam(activeFoam.waveBodyPositions,activeFoam.waveBodyNormals,activeFoam.waveBodyRows,activeFoam.segments,activeFoam.cols):{available:false},
+     wash:activeFoam?inspectPolarSeam(activeFoam.washPositions,activeFoam.washNormals,activeFoam.washRows,activeFoam.segments,activeFoam.cols):{available:false}
+    },
+    performance:{
+     workBudgetMs:work.beachWorkBudgetMs,
+     cellBudgetMs:work.beachWorkBudgetMs*.68,
+     lastUpdateMs:beachUpdateLastMs,lastSliceMs:work.beachWorkLastSliceMs,maxSliceMs:work.beachWorkMaxSliceMs,
+     updateP95Ms:p95,textureUploads:beachStateTextureUploads,
+     cellsLast:beachUpdateCellsLast,cellsTotal:beachUpdateCellsTotal
+    }
+   };
+  }
   window.__ELSN_TEST__={
    build:document.querySelector('meta[name="el-sin-nombre-build"]')?.content||'unknown',
    walkRoute:(islandIndex)=>startNpcTestRoute(islandIndex),
@@ -15048,6 +15491,8 @@ function update(dt){
     }else throw new Error('Unknown coastal diagnostic variant: '+kind);
     return {kind,disabled,islandHeightfieldVisible:islandTerrainMeshes[activeBeachIslandIndex]?.isVisible?1:0,shoreFoundationVisible:shoreFoundationMeshes.filter(mesh=>mesh&&mesh.isVisible).length,villageBuildingGroupsVisible:villages.flatMap(village=>village.houseGroups||[]).filter(group=>group.isVisible!==false&&(!(typeof group.isEnabled==='function')||group.isEnabled())).length,waterNormalMapEnabled:!!M.water.bumpTexture,oceanVertexAlphaEnabled:!!M.water.useVertexAlpha,groundVertexAlphaEnabled:!!ground.hasVertexAlpha,oceanDepthTintEnabled:kind==='ocean-depth-tint'?!disabled:true,nearWaterDetailEnabled:!coastalDiagnosticOverrides.disableNearWaterDetail,waterNormalLevel:M.water.bumpTexture?.level??null,waterNormalUScale:M.water.bumpTexture?.uScale??null,waterNormalVScale:M.water.bumpTexture?.vScale??null,waterSpecularColor:{r:M.water.specularColor.r,g:M.water.specularColor.g,b:M.water.specularColor.b},shortVertexWavesDisabled:coastalDiagnosticOverrides.disableShortVertexWaves,shoreBreakerWashVisible:tidalFoamMeshes.filter(foam=>foam.washMesh.isVisible).length,volumetricShoreBreakerVisible:tidalFoamMeshes.filter(foam=>foam.waveBodyMesh.isVisible).length,livingBeachLayerVisible:livingBeachLayers[activeBeachIslandIndex]?.mesh?.isVisible?1:0,submergedSandVisible:coastalSeabedMeshes[activeBeachIslandIndex]?.isVisible?1:0,continuousShoreFoamVisible:tidalFoamMeshes.filter(foam=>foam.mesh.isVisible).length};
    },
+   beachRenderingAudit:()=>auditBeachRenderingConfiguration(),
+   setBeachDiagnosticLayers:(mode)=>setBeachDiagnosticLayers(mode),
    auditIslandGeometry:()=>auditIslandGeometry(),
    auditIslandGeometryForIsland:(islandIndex)=>auditIslandGeometryScoped(islandIndex),
    coastalSceneInventory:(limit=500)=>getCoastalSceneInventory(limit),
@@ -15146,7 +15591,27 @@ function update(dt){
     animateWater(0);
    },
    render:()=>scene.render(),
+   waitForCaptureFrame:()=>new Promise(resolve=>{
+    let settled=false;
+    const finish=value=>{if(settled)return;settled=true;clearTimeout(timeout);resolve(value);};
+    const timeout=setTimeout(()=>finish(false),15000);
+    if(!scene.onAfterRenderObservable||typeof scene.onAfterRenderObservable.addOnce!=='function'){finish(false);return;}
+    scene.onAfterRenderObservable.addOnce(()=>finish(true));
+   }),
+   pauseForCapture:()=>{engine.stopRenderLoop();return true;},
+   resumeAfterCapture:()=>{last=performance.now();engine.runRenderLoop(gameRenderFrame);return true;},
    captureCanvas:()=>{const targetCanvas=document.getElementById('renderCanvas');if(!targetCanvas)throw new Error('Render canvas is missing');return targetCanvas.toDataURL('image/png');},
+   captureCanvasBlob:()=>new Promise(resolve=>{
+    const targetCanvas=document.getElementById('renderCanvas');
+    if(!targetCanvas||typeof targetCanvas.toBlob!=='function'){resolve(null);return;}
+    try{targetCanvas.toBlob(blob=>{
+     if(!blob){resolve(null);return;}
+     const reader=new FileReader();
+     reader.onload=()=>resolve(typeof reader.result==='string'?reader.result:null);
+     reader.onerror=()=>resolve(null);
+     reader.readAsDataURL(blob);
+    },'image/png');}catch(error){resolve(null);}
+   }),
    snapshot:()=>window.__elSinNombreWaterDebugSnapshot?.()||null,
    retryViking:()=>loadHumanViking(),
    inspectScene:async({inventoryLimit=5000,offshoreLimit=500}={})=>{

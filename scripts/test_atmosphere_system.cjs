@@ -188,7 +188,17 @@ assert.ok(source.includes('never hardware ray tracing'), 'The WebGL runtime must
 assert.ok(source.includes("this.highHeadroomQualityMobile = !!o.highHeadroomQualityMobile;") && source.includes("this.quality === 'mobile-high'"), 'Flagship touch devices must use the dedicated mobile-high tier.');
 assert.ok(source.includes("const enabled = this.quality !== 'low';") && source.includes('pipeline.bloomEnabled = enabled;'), 'Bloom must remain active in Quality and be omitted only from the Performance profile.');
 assert.ok(source.includes('pipeline.fxaaEnabled = !mobileHigh;'), 'Mobile-high must use native MSAA without an extra FXAA pass.');
-assert.ok(source.includes("this.quality === 'high' && !this.isTouchDevice"), 'God rays and SSAO must remain desktop-only.');
+assert.ok(source.includes("const desktopGodRays = this.quality === 'high' && !this.isTouchDevice;") && source.includes("if (desktopGodRays && B.VolumetricLightScatteringPostProcess"), "Full-screen volumetric rays must remain desktop-only; mobile keeps its native full-resolution scene pipeline.");
+assert.ok(source.includes("const ratio = 0.55;") && source.includes("const samples = 64;") && !source.includes("mobileHighGodRays"), "Desktop god rays retain their validated pass settings and are not introduced into the mobile post-process chain.");
+assert.ok(source.includes("this.camera.detachPostProcess(this.godRays)") &&
+  source.includes("this.camera.attachPostProcess(this.godRays)") &&
+  source.includes("scatteringPass.refreshRate = 0") &&
+  source.includes("scatteringPass.refreshRate = 1") &&
+  source.includes("const rayActive = rayFactor > 0.015;"),
+  "Volumetric scattering must be detached, not merely set to zero exposure, outside dawn/dusk so it cannot darken full daylight or night.");
+assert.ok(source.includes("godRaysActive: !!this._godRaysAttached"),
+  "Atmosphere telemetry must report whether the VLS post-process is actually attached, not merely whether it was created.");
+assert.ok(source.includes("if (this.quality === 'high' && !this.isTouchDevice)"), "SSAO and SSR remain desktop-only; mobile keeps bloom, native MSAA, full DPR and standard shadows without full-screen VLS.");
 assert.ok(source.includes("this.quality === 'low' || this.isTouchDevice"), 'Touch devices must not create the cascaded-shadow multipass.');
 assert.ok(source.includes("const poolSize = this.quality === 'low' ? 1 : 2"), 'Mobile Quality must keep both local hearth lights enabled.');
 assert.ok(source.includes("this._hearthMeshCache = new WeakMap()") &&

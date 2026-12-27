@@ -46,6 +46,24 @@ const sampled = interpolation.sampleWetnessBilinear(
 );
 assert.ok(sampled > 0.40 && sampled < 0.60, `bilinear sample should blend neighbouring coastal cells, got ${sampled}`);
 
+// The polar texture is periodic. Reads immediately to either side of U=0/1
+// must interpolate through the last and first columns instead of falling to zero.
+const seamGrid = createCoastalGrid({ radius: 30, columns: 360, rows: 12 });
+const seamRow = 5, seamRadius = seamGrid.innerRadius + seamRow * seamGrid.radialStep;
+for (const rowIndex of [seamRow, seamRow + 1]) {
+  seamGrid.wetness[seamGrid.index(rowIndex, 359)] = 200;
+  seamGrid.wetness[seamGrid.index(rowIndex, 0)] = 210;
+  seamGrid.wetness[seamGrid.index(rowIndex, 1)] = 220;
+}
+const sampleAtAngle = angle => seamGrid.sampleWetnessBilinear(
+  Math.cos(angle) * seamRadius, Math.sin(angle) * seamRadius, 0, 0
+);
+const seamBefore = sampleAtAngle(Math.PI * 2 - 1e-6);
+const seamAfter = sampleAtAngle(1e-6);
+assert.ok(seamBefore > 0.78 && seamAfter > 0.78, "the angular seam must retain wet sand data");
+assert.ok(Math.abs(seamBefore - seamAfter) < 0.01,
+  `wetness must be continuous across the polar seam, got ${seamBefore} vs ${seamAfter}`);
+
 const atlas = createFootprintAtlas({ size: 512, worldSize: 16 });
 assert.ok(Math.abs(atlas.pixelSize - 0.03125) < 1e-12);
 atlas.recenter(0, 0);
@@ -73,4 +91,55 @@ assert.equal(typeof atlas.decay, "undefined", "atlas lifetime fade must not muta
 const atlasBytes = atlas.textureData();
 assert.equal(atlasBytes.length, 512 * 512 * 4);
 assert.equal(atlas.sampleTick(0.2, 0.2), 800);
+
+const {
+  closePolarMeshSeam
+} = require("./nordic/beach-state.js");
+{
+  const rows = 3, segments = 8, cols = segments + 1, count = rows * cols;
+  const positions = new Float32Array(count * 3);
+  const normals = new Float32Array(count * 3);
+  const colors = new Float32Array(count * 4);
+  const uvs = new Float32Array(count * 2);
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col <= segments; col++) {
+      const v = row * cols + col;
+      positions[v * 3] = Math.cos(col / segments * Math.PI * 2) * (4 + row);
+      positions[v * 3 + 1] = row * .1;
+      positions[v * 3 + 2] = Math.sin(col / segments * Math.PI * 2) * (4 + row);
+      normals[v * 3] = col === segments ? .2 : .1;
+      normals[v * 3 + 1] = 1;
+      normals[v * 3 + 2] = 0;
+      colors[v * 4] = col / segments;
+      colors[v * 4 + 1] = .5;
+      colors[v * 4 + 2] = .25;
+      colors[v * 4 + 3] = 1;
+      uvs[v * 2] = col / segments;
+      uvs[v * 2 + 1] = row / (rows - 1);
+    }
+  }
+  positions[(segments) * 3] += .15;
+  const metrics = closePolarMeshSeam({positions,normals,colors,uvs,rows,segments,cols});
+  assert.ok(metrics.maxPositionGapBeforeRepairMeters > .1, "test fixture must contain a measurable position seam");
+  assert.ok(metrics.maxPositionGapMeters < .0001, "polar positions must close exactly");
+  assert.ok(metrics.maxNormalDeltaBefore > 0, "test fixture must contain a normal seam");
+  assert.ok(metrics.normalsContinuous, "polar endpoint normals must be identical after averaging");
+  assert.equal(metrics.finitePositions, true);
+  assert.equal(metrics.finiteNormals, true);
+  for (let row = 0; row < rows; row++) {
+    const first = row * cols, last = first + segments;
+    for (let axis = 0; axis < 3; axis++) assert.equal(positions[last * 3 + axis], positions[first * 3 + axis]);
+    for (let channel = 0; channel < 4; channel++) assert.equal(colors[last * 4 + channel], colors[first * 4 + channel]);
+    assert.equal(normals[last * 3], normals[first * 3]);
+    assert.equal(normals[last * 3 + 1], normals[first * 3 + 1]);
+    assert.equal(normals[last * 3 + 2], normals[first * 3 + 2]);
+    assert.equal(uvs[last * 2], 1, "periodic beach UV must preserve U=1 for WRAP_ADDRESSMODE");
+  }
+  closePolarMeshSeam({positions,normals,uvs,rows,segments,cols,copyUV:true});
+  for (let row = 0; row < rows; row++) {
+    const first = row * cols, last = first + segments;
+    assert.equal(uvs[last * 2], uvs[first * 2], "world-periodic UVs may opt into endpoint copying");
+  }
+}
+
 console.log("BeachState tests passed.");

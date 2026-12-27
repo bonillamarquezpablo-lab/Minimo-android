@@ -46,10 +46,11 @@ report_lines = [
     "- Zonas revisadas: " + str(len(zones)),
     "- Horas por zona: Amanecer 06:00, mediodía 12:00, atardecer 18:00 y noche 00:00",
     "- Renderer: " + str(manifest.get("renderer", "not recorded")),
+    "- Perfil visual de captura: " + json.dumps(manifest.get("builds", {}).get("after", {}).get("captureVisualProfile", {}), ensure_ascii=False),
     "",
-    "ANTES y DESPUÉS usan la misma cámara, zona, semilla y hora en ambos builds. Los originales completos se conservan en before/ y after/.",
+    "ANTES y DESPUÉS usan la misma cámara, zona, semilla y hora. Cada build conserva su propio renderizador nativo salvo que se solicite explícitamente el perfil high-depth. El porcentaje de cambio visible ignora variaciones por píxel inferiores a 12/255; el porcentaje sin umbral se conserva en los datos brutos.",
     "",
-    "| Zona | Isla | Horas comparadas | Diferencia media de píxeles | Vista |",
+    "| Zona | Isla | Horas comparadas | Píxeles con cambio visible (Δ ≥ 12/255) | Vista |",
     "|---|---:|---:|---:|---|"
 ]
 
@@ -61,6 +62,7 @@ for zone in zones:
     after_previews = []
     difference_previews = []
     phase_stats = []
+    phase_previews = {"before": {}, "after": {}, "difference": {}}
     before_size = None
 
     for phase in phases:
@@ -84,7 +86,11 @@ for zone in zones:
         enhanced = ImageEnhance.Contrast(difference).enhance(3.0)
         histogram = difference.convert("L").histogram()
         total_pixels = before.width * before.height
-        changed_pixels = sum(histogram[1:])
+        pixel_change_threshold = 12
+        raw_changed_pixels = sum(histogram[1:])
+        raw_changed_ratio = raw_changed_pixels / max(1, total_pixels)
+        # Ignore tiny per-pixel shifts when reporting visible changes; keep the raw ratio for audit.
+        changed_pixels = sum(histogram[pixel_change_threshold:])
         changed_ratio = changed_pixels / max(1, total_pixels)
         mean_rgb_delta = sum(ImageStat.Stat(difference).mean) / 3
         before_edge = ImageStat.Stat(before.convert("L").filter(ImageFilter.FIND_EDGES)).mean[0]
@@ -96,7 +102,10 @@ for zone in zones:
             "height": before.height,
             "changedPixels": changed_pixels,
             "totalPixels": total_pixels,
+            "pixelChangeThreshold": pixel_change_threshold,
             "changedPixelRatio": round(changed_ratio, 6),
+            "rawChangedPixels": raw_changed_pixels,
+            "rawChangedPixelRatio": round(raw_changed_ratio, 6),
             "meanAbsoluteRgbDelta": round(mean_rgb_delta, 4),
             "beforeEdgeEnergy": round(before_edge, 4),
             "afterEdgeEnergy": round(after_edge, 4),
@@ -107,6 +116,19 @@ for zone in zones:
         before_previews.append(fit_preview(before))
         after_previews.append(fit_preview(after))
         difference_previews.append(fit_preview(enhanced))
+
+        # Keep one full-resolution JPEG for every side and difference map.
+        # The Inspector gallery consumes these phase-specific assets directly;
+        # compact strips remain available for the report overview.
+        for kind, image in (("before", before), ("after", after), ("difference", enhanced)):
+            phase_filename = zone_id + "-" + phase_id + "-" + kind + ".png"
+            image.convert("RGB").save(
+                preview_dir / phase_filename,
+                format="PNG",
+                optimize=False,
+                compress_level=6
+            )
+            phase_previews[kind][phase_id] = phase_filename
 
         report_lines.append(
             "| " + zone_label + " · " + phase_id + " | " +
@@ -134,6 +156,7 @@ for zone in zones:
         "difference": save_strip(difference_previews, zone_id + "-difference.jpg")
     }
     zone["previews"] = zone_previews
+    zone["phasePreviews"] = phase_previews
     comparison_name = "comparison-" + zone_id + ".jpg"
     # A compact report sheet: first row BEFORE, second row AFTER, four hours left to right.
     first = Image.new("RGB", (before_previews[0].width * 4, before_previews[0].height * 2), "#07101b")
@@ -188,7 +211,7 @@ report_lines.extend([
     "- Antes: " + str(manifest.get("beforeUrl")),
     "- Después: " + str(manifest.get("afterUrl")),
     "",
-    "Los PNG originales de cada zona y hora se conservan en las carpetas before/ y after/."
+    "Los PNG originales de cada zona y hora se conservan sin pérdida en before/ y after/. Las imágenes por fase del visor también se exportan como PNG sin compresión JPEG."
 ])
 manifest["zoneSummaries"] = zone_summaries
 manifest["reportGeneratedAt"] = datetime.now(timezone.utc).isoformat()

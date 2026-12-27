@@ -5,6 +5,7 @@ const runner=fs.readFileSync('scripts/run-unified-inspector.mjs','utf8');
 const workflow=fs.readFileSync('.github/workflows/coastal-reference.yml','utf8');
 assert.match(runner,/INSPECTOR_SKIP_VISUAL_CAPTURES===['"]1['"]/);
 assert.match(runner,/function phaseSkipReason\(name\)/);
+assert.ok(runner.includes('Referencias costeras, agua, visibilidad y capturas de entorno')&&runner.includes('Lámina de referencias costeras'),'The isolated coast candidate run must retain the individual foam/wash/breaker diagnostic captures.');
 assert.match(runner,/SKIP_VISUAL_CAPTURES&&phaseLevel\(name\)>1/);
 assert.match(runner,/INSPECTOR_LEVEL==='deep'&&!SKIP_VISUAL_CAPTURES/);
 const triggers=workflow.slice(workflow.indexOf('on:\n'),workflow.indexOf('\npermissions:'));
@@ -12,7 +13,7 @@ assert.ok(triggers.includes('workflow_dispatch:'),'The full Inspector must have 
 const pushStart=triggers.indexOf('  push:')+'  push:'.length;
 const pushEnd=triggers.indexOf('  # Runs the complete cloud lab');
 const pushBlock=triggers.slice(pushStart,pushEnd);
-assert.ok(pushBlock.includes('branches: [main]')&&pushBlock.includes('paths:'),'Automatic Inspector runs must be restricted to the fauna-capture implementation paths.');
+assert.ok(pushBlock.includes('branches: [main, fix/beach-depth-shadows-0410]')&&pushBlock.includes('paths:'),'Automatic Inspector runs must be restricted to main and the one explicitly approved coast-candidate branch, with implementation path filters.');
 for(const file of ['scripts/fauna-visual-capture.mjs','scripts/create_fauna_contact_sheet.py','scripts/run-unified-inspector.mjs','scripts/test_fauna_visual_capture_contract.cjs','.github/workflows/coastal-reference.yml']){
   assert.ok(pushBlock.includes(file),'Scoped fauna capture trigger is missing path: '+file);
 }

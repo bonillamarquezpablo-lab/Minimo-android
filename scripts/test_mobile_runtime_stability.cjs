@@ -431,8 +431,12 @@ assert.ok(builder.includes('wildlife_update_marker = "function updateWildlife(dt
   builder.includes('_wildlifeNextDecisionAt') && builder.includes('_wildlifeVelocityX'),
   'Wildlife pathfinding/collision decisions must be throttled while root motion remains frame-integrated.');
 assert.ok(builder.includes('rows=isPerformanceMode?10:(isTouchDevice?32:48)') &&
-  builder.includes('rows=isPerformanceMode?13:(isTouchDevice?32:48)'),
-  'Quality coast meshes must avoid the fourfold radial oversampling previously applied to touch devices.');
+  !builder.includes('const segments=coastColumns,rows=isPerformanceMode?13:(isTouchDevice?32:48),cols=segments+1;') &&
+  source.includes('const beachBandWidthMeters=Math.max(.1,island.r*(1.085-.755))') &&
+  source.includes('const targetRadialStepMeters=isPerformanceMode ? .68 : (isTouchDevice ? .42 : .36)') &&
+  source.includes('const indexSafeRows=Math.max(2,Math.floor(65535/cols))') &&
+  source.includes('const rows=Math.min(63,indexSafeRows,Math.max(minimumRadialRows'),
+  'Quality coast meshes must use adaptive sub-metre beach tessellation, bounded by the 16-bit index limit, without fourfold touch-device oversampling.');
 
 
 assert.ok(!source.includes('worldColliders.push({'), 'Structures must not bypass the live spatial-hash collider registrar.');
@@ -445,7 +449,11 @@ assert.ok(validator.includes('"bootstrapAttempts++<80" in dialogue_runtime_sourc
 assert.ok(builder.includes('const targetFrameRate=isPerformanceMode?30:60;'), 'The Quality diagnostics must target 60 FPS stability target.');
 assert.ok(builder.includes('GULL_HIERARCHY_REPAIR_INTERVAL_SECONDS=3') && builder.includes('GULL_VISUAL_SAMPLE_INTERVAL_SECONDS=.25') && builder.includes('b.__elsnGullHierarchyCache') && builder.includes('visualSampleDue'), 'Gull hierarchy recovery and visible-mesh diagnostics must be cached and sampled at bounded intervals.');
 assert.ok(builder.includes('const vxAngle=-major*sinA-major*.15*sin2') && builder.includes('const axAngle=-major*cosA-major*.3*cos2'), 'Gull flight must use analytic route derivatives rather than allocate finite-difference point objects each frame.');
-assert.ok(builder.includes('frame_loop_replacement = frame_loop_marker') && builder.includes('frame_clock_replacement = frame_clock_marker') &&
+assert.ok((builder.includes('frame_loop_replacement = frame_loop_marker') ||
+  (builder.includes('frame_loop_replacement = frame_maintenance_timing_code +') &&
+   builder.includes('frame_loop_marker = named_frame_loop_marker') &&
+   builder.includes('engine.runRenderLoop(gameRenderFrame);'))) &&
+  builder.includes('frame_clock_replacement = frame_clock_marker') &&
   dialogueRuntime.includes('renderingGroupId=2') && dialogueRuntime.includes('function positionBubbleAtLiveAnchor(slot,npc,scene)') &&
   dialogueRuntime.includes('slot.mesh.parent=null') && dialogueRuntime.includes('liveAttachmentFrames') &&
   dialogueRuntime.includes('scene.onBeforeRenderObservable.add'),

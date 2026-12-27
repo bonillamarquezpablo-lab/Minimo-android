@@ -430,6 +430,8 @@
         previews[id]=data.previews?.[zone.id]||zone.previews||{};
         return {...zone,id,label:label+' · '+(zone.label||zone.id),
           captureReview:data.review||null,captureRunId:String(data.runId||''),
+          captureCameraMatching:String(data.capturePlan?.cameraMatching||''),
+          captureReferenceRunId:String(data.capturePlan?.referenceRunId||data.sourceOriginalRunId||''),
           captureGeneratedAt:data.generatedAt||null};
       });
       return {zones,previews,review:data.review||null,runId:String(data.runId||''),generatedAt:data.generatedAt||null};
@@ -1197,6 +1199,9 @@
         zoneId:id,phaseId:row.id,islandIndex:zone.islandIndex,
         view:viewLabel(zone),profile,source,
         review:zone.captureReview||null,runId:String(zone.captureRunId||''),
+        cameraMatching:String(zone.captureCameraMatching||''),
+        sameRuntimeCameraReplay:zone.captureCameraMatching==='same-runtime-camera-replay',
+        referenceRunId:String(zone.captureReferenceRunId||''),
         before:getPhaseCaptureUrl(zonePreviews,'before',row.id),
         after:getPhaseCaptureUrl(zonePreviews,'after',row.id),
         score:sourceRank(id)*100+(zone.islandIndex===0&&profile.includes('wet-dry-transition')?8:0)+(activeCompareZone===id?1000:0)
@@ -1232,7 +1237,9 @@
       return '<button class="capture-recent-card capture-island-card'+(selected?' is-selected':'')+'" type="button" data-recent-zone="'+esc(item.zoneId)+'" data-recent-phase="'+esc(item.phaseId)+'" data-island-index="'+group.index+'" aria-pressed="'+String(selected)+'" aria-label="Abrir Isla '+(group.index+1)+', '+esc(item.view)+'">'+
         '<span class="capture-recent-image"><img src="'+esc(item.after)+'" alt="Miniatura de Isla '+(group.index+1)+' · '+esc(item.view)+'" loading="lazy" decoding="async"><span>DESPUÉS · v'+esc(afterBuild)+'</span></span>'+
         '<span class="capture-recent-card-copy"><strong>Isla '+String(group.index+1).padStart(2,'0')+'</strong><small>'+esc(item.view)+'</small><small class="capture-island-source">'+esc(summary||'Vista guardada')+'</small>'+
-        (item.review?'<small class="capture-island-review" title="'+esc(item.review.title||item.review.label||'')+'">'+esc(item.review.label||('REV '+item.review.id))+'</small><small class="capture-island-run">LOTE #'+esc(item.runId||item.review.runId||'—')+' · '+(item.review.cameraMatching==='same-runtime-camera-replay'?'MISMA CÁMARA A/B':'CÁMARA DE REFERENCIA')+'</small>':'')+
+        (item.sameRuntimeCameraReplay?'<small class="capture-island-camera-mode">MISMA CÁMARA A/B · COMPARACIÓN DIRECTA</small>':
+          (item.source==='ENLAZADA'||item.source==='ARCHIVO'?'<small class="capture-island-camera-mode is-archive">REFERENCIA DEL ARCHIVO HISTÓRICO</small>':''))+
+        (item.review?'<small class="capture-island-review" title="'+esc(item.review.title||item.review.label||'')+'">'+esc(item.review.label||('REV '+item.review.id))+'</small>':'')+(item.runId||item.review?.runId?'<small class="capture-island-run">LOTE #'+esc(item.review?.runId||item.runId)+'</small>':'')+
         '<small class="capture-island-version">v'+esc(beforeBuild)+' → v'+esc(afterBuild)+'</small></span>'+
       '</button>';
     }).join('');
@@ -1676,9 +1683,12 @@
       return;
     }
     if(ready){
-      setCompareControlsEnabled(true,differenceReady);
-      if(status)status.textContent='Las dos imágenes originales están cargadas y superan la comprobación de resolución.';
       if(stage){stage.hidden=false;stage.dataset.ready='true';}
+      const aspect=syncCompareStageAspectRatio();
+      setCompareControlsEnabled(true,differenceReady);
+      if(status)status.textContent=aspect?.mismatch
+        ?'Las capturas tienen formatos distintos; se muestran completas, sin recortarlas.'
+        :'Las dos imágenes originales están cargadas y se muestran con su proporción real.';
       if(empty)empty.hidden=true;
       $('compareOverallStatus').textContent='COMPARACIÓN VERIFICADA';
       return;
@@ -1688,6 +1698,53 @@
     if(empty)empty.hidden=false;
     if(required.length&&status)status.textContent='Comprobando archivos ANTES y DESPUÉS…';
   }
+  function syncCompareStageAspectRatio(){
+    const stage=$('compareStage');
+    if(!stage)return null;
+    const before=$('beforeImage'),after=$('afterImage');
+    const ratioFor=image=>{
+      if(!image||image.dataset.captureState!=='ready'||!(image.naturalWidth>0)||!(image.naturalHeight>0))return null;
+      const frameWidth=image.dataset.captureStrip==='1'?image.naturalWidth/PHASES.length:image.naturalWidth;
+      const ratio=frameWidth/image.naturalHeight;
+      return Number.isFinite(ratio)&&ratio>.08&&ratio<8?ratio:null;
+    };
+    const beforeRatio=ratioFor(before),afterRatio=ratioFor(after),ratio=beforeRatio||afterRatio;
+    if(!ratio)return null;
+    const mismatch=beforeRatio!==null&&afterRatio!==null&&Math.abs(Math.log(beforeRatio/afterRatio))>.02;
+    const orientation=ratio<.8?'portrait':ratio>1.25?'landscape':'square';
+    stage.dataset.captureOrientation=orientation;
+    stage.dataset.captureAspectMismatch=String(mismatch);
+    stage.dataset.captureRatio=ratio.toFixed(5);
+    stage.style.setProperty('--capture-image-ratio',ratio.toFixed(6));
+    if(stage.matches(':fullscreen')){
+      stage.style.removeProperty('width');
+      stage.style.removeProperty('height');
+      stage.style.removeProperty('aspect-ratio');
+      return {ratio,mismatch,orientation};
+    }
+    let availableWidth=0;
+    for(let node=stage.parentElement;node&&node!==document.body;node=node.parentElement){
+      const width=node.getBoundingClientRect?.().width||0;
+      if(width>0){availableWidth=width;break;}
+    }
+    if(!(availableWidth>0))availableWidth=Math.max(240,window.innerWidth||0);
+    const viewportHeight=window.visualViewport?.height||window.innerHeight||0;
+    const maxHeight=Math.max(160,Math.min((viewportHeight||790)*.66,720));
+    const width=Math.max(120,Math.min(availableWidth,maxHeight*ratio));
+    const height=width/ratio;
+    stage.style.setProperty('width',Math.round(width)+'px','important');
+    stage.style.setProperty('height',Math.round(height)+'px','important');
+    stage.style.setProperty('aspect-ratio',ratio.toFixed(6),'important');
+    stage.style.setProperty('max-width','100%','important');
+    stage.style.setProperty('max-height','none','important');
+    stage.style.setProperty('min-height','0','important');
+    stage.style.setProperty('margin-left','auto','important');
+    stage.style.setProperty('margin-right','auto','important');
+    return {ratio,mismatch,orientation,width,height};
+  }
+  window.addEventListener('resize',syncCompareStageAspectRatio,{passive:true});
+  document.addEventListener('fullscreenchange',syncCompareStageAspectRatio);
+
   function setCompareImageFrame(image,url,phaseIndex,isStrip,forceReload=false){
     if(!image)return;
     const safeUrl=safeComparisonUrl(url);
@@ -1837,6 +1894,7 @@
     if(profile==='surf-foam')return 'Espuma y rompiente';
     if(profile==='wet-dry-transition')return 'Arena húmeda y seca';
     const title=zonePickerTitle(zone).replace(/^Isla\s+0*\d+\s*[—–-]\s*/i,'');
+    if(profile==='coastline-light-depth-shadows'||/costa desde mar abierto/i.test(title))return 'Costa general · vista panorámica';
     return title.replace(/\s*[—–-]\s*encuadre\s+\d+\/\d+$/i,'').trim()||'Vista costera';
   }
   function setZonePickerOpen(open){
@@ -1960,11 +2018,13 @@
       automaticStatus.textContent=zones.length+' vistas guardadas · '+verifiedPairs+' parejas verificadas';
       if(automaticDetails)automaticDetails.textContent=detailText;
     }
-    if(automaticDetails&&publishedReady&&publishedData.captureReview?.id){
+    if(automaticDetails&&publishedReady){
       const review=publishedData.captureReview;
-      automaticDetails.textContent+=' · REV '+review.id+' · '+(review.title||'Revisión visual')+
+      const runId=review?.runId||publishedData.captureRunId;
+      if(review?.id)automaticDetails.textContent+=' · REV '+review.id+' · '+(review.title||'Revisión visual')+
         ' · LOTE #'+(review.runId||publishedData.captureRunId||'—')+
         ' · '+(review.status||'pendiente de revisión visual');
+      else if(runId)automaticDetails.textContent+=' · LOTE #'+runId+' · '+(String(runId)==='52049731641'?'27/12/2026 · Ajuste de profundidad y sombras':'Revisión visual pendiente');
     }
     if(!zones.length)renderIslandGallery(data);
     const persistence=data?.previewPersistence||manifest?.capturePersistence;
@@ -2006,12 +2066,14 @@
       renderIslandGallery(data);
       const island=Number.isInteger(selectedZone.islandIndex)?' · Isla '+(selectedZone.islandIndex+1):'';
       const selectedReview=selectedZone.captureReview||null;
-      const reviewMeta=selectedReview?.id
-        ?' · REV '+selectedReview.id+' · '+(selectedReview.title||'Revisión visual')+
-          ' · LOTE #'+(selectedReview.runId||selectedZone.captureRunId||'—')+
-          ' · '+(selectedReview.cameraPolicy||'Cámaras A/B verificadas')
-        :'';
-      $('compareZoneMeta').textContent=(selectedZone.label||selectedZone.id)+island+reviewMeta+' · hora registrada y cámara comprobada frente a la solicitud';
+      const selectedRunId=selectedZone.captureRunId||selectedReview?.runId||'';
+      const reviewMeta=(selectedReview?.id?' · REV '+selectedReview.id+' · '+(selectedReview.title||'Revisión visual'):'')+
+        (selectedRunId?' · LOTE #'+selectedRunId:'')+
+        (selectedRunId==='52049731641'?' · 27/12/2026 · Ajuste de profundidad y sombras':'');
+      const cameraModeMeta=selectedZone.captureCameraMatching==='same-runtime-camera-replay'
+        ?' · MISMA CÁMARA A/B · COMPARACIÓN DIRECTA'
+        :(selectedZone.captureReferenceRunId?' · REFERENCIA DEL ARCHIVO HISTÓRICO':'');
+      $('compareZoneMeta').textContent=(selectedZone.label||selectedZone.id)+island+reviewMeta+cameraModeMeta+' · hora registrada y cámara comprobada frente a la solicitud';
       const phaseRows=selectedZone.phases||selectedPreviews?.phases||[];
       const usablePhase=row=>!!(row?.before?.cameraVerified&&row?.after?.cameraVerified&&
         getPhaseCaptureUrl(selectedPreviews,'before',row.id)&&getPhaseCaptureUrl(selectedPreviews,'after',row.id));
@@ -2033,6 +2095,7 @@
       const phaseIndexForHeading=PHASES.findIndex(phase=>phase.id===activePhase);
       const comparison=selectedPhase?.comparison||{};
       const phaseComparison=comparison;
+      const hasVisibleChangeThreshold=Number(phaseComparison.pixelChangeThreshold)===12;
       const sandRegion=comparison?.sandRegion?.status==='measured'&&Number.isFinite(Number(comparison?.sandRegion?.changedPixelRatio))?comparison.sandRegion:null;
       const measuredZoneRatios=phaseRows.map(row=>row?.comparison?.changedPixelRatio).filter(value=>value!==null&&value!==undefined&&Number.isFinite(Number(value))).map(Number);
       const zoneAverage=selectedZone.averageChangedPixelRatio!==null&&selectedZone.averageChangedPixelRatio!==undefined
@@ -2044,9 +2107,13 @@
       setCompareText('compareCaptureState',availablePhases===phaseRows.length&&phaseRows.length>0?'Completa':availablePhases>0?'Parcial':'Pendiente');
       setCompareText('compareCaptureStateNote',availablePhases+' de '+phaseRows.length+' horas verificadas');
       setCompareText('compareOverallStatus',ready?'COMPARACIÓN DISPONIBLE':availablePhases?'EVIDENCIA PARCIAL':'ESPERANDO CAPTURAS');
-      setCompareText('compareChangedHeading','Imagen completa · píxeles diferentes');
+      setCompareText('compareChangedHeading',hasVisibleChangeThreshold
+        ?'Imagen completa · cambio visible (Δ ≥ 12/255)'
+        :'Imagen completa · diferencias de píxel (sin umbral)');
       setCompareText('compareSandHeading','Arena · diferencia dentro de la máscara mineral');
-      setCompareText('compareChangedRatio',phaseComparison.changedPixelRatio!==null&&phaseComparison.changedPixelRatio!==undefined?number(Number(phaseComparison.changedPixelRatio)*100,1)+'%':'—');
+      setCompareText('compareChangedRatio',phaseComparison.changedPixelRatio!==null&&phaseComparison.changedPixelRatio!==undefined
+        ?number(Number(phaseComparison.changedPixelRatio)*100,1)+'%'+(hasVisibleChangeThreshold?' · visible':' · sin umbral')
+        :'—');
       setCompareText('compareChangedPixels',phaseComparison.changedPixels!==null&&phaseComparison.changedPixels!==undefined?number(phaseComparison.changedPixels,0)+' de '+number(phaseComparison.totalPixels,0)+' píxeles':'Sin medición disponible');
       setCompareText('compareSandChangedRatio',sandRegion?number(Number(sandRegion.changedPixelRatio)*100,1)+'%':'Sin medición disponible');
       setCompareText('compareSandChangedPixels',sandRegion?number(sandRegion.changedPixels,0)+' de '+number(sandRegion.maskPixelCount,0)+' píxeles de la máscara':'Sin medición de arena');
@@ -2197,7 +2264,10 @@
     $('beforeTag').textContent='ANTES · '+(data?.builds?.before?.build||'versión anterior');
     $('afterTag').textContent='DESPUÉS · '+(data?.builds?.after?.build||'candidata');
     const comparison=data?.phases?.find(p=>p.id===activePhase)?.comparison;
-    $('phaseMeta').textContent=ready.length+' / 4 fases · '+(comparison?.changedPixelRatio!=null?number(comparison.changedPixelRatio*100,1)+'% de píxeles distintos':'comparación visual capturada');
+    const hasVisibleThreshold=Number(comparison?.pixelChangeThreshold)===12;
+    $('phaseMeta').textContent=ready.length+' / 4 fases · '+(comparison?.changedPixelRatio!=null
+      ?number(comparison.changedPixelRatio*100,1)+'% '+(hasVisibleThreshold?'con cambio visible':'con diferencias sin umbral')
+      :'comparación visual capturada');
     updateCompareOverlay();
   }
     function updateCompareOverlay(){

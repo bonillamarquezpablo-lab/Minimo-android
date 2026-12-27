@@ -101,6 +101,8 @@ const manifest = {
   shadowIsolationCapture: null,
   trailIsolationCapture: null,
   diagnosticCaptures: [],
+  focusedBeachBandCaptures: [],
+  focusedBeachBandCamera: null,
   sheetOpacityDiagnostics: {},
   structureVisibility: [],
   timingsMs: {},
@@ -258,11 +260,12 @@ async function main() {
         window.__ELSN_TEST__?.render();
         return {
           ...result,
-          sunEnabled: !!a.sunLight.isEnabled(),
-          moonEnabled: !!a.moonLight?.isEnabled(),
+          sharedDirectionalLightEnabled: !!a.sunLight?.isEnabled(),
+          moonDiscVisible: !!a.moonDisc && a.moonDisc.isEnabled() && a.moonDisc.visibility > 0.5,
+          moonDiscVisibility: Number(a.moonDisc?.visibility) || 0,
+          directLightIntensity: Number(a.sunLight?.intensity) || 0,
           shaderReady: a.skyMaterial.isReady(a.skyDome),
-          sunDirection: { x: a.sunLight.direction.x, y: a.sunLight.direction.y, z: a.sunLight.direction.z },
-          moonIntensity: a.moonLight ? a.moonLight.intensity : 0
+          sunDirection: { x: a.sunLight.direction.x, y: a.sunLight.direction.y, z: a.sunLight.direction.z }
         };
       }, phase.hour);
       assert.ok(state.shaderReady, 'Atmosphere shader lost readiness at ' + phase.id);
@@ -270,10 +273,12 @@ async function main() {
       assert.ok(state.twilight >= phase.twilightMin, 'Twilight envelope is missing at ' + phase.id + ': ' + JSON.stringify(state));
       assert.ok(state.night >= phase.nightMin, 'Night factor is missing at ' + phase.id + ': ' + JSON.stringify(state));
       if (phase.id === 'noon') {
-        assert.ok(state.sunEnabled && !state.moonEnabled, 'At noon only the sun light should be active.');
+        assert.ok(state.sharedDirectionalLightEnabled && !state.moonDiscVisible && state.directLightIntensity > 0.6,
+          'At noon the shared directional slot must provide strong sunlight while the moon disc stays hidden: ' + JSON.stringify(state));
       }
       if (phase.id === 'midnight') {
-        assert.ok(!state.sunEnabled && state.moonEnabled, 'At midnight the sun must be off and moonlight must be active.');
+        assert.ok(state.sharedDirectionalLightEnabled && state.moonDiscVisible && state.directLightIntensity > 0.2,
+          'At midnight the shared directional slot must remain enabled for lunar illumination and the moon disc must be visible: ' + JSON.stringify(state));
       }
       await page.waitForTimeout(120);
       const phaseFile = 'atmosphere/atmosphere-' + phase.id + '.png';
@@ -288,8 +293,9 @@ async function main() {
         captureMethod: atmosphereCapture.method,
         captureAttempts: atmosphereCapture.attempts,
         daylight: state.daylight, twilight: state.twilight, night: state.night,
-        sunEnabled: state.sunEnabled, moonEnabled: state.moonEnabled,
-        moonIntensity: state.moonIntensity,
+        sharedDirectionalLightEnabled: state.sharedDirectionalLightEnabled,
+        moonDiscVisible: state.moonDiscVisible, moonDiscVisibility: state.moonDiscVisibility,
+        directLightIntensity: state.directLightIntensity,
         sunDirection: state.sunDirection
       });
     }
@@ -471,10 +477,35 @@ async function main() {
           }
           const coastMetrics = result.diagnostics?.coast;
           const agreement = coastMetrics?.renderedVertexAgreement;
-          assert.equal(agreement?.requested, 100, 'Request 100 analytic vertex samples');
-          assert.equal(agreement?.sampled, 100, 'Complete all 100 analytic vertex samples');
-          assert.ok(Number.isFinite(agreement?.maxAbsErrorMeters) && agreement.maxAbsErrorMeters < 0.01,
-            'Analytic/drawn water surface differs by 1 cm or more: ' + JSON.stringify(agreement));
+          if (agreement?.requested === 100) {
+            // Legacy CPU-upload water meshes can be checked vertex-by-vertex against
+            // waterHeight. The current production path intentionally keeps wave
+            // displacement in the vertex shader and performs zero CPU position uploads.
+            assert.equal(agreement.sampled, 100, 'Complete all 100 analytic vertex samples');
+            assert.ok(Number.isFinite(agreement.maxAbsErrorMeters) && agreement.maxAbsErrorMeters < 0.01,
+              'Analytic/drawn water surface differs by 1 cm or more: ' + JSON.stringify(agreement));
+            manifest.renderedVertexAgreement = agreement;
+          } else {
+            assert.equal(boot.waterGpu?.enabled, true,
+              'CPU vertex agreement samples are absent and no validated GPU water path is available: ' + JSON.stringify(agreement));
+            assert.equal(boot.waterGpu?.mode, 'gpu-vertex-displacement');
+            assert.equal(boot.waterGpu?.materialReady, true);
+            assert.equal(boot.waterGpu?.cpuMeshVertexEvaluations, 0);
+            assert.equal(boot.waterGpu?.dynamicPositionUploads, 0);
+            assert.equal(boot.waterGpu?.dynamicNormalUploads, 0);
+            assert.equal(boot.waterGpu?.analyticGameplaySampler, 'waterHeight');
+            manifest.renderedVertexAgreement = {
+              implemented: false,
+              reason: 'CPU readback is intentionally inactive for the production GPU vertex-displacement path.',
+              gpuVertexDisplacementValidated: true,
+              shaderReady: boot.waterGpu.materialReady,
+              analyticGameplaySampler: boot.waterGpu.analyticGameplaySampler,
+              meshVertexCount: boot.waterGpu.meshVertexCount,
+              cpuMeshVertexEvaluations: boot.waterGpu.cpuMeshVertexEvaluations,
+              dynamicPositionUploads: boot.waterGpu.dynamicPositionUploads,
+              dynamicNormalUploads: boot.waterGpu.dynamicNormalUploads
+            };
+          }
           const lodBoundary90 = coastMetrics?.waterLodBoundary90;
           assert.equal(lodBoundary90?.radiusMeters, 90, 'The required mobile LOD boundary must be exactly 90 m');
           assert.equal(lodBoundary90?.samples, 36, 'Check 36 directions at the 90 m LOD boundary');
@@ -733,6 +764,115 @@ async function main() {
       'The three diagnostic cameras must each contain a baseline and seventeen isolated variants');
     console.log('[coastal-reference] 54 same-state A/B captures complete; four coastal meshes, shoreline, vertex-alpha and sheet-depth metrics recorded');
 
+    // Reproduce the exact HRAFN comparison framing at full noon so the black shoreline band
+    // can be traced with one variable changed at a time. Earlier layer-isolation PNGs used a
+    // midnight/default camera and were not suitable to identify the visible daytime defect.
+    const focusedBeachBandModes = [
+      { id: 'baseline', mode: 'restore' },
+      { id: 'no-shadow-receiver', mode: 'no-shadow-receiver' },
+      { id: 'no-shore-foundation', mode: 'no-shore-foundation' },
+      { id: 'no-terrain', mode: 'no-terrain' },
+      { id: 'no-submerged-sand', mode: 'no-submerged-sand' },
+      { id: 'no-water', mode: 'no-water' },
+      { id: 'no-foam', mode: 'no-foam' },
+      { id: 'no-footprints', mode: 'no-footprints' },
+      { id: 'no-trails', mode: 'no-trails' },
+      { id: 'sand-only', mode: 'sand-only' }
+    ];
+    const focusedBeachCamera = await page.evaluate(({ island }) => {
+      const api = window.__ELSN_TEST__;
+      const controls = window.__ELSN_ATMOSPHERE_CONTROLS;
+      if (!api || typeof api.setBeachDiagnosticLayers !== 'function') {
+        throw new Error('The isolated beach-layer diagnostic API is unavailable.');
+      }
+      if (!controls || typeof controls.setTime !== 'function' || typeof controls.pause !== 'function') {
+        throw new Error('The unified atmosphere controls are unavailable for the noon beach isolation.');
+      }
+      const angle = Math.PI / 4;
+      const shoreRadius = island.r * 1.02;
+      const targetX = island.x + Math.sin(angle) * shoreRadius;
+      const targetZ = island.z + Math.cos(angle) * shoreRadius;
+      const targetY = 2.2;
+      const offshoreDistance = island.r * 0.50;
+      const cameraHeight = Math.max(14, island.r * 0.38);
+      const camera = {
+        x: targetX + Math.sin(angle) * offshoreDistance,
+        y: targetY + cameraHeight,
+        z: targetZ + Math.cos(angle) * offshoreDistance,
+        targetX, targetY, targetZ
+      };
+      controls.setTime(12);
+      controls.pause();
+      api.setCamera(camera);
+      api.setWaterState({ time: 37, tide: 'natural' });
+      api.render();
+      return {
+        ...camera,
+        hour: 12,
+        tide: 'natural',
+        view: 'HRAFN Isla 1 coastal A/B framing'
+      };
+    }, { island: mainIsland });
+    manifest.focusedBeachBandCamera = focusedBeachCamera;
+    const focusedBeachOut = path.join(OUT, 'midday-beach-band');
+    fs.mkdirSync(focusedBeachOut, { recursive: true });
+    try {
+      for (const item of focusedBeachBandModes) {
+        const diagnostic = await page.evaluate(({ item }) => {
+          const api = window.__ELSN_TEST__;
+          const isolation = api.setBeachDiagnosticLayers(item.mode);
+          const isolationReady = item.mode === 'restore'
+            ? isolation?.restored === true
+            : isolation?.available === true;
+          if (!isolationReady) {
+            throw new Error('No se pudo aislar la capa costera ' + item.id + ': ' + JSON.stringify(isolation));
+          }
+          api.setWaterState({ time: 37, tide: 'natural' });
+          api.render();
+          const canvasPng = api.captureCanvas();
+          const restored = api.setBeachDiagnosticLayers('restore');
+          api.setWaterState({ time: 37, tide: 'natural' });
+          api.render();
+          return { isolation, restored, canvasPng };
+        }, { item });
+        const prefix = 'data:image/png;base64,';
+        assert.ok(typeof diagnostic.canvasPng === 'string' && diagnostic.canvasPng.startsWith(prefix),
+          'Midday beach-band isolation did not return a PNG: ' + item.id);
+        const png = Buffer.from(diagnostic.canvasPng.slice(prefix.length), 'base64');
+        assert.ok(png.length > 1000, 'Midday beach-band PNG was empty: ' + item.id);
+        assert.equal(png.subarray(0, 8).toString('hex'), '89504e470d0a1a0a',
+          'Midday beach-band image is not a valid PNG: ' + item.id);
+        assert.equal(diagnostic.restored?.restored, true,
+          'Every temporary beach-layer isolation must restore the live scene: ' + item.id);
+        const file = 'midday-beach-band/' + item.id + '.png';
+        fs.writeFileSync(path.join(OUT, file), png);
+        manifest.focusedBeachBandCaptures.push({
+          id: item.id,
+          file,
+          disabledMode: item.mode,
+          hour: 12,
+          tide: 'natural',
+          camera: focusedBeachCamera,
+          visibleLayers: diagnostic.isolation.layers?.filter(layer => layer.visible).map(layer => layer.type) || [],
+          isolatedLayers: diagnostic.isolation.layers?.filter(layer => !layer.visible).map(layer => layer.type) || [],
+          restored: diagnostic.restored.restored
+        });
+      }
+      assert.equal(manifest.focusedBeachBandCaptures.length, focusedBeachBandModes.length,
+        'All same-camera noon beach-band isolation captures must be present.');
+    } finally {
+      await page.evaluate(() => {
+        window.__ELSN_TEST__?.setBeachDiagnosticLayers?.('restore');
+        const controls = window.__ELSN_ATMOSPHERE_CONTROLS;
+        controls?.setTime?.(9);
+        controls?.pause?.();
+        window.__ELSN_TEST__?.setWaterState?.({ time: 37, tide: 'natural' });
+        window.__ELSN_TEST__?.render?.();
+      }).catch(() => {});
+    }
+    console.log('[coastal-reference] focused noon beach-band isolation complete: ' +
+      manifest.focusedBeachBandCaptures.length + ' same-camera layer captures');
+
     // Focused same-state A/B at the measured outlier sector on Isla del Cuervo.
     const hotspotVariants = [
       { id: 'baseline', kind: null },
@@ -788,6 +928,34 @@ async function main() {
 
 
     stepStartedAt = performance.now();
+    const beachRenderingAudit = await page.evaluate(() => window.__ELSN_TEST__.beachRenderingAudit());
+    manifest.beachRenderingAudit = beachRenderingAudit;
+    fs.writeFileSync(path.join(OUT, 'beach-rendering-audit.json'), JSON.stringify(beachRenderingAudit, null, 2) + '\n');
+    assert.equal(beachRenderingAudit?.available, true, 'La auditoría de arena debe inspeccionar la isla activa.');
+    assert.equal(beachRenderingAudit?.stateTexture?.periodicU, true, 'La textura de humedad/espuma debe cerrar la costura angular U=0/1.');
+    assert.equal(beachRenderingAudit?.stateTexture?.clampedV, true, 'La textura de humedad/espuma debe permanecer limitada en el eje radial.');
+    assert.equal(beachRenderingAudit?.material?.alphaTestAndBlend, true, 'La arena debe conservar el feather alfa y descartar fragmentos totalmente vacíos.');
+    assert.equal(beachRenderingAudit?.material?.backFaceCulling, true, 'La malla de arena transparente solo debe dibujar su cara superior.');
+    assert.ok(beachRenderingAudit?.geometry?.vertices > 0 && beachRenderingAudit?.geometry?.triangles > 0 &&
+      beachRenderingAudit?.geometry?.finitePositions && beachRenderingAudit?.geometry?.finiteNormals,
+      'La malla viva de arena debe tener geometría y normales finitas.');
+    assert.equal(beachRenderingAudit?.angularSeam?.positionsContinuous, true,
+      'El cierre polar de posiciones debe coincidir sin una grieta geométrica.');
+    assert.equal(beachRenderingAudit?.angularSeam?.normalsContinuous, true,
+      'El cierre polar debe compartir normales idénticas para evitar una raya de iluminación.');
+    if (beachRenderingAudit?.shadowReceiver?.available) {
+      assert.equal(beachRenderingAudit.shadowReceiver.backFaceCulling, true, 'El receptor de sombras de la arena no debe dibujar caras traseras.');
+      assert.equal(beachRenderingAudit.sandDepthBias?.zOffsetUnits, -1, 'La arena visible debe conservar su sesgo rasterizado propio.');
+      assert.equal(beachRenderingAudit.shadowReceiver.depthBiasUnits, -2, 'El receptor shadow-only debe usar un sesgo distinto al de la arena para evitar z-fighting.');
+      assert.equal(beachRenderingAudit.sandDepthBias?.worldSpaceLiftMeters, 0, 'El sesgo de profundidad de la arena no puede desplazar vértices ni alterar la geometría.');
+      assert.equal(beachRenderingAudit.shadowReceiver.worldSpaceLiftMeters, 0, 'El receptor de sombras no puede separarse físicamente de la arena.');
+    }
+    for (const [layerName, seam] of Object.entries(beachRenderingAudit?.polarSeams||{})) {
+      assert.equal(seam?.available, true, 'Falta la auditoría de costura de la capa ' + layerName + '.');
+      assert.equal(seam?.positionsContinuous, true, 'La malla ' + layerName + ' tiene una costura geométrica abierta: ' + JSON.stringify(seam));
+      assert.equal(seam?.normalsContinuous, true, 'La malla ' + layerName + ' tiene una costura de normales: ' + JSON.stringify(seam));
+    }
+
     const geometryAudit = await page.evaluate(() => window.__ELSN_TEST__.auditIslandGeometry());
     manifest.geometryAudit = geometryAudit;
     fs.writeFileSync(path.join(OUT, 'geometry-audit.json'), JSON.stringify(geometryAudit, null, 2) + '\n');

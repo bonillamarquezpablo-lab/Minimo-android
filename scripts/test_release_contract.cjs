@@ -14,6 +14,18 @@ const deployWorkflow=fs.readFileSync('.github/workflows/deploy-pages.yml','utf8'
 const startupSmoke=fs.readFileSync('scripts/player-startup-smoke.mjs','utf8');
 
 const expectedVersion=fs.readFileSync('VERSION','utf8').trim();
+
+const pwaManifest=JSON.parse(fs.readFileSync('manifest.webmanifest','utf8'));
+const pwaScope='https://bonillamarquezpablo-lab.github.io/Minimo-android/';
+assert.equal(pwaManifest.id,pwaScope,"The installed PWA must keep one stable canonical app identity.");
+assert.equal(pwaManifest.start_url,pwaScope,"The PWA must launch from its canonical GitHub Pages base URL.");
+assert.equal(pwaManifest.scope,pwaScope,"Android must receive the exact project-pages scope that contains the Inspector URL.");
+const inspectorShortcut=(pwaManifest.shortcuts||[]).find(item=>item.name==="Centro de Inspección");
+assert.equal(inspectorShortcut?.url,pwaScope+"inspector/","The Inspector shortcut must target the installed app's in-scope URL.");
+assert.ok(serviceWorker.includes("event.respondWith(networkFirst(request, SHELL_CACHE).catch(() => Response.error()));"),
+  "The PWA manifest must refresh from the network and update its cached fallback so Android can receive scope changes.");
+
+
 assert.ok(buildSite.includes('"icon-192.png"') && buildSite.includes('"icon-512.png"'),
   "The production site builder must copy both PWA PNG icons into dist.");
 assert.ok(validator.includes('"icon-192.png"') && validator.includes('"icon-512.png"'),
@@ -86,6 +98,16 @@ assert.ok(startupCoastWarmup.includes("if(!coastalReferenceMode)")&&
   "Initial coastal stages and waits must be individually timed and diagnosed, with a bounded 8-second deadline and a fail-open recovery path.");
 assert.ok(buildSite.includes('html = html.replace(fauna_scene_marker, startup_coast_warmup_code + "\\n" + fauna_scene_marker, 1)'),
   "Initial coastal warm-up must be inserted before the complete scene/shader readiness barrier.");
+
+
+assert.ok(validator.includes("if(window.__elSinNombreBackgroundModelTasks&&!coastalReferenceMode&&window.__elSinNombreBackgroundModelTasks.fauna!=='ready-before-entry')\" not in index_html") &&
+  validator.includes("faunaBackgroundLoad:window.__elSinNombreBackgroundModelTasks&&window.__elSinNombreBackgroundModelTasks.fauna||'not-started'"),
+  "The release validator must require the coastref guard and the real deferred-fauna state in the packaged HTML.");
+
+assert.ok(buildSite.includes("fauna_ready_guard_marker = \"\"\" if(window.__elSinNombreBackgroundModelTasks&&!coastalReferenceMode){") &&
+  buildSite.includes("fauna_ready_guard_replacement = \"\"\" if(window.__elSinNombreBackgroundModelTasks&&!coastalReferenceMode&&window.__elSinNombreBackgroundModelTasks.fauna!=='ready-before-entry'){"),
+  "The release transform must preserve coastref fauna isolation while guarding the normal game's ready-before-entry roster.");
+
 const coastInsertionAt=buildSite.indexOf("html = html.replace(fauna_scene_marker, startup_coast_warmup_code");
 assert.ok(coastInsertionAt>=0&&buildSite.includes("fauna_status_replacement =")&&
   buildSite.includes("fauna:'loading-before-entry'")&&
@@ -246,7 +268,12 @@ assert.ok(buildSite.includes('if url.startswith("https://grab3d.com/")'),
 assert.ok(buildSite.includes("for relative, (url, minimum, kind) in grab3d_downloads.items():"),
   "Grab3D model downloads must be serialized while preserving all validation.");
 assert.ok(buildSite.includes("const targetFrameRate=isPerformanceMode?30:60;") && buildSite.includes("renderedFps=measured") && buildSite.includes("fpsHudTime+=rawFrameMs/1000;fpsHudFrames++"),"The Quality runtime must report rendered FPS against a 60 FPS Quality / 30 FPS Performance target without imposing a lower render cadence.");
-assert.ok(buildSite.includes("frame_loop_replacement = frame_loop_marker") && buildSite.includes("frame_clock_replacement = frame_clock_marker"),"The Babylon loop must remain uncapped and render at the available device refresh rate.");
+assert.ok((buildSite.includes("frame_loop_replacement = frame_loop_marker") ||
+  (buildSite.includes("frame_loop_replacement = frame_maintenance_timing_code +") &&
+   buildSite.includes("frame_loop_marker = named_frame_loop_marker") &&
+   buildSite.includes("engine.runRenderLoop(gameRenderFrame);"))) &&
+  buildSite.includes("frame_clock_replacement = frame_clock_marker"),
+  "The Babylon loop must remain uncapped and render through its native callback at the available device refresh rate.");
 assert.ok(buildSite.includes("highHeadroomQualityMobile?2048:1024"),"High-headroom phones must get higher-resolution sand textures.");
 assert.ok(buildSite.includes("reflectionFilteredMeshCount") && buildSite.includes("thinInstanceBatch") && buildSite.includes("list.length<180"),"Water reflections must filter non-essential foliage, instance batches and limit pass submissions.");
 assert.ok(buildSite.includes("renderPipeline.sharpen.edgeAmount=.34") && buildSite.includes("renderPipeline.samples=Math.max(1,Math.min(qualityLabEnabled?qualityLabRequestedMsaa:(isTouchDevice?(highHeadroomQualityMobile?2:1):4),maxSamples))"),"Mobile quality uses native 2x MSAA and restrained sharpening.");
@@ -303,7 +330,10 @@ assert.ok(indexHtml.includes("gameStarted=true;startupTaskCurrent='inicio de la 
   "The campaign handoff must be synchronous and must not start any deferred shader queue.");
 assert.ok(buildSite.includes("const mineableGraniteMaterial=M.stone;") && buildSite.includes("mineableRockGeometryTemplate.material=mineableGraniteMaterial;mineableRockCapGeometryTemplate.material=M.stoneLight;") && !buildSite.includes("M.stone.clone('MineableGraniteMaterial')"),"Mineable granite instances must reuse the preloaded scene materials from their shared source geometries.");
 assert.ok(buildSite.includes("const sx=rand(1.0,1.8),sy=rand(1.0,1.6),sz=rand(1.0,1.7),radius=Math.max(sx,sz)*.48;") && buildSite.includes("r.position=v(x,gy+sy*.49,z);") && buildSite.includes("cap.position=v(x-.18,gy+sy*.72,z-.10);cap.scaling=v(sx*.62,sy*.36,sz*.62);"),"Shared rock geometry must preserve the original resource scale, silhouette proportions and vertical placement.");
-assert.match(validator,/rows=isPerformanceMode\?13/);
+assert.ok(validator.includes('adaptive_beach_tessellation = (') &&
+  validator.includes('"const targetRadialStepMeters=isPerformanceMode ? .68 : (isTouchDevice ? .42 : .36)"') &&
+  validator.includes('"const rows=Math.min(63,indexSafeRows,Math.max(minimumRadialRows"'),
+  'Release validation must require adaptive sub-metre coastal tessellation while respecting the mobile profile and index limit.');
 assert.doesNotMatch(validator,/resourceResults=await Promise\.allSettled\(\[playerHumanLoadPromise,startNpcHumanModels\(\)\]\)/);
 assert.ok(buildSite.includes('scripts/nordic/atmosphere-system.js'),"The release builder must package the unified atmosphere runtime.");
 assert.ok(buildSite.includes("atmosphereSystem.update(dt)"),"The single atmosphere clock must drive gameplay updates.");
@@ -361,13 +391,13 @@ assert.ok(unifiedRecorder.includes('largestVisibleMeshes') && unifiedRecorder.in
 assert.ok(unifiedRecorder.includes('compactActors') && unifiedRecorder.includes('pendingCount: number(textures.pendingCount)'),"Completed match reports must retain compact NPC, animation and texture-readiness evidence.");
 assert.ok(unifiedInspector.includes('function renderWorldEvidence(world)') && unifiedInspector.includes('function renderCorrelations(report, values)'),"The unified report must explain world geometry and cross-correlate performance evidence.");
 assert.ok(unifiedInspector.includes('function reportComparison(current, previous)') && unifiedInspector.includes('reports[1]||null'),"The unified report must compare the latest session with the previous saved session.");
-assert.ok(unifiedInspectorHtml.includes('unified-workbench.css?v=36') && unifiedInspectorHtml.includes('unified-workbench.js?v=31'),"The Inspector Center must load the updated integrated workbench assets.");
+assert.ok(unifiedInspectorHtml.includes('unified-workbench.css?v=37') && unifiedInspectorHtml.includes('unified-workbench.js?v=31'),"The Inspector Center must load the updated integrated workbench assets.");
 assert.ok(unifiedInspector.includes('move(sections.get("comparativa"),"wbCaptureComparisonSlot")') && unifiedInspectorHtml.includes("<h3>Comparar versiones</h3>") && unifiedInspectorHtml.includes('id="compareDownloadBefore"'),"The Capturas tab must host its single before/after laboratory rather than the live-game launcher.");
 assert.ok(!unifiedInspector.includes("data-wb-go-partida") && !unifiedInspector.includes("wbCaptureGallerySlot"),"Capturas must not offer a game launcher or manual gameplay screenshot gallery.");
 assert.ok(unifiedInspector.includes("elsn-inspector-session-report") && unifiedInspector.includes("elsn-inspector-live-reports") && unifiedInspector.includes("wbLiveSessionReport"),"The main session report must be generated and saved directly from a measured Inspector gameplay session.");
 assert.ok(unifiedInspectorCss.includes('.wb-evidence-list') && unifiedInspectorCss.includes('.wb-evidence-row'),"World evidence and session comparisons must use readable compact layouts.");
 assert.ok(unifiedInspectorHtml.includes('id="compareZone"') && unifiedInspectorHtml.includes('id="compareRange"') && unifiedInspectorHtml.includes('id="beforeImage"') && unifiedInspectorHtml.includes('id="afterImage"'),"The visual comparison view must let the user choose a zone and scrub before/after.");
-assert.ok(unifiedInspectorHtml.includes('phase1-live.js?v=12') && unifiedInspectorHtml.includes('app.js?v=20261226.4'),"Live telemetry and zone comparison scripts must use fresh cache keys.");
+assert.ok(unifiedInspectorHtml.includes('phase1-live.js?v=12') && unifiedInspectorHtml.includes('app.js?v=20261227.1'),"Live telemetry and zone comparison scripts must use fresh cache keys.");
 
 const npcCoreWithIntelligence=fs.readFileSync('scripts/npc-agent-core.js','utf8');
 assert.ok(npcCoreWithIntelligence.includes('function analyzeSessionIntelligence(report, events, historicalReports)'),"Specialists must analyze the current session using real recorded evidence.");
@@ -380,7 +410,7 @@ assert.ok(unifiedInspector.includes('La patrulla utilizó') || npcCoreWithIntell
 assert.ok(unifiedInspector.includes('function buildSpecialistIntelligence(report, rememberResults, historicalReports)') && unifiedInspector.includes('api.remember'),"Session diagnoses must be connected to persistent specialist memory.");
 assert.ok(unifiedInspector.includes('renderSpecialistIntelligence(intelligence)') && unifiedInspector.includes('wbSpecialistCards'),"The unified session report must show the four specialists in a plain-language panel.");
 assert.ok(npcCoreWithIntelligence.includes('automaticWorldChanges: false') && npcCoreWithIntelligence.includes('automaticCodeChanges: false'),"Local autonomy must remain read-only until a repair is explicitly approved.");
-assert.ok(unifiedInspectorHtml.includes('unified-workbench.css?v=36') && unifiedInspectorHtml.includes('unified-workbench.js?v=31'),"The specialist report must load the current uncached workbench assets.");
+assert.ok(unifiedInspectorHtml.includes('unified-workbench.css?v=37') && unifiedInspectorHtml.includes('unified-workbench.js?v=31'),"The specialist report must load the current uncached workbench assets.");
 assert.ok(unifiedInspectorCss.includes('.wb-specialist-grid') && unifiedInspectorCss.includes('.wb-specialist-location'),"Specialist findings and measured world coordinates must be readable on mobile.");
 
 new (require('node:vm').Script)(unifiedInspector,{filename:'inspector/unified-workbench.js'});
@@ -456,6 +486,6 @@ assert.ok(startupGate.includes("id:'initial-view'")&&
 assert.ok(unifiedInspectorHtml.includes('diagnostic-triage-core.js?v=1') &&
   unifiedInspectorHtml.indexOf('diagnostic-triage-core.js?v=1') < unifiedInspectorHtml.indexOf('../scripts/npc-agent-core.js') &&
   unifiedInspectorHtml.includes('npc-agents.js?v=4') &&
-  unifiedInspectorHtml.includes('unified-workbench.css?v=36') &&
+  unifiedInspectorHtml.includes('unified-workbench.css?v=37') &&
   unifiedInspectorHtml.includes('unified-workbench.js?v=31'),
   "The Inspector must load the shared triage core before its agents and use current versioned assets.");

@@ -4,6 +4,36 @@ const fs=require('node:fs');
 const html=fs.readFileSync('index.html','utf8');
 const runner=fs.readFileSync('scripts/coastal-reference.mjs','utf8');
 const workflow=fs.readFileSync('.github/workflows/coastal-reference.yml','utf8');
+assert.ok(html.includes("const sandModes=['sand-only','sand-no-cull','sand-alpha-blend','sand-legacy-material']") &&
+  html.includes("const allowed=['restore','all',...sandModes,'no-shadow-receiver','no-shore-foundation','no-terrain','no-submerged-sand','no-water','no-foam','no-footprints','no-trails']") &&
+  html.includes("const terrain=islandTerrainMeshes[islandIndex]||null,seabed=coastalSeabedMeshes[islandIndex]||null,shoreFoundation=shoreFoundationMeshes[islandIndex]||null") &&
+  html.includes("mode==='no-shore-foundation'") &&
+  html.includes("meshIsland!==islandIndex") &&
+  html.includes("mode==='no-terrain'") &&
+  html.includes("mode==='no-submerged-sand'"),
+  'Beach layer isolation must target only the active island and separate its hidden shore foundation, heightfield, seabed, shadow, water, foam and footprints.');
+assert.ok(html.includes('function auditBeachRenderingConfiguration()'));
+assert.ok(html.includes('shoreFoundation:{') && html.includes('visible:shoreFoundation?.isVisible===true') && html.includes('minimumWorldY:shoreFoundation?.getBoundingInfo?.()?.boundingBox?.minimumWorld?.y??null'),
+  'The runtime beach audit must report the hidden island shore foundation bounds and visibility.');
+assert.ok(html.includes('polarSeams:{') &&
+  html.includes("foam:activeFoam?inspectPolarSeam") &&
+  html.includes("breaker:activeFoam?inspectPolarSeam") &&
+  html.includes("wash:activeFoam?inspectPolarSeam"),
+  'The runtime audit must expose independent seam measurements for every visible coastal mesh.');
+assert.ok(html.includes("normalRebuildThresholdMeters:.0025") &&
+  html.includes("thresholdMeters:Number(layer.normalRebuildThresholdMeters)||.0025") &&
+  !html.includes("thresholdMeters:BEACH_NORMAL_REBUILD_THRESHOLD_METERS"),
+  'The beach audit must read the dynamic-normal threshold from the active layer and never reference a local update-function constant.');
+assert.ok(html.includes('beachRenderingAudit:()=>auditBeachRenderingConfiguration()'));
+assert.ok(html.includes('periodicU:texture?.wrapU===B.Texture.WRAP_ADDRESSMODE'));
+assert.ok(html.includes('alphaTestAndBlend:material?.transparencyMode===B.Material.MATERIAL_ALPHATESTANDBLEND'));
+assert.ok(html.includes('backFaceCulling:material?.backFaceCulling===true'));
+assert.ok(html.includes('if(madeBeach){const layer=livingBeachLayers[index];if(layer){try{layer.shadowReceiver?.dispose(false,false);}catch(_){}try{layer.shadowMaterial?.dispose(false,false);}catch(_){}') ,
+  'Temporary all-island geometry audits must dispose the beach shadow receiver and its material.');
+assert.ok(html.includes('polarSeamNormalsSmoothed:true') &&
+  html.includes('normals[first]=normals[last]=nx') &&
+  html.includes('maxSeamNormalDelta'),
+  'The duplicate polar endpoints must share their averaged normals and expose the seam error.');
 assert.match(html,/function auditIslandGeometry\(\)/);
 for(const mesh of ['IslandHeightfield','NordicSubmergedSand','LivingCoastalSand','ShoreBreakerWash']) assert.ok(html.includes("'"+mesh+"'"),'Missing '+mesh);
 assert.match(html,/maxConsecutiveNullColumns/);
@@ -46,6 +76,34 @@ const beachStart=html.indexOf('function buildLivingBeachLayer');
 const beachEnd=html.indexOf('function ensureActiveCoastalIslandSystems',beachStart);
 const beachSource=html.slice(beachStart,beachEnd);
 assert.match(html,/function livingBeachSurfaceAt\(island,index,x,z\)/);
+const beachMeshSource=html.slice(beachStart,beachEnd);
+assert.match(beachMeshSource,/NorseBeachState\.closePolarMeshSeam\(\{positions,normals,colors,rows,segments,cols\}\)/,
+  'The visible sand mesh must close duplicated angular positions and average its endpoint normals.');
+assert.match(beachMeshSource,/polarSeamMaxPositionGapBeforeRepair:polarSeam\.maxPositionGapBeforeRepairMeters/,
+  'The visible beach must retain the measured pre-repair seam gap for diagnostics.');
+assert.match(beachMeshSource,/material\.zOffsetUnits=-1;/,
+  'The visible sand must keep its own stable depth bias without moving the shoreline geometry.');
+assert.match(beachMeshSource,/shadowMaterial\.zOffsetUnits=-2;/,
+  'The coplanar shadow-only receiver must use a distinct raster depth bias to avoid z-fighting with visible sand.');
+assert.doesNotMatch(beachMeshSource,/shadowMaterial\.zOffsetUnits=-1;/,
+  'The visible sand and shadow-only receiver must never share the same coplanar depth bias.');
+const foamStart=html.indexOf('function buildTidalFoam');
+const foamEnd=html.indexOf('function syncActiveTidalFoamIsland',foamStart);
+const foamSource=html.slice(foamStart,foamEnd);
+for(const token of [
+  'NorseBeachState.closePolarMeshSeam({positions,normals,colors,uvs:foamUvs',
+  'NorseBeachState.closePolarMeshSeam({positions:waveBodyPositions',
+  'NorseBeachState.closePolarMeshSeam({positions:washPositions'
+])assert.ok(foamSource.includes(token),'Missing seam closure for a coastal sub-mesh: '+token);
+const foamUpdaterStart=html.indexOf('function animateWater(dt)');
+const foamUpdaterEnd=html.indexOf('function rand(a,b)',foamUpdaterStart);
+const foamUpdater=html.slice(foamUpdaterStart,foamUpdaterEnd);
+assert.match(foamUpdater,/waveBodyPositions\[last3\+axis\]=waveBodyPositions\[first3\+axis\]/,
+  'The moving breaker must re-close its polar positions before each GPU upload.');
+assert.match(foamUpdater,/NorseBeachState\.closePolarMeshSeam\(\{positions:waveBodyPositions,normals:waveBodyNormals/,
+  'Refreshed breaker normals must be re-averaged at the angular seam.');
+assert.match(foamUpdater,/foamPattern\[last\]=foamPattern\[first\]/,
+  'Animated foam masks must match at U=0/1 to avoid a visible stripe.');
 assert.match(html,/terrain\.getHeightAtCoordinates\(x,z\)/);
 assert.match(beachSource,/livingBeachSurfaceAt\(island,index,x,z\)/);
 assert.doesNotMatch(beachSource,/renderedTerrainSurfaceAt\(x,z\)/);

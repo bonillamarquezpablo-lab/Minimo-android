@@ -19,6 +19,10 @@ assert.match(html, /coastalReferenceMode\?Promise\.resolve\(null\):loadHumanViki
   'Coastal-only runs must not wait for the protagonist GLB');
 assert.match(html, /npc:'skipped-coastal-reference'/);
 assert.match(html, /fauna:'skipped-coastal-reference'/);
+
+assert.match(html, /if\(window\.__elSinNombreBackgroundModelTasks&&!coastalReferenceMode\)\{\s*window\.__elSinNombreBackgroundModelTasks\.fauna='queued-after-entry';/,
+  'Coast-reference captures must preserve skipped-coastal-reference and must not overwrite it with queued-after-entry.');
+
 assert.match(html, /window\.__ELSN_PLAYER_STARTUP_SMOKE__/,
   'The independent player startup job needs its own in-page diagnostics');
 assert.match(html, /const groundDebugEnabled=new URLSearchParams\(window\.location\.search\)\.get\('grounddebug'\)==='1'/,
@@ -85,13 +89,15 @@ assert.match(html,/for\(let cross=0;cross<crossSegments;cross\+\+\)/, 'Trail ind
 assert.match(html,/for\(let cross=0;cross<=crossSegments;cross\+\+\)\{\s*const across=cross\/crossSegments,side=across\*2-1;/, 'Each cross-section must sample the actual terrain height instead of only the edges.');
 assert.match(html,/const foamAlphaMask=new Float32Array\(cols\*rows\)/, 'Foam row/noise opacity factors must be precomputed without dropping samples.');
 assert.match(html,/retreatResidue=new Float32Array\(segments\+1\),backwashVelocity=new Float32Array\(segments\+1\)/,'Backwash must be tracked independently for every shoreline column.');
-assert.match(html,/const shorelineBandFade=smooth01\(\(radialOffsetFromShore\+1\.50\)\/\.18\)\*\(1-smooth01\(\(radialOffsetFromShore-\.58\)\/\.22\)\)/,'Visible foam must fade out beyond the measured coastal band.');
+assert.match(html,/const shorelineBandFade=radialOffsetFromShore>=\.80\|\|radialOffsetFromShore<=-1\.50\?0:smooth01\(\(radialOffsetFromShore\+1\.50\)\/\.18\)\*\(1-smooth01\(\(radialOffsetFromShore-\.54\)\/\.20\)\)/,'Visible foam must be fully hidden outside the 0.8 m offshore and 1.5 m landward corridor, with a soft transition inside it.');
 assert.match(html,/positions\[offset\]=x;\s*positions\[offset\+1\]=foamWaterDepth>0\?water\+/,'Animated foam vertices must update world-space X and water height in their correct XYZ components.');
 assert.match(html,/physicalBackwashVelocity:\{implemented:true,unit:'m\/s'/,'The diagnostics must expose physical backwash speed in metres per second.');
 assert.match(html,/foamAlphaMask\[vertex\]=whiteFoamProfile\*innerFade\*outerFade\*lace/, 'The shoreline foam must reuse its static breakup mask on every update.');
 assert.match(html,/waveBodyCrestProfile=new Float32Array\(waveBodyRows\)/, 'Volumetric wave row profiles must be cached once at construction.');
 assert.match(html,/washLeadingCellular=new Float32Array\(cols\*washRows\)/, 'Wash breakup factors must be cached per full-resolution vertex.');
 assert.match(html,/washFilmCoverage\[vertex\]=window\.NorseCoastalInteraction\.filmCoverage\(washFractions\[row\],washPattern\[vertex\]\)/, 'The water-film coverage function must be evaluated once per static sample.');
+assert.ok(html.includes("foam.lastShoreline[segments]=foam.lastShoreline[0];")&&html.includes("foam.retreatResidue[segments]=foam.retreatResidue[0];")&&html.includes("foam.backwashVelocity[segments]=foam.backwashVelocity[0];")&&html.includes("foam.foamCenter[segments]=foam.foamCenter[0];"),"The closed foam seam must synchronize the duplicated simulation state.");
+assert.ok(html.includes("const washRadialOffsetFromShore=radius-shoreline;")&&html.includes("const washBandFade=washRadialOffsetFromShore>=.80||washRadialOffsetFromShore<=-1.50?0:smooth01((washRadialOffsetFromShore+1.50)/.18)*(1-smooth01((washRadialOffsetFromShore-.54)/.20));")&&html.includes("const alpha=Math.min(.80,(filmAlpha+whitewater*.76+trailingFoam*.70)*washBandFade);"),"The moving film must obey the same hard coastal visibility corridor.");
 assert.match(html,/for\(let step=0;step<5;step\+\+\)\{\s*const delta=sample\(radius\)/, 'The cached shore solver must use a safeguarded secant rather than seven fixed bisections.');
 assert.match(html,/const packedTrailTexture=makePatternTexture\('Packed Norse trail earth','#a18a63'/,"Packed earth trails must use a readable warm-earth albedo rather than a near-black base.");
 assert.match(html,/packedTrailMaterial\.emissiveColor=new B\.Color3\(\.22,\.15,\.07\)/,"Packed earth trails must retain a subtle brown ambient floor on shaded ridges.");
@@ -178,6 +184,27 @@ assert.match(captureRunner, /const restoredVariantState = variant\.kind \? api\.
   'Diagnostic variants must be restored after the isolated frame.');
 assert.match(captureRunner, /diagnosticCaptures\.length, 54/,
   'Three cameras must capture the baseline and seventeen independent A/B variants.');
+
+assert.match(captureRunner, /focusedBeachBandModes/,
+  'The black beach band must have a dedicated same-camera isolation pass.');
+assert.match(captureRunner, /item\.mode === 'restore'\s*\? isolation\?\.restored === true\s*:\s*isolation\?\.available === true/,
+  'The baseline frame must accept a restored scene while every other mode must prove that its isolation succeeded.');
+assert.match(captureRunner, /controls\.setTime\(12\)/,
+  'The focused beach-band captures must use full noon sunlight, not the previous midnight/default state.');
+assert.match(captureRunner, /const offshoreDistance = island\.r \* 0\.50/);
+assert.match(captureRunner, /const cameraHeight = Math\.max\(14, island\.r \* 0\.38\)/,
+  'The focused beach-band pass must reproduce the coastal comparison camera framing.');
+for (const mode of [
+  "mode: 'no-shadow-receiver'", "mode: 'no-shore-foundation'", "mode: 'no-terrain'",
+  "mode: 'no-submerged-sand'", "mode: 'no-water'", "mode: 'no-foam'",
+  "mode: 'no-footprints'", "mode: 'no-trails'", "mode: 'sand-only'"
+]) {
+  assert.ok(captureRunner.includes(mode), 'The midday beach-band isolation matrix is missing ' + mode);
+}
+assert.match(captureRunner, /setBeachDiagnosticLayers\('restore'\)/,
+  'Every focused layer change must be restored before the next capture and after the matrix.');
+assert.match(captureRunner, /focusedBeachBandCaptures\.length, focusedBeachBandModes\.length/,
+  'The run must verify that every same-camera noon isolation image was generated.');
 assert.match(captureRunner, /no-island-heightfield/);
 assert.match(captureRunner, /auditIslandGeometry/);
 assert.match(captureRunner, /geometry-audit\.json/);
@@ -205,3 +232,24 @@ assert.ok(builder.includes('water_gpu_required_markers') && builder.includes('cl
   'The release build must install and validate the GPU ocean path.');
 assert.match(captureRunner, /waterGpu\?\.materialReady/);
 assert.match(captureRunner, /dynamicPositionUploads/);
+
+
+assert.ok(captureRunner.includes("if (agreement?.requested === 100)") &&
+  captureRunner.includes("assert.equal(boot.waterGpu?.mode, 'gpu-vertex-displacement')") &&
+  captureRunner.includes("assert.equal(boot.waterGpu?.materialReady, true)") &&
+  captureRunner.includes("assert.equal(boot.waterGpu?.analyticGameplaySampler, 'waterHeight')") &&
+  captureRunner.includes("CPU readback is intentionally inactive for the production GPU vertex-displacement path."),
+  "The coastal reference must retain the 100-sample CPU check for legacy mesh updates and validate the GPU shader path when CPU vertex uploads are intentionally disabled.");
+
+assert.ok(captureRunner.includes("sharedDirectionalLightEnabled: !!a.sunLight?.isEnabled()") &&
+  captureRunner.includes("moonDiscVisible: !!a.moonDisc && a.moonDisc.isEnabled() && a.moonDisc.visibility > 0.5") &&
+  captureRunner.includes("directLightIntensity: Number(a.sunLight?.intensity) || 0"),
+  "The coastal atmosphere audit must measure the permanently shared sun/moon directional slot and the moon disc, not a removed moonLight object.");
+assert.ok(captureRunner.includes("state.sharedDirectionalLightEnabled && !state.moonDiscVisible && state.directLightIntensity > 0.6") &&
+  captureRunner.includes("state.sharedDirectionalLightEnabled && state.moonDiscVisible && state.directLightIntensity > 0.2"),
+  "Day/night acceptance must validate strong noon sunlight and visible midnight moonlight through the shared directional slot.");
+assert.ok(!captureRunner.includes("a.moonLight") && !captureRunner.includes("state.moonEnabled") && !captureRunner.includes("state.sunEnabled"),
+  "Do not reintroduce a stale expectation for a separate moon directional light.");
+console.log("COASTAL ATMOSPHERE SHARED-LIGHT ACCEPTANCE CONTRACT OK");
+
+assert.ok(captureRunner.includes('const focusedBeachCamera = await page.evaluate') && captureRunner.includes('manifest.focusedBeachBandCamera = focusedBeachCamera;') && !captureRunner.includes('manifest.focusedBeachBandCamera = focusedBeachBandCamera;'), 'The focused noon camera manifest entry must use the declared focusedBeachCamera variable.');

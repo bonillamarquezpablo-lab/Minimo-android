@@ -16,6 +16,7 @@ concurrency:
 jobs:
   build-validation:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
       - name: Checkout pull request
         uses: actions/checkout@v4
@@ -104,5 +105,69 @@ jobs:
       - name: Test 13-island campaign and naval invasion integration
         run: node scripts/test_island_campaign.cjs
 
-      # The single deploy-pages workflow performs the full build and packaged-asset validation.
-      # This PR workflow deliberately stays source-only to avoid building the same game twice.
+      # Build and visually isolate the black beach band only on its dedicated repair PR.
+      # The capture runner uses the same HRAFN camera at noon and restores every temporary layer toggle.
+      - name: Set up Node.js for the focused coastal visual audit
+        if: github.event.pull_request.head.ref == 'fix/beach-depth-shadows-0410'
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Compute coastal visual audit asset cache fingerprint
+        if: github.event.pull_request.head.ref == 'fix/beach-depth-shadows-0410'
+        id: coastal_asset_cache
+        run: echo "fingerprint=$(python scripts/asset_cache_fingerprint.py)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore verified game assets for the coastal visual audit
+        if: github.event.pull_request.head.ref == 'fix/beach-depth-shadows-0410'
+        uses: actions/cache@v4
+        with:
+          path: .asset-cache/
+          key: el-sin-nombre-assets-${{ runner.os }}-${{ runner.arch }}-${{ steps.coastal_asset_cache.outputs.fingerprint }}-${{ github.run_id }}
+          restore-keys: |
+            el-sin-nombre-assets-${{ runner.os }}-${{ runner.arch }}-${{ steps.coastal_asset_cache.outputs.fingerprint }}-
+            el-sin-nombre-assets-${{ runner.os }}-${{ runner.arch }}-
+
+      - name: Install image support and build the exact PR game
+        if: github.event.pull_request.head.ref == 'fix/beach-depth-shadows-0410'
+        run: |
+          python -m pip install --disable-pip-version-check Pillow
+          python scripts/build_site.py
+
+      - name: Install Playwright and Chromium for the focused coastal captures
+        if: github.event.pull_request.head.ref == 'fix/beach-depth-shadows-0410'
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+
+      - name: Capture the same-camera noon beach-band isolation matrix
+        if: github.event.pull_request.head.ref == 'fix/beach-depth-shadows-0410'
+        env:
+          COASTAL_TEST_URL: http://127.0.0.1:4173/
+        run: |
+          set -euo pipefail
+          python -m http.server 4173 --directory dist > "$RUNNER_TEMP/coastal-visual-http.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent "$COASTAL_TEST_URL" > /dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          curl --fail --silent "$COASTAL_TEST_URL" > /dev/null
+          node scripts/coastal-reference.mjs
+
+      - name: Upload coastal band captures and diagnostics
+        if: always() && github.event.pull_request.head.ref == 'fix/beach-depth-shadows-0410'
+        uses: actions/upload-artifact@v4
+        with:
+          name: coastal-band-diagnostics-${{ github.sha }}
+          path: |
+            artifacts/coastal-reference/
+            ${{ runner.temp }}/coastal-visual-http.log
+          if-no-files-found: warn
+          compression-level: 0
+          retention-days: 14
+
+      # The single deploy-pages workflow still owns the canonical release build and publication.

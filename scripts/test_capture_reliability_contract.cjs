@@ -10,6 +10,9 @@ async function main() {
   const capturePlan = JSON.parse(fs.readFileSync('scripts/scene-capture-plan.json', 'utf8'));
   const textureSmoke = fs.readFileSync('scripts/texture-readiness-smoke.mjs', 'utf8');
   const unifiedRunner = fs.readFileSync('scripts/run-unified-inspector.mjs', 'utf8');
+  assert.match(unifiedRunner,/for\(let attempt=0;attempt<5;attempt\+\+\)/,'Progress writes must retry bounded 409 conflicts on the shared history branch.');
+  assert.match(unifiedRunner,/response\.status!==409\|\|attempt===4/,'Only concurrent SHA conflicts may be retried, with a fixed maximum.');
+  assert.match(unifiedRunner,/cache:'no-store'/,'Every progress retry must re-read the latest branch SHA rather than reuse a stale one.');
   const planner = await import('./scene-capture-inspection.mjs');
 
   assert.doesNotMatch(workflow,/^  pull_request:/m,'The full Inspector must not run on pull requests.');
@@ -25,6 +28,7 @@ async function main() {
   assert.ok(pushBranchNames.includes('main'), 'Production changes must continue to be validated on main.');
   assert.match(workflow,/group: scene-capture-s26-graphics-\$\{\{ github\.event\.pull_request\.number \|\| github\.ref \}\}/);
   assert.match(workflow,/cancel-in-progress: false/);
+  assert.ok(workflow.includes('-coast-final'),'The final coastal A/B capture must use its isolated concurrency group.');
   assert.match(workflow,/GITHUB_EVENT_NAME/);
   assert.match(workflow,/workflow_dispatch/);
   assert.doesNotMatch(workflow,/if: false # Phase 1/);

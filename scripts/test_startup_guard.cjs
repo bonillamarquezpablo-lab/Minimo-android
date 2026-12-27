@@ -44,10 +44,6 @@ assert.ok(sw.includes('"./scripts/npc-dialogue-core.js"') &&
   sw.includes('url.pathname.endsWith("/scripts/npc-dialogue-core.js")') &&
   sw.includes('url.pathname.endsWith("/scripts/npc-dialogue-runtime.js")'),
   'NPC dialogue modules must be served from SHELL_CACHE after an offline restart.');
-assert.ok(sw.includes('"./icon-192.png"') && sw.includes('"./icon-512.png"') &&
-  sw.includes('url.pathname.endsWith("/icon-192.png")') &&
-  sw.includes('url.pathname.endsWith("/icon-512.png")'),
-  'Both Android PWA icons must be precached and served from SHELL_CACHE for offline WebAPK updates.');
 assert.ok(sw.includes('"./assets/asset-manifest.json"') &&
   sw.includes('"./assets/audio/menu/winter_s_final_toll.mp3"') &&
   sw.includes('"./assets/audio/gameplay/the_weight_of_empire.mp3"'),
@@ -68,9 +64,15 @@ assert.ok(runtimeCacheRoute >= 0 && genericAssetCacheRoute > runtimeCacheRoute &
 // The full world stays behind the loading panel until mandatory assets and scene readiness resolve.
 // Render the prepared scene at a bounded cadence while loading so newly imported meshes/textures
 // are submitted before the 97% handoff; do not advance world simulation while the player cannot act.
-const renderLoopStart=html.indexOf('engine.runRenderLoop(()=>{');
+const namedLoopMarker='const gameRenderFrame=()=>{';
+const nativeLoopMarker='engine.runRenderLoop(()=>{';
+const namedLoopStart=html.indexOf(namedLoopMarker);
+const nativeLoopStart=html.indexOf(nativeLoopMarker);
+const renderLoopStart=namedLoopStart>=0?namedLoopStart:nativeLoopStart;
 const renderLoopEnd=html.indexOf('function resizeGameViewport',renderLoopStart);
-assert.ok(renderLoopStart>=0&&renderLoopEnd>renderLoopStart,'El bucle de renderizado principal debe ser identificable.');
+assert.ok(renderLoopStart>=0&&renderLoopEnd>renderLoopStart&&
+  (nativeLoopStart>=0||html.indexOf('engine.runRenderLoop(gameRenderFrame);',renderLoopStart)>=0),
+  'El bucle de renderizado principal debe ser identificable como callback Babylon nativo o función reutilizable.');
 const renderLoop=html.slice(renderLoopStart,renderLoopEnd);
 const bootRenderGate=renderLoop.indexOf('if(!firstFrameRendered||startupAssetsReady||gameStarted||startupProbeActive||startupWarmupRenderDue){');
 const sceneRender=renderLoop.indexOf('scene.render();');
@@ -347,3 +349,8 @@ assert.match(sw,/contentType\.includes\("text\/html"\)/);
   'Los módulos ligeros precargados deben servirse desde SHELL_CACHE, no solo figurar en la lista de instalación.');
 
 console.log('OK: protagonist + initial-island NPC + scene/shaders block entry; complete fauna loads after worldReady without blocking campaign entry.');
+
+assert.ok(sw.includes('"./icon-192.png"') && sw.includes('"./icon-512.png"') &&
+  sw.includes('url.pathname.endsWith("/icon-192.png")') &&
+  sw.includes('url.pathname.endsWith("/icon-512.png")'),
+  "Both Android PWA icons must be precached and served from SHELL_CACHE for offline WebAPK updates.");

@@ -165,8 +165,14 @@ async function publishComparisonPreviews(manifest){
           const imagePath=path.join(root,filename);
           if(!fs.existsSync(imagePath))throw new Error('No existe la captura que se debe guardar: '+filename);
           const bytes=fs.readFileSync(imagePath);
-          if(bytes.length<512||bytes[0]!==0xff||bytes[1]!==0xd8)throw new Error('La captura no es un JPEG válido: '+filename+' ('+bytes.length+' bytes).');
-          const relative='runs/'+RUN_ID+'/previews/'+zoneId+'/'+phaseId+'-'+kind+'.jpg';
+          if(bytes.length<512||bytes.subarray(0,8).toString('hex')!=='89504e470d0a1a0a')throw new Error('La captura no es un PNG válido: '+filename+' ('+bytes.length+' bytes).');
+          const width=bytes.readUInt32BE(16),height=bytes.readUInt32BE(20);
+          const dimensionSource=kind==='difference'?row.before:row[kind];
+          const expectedWidth=Number(dimensionSource?.width),expectedHeight=Number(dimensionSource?.height);
+          if(!Number.isInteger(width)||!Number.isInteger(height)||width!==expectedWidth||height!==expectedHeight) {
+            throw new Error('La resolución PNG publicada no coincide con la captura original: '+filename+' ('+width+'×'+height+' frente a '+expectedWidth+'×'+expectedHeight+').');
+          }
+          const relative='runs/'+RUN_ID+'/previews/'+zoneId+'/'+phaseId+'-'+kind+'.png';
           await putFile(relative,bytes,'Save verified '+zoneId+' '+phaseId+' '+kind+' capture for run '+RUN_ID);
           previews[zoneId][kind][phaseId]='https://raw.githubusercontent.com/'+REPOSITORY+'/'+BRANCH+'/'+relative;
           published++;
@@ -179,7 +185,7 @@ async function publishComparisonPreviews(manifest){
     result.assets=published;
     result.previews=previews;
     result.publishedAt=new Date().toISOString();
-    result.assetMode='full-resolution-per-zone-per-hour';
+    result.assetMode='lossless-full-resolution-png-per-zone-per-hour';
     result.complete=true;
     console.log('[INSPECTOR_PREVIEWS_PUBLISHED] '+JSON.stringify({runId:RUN_ID,zones:result.zones,assets:published,status:result.status}));
   }catch(error){
@@ -270,9 +276,10 @@ function buildPublishedComparisonIndex(comparison,persistence){
       cameraMatching:comparison?.capturePlan?.cameraMatching||null,
       framesPerBuild:comparison?.capturePlan?.framesPerBuild??null
     },
+    captureVisualProfile:builds.after?.captureVisualProfile||builds.before?.captureVisualProfile||null,
     builds:{
-      before:{build:builds.before?.build||null},
-      after:{build:builds.after?.build||null}
+      before:{build:builds.before?.build||null,revision:builds.before?.revision||null},
+      after:{build:builds.after?.build||null,revision:builds.after?.revision||null}
     },
     phases:(Array.isArray(comparison?.phases)?comparison.phases:[]).map(phase=>({
       id:phase.id,hour:phase.hour,capturedZones:phase.capturedZones??null
@@ -375,11 +382,15 @@ async function main(){
         review,
         label:review?review.label:('Última tanda publicada · '+verifiedPairs+' comparaciones independientes')
       };
-      // Keep the previously accepted batch as RECENT. Never overwrite the original
-      // 104-pair archive or the separately linked 16-pair camera reference.
+      // RECENT is the separately accepted 24-pair Island 1 reference. A 4-pair
+      // capture-batch may become LATEST, but must never displace that 24-pair entry.
+      // Keep the previous latest only when it is itself a complete 24-pair close-up.
       const previousLatest=existingCatalog?.latest;
-      const preservedRecent=previousLatest&&String(previousLatest.runId)!==RUN_ID
-        ?previousLatest:existingCatalog?.recent;
+      const previousLatestIsAccepted24=previousLatest&&String(previousLatest.runId)!==RUN_ID&&
+        Number(previousLatest.pairCount)===24&&
+        String(previousLatest.captureScope||'')==='island-coast-closeup-24'&&
+        previousLatest.matchedCameras===false;
+      const preservedRecent=previousLatestIsAccepted24?previousLatest:existingCatalog?.recent;
       const catalog={...existingCatalog,schema:1,updatedAt:new Date().toISOString(),latest};
       if(preservedRecent)catalog.recent=preservedRecent;
       await putFile('comparison-catalog.json',Buffer.from(JSON.stringify(catalog,null,2)+'\n'),

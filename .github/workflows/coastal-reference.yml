@@ -5,23 +5,38 @@ on:
   # Run on push only when the Inspector/capture implementation itself changes.
   # General game builds and unrelated runtime edits do not launch the full cloud lab.
   push:
-    branches: [main]
+    branches: [main, fix/beach-depth-shadows-0410]
     paths:
       - 'scripts/fauna-visual-capture.mjs'
       - 'scripts/create_fauna_contact_sheet.py'
       - 'scripts/run-unified-inspector.mjs'
+      - 'scripts/publish-inspector-status.mjs'
       - 'scripts/hrafn-before-after.mjs'
       - 'scripts/create_hrafn_ab_report.py'
       - 'scripts/scene-capture-inspection.mjs'
       - 'scripts/scene-capture-plan.json'
+      - 'scripts/coastal-reference.mjs'
       - 'scripts/test_hrafn_before_after_contract.cjs'
       - 'scripts/test_fauna_visual_capture_contract.cjs'
       - 'scripts/test_capture_reliability_contract.cjs'
       - 'scripts/test_inspector_capture_skip_contract.cjs'
       - 'scripts/test_inspector_workflows_contract.cjs'
+      - 'scripts/test_inspector_capture_catalog_contract.cjs'
       - 'scripts/test_texture_readiness_contract.cjs'
       - 'scripts/texture-readiness-smoke.mjs'
+      - 'VERSION'
+      - 'index.html'
+      - 'scripts/nordic/atmosphere-system.js'
+      - 'scripts/test_atmosphere_system.cjs'
+      - 'scripts/test_graphics_quality_contract.cjs'
+      - 'scripts/test_water_shore.cjs'
+      - 'scripts/nordic/beach-state.js'
+      - 'scripts/test_beach_state.cjs'
+      - 'scripts/test_coastal_mesh_continuity.cjs'
+      - 'scripts/test_coastal_geometry.cjs'
+      - 'scripts/validate_release.py'
       - '.github/workflows/coastal-reference.yml'
+  # The coast candidate gets one isolated Deep A/B run on its branch; production remains main-only.
   # Runs the complete cloud lab nightly and a deep A/B pass every Sunday.
   schedule:
     - cron: '17 2 * * *'
@@ -45,6 +60,14 @@ on:
         required: false
         type: boolean
         default: false
+      capture_visual_profile:
+        description: 'Por defecto conserva las sombras e iluminación reales de cada versión. high-depth activa SSAO/CSM solo para diagnóstico.'
+        required: false
+        type: choice
+        options:
+          - native
+          - high-depth
+        default: native
       before_ref:
         description: 'Rama o etiqueta que sirve como ANTES de la comparación visual.'
         required: false
@@ -60,8 +83,9 @@ permissions:
   contents: write
 
 concurrency:
-  # Manual runs are isolated by selected branch and exact commit.
-  group: scene-capture-s26-graphics-${{ github.event.pull_request.number || github.ref }}-${{ github.sha }}
+  # Isolate the final coastal A/B batch from older general Inspector runs.
+  # Runs within this group serialize so a newer capture never cancels an active PNG readback.
+  group: scene-capture-s26-graphics-${{ github.event.pull_request.number || github.ref }}-coast-final
   cancel-in-progress: false
 
 jobs:
@@ -100,11 +124,11 @@ jobs:
             el-sin-nombre-assets-${{ runner.os }}-${{ runner.arch }}-
 
       - name: Resolve the exact baseline commit for before/after
-        if: (github.event_name == 'workflow_dispatch' && inputs.inspection_level == 'deep') || (github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0')
+        if: (github.event_name == 'workflow_dispatch' && inputs.inspection_level == 'deep') || (github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') || (github.event_name == 'push' && github.ref == 'refs/heads/fix/beach-depth-shadows-0410')
         id: baseline
         shell: bash
         env:
-          DISPATCH_BASE_REF: ${{ inputs.before_ref }}
+          DISPATCH_BASE_REF: ${{ inputs.before_ref || (((github.event_name == 'push' && github.ref == 'refs/heads/fix/beach-depth-shadows-0410')) && 'main') }}
         run: |
           if [ -n "$DISPATCH_BASE_REF" ]; then
             BASE_REF="$DISPATCH_BASE_REF"
@@ -123,9 +147,10 @@ jobs:
           echo "Hrafn baseline: $BASE_REF ($BASE_SHA)"
 
       - name: Build the baseline game in an isolated worktree
-        if: (github.event_name == 'workflow_dispatch' && inputs.inspection_level == 'deep') || (github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0')
+        if: (github.event_name == 'workflow_dispatch' && inputs.inspection_level == 'deep') || (github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') || (github.event_name == 'push' && github.ref == 'refs/heads/fix/beach-depth-shadows-0410')
         env:
           HRAFN_BASE_SHA: ${{ steps.baseline.outputs.sha }}
+          DISPATCH_BASE_REF: ${{ inputs.before_ref || (((github.event_name == 'push' && github.ref == 'refs/heads/fix/beach-depth-shadows-0410')) && 'main') }}
         run: |
           CANDIDATE_VERSION="$(tr -d '[:space:]' < VERSION)"
           if [ -z "$CANDIDATE_VERSION" ]; then
@@ -136,9 +161,12 @@ jobs:
           BASELINE_BUILT=0
           for attempt in $(seq 1 32); do
             git worktree add --detach "$RUNNER_TEMP/hrafn-before-source" "$BASELINE_SHA"
+            if [ -d "$GITHUB_WORKSPACE/.asset-cache" ] && [ ! -e "$RUNNER_TEMP/hrafn-before-source/.asset-cache" ]; then
+              ln -s "$GITHUB_WORKSPACE/.asset-cache" "$RUNNER_TEMP/hrafn-before-source/.asset-cache"
+            fi
             BASELINE_VERSION="$(tr -d '[:space:]' < "$RUNNER_TEMP/hrafn-before-source/VERSION")"
-            if [ "$BASELINE_VERSION" = "$CANDIDATE_VERSION" ]; then
-              echo "Skipping baseline $BASELINE_SHA: it is the same game release $BASELINE_VERSION as the candidate."
+            if [ "$BASELINE_VERSION" = "$CANDIDATE_VERSION" ] && [ -z "$DISPATCH_BASE_REF" ]; then
+              echo "Skipping automatically discovered baseline $BASELINE_SHA: it is the same game release $BASELINE_VERSION as the candidate."
               git worktree remove --force "$RUNNER_TEMP/hrafn-before-source"
               NEXT_SHA="$(git rev-parse "$BASELINE_SHA^" 2>/dev/null || true)"
               if [ -z "$NEXT_SHA" ]; then break; fi
@@ -171,6 +199,7 @@ jobs:
         run: |
           python scripts/inspect_structure_repair_source.py
           node --check scripts/run-unified-inspector.mjs
+          node --check scripts/publish-inspector-status.mjs
           node --check scripts/hrafn-before-after.mjs
           node scripts/test_hrafn_before_after_contract.cjs
           node scripts/test_inspector_capture_skip_contract.cjs
@@ -184,13 +213,18 @@ jobs:
           node scripts/test_texture_readiness_contract.cjs
           node scripts/test_coastal_structure_grounding_contract.cjs
           node scripts/test_coastal_geometry.cjs
+          node scripts/test_beach_state.cjs
+          node scripts/test_coastal_mesh_continuity.cjs
           node scripts/test_capture_reliability_contract.cjs
           node --check scripts/fauna-visual-capture.mjs
           node scripts/test_fauna_visual_capture_contract.cjs
           node scripts/test_inspector_dashboard_contract.cjs
           node scripts/test_inspector_workbench_contract.cjs
           node scripts/test_inspector_workflows_contract.cjs
+          node --check scripts/nordic/atmosphere-system.js
+          node scripts/test_atmosphere_system.cjs
           node scripts/test_graphics_quality_contract.cjs
+          node scripts/test_water_shore.cjs
 
       - name: Build the complete game and packaged assets
         run: python scripts/build_site.py
@@ -210,7 +244,7 @@ jobs:
 
       - name: Start candidate game server (and baseline only for Deep)
         env:
-          INSPECTOR_LEVEL: ${{ inputs.inspection_level || ((github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') && 'deep') || (github.event_name == 'schedule' && 'complete') || (github.event_name == 'push' && 'complete') || 'quick' }}
+          INSPECTOR_LEVEL: ${{ inputs.inspection_level || ((github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') && 'deep') || ((github.event_name == 'push' && github.ref == 'refs/heads/fix/beach-depth-shadows-0410') && 'deep') || (github.event_name == 'schedule' && 'complete') || (github.event_name == 'push' && 'complete') || 'quick' }}
         run: |
           if [ "$INSPECTOR_LEVEL" = "deep" ]; then
             python3 -m http.server 4176 --directory "$RUNNER_TEMP/hrafn-before-dist" > /tmp/elsn-hrafn-before-http.log 2>&1 &
@@ -233,13 +267,18 @@ jobs:
       - name: Run the single unified inspector
         env:
           INSPECTOR_TEST_URL: http://127.0.0.1:4175/
-          HRAFN_BEFORE_URL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.inspection_level == 'deep') || (github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0')) && 'http://127.0.0.1:4176/' || '' }}
+          HRAFN_BEFORE_URL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.inspection_level == 'deep') || (github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') || (github.event_name == 'push' && github.ref == 'refs/heads/fix/beach-depth-shadows-0410')) && 'http://127.0.0.1:4176/' || '' }}
+          HRAFN_BEFORE_REVISION: ${{ steps.baseline.outputs.sha }}
+          HRAFN_AFTER_REVISION: ${{ github.sha }}
           HRAFN_AFTER_URL: http://127.0.0.1:4175/
           CAPTURE_PLAN_INPUT: ${{ inputs.capture_plan }}
           CAPTURE_SEED: '20261110'
-          INSPECTOR_LEVEL: ${{ inputs.inspection_level || ((github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') && 'deep') || (github.event_name == 'schedule' && 'complete') || (github.event_name == 'push' && 'complete') || 'quick' }}
+          INSPECTOR_LEVEL: ${{ inputs.inspection_level || ((github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') && 'deep') || ((github.event_name == 'push' && github.ref == 'refs/heads/fix/beach-depth-shadows-0410') && 'deep') || (github.event_name == 'schedule' && 'complete') || (github.event_name == 'push' && 'complete') || 'quick' }}
           INSPECTOR_GITHUB_TOKEN: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && github.token || '' }}
           INSPECTOR_STATUS_BRANCH: inspector-status
+          CAPTURE_AB_ONLY: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/fix/beach-depth-shadows-0410') && '1' || '0' }}
+          HRAFN_CAPTURE_ISLANDS: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/fix/beach-depth-shadows-0410') && '1' || '' }}
+          HRAFN_CAPTURE_VISUAL_PROFILE: ${{ (github.event_name == 'workflow_dispatch' && inputs.capture_visual_profile) || 'native' }}
         run: |
           if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && [ -n "$CAPTURE_PLAN_INPUT" ]; then
             export CAPTURE_PLAN_JSON="$CAPTURE_PLAN_INPUT"
@@ -247,6 +286,13 @@ jobs:
             export CAPTURE_PLAN_JSON="$(cat scripts/scene-capture-plan.json)"
           fi
           node scripts/run-unified-inspector.mjs
+
+      - name: Publish A/B captures and register the comparison in Inspector Center
+        if: success() && hashFiles('artifacts/unified-inspector/manifest.json') != ''
+        env:
+          INSPECTOR_GITHUB_TOKEN: ${{ github.token }}
+          INSPECTOR_STATUS_BRANCH: inspector-status
+        run: node scripts/publish-inspector-status.mjs
 
       - name: Run autonomous specialist NPCs
         if: always()

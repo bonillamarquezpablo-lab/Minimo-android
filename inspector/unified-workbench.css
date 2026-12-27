@@ -2515,6 +2515,8 @@ body.wb-inspector-immersive .workbench-home-page{
 #comparativa .capture-island-card .capture-recent-card-copy .capture-island-version{padding-top:4px;border-top:1px solid rgba(164,184,197,.15);color:#d3dce2;font-variant-numeric:tabular-nums}
 #comparativa .capture-island-card .capture-recent-card-copy .capture-island-review{color:#f0d18a;font-size:.57rem;font-weight:900;letter-spacing:.025em}
 #comparativa .capture-island-card .capture-recent-card-copy .capture-island-run{color:#9fc4d2;font-size:.53rem;font-weight:750;letter-spacing:.025em;font-variant-numeric:tabular-nums}
+#comparativa .capture-island-card .capture-recent-card-copy .capture-island-camera-mode{color:#8edfc5;font-size:.53rem;font-weight:900;letter-spacing:.025em}
+#comparativa .capture-island-card .capture-recent-card-copy .capture-island-camera-mode.is-archive{color:#c3b9a7}
 #comparativa .capture-recent-empty{grid-column:1/-1;padding:13px;border:1px dashed rgba(126,158,179,.26);border-radius:8px;color:#9fafba;font-size:.72rem;text-align:center}
 #comparativa .capture-request-details{margin-top:12px;border:1px solid rgba(126,159,181,.24);border-radius:13px;background:rgba(16,27,35,.76);overflow:hidden}
 #comparativa .capture-request-details>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px;padding:10px 13px;color:#e8d09d;font-size:.82rem;font-weight:850;cursor:pointer;list-style:none}
@@ -4194,3 +4196,20 @@ html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativ
   }
 }
 
+
+
+/* Preserve the original capture orientation in the locked Capturas screen. */
+html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-compare-stage{
+  box-sizing:border-box!important;
+  min-height:0!important;
+  max-height:none!important;
+  aspect-ratio:var(--capture-image-ratio,1.777778)!important;
+}
+html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-compare-stage img{
+  object-fit:contain!important;
+}
+@media(min-width:651px){
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-compare-stage[data-capture-orientation="landscape"] img{
+    object-fit:cover!important;
+  }
+}

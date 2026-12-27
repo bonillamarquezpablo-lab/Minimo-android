@@ -1453,6 +1453,7 @@ def main() -> None:
   const show=!!visible,seabed=coastalSeabedMeshes[index],layer=livingBeachLayers[index];
   if(seabed&&!seabed.isDisposed?.())seabed.isVisible=show;
   if(layer&&layer.mesh&&!layer.mesh.isDisposed?.())layer.mesh.isVisible=show;
+  if(layer?.shadowReceiver&&!layer.shadowReceiver.isDisposed?.())layer.shadowReceiver.isVisible=show;
   for(const foam of tidalFoamMeshes){
    if(foam.index!==index)continue;
    for(const mesh of [foam.mesh,foam.waveBodyMesh,foam.washMesh]){
@@ -1474,6 +1475,8 @@ def main() -> None:
   if(!Number.isInteger(index)||index<0)return;
   const layer=livingBeachLayers[index];
   if(layer){
+   try{if(layer.shadowReceiver)layer.shadowReceiver.dispose(false,false);}catch(_){}
+   try{if(layer.shadowMaterial)layer.shadowMaterial.dispose(false,false);}catch(_){}
    try{layer.mesh.dispose(false,false);}catch(_){}
    try{layer.material.dispose(false,false);}catch(_){}
    try{layer.coastalStateTexture.dispose();}catch(_){}
@@ -4916,10 +4919,10 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
 
     # Do not let the legacy post-entry scheduler erase a fauna roster that has
     # already been downloaded, imported and mounted behind the loading screen.
-    fauna_ready_guard_marker = """ if(window.__elSinNombreBackgroundModelTasks){
+    fauna_ready_guard_marker = """ if(window.__elSinNombreBackgroundModelTasks&&!coastalReferenceMode){
   window.__elSinNombreBackgroundModelTasks.fauna='queued-after-entry';
  }"""
-    fauna_ready_guard_replacement = """ if(window.__elSinNombreBackgroundModelTasks && window.__elSinNombreBackgroundModelTasks.fauna!=='ready-before-entry'){
+    fauna_ready_guard_replacement = """ if(window.__elSinNombreBackgroundModelTasks&&!coastalReferenceMode&&window.__elSinNombreBackgroundModelTasks.fauna!=='ready-before-entry'){
   window.__elSinNombreBackgroundModelTasks.fauna='queued-after-entry';
  }"""
     if html.count(fauna_ready_guard_marker) != 1:
@@ -6539,11 +6542,23 @@ function getFrameMaintenanceTimingSnapshot(){
  return snapshot;
 }
 """
-    frame_loop_marker = "engine.runRenderLoop(()=>{\n  const now=performance.now(),rawFrameMs=Math.max(0,now-last),dt=Math.max(0,Math.min(.10,rawFrameMs/1000));last=now;"
-    frame_loop_replacement = frame_loop_marker
-    frame_loop_replacement = frame_maintenance_timing_code + "\n" + frame_loop_replacement + "\n  const preWorldMaintenanceStarted=performance.now();let maintenanceStarted=preWorldMaintenanceStarted;\n  /* Gull transforms are applied in onBeforeRender after Babylon animation evaluation. */\n  maintenanceStarted=performance.now();maintainActiveEnemyVisuals(now);recordFrameMaintenanceTiming('enemyVisualRecovery',maintenanceStarted);\n  maintenanceStarted=performance.now();maintainNpcOverlayAnchors(now);recordFrameMaintenanceTiming('npcOverlayMaintenance',maintenanceStarted);\n  lastPreWorldMaintenanceMs=performance.now()-preWorldMaintenanceStarted;recordFrameMaintenanceTiming('total',preWorldMaintenanceStarted);"
+    native_frame_loop_marker = "engine.runRenderLoop(()=>{\n  const now=performance.now(),rawFrameMs=Math.max(0,now-last),dt=Math.max(0,Math.min(.10,rawFrameMs/1000));last=now;"
+    named_frame_loop_marker = "const gameRenderFrame=()=>{\n  const now=performance.now(),rawFrameMs=Math.max(0,now-last),dt=Math.max(0,Math.min(.10,rawFrameMs/1000));last=now;"
+    if html.count(native_frame_loop_marker) == 1:
+        frame_loop_marker = native_frame_loop_marker
+    elif (html.count(named_frame_loop_marker) == 1
+          and html.count("engine.runRenderLoop(gameRenderFrame);") == 2
+          and "pauseForCapture:()=>{engine.stopRenderLoop()" in html
+          and "resumeAfterCapture:()=>{last=performance.now();engine.runRenderLoop(gameRenderFrame)" in html):
+        # The named callback is the same native Babylon runRenderLoop. It lets
+        # the Inspector stop only frame scheduling while reading one completed
+        # full-quality WebGL frame, then resume this exact callback.
+        frame_loop_marker = named_frame_loop_marker
+    else:
+        raise SystemExit("No se encontró un único bucle nativo de Babylon (inline o callback reutilizable) para preservar la frecuencia de refresco del dispositivo.")
+    frame_loop_replacement = frame_maintenance_timing_code + "\n" + frame_loop_marker + "\n  const preWorldMaintenanceStarted=performance.now();let maintenanceStarted=preWorldMaintenanceStarted;\n  /* Gull transforms are applied in onBeforeRender after Babylon animation evaluation. */\n  maintenanceStarted=performance.now();maintainActiveEnemyVisuals(now);recordFrameMaintenanceTiming('enemyVisualRecovery',maintenanceStarted);\n  maintenanceStarted=performance.now();maintainNpcOverlayAnchors(now);recordFrameMaintenanceTiming('npcOverlayMaintenance',maintenanceStarted);\n  lastPreWorldMaintenanceMs=performance.now()-preWorldMaintenanceStarted;recordFrameMaintenanceTiming('total',preWorldMaintenanceStarted);"
     if html.count(frame_loop_marker) != 1:
-        raise SystemExit("No se encontró el bucle nativo de Babylon para preservar la frecuencia de refresco del dispositivo.")
+        raise SystemExit("El callback nativo de Babylon debe aparecer exactamente una vez.")
     html = html.replace(frame_loop_marker, frame_loop_replacement, 1)
 
     frame_clock_marker = "let last=performance.now(),mapClock=0,progressClock=0,fpsHudTime=0,fpsHudFrames=0;"
@@ -6643,11 +6658,6 @@ function getFrameMaintenanceTimingSnapshot(){
             "const segments=isPerformanceMode?192:512,rows=isPerformanceMode?10:20,cols=segments+1;",
             "const segments=isPerformanceMode?192:512,rows=isPerformanceMode?10:(isTouchDevice?32:48),cols=segments+1;",
             "densidad radial de NordicSubmergedSand",
-        ),
-        (
-            "const segments=coastColumns,rows=isPerformanceMode?13:(isTouchDevice?15:17),cols=segments+1;",
-            "const segments=coastColumns,rows=isPerformanceMode?13:(isTouchDevice?32:48),cols=segments+1;",
-            "densidad radial de LivingCoastalSand para coincidir con la triangulación del fondo submarino",
         ),
         (
             "const shoreHeight=terrainHeightOnIsland(island,x,z);\n    const y=window.NorseCoastalInteraction.seabedHeight(radius,island.r,shoreHeight);",
@@ -6894,7 +6904,7 @@ function getFrameMaintenanceTimingSnapshot(){
     }catch(error){
      islandResult={islandIndex:index,island:island?.name||String(index),radiusMeters:island?.r||null,pairs:[],error:String(error?.stack||error),passed:false};
     }finally{
-     if(madeBeach){const layer=livingBeachLayers[index];if(layer){try{layer.mesh.dispose(false,false);}catch(_){}try{layer.material.dispose(false,false);}catch(_){}try{layer.coastalStateTexture.dispose();}catch(_){}livingBeachLayers[index]=null;}}
+     if(madeBeach){const layer=livingBeachLayers[index];if(layer){try{if(layer.shadowReceiver)layer.shadowReceiver.dispose(false,false);}catch(_){}try{if(layer.shadowMaterial)layer.shadowMaterial.dispose(false,false);}catch(_){}try{layer.mesh.dispose(false,false);}catch(_){}try{layer.material.dispose(false,false);}catch(_){}try{layer.coastalStateTexture.dispose();}catch(_){}livingBeachLayers[index]=null;}}
      if(madeSeabed){const mesh=coastalSeabedMeshes[index];try{mesh?.dispose(false,false);}catch(_){}coastalSeabedMeshes[index]=null;}
     }
     if(islandResult){islandResult.passed=Array.isArray(islandResult.pairs)&&islandResult.pairs.length===3&&islandResult.pairs.every(pair=>pair.passed===true);results.push(islandResult);}

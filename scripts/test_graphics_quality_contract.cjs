@@ -60,7 +60,14 @@ assert.ok(adaptiveCode.includes('startupAgeMs<20000') && adaptiveCode.includes('
 assert.ok(!adaptiveCode.includes('qualityDprSlowSamples') && !adaptiveCode.includes('qualityDprStableSamples'), 'The adaptive controller must use its bounded rolling frame/CPU windows instead of stale counters.');
 assert.ok(builder.includes('let lastWorldUpdateMs=0,lastRenderCpuMs=0;'), 'Shared frame-loop timing bindings must remain available after the Quality-scale change.');
 assert.ok(builder.includes('targetFrameRate=isPerformanceMode?30:60') && builder.includes('renderDpr:qualityDprCurrent') && builder.includes('qualityScaleAdaptive:!!(qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive)'), 'Performance diagnostics must retain the 60 FPS Quality target and report adaptive internal render scale.');
-assert.ok(builder.includes('frame_loop_replacement = frame_loop_marker') && builder.includes('frame_clock_replacement = frame_clock_marker') && !builder.includes('frameIntervalMs=1000/targetFrameRate') && !builder.includes('if(now+.5<nextRenderAt)return'), 'Quality must not throttle Babylon rendering below the display refresh rate.');
+assert.ok((builder.includes('frame_loop_replacement = frame_loop_marker') ||
+  (builder.includes('frame_loop_replacement = frame_maintenance_timing_code +') &&
+   builder.includes('frame_loop_marker = named_frame_loop_marker') &&
+   builder.includes('engine.runRenderLoop(gameRenderFrame);'))) &&
+  builder.includes('frame_clock_replacement = frame_clock_marker') &&
+  !builder.includes('frameIntervalMs=1000/targetFrameRate') &&
+  !builder.includes('if(now+.5<nextRenderAt)return'),
+  'Quality must use Babylon native runRenderLoop without inserting a frame cap or custom pacing.');
 assert.ok(builder.includes('window.__ELSN_RENDER_RESOLUTION=()=>') && builder.includes('engine.getRenderWidth()') && builder.includes('engine.getRenderHeight()') && builder.includes('physicalPixelWidth') && builder.includes('physicalPixelHeight') && builder.includes('physicalPixelCoveragePct'), 'The runtime must report actual framebuffer dimensions and physical-panel pixel coverage.');
 assert.ok(builder.includes('qualityLabFsr1Requested') && builder.includes('const fsr1InputScale=.87;') && builder.includes('if(fsr1Candidate){'), 'FSR1 must remain available behind the explicit debug opt-in.');
 const lab=fs.readFileSync('scripts/quality-render-lab.js','utf8');
@@ -68,6 +75,15 @@ for(const marker of ['BENCHMARK_MS=15000','PRESETS=[1.8,2.1,2.5,3.0,3.75]','CROP
 assert.ok(!lab.includes('localStorage'),'The quality lab must not persist settings by default.');
 assert.ok(builder.includes('legacy_fsr_guard = "if(" + "fsr1" + "Candidate){"') && builder.includes('html.replace(legacy_fsr_guard, "if(!fsr1Candidate)'), 'The obsolete FSR block must be guarded before scene construction.');
 assert.ok(gameSource.includes("antialias:activeGraphicsProfile!=='performance'"), 'Native engine antialiasing must remain enabled in Quality.');
+const treeShadowStart=gameSource.indexOf('function createTree(');
+const treeShadowEnd=gameSource.indexOf('function isSafeShrubGroundPoint',treeShadowStart);
+const treeShadowSource=gameSource.slice(treeShadowStart,treeShadowEnd);
+assert.ok(treeShadowStart>=0&&treeShadowEnd>treeShadowStart&&
+  gameSource.includes('casterFilter=null')&&
+  gameSource.includes("const candidates=typeof casterFilter==='function'?meshes.filter(casterFilter):meshes;")&&
+  treeShadowSource.includes('addModelShadow(root,isPerformanceMode?1:2,mesh=>mesh.material===trunkMat)')&&
+  !treeShadowSource.includes('addModelShadow(root,isPerformanceMode?1:2);'),
+  'Tree shadow casting must use the merged woody trunk/branch batches only; dense leaf cards must not create solid shoreline shadow bands.');
 assert.ok(builder.includes('class NordicWaterGpuPlugin extends B.MaterialPluginBase') &&
   builder.includes('CUSTOM_VERTEX_UPDATE_POSITION') && builder.includes('CUSTOM_VERTEX_UPDATE_NORMAL') &&
   builder.includes("ground.setVerticesData('norseWaterCoastalCap',waterCoastalCapStrength,false,1)"),
@@ -90,7 +106,8 @@ assert.ok(builder.includes('if(profileDiagnosticsEnabled||gpuTimerQueryAutoEnabl
 assert.ok(builder.includes('Math.min(deviceDpr,isTouchDevice?(highHeadroomQualityMobile?deviceDpr:1.45):1.65)') && builder.includes('qualityLabDprOptions=[1.8,2.1,2.5,3.0,3.75]'), 'Preserve the existing flagship-tier DPR policy and expose manual DPR overrides only in the debug lab.');
 assert.ok(atmosphere.includes("this.quality === 'mobile-high'"), 'Flagship touch devices must use the dedicated mobile-high atmosphere tier.');
 assert.ok(atmosphere.includes('pipeline.fxaaEnabled = !mobileHigh;'), 'The mobile-high tier must not stack FXAA on top of native MSAA.');
-assert.ok(atmosphere.includes("this.quality === 'high' && !this.isTouchDevice"), 'Volumetric rays and SSAO must remain desktop-only.');
+assert.ok(atmosphere.includes("const desktopGodRays = this.quality === 'high' && !this.isTouchDevice;") && atmosphere.includes("if (desktopGodRays && B.VolumetricLightScatteringPostProcess") && !atmosphere.includes("mobileHighGodRays"), 'Full-screen volumetric scattering remains desktop-only; flagship mobile retains native MSAA, bloom, DPR and standard shadows without an added blur/composite pass.');
+assert.ok(atmosphere.includes("if (this.quality === 'high' && !this.isTouchDevice)"), 'SSAO and SSR remain desktop-only.');
 assert.ok(atmosphere.includes("this.quality === 'low' || this.isTouchDevice"), 'Touch devices must keep one standard shadow map instead of a cascaded shadow pass.');
 assert.ok(validator.includes('missing_graphics_quality'), 'The release validator must reject missing mobile rendering guardrails.');
 assert.ok(qualityLab.includes('pointer-events:none'), 'The debug quality lab panel must not intercept pointer events on the underlying campaign selector.');

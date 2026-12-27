@@ -417,6 +417,15 @@ def main() -> None:
         "auditCoastalMeshContinuity:(islandIndex=null)=>auditCoastalMeshContinuity(islandIndex)",
         "thresholdMeters=.05",
         "rows=isPerformanceMode?10:(isTouchDevice?32:48)",
+        "const beachBandWidthMeters=Math.max(.1,island.r*(1.085-.755))",
+        "const targetRadialStepMeters=isPerformanceMode ? .68 : (isTouchDevice ? .42 : .36)",
+        "const rows=Math.min(63,indexSafeRows,Math.max(minimumRadialRows",
+        "function refreshLivingBeachNormals(layer)",
+        "if(layer.normalRefreshPending)refreshLivingBeachNormals(layer)",
+        "shadowMaterial.zOffsetUnits=-2",
+        "material.zOffsetUnits=-1",
+        "coastalSandDepthBiasUnits:-1",
+        "sandDepthBias:{",
     )
     missing_coastal_continuity_markers = [
         marker for marker in coastal_continuity_markers if marker not in index_html
@@ -1140,9 +1149,9 @@ def main() -> None:
         fail("El selector debe esperar los NPC visibles, las cinco gaviotas y los tres animales terrestres antes de abrir la partida.")
     if "if(!coastalReferenceMode && window.__elSinNombreBackgroundModelTasks?.fauna!=='ready-before-entry')" not in index_html:
         fail("La ruta de recuperación no debe volver a iniciar descargas de fauna tras una precarga correcta.");
-    if ("if(window.__elSinNombreBackgroundModelTasks && window.__elSinNombreBackgroundModelTasks.fauna!=='ready-before-entry')" not in index_html or
+    if ("if(window.__elSinNombreBackgroundModelTasks&&!coastalReferenceMode&&window.__elSinNombreBackgroundModelTasks.fauna!=='ready-before-entry')" not in index_html or
         "faunaBackgroundLoad:window.__elSinNombreBackgroundModelTasks&&window.__elSinNombreBackgroundModelTasks.fauna||'not-started'" not in index_html):
-        fail("La carga diferida no puede borrar el estado de fauna preparada antes de entrar; el informe debe mostrar el estado real.")
+        fail("La carga diferida debe preservar el estado coastref y la fauna preparada antes de entrar; el informe debe mostrar el estado real.")
     if "ready-after-entry" not in index_html or "loading-after-entry" not in index_html:
         fail("La fauna diferida debe publicar estados de carga y finalización.")
     if "window.__ELSN_STARTUP_RESOURCE_GATE__" not in index_html or "startupResourceFailures.length" not in index_html or "startupTimeline:getStartupTimelineSnapshot()" not in index_html:
@@ -1441,19 +1450,65 @@ def main() -> None:
     beach_end = index_html.find("function ensureActiveCoastalIslandSystems", beach_start)
     beach_source = index_html[beach_start:beach_end] if beach_start >= 0 and beach_end > beach_start else ""
     work_start = index_html.find("function processBeachWorkChunk()")
-    work_end = index_html.find("function update(dt,x,z,distance,heading,running,onShip,airborne)", work_start)
+    # Keep this contract scoped to the beach height-update function only. The older
+    # range extended through GroundDynamics helpers and falsely rejected unrelated
+    # renderedTerrainSurfaceAt() calls used for collision/contact diagnostics.
+    work_end = index_html.find("function updateBeach(dt,focusX,focusZ)", work_start)
     beach_update_source = index_html[work_start:work_end] if work_start >= 0 and work_end > work_start else ""
     beach_surface_start = index_html.find("function livingBeachSurfaceAt(island,index,x,z)")
     beach_surface_end = index_html.find("function buildLivingBeachLayer(island,index)", beach_surface_start)
     beach_surface_source = index_html[beach_surface_start:beach_surface_end] if beach_surface_start >= 0 and beach_surface_end > beach_surface_start else ""
     if ("island.r*(1.085-coastNoise)" not in beach_source
             or "positions.push(x,livingBeachSurfaceAt(island,index,x,z),z)" not in beach_source
-            or "layer.positions[offset+1]=livingBeachSurfaceAt(layer.island,layer.index,x,z);" not in beach_update_source
+            or "const nextY=livingBeachSurfaceAt(layer.island,layer.index,x,z);" not in beach_update_source
+            or "layer.positions[offset+1]=nextY;" not in beach_update_source
+            or "Math.abs(nextY-layer.normalReferenceY[vertex])>=BEACH_NORMAL_REBUILD_THRESHOLD_METERS" not in beach_update_source
             or "terrain.getHeightAtCoordinates(x,z)" not in beach_surface_source
             or "return terrainHeightOnIsland(island,x,z)+terrainDeformationAt(index,x,z)+.018;" not in beach_surface_source
             or "renderedTerrainSurfaceAt(x,z)" in beach_source
             or "renderedTerrainSurfaceAt(x,z)" in beach_update_source):
         fail("La superficie de playa debe coincidir con la altura interpolada de su propia malla y prolongarse con su perfil analítico, sin usar el sentinel de terreno exterior.")
+    if ("coastalStateTexture.wrapU=B.Texture.WRAP_ADDRESSMODE;" not in index_html
+            or "coastalStateTexture.wrapV=B.Texture.CLAMP_ADDRESSMODE;" not in index_html):
+        fail("La textura polar de humedad/espuma debe cerrar la costura angular con repetición U y mantener V limitada.")
+    if ("material.backFaceCulling=true;material.alpha=1;material.transparencyMode=B.Material.MATERIAL_ALPHATESTANDBLEND;" not in index_html
+            or "shadowMaterial.backFaceCulling=true;" not in index_html):
+        fail("La arena transparente y su receptor de sombras deben descartar caras traseras y filtrar píxeles alfa vacíos.")
+    beach_state_module = DIST / "scripts" / "nordic" / "beach-state.js"
+    if not beach_state_module.is_file():
+        fail("Falta el módulo de estado y cierre de costura de la playa en el paquete publicado.")
+    beach_state_source = beach_state_module.read_text(encoding="utf-8")
+    if ("function closePolarMeshSeam(options)" not in beach_state_source
+            or "closePolarMeshSeam" not in beach_state_source[beach_state_source.rfind("return {"):]):
+        fail("El módulo publicado de playa no incluye el cierre reutilizable de mallas polares.")
+    beach_rendering_contract = (
+        "function auditBeachRenderingConfiguration()",
+        "beachRenderingAudit:()=>auditBeachRenderingConfiguration()",
+        "coastalStateTexture.wrapU=B.Texture.WRAP_ADDRESSMODE;",
+        "coastalStateTexture.wrapV=B.Texture.CLAMP_ADDRESSMODE;",
+        "material.backFaceCulling=true;material.alpha=1;material.transparencyMode=B.Material.MATERIAL_ALPHATESTANDBLEND;",
+        "shadowMaterial.backFaceCulling=true;",
+        "periodicU:texture?.wrapU===B.Texture.WRAP_ADDRESSMODE",
+        "alphaTestAndBlend:material?.transparencyMode===B.Material.MATERIAL_ALPHATESTANDBLEND",
+        "polarSeamNormalsSmoothed:true",
+        "NorseBeachState.closePolarMeshSeam({positions,normals,colors,rows,segments,cols})",
+        "polarSeamMaxPositionGapBeforeRepair:polarSeam.maxPositionGapBeforeRepairMeters",
+        "positions[last3+axis]=positions[first3+axis]",
+        "waveBodyPositions[last3+axis]=waveBodyPositions[first3+axis]",
+        "NorseBeachState.closePolarMeshSeam({positions:waveBodyPositions,normals:waveBodyNormals",
+        "polarSeams:{",
+        "foam:activeFoam?inspectPolarSeam",
+        "breaker:activeFoam?inspectPolarSeam",
+        "wash:activeFoam?inspectPolarSeam",
+        "NorseBeachState.closePolarMeshSeam({positions:washPositions,normals:washNormals",
+        "normals[first]=normals[last]=nx",
+        "normalsContinuous:maxSeamNormalDelta<=.00001",
+        "layer.shadowReceiver?.dispose(false,false)",
+        "layer.shadowMaterial?.dispose(false,false)",
+    )
+    missing_beach_rendering = [marker for marker in beach_rendering_contract if marker not in index_html]
+    if missing_beach_rendering:
+        fail("El sistema de arena no conserva la costura periódica, el alfa seguro o su auditoría runtime: " + ", ".join(repr(marker) for marker in missing_beach_rendering))
     if "inlandDistance<4.8" in index_html or "wetSandCol=" in index_html or "wetBlend=wetSand" in index_html:
         fail("La arena seca no puede contener un tinte húmedo ni una franja artificial.")
     if "NorseBeachState.createCoastalGrid" not in index_html or "state.stepCell(cell,coverage,elapsed,BEACH_STATE_DEFAULTS)" not in index_html:
@@ -1478,8 +1533,15 @@ def main() -> None:
         fail("El diagnóstico de resaca debe medir segmentos, cruces, distancia mar adentro, vértices fuera de banda y CPU.")
     if "SAGA DEL NORTE · CAPÍTULO I" not in index_html or f"reportVersion:'79',build:'{EXPECTED_VERSION}'" not in index_html:
         fail("El HUD y los mensajes de runtime deben identificar la versión real del juego.")
-    if "const segments=coastColumns" not in index_html or "rows=isPerformanceMode?13:(isTouchDevice?32:48)" not in index_html:
-        fail("La malla costera debe compartir la resolución proporcional del estado intermareal.")
+    adaptive_beach_tessellation = (
+        "const segments=coastColumns,cols=segments+1;" in index_html
+        and "const beachBandWidthMeters=Math.max(.1,island.r*(1.085-.755))" in index_html
+        and "const targetRadialStepMeters=isPerformanceMode ? .68 : (isTouchDevice ? .42 : .36)" in index_html
+        and "const indexSafeRows=Math.max(2,Math.floor(65535/cols))" in index_html
+        and "const rows=Math.min(63,indexSafeRows,Math.max(minimumRadialRows" in index_html
+    )
+    if not adaptive_beach_tessellation:
+        fail("La malla costera debe usar teselado radial adaptativo submétrico y respetar el límite de índices de 16 bits.")
     if "const isFarLod=options?.far===true;const subdivisions=isFarLod?28:Math.min(360,Math.max(112,Math.ceil(is.r*2/(isTouchDevice?.42:.36))));" not in index_html:
         fail("La costa necesita un heightfield más fino para evitar escalones visibles.")
     if "Math.max(512,Math.min(2048,Math.ceil(Math.PI*2*island.r/.30)))" not in index_html:
@@ -1533,7 +1595,7 @@ def main() -> None:
         fail("La lámina de agua debe ser una superficie independiente, animada y con normales/reflejos.")
     if "const filmAlpha=filmCoverage*(.20+.34*breakStrength)*flowPulse*filmStrength*shallowWashContact;" not in index_html or "const lace=smooth01((foamPattern[vertex]-.20)/.40);" not in index_html or "const exposedSandContact=1-smooth01((waterDepth+.018)/.12);" not in index_html or "foamBreakStrength*.82" not in index_html or "material.bumpTexture=M.water.bumpTexture||albedoNormalWater;" not in index_html or "data.uvs=foamUvs;" not in index_html or "washUvs[uv]=x/24+.5;washUvs[uv+1]=z/24+.5;" not in index_html or "colors,foamPattern,angleValues,angleCos,angleSin,index,waveBodyMesh" not in index_html or "VolumetricShoreBreaker_" not in index_html or "const lift=(.025+.22*crest+.065*rearShoulder)" not in index_html or "const breakerTravel=.24*Math.sin(oceanTime*1.08" not in index_html or "waveBodyMesh.updateVerticesData(B.VertexBuffer.NormalKind,waveBodyNormals,false,false)" not in index_html or "tidalFoamMeshes.push({mesh,positions,foamUvs,colors,foamPattern" not in index_html or "coastalSeabedMaterial.environmentIntensity=.18;" not in index_html or "function sampleRadialProfile(offsets,values,target)" not in index_html or "waveBodyTerrainSamples[waveRow]=terrainY;waveBodyWaterSamples[waveRow]=water;" not in index_html or "const terrainY=sampleRadialProfile(waveBodyOffsets,waveBodyTerrainSamples,profileOffset)" not in index_html or "foamPattern[vertex]=" in index_html[index_html.find("function animateWater(dt)"):index_html.find("function rand(a,b)")] or "washMesh.updateVerticesData(B.VertexBuffer.UVKind,washUvs,false,false)" in index_html[index_html.find("function animateWater(dt)"):index_html.find("function rand(a,b)")] or "foam.mesh.updateVerticesData(B.VertexBuffer.UVKind,foamUvs,false,false)" in index_html[index_html.find("function animateWater(dt)"):index_html.find("function rand(a,b)")] or "const dryFoamResidue=terrainY<=(Number(ground.position.y)||0)+.42?" not in index_html:
         fail("La rompiente debe conservar volumen y textura sin recalcular normales completas ni mostrar geometría sobre la tierra.")
-    if "retreatResidue=new Float32Array(segments+1),backwashVelocity=new Float32Array(segments+1)" not in index_html or "const measuredBackwashVelocity=Number.isFinite(previousShore)?retreat/Math.max(.001,foamElapsed):0" not in index_html or "const shorelineBandFade=smooth01((radialOffsetFromShore+1.50)/.18)*(1-smooth01((radialOffsetFromShore-.58)/.22))" not in index_html or "physicalBackwashVelocity:{implemented:true,unit:'m/s'" not in index_html:
+    if "retreatResidue=new Float32Array(segments+1),backwashVelocity=new Float32Array(segments+1)" not in index_html or "const measuredBackwashVelocity=Number.isFinite(previousShore)?retreat/Math.max(.001,foamElapsed):0" not in index_html or "const shorelineBandFade=radialOffsetFromShore>=.80||radialOffsetFromShore<=-1.50?0:smooth01((radialOffsetFromShore+1.50)/.18)*(1-smooth01((radialOffsetFromShore-.54)/.20))" not in index_html or "foam.lastShoreline[segments]=foam.lastShoreline[0];" not in index_html or "foam.retreatResidue[segments]=foam.retreatResidue[0];" not in index_html or "foam.backwashVelocity[segments]=foam.backwashVelocity[0];" not in index_html or "foam.foamCenter[segments]=foam.foamCenter[0];" not in index_html or "physicalBackwashVelocity:{implemented:true,unit:'m/s'" not in index_html:
         fail("La espuma debe mantenerse en la banda de costa y medir/usar la velocidad real de retroceso en m/s.")
     if "M.water.needDepthPrePass=false;M.water.disableDepthWrite=true;" not in index_html or "washMaterial.emissiveColor=new B.Color3(0,0,0);" not in index_html or "washData.uvs=washUvs;" not in index_html or "washMesh.updateVerticesData(B.VertexBuffer.UVKind,washUvs,false,false);" in index_html[index_html.find("function animateWater(dt)"):index_html.find("function rand(a,b)")]:
         fail("El agua transparente no debe escribir profundidad opaca ni generar bandas; la lámina debe reutilizar normales con UV mundiales.")
@@ -1645,7 +1707,8 @@ def main() -> None:
     if "float humidity=clamp(max(wet*.58,wetEdge*.56)*wetSandStrength,0.0,.78)" not in index_html or "color=mix(color,wrackTint,wrackZone*wrackFragments*.045)" not in index_html:
         fail("La arena húmeda debe quedar cálida y difusa; los restos de arribazón no pueden formar una banda oscura.")
     if ("washMaterial.emissiveColor=new B.Color3(0,0,0)" not in index_html
-            or "const alpha=Math.min(.80,filmAlpha+whitewater*.76+trailingFoam*.70);" not in index_html
+            or "const washBandFade=washRadialOffsetFromShore>=.80||washRadialOffsetFromShore<=-1.50?0:smooth01((washRadialOffsetFromShore+1.50)/.18)*(1-smooth01((washRadialOffsetFromShore-.54)/.20));" not in index_html
+            or "const alpha=Math.min(.80,(filmAlpha+whitewater*.76+trailingFoam*.70)*washBandFade);" not in index_html
             or "const whitewater=breakStrength*leadingCellular*.64*shallowWashContact;" not in index_html
             or "const trailingFoam=residual*washTrailingProfile[vertex]*(.18+.30*backwashStrength)*exposedSandContact;" not in index_html
             or "const cellular=Math.pow(smooth01((washPattern[vertex]-.34)/.54),2.0)" not in index_html

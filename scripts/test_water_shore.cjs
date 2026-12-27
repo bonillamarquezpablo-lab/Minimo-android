@@ -3,6 +3,7 @@ const fs=require('node:fs');
 const assert=require('node:assert/strict');
 const html=fs.readFileSync('index.html','utf8');
 const buildSite=fs.readFileSync('scripts/build_site.py','utf8');
+const atmosphere=fs.readFileSync('scripts/nordic/atmosphere-system.js','utf8');
 assert.match(html,/updateOceanDepthGradient\(\)/);
 assert.match(html,/const physicalDepth=window\.NorseCoastalInteraction\.waterDepth\(waterlineY,seabedY\)/,
   "Ocean vertex alpha must be derived from the vertical gap between sea level and the rendered seabed, not a radial island-distance mask.");
@@ -48,9 +49,17 @@ assert.match(html,/const lift=\(\.025\+\.22\*crest\+\.065\*rearShoulder\)/,"The 
 assert.match(html,/const breakerTravel=\.24\*Math\.sin\(oceanTime\*1\.08/,"The breaker remains inside the foam run-up corridor.");
 assert.match(html,/retreatResidue=new Float32Array\(segments\+1\),backwashVelocity=new Float32Array\(segments\+1\)/,"Each shoreline segment must track its backwash velocity.");
 assert.match(html,/const measuredBackwashVelocity=Number\.isFinite\(previousShore\)\?retreat\/Math\.max\(\.001,foamElapsed\):0/,"Backwash must be measured from seaward shoreline movement per second.");
-assert.match(html,/const shorelineBandFade=smooth01\(\(radialOffsetFromShore\+1\.50\)\/\.18\)\*\(1-smooth01\(\(radialOffsetFromShore-\.58\)\/\.22\)\)/,"Visible foam must fade at the shoreline-band edge.");
+assert.match(html,/const shorelineBandFade=radialOffsetFromShore>=\.80\|\|radialOffsetFromShore<=-1\.50\?0:smooth01\(\(radialOffsetFromShore\+1\.50\)\/\.18\)\*\(1-smooth01\(\(radialOffsetFromShore-\.54\)\/\.20\)\)/,"Visible foam must be fully hidden outside the 0.8 m offshore and 1.5 m landward corridor, with a soft transition inside it.");
+assert.ok(html.includes('foam.foamCenter[col]=Math.max(shoreline-.35,Math.min(shoreline-.10,foam.foamCenter[col]));'),"The moving foam centre must be clamped to the current shoreline on both ebb and flood so stale vertices cannot drift offshore.");
 assert.match(html,/const trailingFoam=residual\*washTrailingProfile\[vertex\]\*\(\.18\+\.30\*backwashStrength\)\*exposedSandContact/,"Backwash strength must control exposed-sand residual foam.");
 assert.match(html,/physicalBackwashVelocity:\{implemented:true,unit:'m\/s'/,"The coast must report measured backwash speed in metres per second.");
+assert.ok(html.includes("NorseBeachState.closePolarMeshSeam({positions:waveBodyPositions,normals:waveBodyNormals") &&
+  html.includes("NorseBeachState.closePolarMeshSeam({positions:washPositions,normals:washNormals"),
+  "Initial volumetric breaker and swash film must share the same polar seam repair.");
+assert.ok(html.includes("waveBodyPositions[last3+axis]=waveBodyPositions[first3+axis]") &&
+  html.includes("positions[last3+axis]=positions[first3+axis]") &&
+  html.includes("foam.waveBodyNormalRefreshCounter>=(isTouchDevice?4:2)"),
+  "Moving shoreline positions must close each angular seam before upload and preserve the existing throttled normal refresh.");
 assert.match(html,/B\.VertexData\.ComputeNormals\(waveBodyPositions,waveBodyIndices,waveBodyNormals\)/,"The volumetric wave must receive a smooth initial normal field.");
 assert.match(html,/foam.waveBodyNormalRefreshCounter>=\(isTouchDevice\?4:2\)/,"Moving breaker normals are refreshed at a throttled cadence instead of remaining frozen.");
 assert.match(html,/for\(const foam of tidalFoamMeshes\)/);
@@ -102,7 +111,7 @@ assert.match(html,/M\.water\.needDepthPrePass=false;M\.water\.disableDepthWrite=
 assert.match(html,/washData\.uvs=washUvs/,"The advancing water film must have world-aligned UVs for the shared ocean normal map.");
 assert.match(html,/washUvs\[uv\]=x\/24\+\.5;washUvs\[uv\+1\]=z\/24\+\.5;/,"The swash normal map must be sampled at beach scale rather than stretched across the world.");
 assert.doesNotMatch(html.slice(html.indexOf("function animateWater(dt)"),html.indexOf("function rand(a,b)")),/washMesh\.updateVerticesData\(B\.VertexBuffer\.UVKind,washUvs,false,false\)/,"Film UVs are static in the water-sheet coordinate frame and need no redundant upload.");
-assert.match(html,/washMesh,washPositions,washUvs,washColors,washPattern,washLeadingCellular,washTrailingProfile,washFilmCoverage,washLipProfile,washFractions,washRows,washDiagnosticDepths\}\);/,"The moving film UV buffer and its cached static fields must be retained in the active coast state.");
+assert.match(html,/tidalFoamMeshes\.push\(\{mesh,positions,foamUvs,colors,foamPattern,foamAlphaMask,foamNormals:normals,lastShoreline[\s\S]*?washMesh,washPositions,washUvs,washColors,washPattern,washNormals,washLeadingCellular,washTrailingProfile,washFilmCoverage,washLipProfile,washFractions,washRows,washDiagnosticDepths\}\);/,"The active coast state must retain the foam and wash normal buffers as well as their static UV and simulation fields.");
 assert.match(html,/washMesh,washPositions,washColors,washPattern,washLeadingCellular,washTrailingProfile,washFilmCoverage,washLipProfile,washFractions,washRows,washDiagnosticDepths\}=foam/,"The moving film update loop must unpack its optional diagnostic depth array.");
 assert.match(html,/const shallowWashContact=smooth01\(\(waterDepth-\.008\)\/\.055\)\*\(1-smooth01\(\(waterDepth-\.24\)\/\.28\)\)/,"The advancing sheet must be visible through the shallow-water band.");
 assert.match(html,/const exposedSandContact=1-smooth01\(\(waterDepth\+\.018\)\/\.12\)/,"Retreat foam must remain on exposed wet sand.");
@@ -110,9 +119,86 @@ assert.ok(html.includes("const trailingFoam=residual*washTrailingProfile[vertex]
 assert.ok(html.includes("const crossBreakerPhase=(foamWaveX*.31-foamWaveZ)*.041+oceanTime*.79+angle*1.2;"),"A smaller cross swell must break up the single-direction shoreline crest.");
 assert.ok(html.includes("const foamWaveCrest=smooth01(primaryBreakerCrest*.78+crossBreakerCrest*.22);"),"The breaker must blend two travelling wave directions.");
 assert.ok(html.includes("const whitewater=breakStrength*leadingCellular*.64*shallowWashContact;"),"Whitewater must retain a clear, broken white crest.");
-assert.ok(html.includes("const alpha=Math.min(.80,filmAlpha+whitewater*.76+trailingFoam*.70);"),"Foam must remain readable over the water film.");
+assert.ok(html.includes("foam.lastShoreline[segments]=foam.lastShoreline[0];")&&html.includes("foam.retreatResidue[segments]=foam.retreatResidue[0];")&&html.includes("foam.backwashVelocity[segments]=foam.backwashVelocity[0];")&&html.includes("foam.foamCenter[segments]=foam.foamCenter[0];"),"The closed 360-degree foam seam must share the same shoreline and backwash state as its first column.");
+assert.ok(html.includes("const washRadialOffsetFromShore=radius-shoreline;")&&html.includes("const washBandFade=washRadialOffsetFromShore>=.80||washRadialOffsetFromShore<=-1.50?0:smooth01((washRadialOffsetFromShore+1.50)/.18)*(1-smooth01((washRadialOffsetFromShore-.54)/.20));")&&html.includes("const alpha=Math.min(.80,(filmAlpha+whitewater*.76+trailingFoam*.70)*washBandFade);"),"The advancing film and whitewater must remain visible only inside the same physical shoreline corridor as the foam crest.");
 assert.ok(html.includes("vec3 wetColor=dryColor*vec3(.84,.82,.76)+vec3(.010,.009,.006);"),"Wet sand must darken naturally when saturated.");
-assert.ok(html.includes("roughness=mix(max(.70,sandRoughness),.31,humidity);"),"Wet sand must retain broad, soft highlights instead of plastic gloss.");
+assert.ok(html.includes("roughness=mix(max(.78,sandRoughness),.44,humidity);"),"Wet sand must retain a broad, soft highlight lobe instead of plastic gloss.");
+assert.ok(html.includes("vec3 noise21Grad(vec2 p)")&&html.includes("vec3 sandHeightGrad(vec2 p)"),"Sand relief must use an analytic multi-scale gradient.");
+assert.ok(html.includes("vec3 reliefField=sandHeightGrad(worldXZ);"),"Sand relief must be sampled once per fragment rather than through repeated finite differences.");
+assert.ok(html.includes("vec3 reliefGradient=vec3(slope.x,0.0,slope.y);")&&html.includes("dot(reliefGradient,tangent)")&&html.includes("dot(reliefGradient,bitangent)"),"Relief gradients must be projected into the local tangent frame to avoid directional artifacts around the coast.");
+assert.ok(html.includes("float grazing=1.0-abs(dot(baseNormal,lightDir));"),"Directional self-shadow must use the actual solar grazing angle.");
+assert.ok(html.includes("float contactOcclusion=cavity*(.20+.62*grazing);"),"Contact occlusion must preserve visible sand depth even under high sun.");
+assert.ok(html.includes("float directionalOcclusion=clamp(max(0.0,dot(slope,lightDir.xz))*grazing*.34,0.0,.12);"),"Directional self-shadow must respond to the real solar direction.");
+assert.ok(html.includes("float microShadow=clamp(contactOcclusion+directionalOcclusion,0.0,.22);"),"Combined micro-shadows must stay bounded to prevent black bands.");
+assert.match(html,/if\(sun&&sun\.direction\)layer\.material\.setVector3\(\x27beachLightDir\x27,sun\.direction\.scale\(-1\)\)/,"The beach shader must refresh its solar direction as the sun moves.");
+assert.ok(html.includes("uniform float beachSolarEnergy;") && html.includes("'beachSolarEnergy'"), "The beach shader must receive its daylight energy as a uniform.");
+assert.ok(html.includes("float causticLattice=clamp(.5+.5*(causticA*causticB+.26*causticC),0.0,1.0);") && html.includes("float causticRidge=pow(causticLattice,7.0);"), "The shore must render animated, broken caustic ridges without a new texture or mesh.");
+assert.ok(html.includes("float causticSun=clamp(beachSolarEnergy,0.0,1.0)*smoothstep(.07,.46,lightDir.y);") && html.includes("float causticWater=smoothstep(.055,.54,water)*(1.0-smoothstep(.68,.98,water));"), "Caustics must fade with low solar elevation and actual water coverage.");
+assert.match(html,/const solarState=atmosphere&&typeof atmosphere\.getState==='function'\?atmosphere\.getState\(\):null/,"The shoreline must read the shared atmosphere clock rather than inventing a second sun cycle.");
+assert.ok(html.includes("layer.material.setFloat('beachSolarEnergy',solarEnergy)"), "The active beach material must receive a coalesced solar-energy uniform.");
+assert.ok(atmosphere.includes("const desktopGodRays = this.quality === 'high' && !this.isTouchDevice;") && atmosphere.includes("if (desktopGodRays && B.VolumetricLightScatteringPostProcess") && !atmosphere.includes("mobileHighGodRays"), "Mobile shoreline shading must not inherit a full-screen volumetric scattering post-process; desktop retains its original sun-ray effect.");
+assert.ok(html.includes("new B.BackgroundMaterial('LivingBeachShadowOnly_'+index,scene)") &&
+ html.includes("shadowMaterial.shadowOnly=true") &&
+ html.includes("shadowMaterial.shadowLights=[sun]") &&
+ html.includes("shadowMaterial.shadowLevel=.72") &&
+ html.includes("shadowMaterial.alpha=.24") &&
+ html.includes("shadowReceiver=mesh.clone('LivingBeachShadowReceiver_'+index,null,true)") &&
+ html.includes("shadowReceiver.receiveShadows=true") &&
+ html.includes("shadowMaterial.zOffset=0") &&
+ html.includes("shadowMaterial.zOffsetUnits=-2") &&
+ !html.includes("shadowReceiver.position.y+=.014") &&
+ html.includes("if(layer.shadowReceiver)layer.shadowReceiver.dispose(false,false)") &&
+ html.includes("if(layer.shadowMaterial)layer.shadowMaterial.dispose(false,false)"),
+ "The active beach must receive real Babylon directional shadows through one shadow-only overlay using polygon depth bias rather than a detached world-space lift, and dispose it with the island.");
+assert.ok(html.includes("coastalTrail:true") &&
+ html.includes("const coastTrails=packedTrailMeshes.filter(mesh=>Number(mesh?.metadata?.islandIndex)===islandIndex)") &&
+ html.includes("'no-trails'") &&
+ html.includes("else if(mode==='no-trails'&&type==='trail')mesh.isVisible=false") &&
+ html.includes("mesh?.metadata?.coastalTrail===true"),
+ "Coastal diagnostics must be able to isolate packed trails from sand, terrain and shadows without permanently changing visibility.");
+assert.ok(html.includes("const beachBandWidthMeters=Math.max(.1,island.r*(1.085-.755))") &&
+ html.includes("const targetRadialStepMeters=isPerformanceMode ? .68 : (isTouchDevice ? .42 : .36)") &&
+ html.includes("const indexSafeRows=Math.max(2,Math.floor(65535/cols))") &&
+ html.includes("const rows=Math.min(63,indexSafeRows,Math.max(minimumRadialRows"),
+ "The wet/dry beach overlay must sample the radial terrain at a controlled sub-metre interval while keeping the vertex count inside the 16-bit index budget.");
+assert.ok(html.includes("const BEACH_NORMAL_REBUILD_THRESHOLD_METERS=.0025") &&
+ html.includes("normalReferenceY:new Float32Array(baseY)") &&
+ html.includes("const nextY=livingBeachSurfaceAt(layer.island,layer.index,x,z)") &&
+ html.includes("if(Math.abs(nextY-layer.normalReferenceY[vertex])>=BEACH_NORMAL_REBUILD_THRESHOLD_METERS)layer.normalRefreshPending=true") &&
+ html.includes("B.VertexData.ComputeNormals(layer.positions,layer.mesh.getIndices(),rebuiltNormals)") &&
+ html.includes("window.NorseBeachState.closePolarMeshSeam({") &&
+ html.includes("layer.mesh.updateVerticesData(B.VertexBuffer.NormalKind,layer.normals,false,false)") &&
+ html.includes("if(layer.normalRefreshPending)refreshLivingBeachNormals(layer)"),
+ "Dynamic beach deformation must refresh the lighting normals after meaningful cumulative movement and re-validate the circular seam.");
+assert.ok(html.includes("coastalDynamicNormalRefreshes") &&
+ html.includes("coastalDynamicNormalRefreshMaxMs") &&
+ html.includes("coastalMeshRadialStepMeters"),
+ "The active beach mesh must expose its radial tessellation and dynamic-normal costs to the Inspector.");
+assert.ok(html.includes("material.zOffset=0;") &&
+ html.includes("material.zOffsetUnits=-1;") &&
+ html.includes("coastalSandDepthBiasUnits:-1") &&
+ html.includes("sandDepthBias:{") &&
+ html.includes("zOffsetUnits:Number(layer.material?.zOffsetUnits)||0") &&
+ html.includes("worldSpaceLiftMeters:0"),
+ "The visible ShaderMaterial beach surface must win the depth test against the coplanar heightfield through a controlled material bias, without lifting the shoreline geometry.");
+assert.ok(html.includes("dynamicNormals:{") &&
+ html.includes("refreshes:Number(layer.normalRefreshCount)||0") &&
+ html.includes("lastRefreshMs:Number(layer.normalRefreshLastMs)||0") &&
+ html.includes("normalRebuildThresholdMeters:.0025") &&
+ html.includes("thresholdMeters:Number(layer.normalRebuildThresholdMeters)||.0025") &&
+ html.includes("radialStepMeters:Number(layer.radialStepMeters)||null") &&
+ html.includes("depthBiasUnits:Number(shadowMaterial?.zOffsetUnits)||0") &&
+ html.includes("worldSpaceLiftMeters:0"),
+ "Inspector audit must expose adaptive mesh spacing, live normal-refresh cost and shadow receiver depth bias.");
+const treeShadowStart=html.indexOf('function createTree(');
+const treeShadowEnd=html.indexOf('function isSafeShrubGroundPoint',treeShadowStart);
+const treeShadowSource=html.slice(treeShadowStart,treeShadowEnd);
+assert.ok(treeShadowStart>=0&&treeShadowEnd>treeShadowStart&&
+ html.includes('casterFilter=null')&&
+ html.includes("const candidates=typeof casterFilter==='function'?meshes.filter(casterFilter):meshes;")&&
+ treeShadowSource.includes('addModelShadow(root,isPerformanceMode?1:2,mesh=>mesh.material===trunkMat)')&&
+ !treeShadowSource.includes('addModelShadow(root,isPerformanceMode?1:2);'),
+ "Tree trunks and branches must cast bounded real shadows; dense opaque foliage remains intact but cannot create a solid shadow band across the beach.");
 assert.match(html,/mesh\.receiveShadows=false;mesh\.castShadows=false;mesh\.hasVertexAlpha=true/,"The auxiliary wet-sand layer must not introduce hard shadow bands.");
 assert.match(html,/washMaterial\.bumpTexture=M\.water\.bumpTexture\|\|albedoNormalWater/,"The moving sheet must use animated ocean normals.");
 assert.match(html,/washMaterial\.diffuseFresnelParameters/,"The water film must have a grazing-angle Fresnel response.");
@@ -168,7 +254,7 @@ assert.match(html,/const livingBeachLayers=new Array\(land.length\)/,"Beach shad
 assert.doesNotMatch(html,/land\.forEach\(buildLivingBeachLayer\)/,"Do not allocate high-resolution beach materials and state textures for all thirteen islands at startup.");
 assert.doesNotMatch(html,/buildCoastalSeabed\(is,i\);/,"Do not allocate thirteen high-resolution seabed meshes at startup.");
 assert.match(html,/coastalSeabedMeshes\[index\]=mesh/,"Seabeds must be stored by island for lazy creation.");
-assert.match(html,/livingBeachLayers\[index\]=\{mesh,material,island,index/,"Only the requested island receives a living beach layer.");
+assert.match(html,/livingBeachLayers\[index\]=\{mesh,material,shadowReceiver,shadowMaterial,island,index/,"Only the requested island receives a living beach layer.");
 assert.match(html,/function ensureActiveCoastalIslandSystems\(index\)/,"The active island must construct its beach and seabed on demand.");
 assert.match(html,/function disposeActiveCoastalIslandSystems\(index\)/,"Leaving an island must release its old beach and seabed resources.");
 assert.match(html,/if\(previousIndex>=0&&previousIndex!==nextIndex\)disposeActiveCoastalIslandSystems\(previousIndex\)/,"Switching islands must dispose inactive coastal resources.");

@@ -193,6 +193,7 @@
       this.cloudB = null;
       this.starsTexture = null;
       this.godRays = null;
+      this._godRaysAttached = false;
       this.ssaoPipeline = null;
       this.ssrPipeline = null;
       this.firePool = [];
@@ -263,7 +264,7 @@
       console.info('Norse AtmosphereSystem ready', {
         version: 1, quality: this.quality, timeOfDay: this.timeOfDay,
         dayDurationSeconds: this.dayDurationSeconds, weather: this.weather,
-        godRays: !!this.godRays, cascadedShadows: this.shadowMode === 'csm',
+        godRays: !!this.godRays, godRaysActive: !!this._godRaysAttached, cascadedShadows: this.shadowMode === 'csm',
         ssao: !!this.ssaoPipeline, ssr: !!this.ssrPipeline
       });
     }
@@ -362,6 +363,7 @@
         night: Number(s.night.toFixed(3)),
         shadowMode: this.shadowMode || 'standard',
         godRays: !!this.godRays,
+        godRaysActive: !!this._godRaysAttached,
         ssao: !!this.ssaoPipeline,
         ssr: !!this.ssrPipeline,
         visualUpdateIntervalMs: Number((this._visualUpdateInterval * 1000).toFixed(2))
@@ -628,19 +630,26 @@
         if (Number.isFinite(acesToneMapping)) imageConfig.toneMappingType = acesToneMapping;
       }
 
-      if (this.quality === 'high' && !this.isTouchDevice && B.VolumetricLightScatteringPostProcess && this.sunDisc) {
+      const desktopGodRays = this.quality === 'high' && !this.isTouchDevice;
+      // Keep mobile on the native scene pipeline: the baseline did not run a
+      // full-screen volumetric-scattering composite on touch devices. The
+      // mobile-high tier keeps native MSAA, bloom, shadows and the full DPR;
+      // god rays remain available on desktop only, as before.
+      if (desktopGodRays && B.VolumetricLightScatteringPostProcess && this.sunDisc) {
         try {
-          const ratio = this.quality === 'high' ? (this.isTouchDevice ? 0.34 : 0.55) : 0.32;
-          const samples = this.quality === 'high' ? (this.isTouchDevice ? 32 : 64) : 28;
+          const ratio = 0.55;
+          const samples = 64;
           this.godRays = new B.VolumetricLightScatteringPostProcess(
             'NorseSunGodRays', ratio, this.camera, this.sunDisc, samples,
             B.Texture.BILINEAR_SAMPLINGMODE, this.engine, true);
+          this._godRaysAttached = true;
           this.godRays.exposure = 0.08;
           this.godRays.decay = 0.96;
           this.godRays.weight = 0.24;
           this.godRays.density = 0.86;
         } catch (error) {
           this.godRays = null;
+          this._godRaysAttached = false;
           console.warn('Volumetric sun rays unavailable on this renderer.', error);
         }
       }
@@ -1165,6 +1174,25 @@
       if (this.godRays) {
         const rayFactor = state.twilight * state.daylight * (1 - storm * 0.85);
         const rayActive = rayFactor > 0.015;
+        const scatteringPass = this.godRays.getPass?.();
+
+        // A zero-exposure VLS pass is not the same as no post-process: Babylon still
+        // composites its full-screen pass. Detach it outside the twilight window so
+        // full daylight and night keep the original scene colour and contrast.
+        if (rayActive) {
+          if (!this._godRaysAttached && this.camera?.attachPostProcess) {
+            if (scatteringPass) scatteringPass.refreshRate = 1;
+            this.camera.attachPostProcess(this.godRays);
+            this._godRaysAttached = true;
+          }
+        } else {
+          if (this._godRaysAttached && this.camera?.detachPostProcess) {
+            this.camera.detachPostProcess(this.godRays);
+            this._godRaysAttached = false;
+          }
+          if (scatteringPass) scatteringPass.refreshRate = 0;
+        }
+
         this.godRays.exposure = rayActive ? 0.02 + rayFactor * 0.13 : 0;
         this.godRays.weight = rayActive ? 0.04 + rayFactor * 0.34 : 0;
         this.godRays.density = rayActive ? 0.72 + rayFactor * 0.18 : 0;
