@@ -142,7 +142,7 @@ assert.ok(html.includes("new B.BackgroundMaterial('LivingBeachShadowOnly_'+index
  html.includes("shadowReceiver=mesh.clone('LivingBeachShadowReceiver_'+index,null,true)") &&
  html.includes("shadowReceiver.receiveShadows=true") &&
  html.includes("shadowMaterial.zOffset=0") &&
- html.includes("shadowMaterial.zOffsetUnits=-1") &&
+ html.includes("shadowMaterial.zOffsetUnits=-2") &&
  !html.includes("shadowReceiver.position.y+=.014") &&
  html.includes("if(layer.shadowReceiver)layer.shadowReceiver.dispose(false,false)") &&
  html.includes("if(layer.shadowMaterial)layer.shadowMaterial.dispose(false,false)"),
