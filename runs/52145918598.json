@@ -2,6 +2,7 @@
   "schema": 1,
   "startedAt": "2026-12-27T17:47:26.172Z",
   "level": "deep",
+  "visualCapturesSkipped": false,
   "phases": [
     {
       "name": "Arranque del juego y modelo vikingo real",
@@ -42,6 +43,46 @@
       "exitCode": 1,
       "error": "exit=1 signal=none",
       "finishedAt": "2026-12-27T17:53:12.677Z"
+    },
+    {
+      "name": "Inventario completo, identidades y cámaras desde el agua",
+      "script": "scripts/custom-scene-capture.mjs",
+      "startedAt": "2026-12-27T17:53:12.679Z",
+      "status": "skipped",
+      "durationMs": 0,
+      "exitCode": null,
+      "error": "Ejecución aislada: comparación A/B más aislamiento individual de las capas de costa; se omiten los diagnósticos generales.",
+      "finishedAt": "2026-12-27T17:53:12.679Z"
+    },
+    {
+      "name": "Capturas visuales y diagnóstico de fauna terrestre",
+      "script": "scripts/fauna-visual-capture.mjs",
+      "startedAt": "2026-12-27T17:53:12.679Z",
+      "status": "skipped",
+      "durationMs": 0,
+      "exitCode": null,
+      "error": "Ejecución aislada: comparación A/B más aislamiento individual de las capas de costa; se omiten los diagnósticos generales.",
+      "finishedAt": "2026-12-27T17:53:12.679Z"
+    },
+    {
+      "name": "Lámina e informe visual de fauna",
+      "script": "scripts/create_fauna_contact_sheet.py",
+      "startedAt": "2026-12-27T17:53:12.680Z",
+      "status": "skipped",
+      "durationMs": 0,
+      "exitCode": null,
+      "error": "Ejecución aislada: comparación A/B más aislamiento individual de las capas de costa; se omiten los diagnósticos generales.",
+      "finishedAt": "2026-12-27T17:53:12.680Z"
+    },
+    {
+      "name": "Informe visual unificado de estructuras",
+      "script": "scripts/create_scene_capture_contact_sheet.py",
+      "startedAt": "2026-12-27T17:53:12.680Z",
+      "status": "skipped",
+      "durationMs": 0,
+      "exitCode": null,
+      "error": "Ejecución aislada: comparación A/B más aislamiento individual de las capas de costa; se omiten los diagnósticos generales.",
+      "finishedAt": "2026-12-27T17:53:12.680Z"
     }
   ],
   "finishedAt": null
