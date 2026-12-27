@@ -1470,6 +1470,8 @@ def main() -> None:
         "polarSeamNormalsSmoothed:true",
         "normals[first]=normals[last]=nx",
         "normalsContinuous:maxSeamNormalDelta<=.00001",
+        "layer.shadowReceiver?.dispose(false,false)",
+        "layer.shadowMaterial?.dispose(false,false)",
     )
     missing_beach_rendering = [marker for marker in beach_rendering_contract if marker not in index_html]
     if missing_beach_rendering:
