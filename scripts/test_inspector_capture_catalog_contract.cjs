@@ -41,7 +41,7 @@ assert.ok(app.includes("const newestAvailable=availableLatest||availableRecent")
           app.includes("newestAvailable.zones.find(zone=>/wet-dry-transition/.test(String(zone.id||'')))")&&
           app.includes('activeCompareZone=prefix+defaultLatestZone.id;'),
   'A new capture batch must open directly on the wet/dry sand transition view when available.');
-assert.ok(html.includes('app.js?v=20261226.4'),
+assert.ok(html.includes('app.js?v=20261227.1'),
   'The deployed page must request a fresh app.js URL so browsers do not keep the previous gallery code.');
 
 assert.ok(app.includes("captureReview:data.review||null") &&
@@ -51,8 +51,11 @@ assert.ok(app.includes("captureReview:data.review||null") &&
   'The latest verified batch must show its visual review ID and exact GitHub run in the Inspector, not blend into accepted historical captures.');
 assert.ok(app.includes("captureReview:latestIsSeparate?latest?.review||null:(recent?.review||null)") &&
           app.includes("review:zone.captureReview||null") &&
-          app.includes("MISMA CÁMARA A/B"),
-  'Each latest capture card must carry its own review metadata and distinguish A/B camera replay from old archive linkage.');
+          app.includes("captureCameraMatching:String(data.capturePlan?.cameraMatching||'')") &&
+          app.includes("sameRuntimeCameraReplay:zone.captureCameraMatching==='same-runtime-camera-replay'") &&
+          app.includes("MISMA CÁMARA A/B") &&
+          app.includes("REFERENCIA DEL ARCHIVO HISTÓRICO"),
+  'Each latest capture card must retain per-run review metadata and explicitly distinguish same-camera A/B replay from historical archive linkage.');
 assert.ok(publisher.includes("function buildCaptureReview(comparison)") &&
           publisher.includes("c6fc592095ffd453dfbf7830421a5d7087391fc5") &&
           publisher.includes("review:comparison?.captureReview||null"),
@@ -64,7 +67,7 @@ assert.ok(publisher.includes("const previousLatestIsAccepted24=previousLatest") 
           publisher.includes("if(preservedRecent)catalog.recent=preservedRecent") &&
           !publisher.includes("catalog.recent={runId:RUN_ID,indexPath:indexPath"),
   'A 4-pair capture batch may become LATEST but must preserve the accepted 24-pair Island 1 batch as RECENT.');
-assert.ok(html.includes('app.js?v=20261226.4') &&
+assert.ok(html.includes('app.js?v=20261227.1') &&
           html.includes('REV R01 · COMPARACIÓN VISUAL') &&
           html.includes('pendiente de tu revisión visual'),
   'The deployed Inspector must expose the R01 review label and refresh its cached application script.');
