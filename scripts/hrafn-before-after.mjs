@@ -624,11 +624,19 @@ try {
   }
   const beforeVisual=manifest.builds.before.captureVisualProfile;
   const afterVisual=manifest.builds.after.captureVisualProfile;
-  if(!beforeVisual?.ssao||!afterVisual?.ssao||
-     beforeVisual.shadows!=='cascaded'||afterVisual.shadows!=='cascaded'||
-     beforeVisual.shadowMapSize!==afterVisual.shadowMapSize||
-     beforeVisual.shadowCascades!==afterVisual.shadowCascades) {
-    throw new Error('Comparación rechazada: ANTES y DESPUÉS no comparten el mismo perfil de inspección de profundidad y sombras.');
+  const profileKeys=[
+    'version','scope','appliedTo','ssao','ssaoMode','ssaoRatio',
+    'shadows','shadowMapSize','shadowCascades','productionMobileSettingsChanged'
+  ];
+  const profileSignature=profile=>profileKeys.map(key=>profile?.[key]??null);
+  const sameCaptureProfile=!!beforeVisual&&!!afterVisual&&
+    JSON.stringify(profileSignature(beforeVisual))===JSON.stringify(profileSignature(afterVisual));
+  const nativeProfileValid=captureVisualProfileMode!=='native'||
+    (beforeVisual?.scope==='native-game-renderer'&&afterVisual?.scope==='native-game-renderer'&&
+     beforeVisual?.ssao===false&&afterVisual?.ssao===false&&
+     beforeVisual?.shadows==='runtime-native'&&afterVisual?.shadows==='runtime-native');
+  if(!sameCaptureProfile||!nativeProfileValid){
+    throw new Error('Comparación rechazada: ANTES y DESPUÉS no comparten el mismo perfil visual de captura ('+captureVisualProfileMode+').');
   }
   manifest.builds.before.revision=beforeRevision;
   manifest.builds.after.revision=afterRevision;
