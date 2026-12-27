@@ -15,6 +15,7 @@ on:
       - 'scripts/create_hrafn_ab_report.py'
       - 'scripts/scene-capture-inspection.mjs'
       - 'scripts/scene-capture-plan.json'
+      - 'scripts/coastal-reference.mjs'
       - 'scripts/test_hrafn_before_after_contract.cjs'
       - 'scripts/test_fauna_visual_capture_contract.cjs'
       - 'scripts/test_capture_reliability_contract.cjs'
