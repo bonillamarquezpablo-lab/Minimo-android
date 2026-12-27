@@ -1533,7 +1533,7 @@ def main() -> None:
         and "const beachBandWidthMeters=Math.max(.1,island.r*(1.085-.755))" in index_html
         and "const targetRadialStepMeters=isPerformanceMode ? .68 : (isTouchDevice ? .42 : .36)" in index_html
         and "const indexSafeRows=Math.max(2,Math.floor(65535/cols))" in index_html
-        and "const rows=Math.min(31,indexSafeRows,Math.max(minimumRadialRows" in index_html
+        and "const rows=Math.min(63,indexSafeRows,Math.max(minimumRadialRows" in index_html
     )
     if not adaptive_beach_tessellation:
         fail("La malla costera debe usar teselado radial adaptativo submétrico y respetar el límite de índices de 16 bits.")
