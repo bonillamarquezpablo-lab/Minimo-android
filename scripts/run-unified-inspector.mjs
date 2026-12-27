@@ -26,8 +26,8 @@ function phaseLevel(name){
   return 2;
 }
 function phaseSkipReason(name){
-  if(CAPTURE_AB_ONLY&&!/Comparación gráfica móvil S26 Ultra ANTES\/DESPUÉS|Informe visual ANTES\/DESPUÉS/.test(name)){
-    return 'Ejecución aislada: solo A/B costero y su informe; se omiten los diagnósticos generales.';
+  if(CAPTURE_AB_ONLY&&!/Referencias costeras, agua, visibilidad y capturas de entorno|Lámina de referencias costeras|Comparación gráfica móvil S26 Ultra ANTES\/DESPUÉS|Informe visual ANTES\/DESPUÉS/.test(name)){
+    return 'Ejecución aislada: comparación A/B más aislamiento individual de las capas de costa; se omiten los diagnósticos generales.';
   }
   if(SKIP_VISUAL_CAPTURES&&phaseLevel(name)>1){
     return 'Visual capture phases temporarily bypassed for this candidate smoke run.';
