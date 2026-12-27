@@ -122,6 +122,53 @@ async function captureZoneFrame(page, shot, phase, label) {
     width:dimensions.width,height:dimensions.height,renderPaused:prepared.renderPaused,
     cameraReadback:prepared.cameraReadback,cameraVerified:prepared.cameraVerified,clockState:prepared.clockState};
 }
+async function captureBeachLayerDiagnostics(page, shot, phase, label) {
+  const full = await captureZoneFrame(page, shot, phase, label+'-diagnostic-full');
+  const modes = ['sand-only','no-shadow-receiver','no-terrain','no-submerged-sand','no-water','no-foam'];
+  const payload = await withTimeout(page.evaluate(async ({ modes }) => {
+    const api=window.__ELSN_TEST__;
+    if(!api||typeof api.setBeachDiagnosticLayers!=='function'||typeof api.render!=='function'||typeof api.captureCanvas!=='function'){
+      throw new Error('El juego no expone el aislamiento reversible de capas de arena.');
+    }
+    const results=[];
+    try{
+      for(const mode of modes){
+        const state=api.setBeachDiagnosticLayers(mode);
+        api.render();
+        const dataUrl=api.captureCanvas();
+        if(typeof dataUrl!=='string'||!dataUrl.startsWith('data:image/png;base64,')){
+          throw new Error('La capa '+mode+' no produjo una captura PNG válida.');
+        }
+        results.push({mode,state,dataUrl,audit:api.beachRenderingAudit?.()||null});
+      }
+    }finally{
+      api.setBeachDiagnosticLayers('restore');
+      api.render();
+    }
+    return results;
+  },{modes}),90000,label+' aislamiento de capas de arena');
+  const pngPrefix='data:image/png;base64,';
+  const diagnostics=[];
+  const baseRelative=path.join('diagnostics',shot.zoneId,phase.id,'all.png');
+  const baseTarget=path.join(output,baseRelative);
+  fs.mkdirSync(path.dirname(baseTarget),{recursive:true});
+  fs.writeFileSync(baseTarget,full.bytes);
+  diagnostics.push({mode:'all',file:baseRelative.replaceAll(path.sep,'/'),bytes:full.bytes.length,width:full.width,height:full.height});
+  for(const entry of payload){
+    const bytes=Buffer.from(entry.dataUrl.slice(pngPrefix.length),'base64');
+    if(bytes.length<10000||bytes.subarray(0,8).toString('hex')!=='89504e470d0a1a0a'){
+      throw new Error(label+' '+entry.mode+': la captura aislada está vacía o no es PNG.');
+    }
+    const relative=path.join('diagnostics',shot.zoneId,phase.id,entry.mode+'.png');
+    const target=path.join(output,relative);
+    fs.writeFileSync(target,bytes);
+    diagnostics.push({mode:entry.mode,file:relative.replaceAll(path.sep,'/'),bytes:bytes.length,
+      width:bytes.readUInt32BE(16),height:bytes.readUInt32BE(20),visibleLayers:entry.state?.layers||[],
+      beachAudit:entry.audit||null});
+  }
+  return diagnostics;
+}
+
 async function enableInspectionVisualQuality(page,label) {
   return withTimeout(page.evaluate(() => {
     const atmosphere=window.__ELSN_ATMOSPHERE;
@@ -658,6 +705,18 @@ try {
     if(row)row.after=capture;
     saveManifest();
     console.log('[HRAFN_ZONE_CAPTURE] after '+shot.zoneId+'/'+shot.phaseId+' '+result.bytes.length+' bytes');
+  }
+  // Isolate the source of any line/artifact in the exact offshore view.
+  // The full image is captured first, then each rendering layer is hidden independently.
+  // The helper always restores every layer before the normal A/B session continues.
+  if(process.env.HRAFN_CAPTURE_BEACH_DIAGNOSTICS!=='0'){
+    const diagnosticShot=comparisonPlan.shots.find(shot=>shot.islandIndex===0&&shot.phaseId==='midnight');
+    if(diagnosticShot){
+      const diagnosticPhase=phases.find(phase=>phase.id==='midnight');
+      manifest.beachLayerDiagnostics=await captureBeachLayerDiagnostics(after.page,diagnosticShot,diagnosticPhase,'after');
+      saveManifest();
+      console.log('[HRAFN_BEACH_LAYER_DIAGNOSTICS] '+JSON.stringify(manifest.beachLayerDiagnostics.map(item=>({mode:item.mode,file:item.file,bytes:item.bytes}))));
+    }
   }
   await safeClosePage(after.page);
   after=null;
