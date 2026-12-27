@@ -4077,7 +4077,7 @@ void main(void){
   material.setVector3('cameraPos',scene.activeCamera&&scene.activeCamera.position?scene.activeCamera.position:v(0,6,0));material.setVector3('beachLightDir',sun&&sun.direction?sun.direction.scale(-1):v(-.36,.90,.25));
   material.backFaceCulling=true;material.alpha=1;material.transparencyMode=B.Material.MATERIAL_ALPHATESTANDBLEND;material.disableDepthWrite=false;
   mesh.material=material;mesh.isPickable=false;mesh.receiveShadows=false;mesh.castShadows=false;mesh.hasVertexAlpha=true;
-  mesh.metadata=Object.assign({},mesh.metadata||{},{livingBeachSurface:true,islandIndex:index,wetnessSimulation:true,coastalStateMap:true,shaderFoamLace:true});
+  mesh.metadata=Object.assign({},mesh.metadata||{},{livingBeachSurface:true,islandIndex:index,wetnessSimulation:true,coastalStateMap:true,shaderFoamLace:true,polarSeamNormalsSmoothed:true,polarSeamMaxPositionGap,polarSeamMaxNormalDelta});
   // Visual acceptance gate: verify real sun shadows over the live wet/dry beach surface.
   // ShaderMaterial is intentionally custom and does not inherit Babylon's light/shadow
   // includes. Add one native shadow-only receiver over the active coast mesh so trees,
