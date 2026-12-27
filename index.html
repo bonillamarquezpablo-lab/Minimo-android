@@ -15133,24 +15133,47 @@ function update(dt){
   let beachDiagnosticRestore=null;
   function setBeachDiagnosticLayers(mode='restore'){
    if(!testModeEnabled)throw new Error('Beach layer isolation requires ?test=1');
-   const allowed=['restore','all','sand-only','no-shadow-receiver','no-water','no-foam','no-footprints'];
+   const allowed=['restore','all','sand-only','no-shadow-receiver','no-terrain','no-submerged-sand','no-water','no-foam','no-footprints'];
    if(!allowed.includes(mode))throw new Error('Unknown beach diagnostic mode: '+mode);
-   if(beachDiagnosticRestore){for(const [mesh,visible] of beachDiagnosticRestore){if(!mesh.isDisposed?.())mesh.isVisible=visible;}beachDiagnosticRestore=null;}
-   if(mode==='restore')return {mode,restored:true};
-   const layer=livingBeachLayers[activeBeachIslandIndex];
-   if(!layer)return {mode,available:false};
-   const candidates=new Set([layer.mesh,layer.shadowReceiver,...scene.meshes.filter(m=>/NordicSubmergedSand|ShoreBreakerWash|ContinuousOrganicShoreFoam|VolumetricShoreBreaker|Footprint/i.test(m.name||''))].filter(Boolean));
-   beachDiagnosticRestore=Array.from(candidates,m=>[m,m.isVisible]);
-   const classify=m=>m===layer.shadowReceiver?'shadow':m===layer.mesh?'sand':/Footprint/i.test(m.name)?'footprints':/Foam/i.test(m.name)?'foam':'water';
-   for(const [m,visible] of beachDiagnosticRestore){
-    const type=classify(m);
-    if(mode==='sand-only')m.isVisible=visible&&type==='sand';
-    else if(mode==='no-shadow-receiver'&&type==='shadow')m.isVisible=false;
-    else if(mode==='no-water'&&type==='water')m.isVisible=false;
-    else if(mode==='no-foam'&&type==='foam')m.isVisible=false;
-    else if(mode==='no-footprints'&&type==='footprints')m.isVisible=false;
+   if(beachDiagnosticRestore){
+    for(const [mesh,visible] of beachDiagnosticRestore){
+     try{if(mesh&&!mesh.isDisposed?.())mesh.isVisible=visible;}catch(_){}
+    }
+    beachDiagnosticRestore=null;
    }
-   return {mode,available:true,islandIndex:activeBeachIslandIndex,meshCount:candidates.size,visible:Array.from(candidates).filter(m=>m.isVisible).map(m=>m.name)};
+   if(mode==='restore')return {mode,restored:true};
+   const islandIndex=activeBeachIslandIndex,layer=livingBeachLayers[islandIndex];
+   if(!layer)return {mode,available:false,islandIndex};
+   const terrain=islandTerrainMeshes[islandIndex]||null,seabed=coastalSeabedMeshes[islandIndex]||null;
+   const related=scene.meshes.filter(mesh=>{
+    const meshIsland=Number(mesh?.metadata?.islandIndex);
+    if(Number.isFinite(meshIsland)&&meshIsland!==islandIndex)return false;
+    return /ShoreBreakerWash|ContinuousOrganicShoreFoam|VolumetricShoreBreaker|Footprint|TidalFoam|OceanSurface|WaterSurface|SeaSurface/i.test(mesh?.name||'');
+   });
+   const candidates=new Set([layer.mesh,layer.shadowReceiver,terrain,seabed,...related].filter(Boolean));
+   beachDiagnosticRestore=Array.from(candidates,mesh=>[mesh,mesh.isVisible]);
+   const classify=mesh=>{
+    if(mesh===layer.shadowReceiver)return 'shadow';
+    if(mesh===layer.mesh)return 'sand';
+    if(mesh===terrain)return 'terrain';
+    if(mesh===seabed||/NordicSubmergedSand/i.test(mesh.name||''))return 'submerged-sand';
+    if(/Footprint/i.test(mesh.name||''))return 'footprints';
+    if(/Foam|ShoreBreakerWash|VolumetricShoreBreaker|TidalFoam/i.test(mesh.name||''))return 'foam';
+    if(/OceanSurface|WaterSurface|SeaSurface/i.test(mesh.name||''))return 'water';
+    return 'other';
+   };
+   for(const [mesh,visible] of beachDiagnosticRestore){
+    const type=classify(mesh);
+    if(mode==='sand-only')mesh.isVisible=visible&&type==='sand';
+    else if(mode==='no-shadow-receiver'&&type==='shadow')mesh.isVisible=false;
+    else if(mode==='no-terrain'&&type==='terrain')mesh.isVisible=false;
+    else if(mode==='no-submerged-sand'&&type==='submerged-sand')mesh.isVisible=false;
+    else if(mode==='no-water'&&['water','submerged-sand'].includes(type))mesh.isVisible=false;
+    else if(mode==='no-foam'&&type==='foam')mesh.isVisible=false;
+    else if(mode==='no-footprints'&&type==='footprints')mesh.isVisible=false;
+   }
+   return {mode,available:true,islandIndex,meshCount:candidates.size,
+    layers:Array.from(candidates,mesh=>({name:mesh.name,type:classify(mesh),visible:!!mesh.isVisible}))};
   }
   function auditBeachRenderingConfiguration(){
    const index=activeBeachIslandIndex,layer=livingBeachLayers[index]||null;
