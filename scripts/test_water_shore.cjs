@@ -156,7 +156,7 @@ assert.ok(html.includes("coastalTrail:true") &&
 assert.ok(html.includes("const beachBandWidthMeters=Math.max(.1,island.r*(1.085-.755))") &&
  html.includes("const targetRadialStepMeters=isPerformanceMode ? .68 : (isTouchDevice ? .42 : .36)") &&
  html.includes("const indexSafeRows=Math.max(2,Math.floor(65535/cols))") &&
- html.includes("const rows=Math.min(31,indexSafeRows,Math.max(minimumRadialRows"),
+ html.includes("const rows=Math.min(63,indexSafeRows,Math.max(minimumRadialRows"),
  "The wet/dry beach overlay must sample the radial terrain at a controlled sub-metre interval while keeping the vertex count inside the 16-bit index budget.");
 assert.ok(html.includes("const BEACH_NORMAL_REBUILD_THRESHOLD_METERS=.0025") &&
  html.includes("normalReferenceY:new Float32Array(baseY)") &&
