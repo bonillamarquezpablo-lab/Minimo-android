@@ -2,11 +2,11 @@
   "schema": 1,
   "project": "EL SIN NOMBRE",
   "kind": "autonomous-specialist-agent-report",
-  "generatedAt": "2026-12-27T02:31:33.124Z",
+  "generatedAt": "2026-12-27T02:41:43.275Z",
   "run": {
-    "id": "52043794729",
-    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/52043794729",
-    "commit": "4d55c8a52ace85c8ddbf80b74ee1c2e4f82d5d58",
+    "id": "52044975676",
+    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/52044975676",
+    "commit": "b9baf94c0e57d2888ddba5929b101ba6d8003b47",
     "ref": "refs/heads/fix/beach-depth-shadows-0410"
   },
   "summary": {
@@ -128,14 +128,14 @@
           "status": "failed-phase",
           "phase": "Comparación gráfica móvil S26 Ultra ANTES/DESPUÉS + FPS — cuatro fases horarias",
           "result": "failed",
-          "durationMs": 461671,
+          "durationMs": 430705,
           "error": "exit=1 signal=none"
         },
         {
           "status": "failed-phase",
           "phase": "Informe visual ANTES/DESPUÉS y mapas de diferencias",
           "result": "failed",
-          "durationMs": 42,
+          "durationMs": 43,
           "error": "exit=1 signal=none"
         },
         {
