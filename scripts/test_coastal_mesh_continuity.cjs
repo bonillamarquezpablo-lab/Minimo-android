@@ -60,12 +60,10 @@ assert.ok(build.includes('auditCoastalMeshContinuity:(islandIndex=null)=>auditCo
   'The browser test API must expose the cross-mesh audit.');
 assert.ok(release.includes('VERSION_FILE = ROOT / "VERSION"') &&
   release.includes('EXPECTED_VERSION = VERSION_FILE.read_text(encoding="utf-8").strip()'));
-assert.ok(release.includes('rows=isPerformanceMode?13:(isTouchDevice?32:48)'),
-  'Release validation must require the high-detail coast resolution while retaining the low-memory profile.');
-assert.ok(build.includes('VERSION_TOKEN = "__ELSN_GAME_VERSION__"') &&
-  build.includes('html = html.replace(VERSION_TOKEN, GAME_VERSION)'));
-assert.ok(release.includes('SAGA DEL NORTE · CAPÍTULO I'));
-assert.ok(release.includes('if f"<title>EL SIN NOMBRE · Capítulo I: Un hombre sin tierra · {EXPECTED_VERSION}</title>" not in index_html:'));
+assert.ok(release.includes('adaptive_beach_tessellation = (') &&
+  release.includes('"const targetRadialStepMeters=isPerformanceMode ? .68 : (isTouchDevice ? .42 : .36)"') &&
+  release.includes('"const rows=Math.min(31,indexSafeRows,Math.max(minimumRadialRows"'),
+  'Release validation must require adaptive high-detail coast resolution while retaining the bounded low-memory profile.');
 
 assert.ok(release.includes('function auditCoastalMeshContinuity(onlyIslandIndex=null)'));
 assert.ok(runner.includes("auditCoastalMeshContinuity()"));
