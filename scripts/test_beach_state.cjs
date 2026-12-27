@@ -46,6 +46,24 @@ const sampled = interpolation.sampleWetnessBilinear(
 );
 assert.ok(sampled > 0.40 && sampled < 0.60, `bilinear sample should blend neighbouring coastal cells, got ${sampled}`);
 
+// The polar texture is periodic. Reads immediately to either side of U=0/1
+// must interpolate through the last and first columns instead of falling to zero.
+const seamGrid = createCoastalGrid({ radius: 30, columns: 360, rows: 12 });
+const seamRow = 5, seamRadius = seamGrid.innerRadius + seamRow * seamGrid.radialStep;
+for (const rowIndex of [seamRow, seamRow + 1]) {
+  seamGrid.wetness[seamGrid.index(rowIndex, 359)] = 200;
+  seamGrid.wetness[seamGrid.index(rowIndex, 0)] = 210;
+  seamGrid.wetness[seamGrid.index(rowIndex, 1)] = 220;
+}
+const sampleAtAngle = angle => seamGrid.sampleWetnessBilinear(
+  Math.cos(angle) * seamRadius, Math.sin(angle) * seamRadius, 0, 0
+);
+const seamBefore = sampleAtAngle(Math.PI * 2 - 1e-6);
+const seamAfter = sampleAtAngle(1e-6);
+assert.ok(seamBefore > 0.78 && seamAfter > 0.78, "the angular seam must retain wet sand data");
+assert.ok(Math.abs(seamBefore - seamAfter) < 0.01,
+  `wetness must be continuous across the polar seam, got ${seamBefore} vs ${seamAfter}`);
+
 const atlas = createFootprintAtlas({ size: 512, worldSize: 16 });
 assert.ok(Math.abs(atlas.pixelSize - 0.03125) < 1e-12);
 atlas.recenter(0, 0);
