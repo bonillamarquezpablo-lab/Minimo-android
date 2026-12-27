@@ -276,8 +276,8 @@ jobs:
           INSPECTOR_LEVEL: ${{ inputs.inspection_level || ((github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') && 'deep') || ((github.event_name == 'push' && github.ref == 'refs/heads/fix/beach-depth-shadows-0410') && 'deep') || (github.event_name == 'schedule' && 'complete') || (github.event_name == 'push' && 'complete') || 'quick' }}
           INSPECTOR_GITHUB_TOKEN: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && github.token || '' }}
           INSPECTOR_STATUS_BRANCH: inspector-status
-          CAPTURE_AB_ONLY: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/fix/beach-depth-shadows-0410') && '1' || '0' }}
-          HRAFN_CAPTURE_ISLANDS: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/fix/beach-depth-shadows-0410') && '1' || '' }}
+          CAPTURE_AB_ONLY: ${{ ((github.event_name == 'push' && github.ref == 'refs/heads/fix/beach-depth-shadows-0410') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'fix/beach-depth-shadows-0410')) && '1' || '0' }}
+          HRAFN_CAPTURE_ISLANDS: ${{ ((github.event_name == 'push' && github.ref == 'refs/heads/fix/beach-depth-shadows-0410') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'fix/beach-depth-shadows-0410')) && '1' || '' }}
           HRAFN_CAPTURE_VISUAL_PROFILE: ${{ (github.event_name == 'workflow_dispatch' && inputs.capture_visual_profile) || 'native' }}
         run: |
           if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && [ -n "$CAPTURE_PLAN_INPUT" ]; then
