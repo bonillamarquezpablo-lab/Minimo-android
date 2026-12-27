@@ -15192,7 +15192,7 @@ function update(dt){
     layers:Array.from(candidates,mesh=>({name:mesh.name,type:classify(mesh),visible:!!mesh.isVisible}))};
   }
   function auditBeachRenderingConfiguration(){
-   const index=activeBeachIslandIndex,layer=livingBeachLayers[index]||null;
+   const index=activeBeachIslandIndex,layer=livingBeachLayers[index]||null,shoreFoundation=shoreFoundationMeshes[index]||null;
    if(!layer)return {schema:1,available:false,islandIndex:index};
    const texture=layer.coastalStateTexture,material=layer.material,shadowMaterial=layer.shadowMaterial,shadowReceiver=layer.shadowReceiver;
    const size=texture&&typeof texture.getSize==='function'?texture.getSize():null;
@@ -15230,6 +15230,12 @@ function update(dt){
    const finiteNormals=normals.length===layer.positions.length&&normals.every(Number.isFinite);
    return {
     schema:1,available:true,islandIndex:index,island:land[index]?.name||null,
+    shoreFoundation:{
+     available:!!shoreFoundation,visible:shoreFoundation?.isVisible===true,
+     positionY:Number(shoreFoundation?.position?.y)||0,
+     minimumWorldY:shoreFoundation?.getBoundingInfo?.()?.boundingBox?.minimumWorld?.y??null,
+     maximumWorldY:shoreFoundation?.getBoundingInfo?.()?.boundingBox?.maximumWorld?.y??null
+    },
     geometry:{
      segments:layer.segments,radialRows:layer.rows,gridColumns:layer.cols,
      radialStepMeters:Number(layer.radialStepMeters)||null,
