@@ -52,6 +52,13 @@ assert.match(html,/const measuredBackwashVelocity=Number\.isFinite\(previousShor
 assert.match(html,/const shorelineBandFade=smooth01\(\(radialOffsetFromShore\+1\.50\)\/\.18\)\*\(1-smooth01\(\(radialOffsetFromShore-\.58\)\/\.22\)\)/,"Visible foam must fade at the shoreline-band edge.");
 assert.match(html,/const trailingFoam=residual\*washTrailingProfile\[vertex\]\*\(\.18\+\.30\*backwashStrength\)\*exposedSandContact/,"Backwash strength must control exposed-sand residual foam.");
 assert.match(html,/physicalBackwashVelocity:\{implemented:true,unit:'m\/s'/,"The coast must report measured backwash speed in metres per second.");
+assert.ok(html.includes("NorseBeachState.closePolarMeshSeam({positions:waveBodyPositions,normals:waveBodyNormals") &&
+  html.includes("NorseBeachState.closePolarMeshSeam({positions:washPositions,normals:washNormals"),
+  "Initial volumetric breaker and swash film must share the same polar seam repair.");
+assert.ok(html.includes("waveBodyPositions[last3+axis]=waveBodyPositions[first3+axis]") &&
+  html.includes("positions[last3+axis]=positions[first3+axis]") &&
+  html.includes("foam.waveBodyNormalRefreshCounter>=(isTouchDevice?4:2)"),
+  "Moving shoreline positions must close each angular seam before upload and preserve the existing throttled normal refresh.");
 assert.match(html,/B\.VertexData\.ComputeNormals\(waveBodyPositions,waveBodyIndices,waveBodyNormals\)/,"The volumetric wave must receive a smooth initial normal field.");
 assert.match(html,/foam.waveBodyNormalRefreshCounter>=\(isTouchDevice\?4:2\)/,"Moving breaker normals are refreshed at a throttled cadence instead of remaining frozen.");
 assert.match(html,/for\(const foam of tidalFoamMeshes\)/);
