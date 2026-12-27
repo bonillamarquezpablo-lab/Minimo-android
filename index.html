@@ -4131,7 +4131,9 @@ void main(void){
     // The overlay shares the exact coast geometry: use polygon offset instead of lifting
     // the whole receiver in world space, which can detach shadows on sloped shoreline triangles.
     shadowMaterial.zOffset=0;
-    shadowMaterial.zOffsetUnits=-1;
+    // The visible sand uses -1. Give the coplanar shadow-only decal a distinct
+    // depth bias so it passes the depth test without z-fighting; no vertex lift.
+    shadowMaterial.zOffsetUnits=-2;
     shadowMaterial.backFaceCulling=true;
     shadowReceiver=mesh.clone('LivingBeachShadowReceiver_'+index,null,true);
     if(shadowReceiver){
