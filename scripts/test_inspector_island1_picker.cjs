@@ -41,6 +41,9 @@ assert.ok(css.includes('position:static !important') &&
  'The mobile navigation must not stick over the content and the page must not overflow horizontally.');
 
 
+assert.ok(app.includes("Costa general · vista panorámica") && app.includes("/costa desde mar abierto/i"),
+  'The offshore scene must be labeled as a general coastal panorama, not as a sand close-up.');
+
 for(const marker of [
   'function zonePickerGroup(zone)',
   "id.startsWith('recent:')",
