@@ -171,6 +171,13 @@ assert.ok(html.includes("coastalDynamicNormalRefreshes") &&
  html.includes("coastalDynamicNormalRefreshMaxMs") &&
  html.includes("coastalMeshRadialStepMeters"),
  "The active beach mesh must expose its radial tessellation and dynamic-normal costs to the Inspector.");
+assert.ok(html.includes("material.zOffset=0;") &&
+ html.includes("material.zOffsetUnits=-1;") &&
+ html.includes("coastalSandDepthBiasUnits:-1") &&
+ html.includes("sandDepthBias:{") &&
+ html.includes("zOffsetUnits:Number(layer.material?.zOffsetUnits)||0") &&
+ html.includes("worldSpaceLiftMeters:0"),
+ "The visible ShaderMaterial beach surface must win the depth test against the coplanar heightfield through a controlled material bias, without lifting the shoreline geometry.");
 assert.ok(html.includes("dynamicNormals:{") &&
  html.includes("refreshes:Number(layer.normalRefreshCount)||0") &&
  html.includes("lastRefreshMs:Number(layer.normalRefreshLastMs)||0") &&
