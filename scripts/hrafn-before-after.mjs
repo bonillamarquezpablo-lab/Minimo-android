@@ -14,6 +14,11 @@ const output = path.resolve(process.env.HRAFN_COMPARE_OUT || 'artifacts/hrafn-be
 const captureSeed = Number.parseInt(process.env.HRAFN_CAPTURE_SEED || process.env.CAPTURE_SEED || '20261110', 10) >>> 0;
 const viewport = { width: 384, height: 832 };
 const deviceScaleFactor = 3.75;
+// Preserve the complete S26 Ultra emulated physical framebuffer: 384×832 CSS px at DPR 3.75.
+const targetPhysicalResolution = Object.freeze({
+  width: Math.round(viewport.width * deviceScaleFactor),
+  height: Math.round(viewport.height * deviceScaleFactor)
+});
 const captureVisualProfileMode=(process.env.HRAFN_CAPTURE_VISUAL_PROFILE||'native').trim().toLowerCase();
 if(!['native','high-depth'].includes(captureVisualProfileMode))throw new Error('HRAFN_CAPTURE_VISUAL_PROFILE must be native or high-depth.');
 const deviceProfile = { name: 'Samsung Galaxy S26 Ultra (emulado)', model: 'SM-S948B', deviceScaleFactor, deviceMemoryGB: 12, hardwareConcurrency: 8, touch: true, rendererLimit: 'CI usa ANGLE SwiftShader, no la GPU Adreno física' };
@@ -115,8 +120,9 @@ async function captureZoneFrame(page, shot, phase, label) {
     return {width:value.readUInt32BE(16),height:value.readUInt32BE(20)};
   };
   const dimensions=pngDimensions(bytes);
-  if(!dimensions||bytes.length<=10000||dimensions.width!==expectedWidth||dimensions.height!==expectedHeight){
-    throw new Error(label+' '+shot.zoneId+' '+phase.id+': la lectura PNG del lienzo no coincide con la resolución física esperada. '+JSON.stringify({actual:dimensions,expected:{width:expectedWidth,height:expectedHeight},bytes:bytes.length}));
+  if(!dimensions||bytes.length<=10000||dimensions.width!==expectedWidth||dimensions.height!==expectedHeight||
+    dimensions.width!==targetPhysicalResolution.width||dimensions.height!==targetPhysicalResolution.height){
+    throw new Error(label+' '+shot.zoneId+' '+phase.id+': se rechaza la captura si no conserva la resolución física completa del S26 Ultra emulado. '+JSON.stringify({actual:dimensions,babylonViewport:{width:expectedWidth,height:expectedHeight},targetPhysicalResolution,bytes:bytes.length}));
   }
   return {bytes,method:typeof prepared.frameStrategy==='string'?'game-canvas-'+prepared.frameStrategy:'game-canvas-readback',
     width:dimensions.width,height:dimensions.height,renderPaused:prepared.renderPaused,
@@ -355,7 +361,7 @@ const manifest = {
   method: 'same-seed-same-browser-same-S26-Ultra-mobile-emulation-same-game-state-four-clock-phases-plus-performance-sampling',
   renderer: 'Chromium headless + ANGLE SwiftShader (software; no es benchmark físico del S26 Ultra)',
   deviceProfile,
-  viewport: { ...viewport, deviceScaleFactor },
+  viewport: { ...viewport, deviceScaleFactor, targetPhysicalResolution },
   captureSeed,
   captureVisualProfileMode,
   beforeUrl,
