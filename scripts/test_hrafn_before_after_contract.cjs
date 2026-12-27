@@ -5,6 +5,7 @@ const capture=fs.readFileSync('scripts/hrafn-before-after.mjs','utf8');
 const game=fs.readFileSync('index.html','utf8');
 const buildSite=fs.readFileSync('scripts/build_site.py','utf8');
 const report=fs.readFileSync('scripts/create_hrafn_ab_report.py','utf8');
+const publisher=fs.readFileSync('scripts/publish-inspector-status.mjs','utf8');
 const planner=fs.readFileSync('scripts/scene-capture-inspection.mjs','utf8');
 const inspector=fs.readFileSync('scripts/run-unified-inspector.mjs','utf8');
 const workflow=fs.readFileSync('.github/workflows/coastal-reference.yml','utf8');
@@ -101,7 +102,7 @@ assert.match(report,/ANTES/);
 assert.match(report,/DESPUÉS/);
 assert.match(report,/zone_id/);
 assert.match(report,/preview_dir/);
-for(const token of ['phase_previews = {"before": {}, "after": {}, "difference": {}}','phase_filename = zone_id + "-" + phase_id + "-" + kind + ".jpg"','quality=90','zone["phasePreviews"] = phase_previews']) {
+for(const token of ['phase_previews = {"before": {}, "after": {}, "difference": {}}','phase_filename = zone_id + "-" + phase_id + "-" + kind + ".png"','format="PNG"','compress_level=6','zone["phasePreviews"] = phase_previews']) {
   assert.ok(report.includes(token),'The A/B report must export full-resolution phase assets for the Inspector gallery: '+token);
 }
 for(const token of [
@@ -113,6 +114,22 @@ assert.match(app,/activeCompareZone/);
 assert.match(app,/setCompareImageFrame/);
 assert.match(app,/compareZone/);
 assert.match(app,/width='400%'/);
+assert.ok(capture.includes('async function enableInspectionVisualQuality(page,label)') &&
+  capture.includes('new B.SSAO2RenderingPipeline') &&
+  capture.includes('new B.CascadedShadowGenerator(2048,atmosphere.sunLight)') &&
+  capture.includes('cascaded.numCascades=2') &&
+  capture.includes('map.refreshRate=1') &&
+  capture.includes('captureVisualProfile: inspectionVisualProfile') &&
+  capture.includes("appliedTo:'baseline-and-candidate'"),
+  'Both sides of the A/B must use the same capture-only SSAO and freshly refreshed cascaded shadows.');
+assert.ok(report.includes('format="PNG"') && report.includes('compress_level=6') && !report.includes('quality=90'),
+  'Per-phase full-resolution captures must be retained as lossless PNG rather than JPEG.');
+assert.ok(publisher.includes("89504e470d0a1a0a") &&
+  publisher.includes("phaseId+'-'+kind+'.png'") &&
+  publisher.includes("lossless-full-resolution-png-per-zone-per-hour") &&
+  publisher.includes("captureVisualProfile:builds.after?.captureVisualProfile"),
+  'The Inspector publisher must validate dimensions and retain lossless PNGs with the actual inspection profile.');
+
 assert.ok(html.includes('id="compareZone"')&&html.includes('id="compareRange"')&&html.includes('id="beforeImage"')&&html.includes('id="afterImage"'),
   'Capturas must expose the zone selector and horizontal before/after wipe.');
 for(const token of [
