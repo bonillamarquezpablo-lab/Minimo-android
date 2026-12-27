@@ -1445,7 +1445,10 @@ def main() -> None:
     beach_end = index_html.find("function ensureActiveCoastalIslandSystems", beach_start)
     beach_source = index_html[beach_start:beach_end] if beach_start >= 0 and beach_end > beach_start else ""
     work_start = index_html.find("function processBeachWorkChunk()")
-    work_end = index_html.find("function update(dt,x,z,distance,heading,running,onShip,airborne)", work_start)
+    # Keep this contract scoped to the beach height-update function only. The older
+    # range extended through GroundDynamics helpers and falsely rejected unrelated
+    # renderedTerrainSurfaceAt() calls used for collision/contact diagnostics.
+    work_end = index_html.find("function updateBeach(dt,focusX,focusZ)", work_start)
     beach_update_source = index_html[work_start:work_end] if work_start >= 0 and work_end > work_start else ""
     beach_surface_start = index_html.find("function livingBeachSurfaceAt(island,index,x,z)")
     beach_surface_end = index_html.find("function buildLivingBeachLayer(island,index)", beach_surface_start)
