@@ -417,7 +417,7 @@ def main() -> None:
         "rows=isPerformanceMode?10:(isTouchDevice?32:48)",
         "const beachBandWidthMeters=Math.max(.1,island.r*(1.085-.755))",
         "const targetRadialStepMeters=isPerformanceMode ? .68 : (isTouchDevice ? .42 : .36)",
-        "const rows=Math.min(31,indexSafeRows,Math.max(minimumRadialRows",
+        "const rows=Math.min(63,indexSafeRows,Math.max(minimumRadialRows",
         "function refreshLivingBeachNormals(layer)",
         "if(layer.normalRefreshPending)refreshLivingBeachNormals(layer)",
         "shadowMaterial.zOffsetUnits=-1",
