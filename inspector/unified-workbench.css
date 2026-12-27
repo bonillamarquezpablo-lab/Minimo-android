@@ -4206,3 +4206,6 @@ html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativ
 html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-compare-stage img{
   object-fit:contain!important;
 }
+html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-compare-stage[data-capture-orientation="landscape"] img{
+  object-fit:cover!important;
+}
