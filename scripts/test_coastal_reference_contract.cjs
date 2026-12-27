@@ -178,6 +178,25 @@ assert.match(captureRunner, /const restoredVariantState = variant\.kind \? api\.
   'Diagnostic variants must be restored after the isolated frame.');
 assert.match(captureRunner, /diagnosticCaptures\.length, 54/,
   'Three cameras must capture the baseline and seventeen independent A/B variants.');
+
+assert.match(captureRunner, /focusedBeachBandModes/,
+  'The black beach band must have a dedicated same-camera isolation pass.');
+assert.match(captureRunner, /controls\.setTime\(12\)/,
+  'The focused beach-band captures must use full noon sunlight, not the previous midnight/default state.');
+assert.match(captureRunner, /const offshoreDistance = island\.r \* 0\.50/);
+assert.match(captureRunner, /const cameraHeight = Math\.max\(14, island\.r \* 0\.38\)/,
+  'The focused beach-band pass must reproduce the coastal comparison camera framing.');
+for (const mode of [
+  "mode: 'no-shadow-receiver'", "mode: 'no-shore-foundation'", "mode: 'no-terrain'",
+  "mode: 'no-submerged-sand'", "mode: 'no-water'", "mode: 'no-foam'",
+  "mode: 'no-footprints'", "mode: 'no-trails'", "mode: 'sand-only'"
+]) {
+  assert.ok(captureRunner.includes(mode), 'The midday beach-band isolation matrix is missing ' + mode);
+}
+assert.match(captureRunner, /setBeachDiagnosticLayers\('restore'\)/,
+  'Every focused layer change must be restored before the next capture and after the matrix.');
+assert.match(captureRunner, /focusedBeachBandCaptures\.length, focusedBeachBandModes\.length/,
+  'The run must verify that every same-camera noon isolation image was generated.');
 assert.match(captureRunner, /no-island-heightfield/);
 assert.match(captureRunner, /auditIslandGeometry/);
 assert.match(captureRunner, /geometry-audit\.json/);
