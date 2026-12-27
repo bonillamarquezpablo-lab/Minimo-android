@@ -1,7 +1,14 @@
 {
   "schema": 1,
-  "startedAt": "2026-12-27T01:17:25.311Z",
+  "mode": "tiered-single-entrypoint-inspection",
   "level": "deep",
+  "readOnlyForMainCapture": true,
+  "visualCapturesSkipped": false,
+  "note": "Las comprobaciones de reparación se ejecutan en navegadores de prueba desechables; no modifican la partida ni los archivos publicados.",
+  "startedAt": "2026-12-27T01:17:25.311Z",
+  "finishedAt": "2026-12-27T01:21:08.629Z",
+  "durationMs": 223317,
+  "baseUrl": "http://127.0.0.1:4175/",
   "phases": [
     {
       "name": "Arranque del juego y modelo vikingo real",
@@ -102,7 +109,115 @@
       "exitCode": 1,
       "error": "exit=1 signal=none",
       "finishedAt": "2026-12-27T01:21:08.576Z"
+    },
+    {
+      "name": "Informe visual ANTES/DESPUÉS y mapas de diferencias",
+      "script": "scripts/create_hrafn_ab_report.py",
+      "startedAt": "2026-12-27T01:21:08.578Z",
+      "status": "failed",
+      "durationMs": 49,
+      "exitCode": 1,
+      "error": "exit=1 signal=none",
+      "finishedAt": "2026-12-27T01:21:08.627Z"
+    },
+    {
+      "name": "Guardar capturas en el historial del Inspector",
+      "script": "GitHub Contents API",
+      "startedAt": "2026-12-27T01:21:08.628Z",
+      "finishedAt": "2026-12-27T01:21:08.628Z",
+      "status": "failed",
+      "durationMs": 0,
+      "exitCode": 1,
+      "error": "La captura A/B terminó con errores: Error: before graphics telemetry sample exceeded 10000 ms\n    at Timeout.<anonymous> (file:///home/runner/work/Minimo-android/Minimo-android/scripts/hrafn-before-after.mjs:25:41)\n    at listOnTimeout (node:internal/timers:585:17)\n    at process.processTimers ("
     }
   ],
-  "finishedAt": null
+  "capturePersistence": {
+    "status": "failed",
+    "runId": "52036597372",
+    "branch": "inspector-status",
+    "zones": 0,
+    "assets": 0,
+    "previews": {},
+    "error": "La captura A/B terminó con errores: Error: before graphics telemetry sample exceeded 10000 ms\n    at Timeout.<anonymous> (file:///home/runner/work/Minimo-android/Minimo-android/scripts/hrafn-before-after.mjs:25:41)\n    at listOnTimeout (node:internal/timers:585:17)\n    at process.processTimers ("
+  },
+  "results": {
+    "player": null,
+    "texture": null,
+    "grounding": null,
+    "coastal": null,
+    "custom": null,
+    "fauna": null,
+    "beforeAfter": {
+      "method": "same-seed-same-browser-same-S26-Ultra-mobile-emulation-same-game-state-four-clock-phases-plus-performance-sampling",
+      "seed": 20261110,
+      "deviceProfile": {
+        "name": "Samsung Galaxy S26 Ultra (emulado)",
+        "model": "SM-S948B",
+        "deviceScaleFactor": 3.75,
+        "deviceMemoryGB": 12,
+        "hardwareConcurrency": 8,
+        "touch": true,
+        "rendererLimit": "CI usa ANGLE SwiftShader, no la GPU Adreno física"
+      },
+      "renderer": "Chromium headless + ANGLE SwiftShader (software; no es benchmark físico del S26 Ultra)",
+      "capturePlan": null,
+      "builds": {
+        "before": {
+          "build": null,
+          "performance": null,
+          "captureCount": 0
+        },
+        "after": {
+          "build": null,
+          "performance": null,
+          "captureCount": 0
+        }
+      },
+      "phases": [],
+      "zones": [],
+      "previews": {},
+      "previewPersistence": {
+        "status": "failed",
+        "runId": "52036597372",
+        "branch": "inspector-status",
+        "zones": 0,
+        "assets": 0,
+        "previews": {},
+        "error": "La captura A/B terminó con errores: Error: before graphics telemetry sample exceeded 10000 ms\n    at Timeout.<anonymous> (file:///home/runner/work/Minimo-android/Minimo-android/scripts/hrafn-before-after.mjs:25:41)\n    at listOnTimeout (node:internal/timers:585:17)\n    at process.processTimers ("
+      },
+      "warnings": [
+        "Pixel differences identify changes; edge energy is an auxiliary sharpness indicator, not a subjective quality verdict.",
+        "Both builds receive the same temporary high-depth capture profile: SSAO and 2-cascade 2048 px shadows; production mobile rendering is untouched.",
+        "Performance values use S26 Ultra capability emulation on SwiftShader; they are not physical Adreno measurements.",
+        "Both versions use the same deterministic random seed, menu flow, scene-readiness gate and frozen clock."
+      ],
+      "failure": "Error: before graphics telemetry sample exceeded 10000 ms\n    at Timeout.<anonymous> (file:///home/runner/work/Minimo-android/Minimo-android/scripts/hrafn-before-after.mjs:25:41)\n    at listOnTimeout (node:internal/timers:585:17)\n    at process.processTimers (node:internal/timers:521:7)"
+    }
+  },
+  "files": [
+    "player-startup/manifest.json",
+    "texture-readiness-smoke/manifest.json",
+    "structure-grounding/manifest.json",
+    "fauna-visual-captures/manifest.json",
+    "fauna-visual-captures/fauna-visual-summary.json",
+    "fauna-visual-captures/fauna-inspection-report.md",
+    "fauna-visual-captures/fauna-contact-sheet.jpg",
+    "coastal-reference/manifest.json",
+    "custom-scene-captures/manifest.json",
+    "custom-scene-captures/inspection-report.md",
+    "custom-scene-captures/contact-sheet.png",
+    "custom-scene-captures/vision-review-index.json",
+    "hrafn-before-after/manifest.json",
+    "hrafn-before-after/report.md",
+    "hrafn-before-after/before/",
+    "hrafn-before-after/after/",
+    "hrafn-before-after/comparison-dawn.jpg",
+    "hrafn-before-after/comparison-noon.jpg",
+    "hrafn-before-after/comparison-dusk.jpg",
+    "hrafn-before-after/comparison-midnight.jpg",
+    "hrafn-before-after/difference-dawn.png",
+    "hrafn-before-after/difference-noon.png",
+    "hrafn-before-after/difference-dusk.png",
+    "hrafn-before-after/difference-midnight.png"
+  ]
 }
