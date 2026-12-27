@@ -147,6 +147,12 @@ assert.ok(html.includes("new B.BackgroundMaterial('LivingBeachShadowOnly_'+index
  html.includes("if(layer.shadowReceiver)layer.shadowReceiver.dispose(false,false)") &&
  html.includes("if(layer.shadowMaterial)layer.shadowMaterial.dispose(false,false)"),
  "The active beach must receive real Babylon directional shadows through one shadow-only overlay using polygon depth bias rather than a detached world-space lift, and dispose it with the island.");
+assert.ok(html.includes("coastalTrail:true") &&
+ html.includes("const coastTrails=packedTrailMeshes.filter(mesh=>Number(mesh?.metadata?.islandIndex)===islandIndex)") &&
+ html.includes("'no-trails'") &&
+ html.includes("else if(mode==='no-trails'&&type==='trail')mesh.isVisible=false") &&
+ html.includes("mesh?.metadata?.coastalTrail===true"),
+ "Coastal diagnostics must be able to isolate packed trails from sand, terrain and shadows without permanently changing visibility.");
 assert.ok(html.includes("const beachBandWidthMeters=Math.max(.1,island.r*(1.085-.755))") &&
  html.includes("const targetRadialStepMeters=isPerformanceMode ? .68 : (isTouchDevice ? .42 : .36)") &&
  html.includes("const indexSafeRows=Math.max(2,Math.floor(65535/cols))") &&
