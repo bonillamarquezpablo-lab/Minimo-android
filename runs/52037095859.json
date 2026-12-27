@@ -119,21 +119,48 @@
       "exitCode": 0,
       "error": null,
       "finishedAt": "2026-12-27T01:31:36.430Z"
+    },
+    {
+      "name": "Guardar capturas automáticamente en el historial",
+      "script": "scripts/publish-inspector-status.mjs",
+      "startedAt": "2026-12-27T01:32:21.416Z",
+      "finishedAt": "2026-12-27T01:32:21.416Z",
+      "status": "passed",
+      "durationMs": 36810,
+      "exitCode": 0,
+      "error": null
     }
   ],
   "capturePersistence": {
     "status": "published",
     "runId": "52037095859",
     "branch": "inspector-status",
+    "historyPath": "runs/52037095859/previews/",
+    "historyUrl": "https://github.com/bonillamarquezpablo-lab/Minimo-android/tree/inspector-status/runs/52037095859/previews",
     "zones": 1,
-    "assets": 3,
+    "assets": 12,
     "previews": {
       "inspeccion-isla-01": {
         "label": "Isla 1 — construcciones detectadas — costa desde mar abierto",
         "islandIndex": 0,
-        "before": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52037095859/previews/inspeccion-isla-01-before.jpg",
-        "after": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52037095859/previews/inspeccion-isla-01-after.jpg",
-        "difference": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52037095859/previews/inspeccion-isla-01-difference.jpg",
+        "before": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52037095859/previews/inspeccion-isla-01/dawn-before.png",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52037095859/previews/inspeccion-isla-01/noon-before.png",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52037095859/previews/inspeccion-isla-01/dusk-before.png",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52037095859/previews/inspeccion-isla-01/midnight-before.png"
+        },
+        "after": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52037095859/previews/inspeccion-isla-01/dawn-after.png",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52037095859/previews/inspeccion-isla-01/noon-after.png",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52037095859/previews/inspeccion-isla-01/dusk-after.png",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52037095859/previews/inspeccion-isla-01/midnight-after.png"
+        },
+        "difference": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52037095859/previews/inspeccion-isla-01/dawn-difference.png",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52037095859/previews/inspeccion-isla-01/noon-difference.png",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52037095859/previews/inspeccion-isla-01/dusk-difference.png",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52037095859/previews/inspeccion-isla-01/midnight-difference.png"
+        },
         "phases": [
           {
             "id": "dawn",
@@ -199,7 +226,10 @@
       }
     },
     "error": null,
-    "publishedAt": "2026-12-27T01:31:42.899Z"
+    "complete": true,
+    "completeness": "complete",
+    "publishedAt": "2026-12-27T01:32:18.534Z",
+    "assetMode": "lossless-full-resolution-png-per-zone-per-hour"
   },
   "results": {
     "player": null,
@@ -3448,9 +3478,24 @@
         "inspeccion-isla-01": {
           "label": "Isla 1 — construcciones detectadas — costa desde mar abierto",
           "islandIndex": 0,
-          "before": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52037095859/previews/inspeccion-isla-01-before.jpg",
-          "after": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52037095859/previews/inspeccion-isla-01-after.jpg",
-          "difference": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52037095859/previews/inspeccion-isla-01-difference.jpg",
+          "before": {
+            "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52037095859/previews/inspeccion-isla-01/dawn-before.png",
+            "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52037095859/previews/inspeccion-isla-01/noon-before.png",
+            "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52037095859/previews/inspeccion-isla-01/dusk-before.png",
+            "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52037095859/previews/inspeccion-isla-01/midnight-before.png"
+          },
+          "after": {
+            "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52037095859/previews/inspeccion-isla-01/dawn-after.png",
+            "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52037095859/previews/inspeccion-isla-01/noon-after.png",
+            "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52037095859/previews/inspeccion-isla-01/dusk-after.png",
+            "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52037095859/previews/inspeccion-isla-01/midnight-after.png"
+          },
+          "difference": {
+            "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52037095859/previews/inspeccion-isla-01/dawn-difference.png",
+            "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52037095859/previews/inspeccion-isla-01/noon-difference.png",
+            "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52037095859/previews/inspeccion-isla-01/dusk-difference.png",
+            "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52037095859/previews/inspeccion-isla-01/midnight-difference.png"
+          },
           "phases": [
             {
               "id": "dawn",
@@ -3519,15 +3564,32 @@
         "status": "published",
         "runId": "52037095859",
         "branch": "inspector-status",
+        "historyPath": "runs/52037095859/previews/",
+        "historyUrl": "https://github.com/bonillamarquezpablo-lab/Minimo-android/tree/inspector-status/runs/52037095859/previews",
         "zones": 1,
-        "assets": 3,
+        "assets": 12,
         "previews": {
           "inspeccion-isla-01": {
             "label": "Isla 1 — construcciones detectadas — costa desde mar abierto",
             "islandIndex": 0,
-            "before": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52037095859/previews/inspeccion-isla-01-before.jpg",
-            "after": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52037095859/previews/inspeccion-isla-01-after.jpg",
-            "difference": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52037095859/previews/inspeccion-isla-01-difference.jpg",
+            "before": {
+              "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52037095859/previews/inspeccion-isla-01/dawn-before.png",
+              "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52037095859/previews/inspeccion-isla-01/noon-before.png",
+              "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52037095859/previews/inspeccion-isla-01/dusk-before.png",
+              "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52037095859/previews/inspeccion-isla-01/midnight-before.png"
+            },
+            "after": {
+              "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52037095859/previews/inspeccion-isla-01/dawn-after.png",
+              "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52037095859/previews/inspeccion-isla-01/noon-after.png",
+              "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52037095859/previews/inspeccion-isla-01/dusk-after.png",
+              "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52037095859/previews/inspeccion-isla-01/midnight-after.png"
+            },
+            "difference": {
+              "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52037095859/previews/inspeccion-isla-01/dawn-difference.png",
+              "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52037095859/previews/inspeccion-isla-01/noon-difference.png",
+              "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52037095859/previews/inspeccion-isla-01/dusk-difference.png",
+              "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52037095859/previews/inspeccion-isla-01/midnight-difference.png"
+            },
             "phases": [
               {
                 "id": "dawn",
@@ -3593,7 +3655,10 @@
           }
         },
         "error": null,
-        "publishedAt": "2026-12-27T01:31:42.899Z"
+        "complete": true,
+        "completeness": "complete",
+        "publishedAt": "2026-12-27T01:32:18.534Z",
+        "assetMode": "lossless-full-resolution-png-per-zone-per-hour"
       },
       "warnings": [
         "Pixel differences identify changes; edge energy is an auxiliary sharpness indicator, not a subjective quality verdict.",
@@ -3629,5 +3694,21 @@
     "hrafn-before-after/difference-noon.png",
     "hrafn-before-after/difference-dusk.png",
     "hrafn-before-after/difference-midnight.png"
-  ]
+  ],
+  "reportUrl": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52037095859/inspection-report.md",
+  "statusPublication": {
+    "status": "published",
+    "runId": "52037095859",
+    "branch": "inspector-status",
+    "publishedAt": "2026-12-27T01:32:22.754Z",
+    "comparisonCatalog": {
+      "status": "published",
+      "path": "comparison-catalog.json",
+      "originalRunId": "50818288471",
+      "focusedRunId": "50866913891",
+      "recentRunId": "51872305889",
+      "latestRunId": "52037095859",
+      "latestPairCount": 4
+    }
+  }
 }
