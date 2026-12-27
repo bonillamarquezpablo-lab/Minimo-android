@@ -421,6 +421,9 @@ def main() -> None:
         "function refreshLivingBeachNormals(layer)",
         "if(layer.normalRefreshPending)refreshLivingBeachNormals(layer)",
         "shadowMaterial.zOffsetUnits=-1",
+        "material.zOffsetUnits=-1",
+        "coastalSandDepthBiasUnits:-1",
+        "sandDepthBias:{",
     )
     missing_coastal_continuity_markers = [
         marker for marker in coastal_continuity_markers if marker not in index_html
