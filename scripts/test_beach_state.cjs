@@ -118,7 +118,9 @@ const {
       uvs[v * 2 + 1] = row / (rows - 1);
     }
   }
+  positions[(segments) * 3] += .15;
   const metrics = closePolarMeshSeam({positions,normals,colors,uvs,rows,segments,cols});
+  assert.ok(metrics.maxPositionGapBeforeRepairMeters > .1, "test fixture must contain a measurable position seam");
   assert.ok(metrics.maxPositionGapMeters < .0001, "polar positions must close exactly");
   assert.ok(metrics.maxNormalDeltaBefore > 0, "test fixture must contain a normal seam");
   assert.ok(metrics.normalsContinuous, "polar endpoint normals must be identical after averaging");
