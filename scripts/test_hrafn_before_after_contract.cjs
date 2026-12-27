@@ -63,7 +63,13 @@ assert.ok(capture.includes("typeof api.stop!=='function'||typeof api.render!=='f
   capture.indexOf('api.stop();')<capture.indexOf('api.render();') &&
   capture.indexOf('api.render();')<capture.indexOf('const dataUrl='),
   'A/B capture must stop only the inspection page loop, render one full-quality Babylon frame, then read the same canvas in both legacy and current builds.');
-assert.equal(capture.split('api.render();').length-1,1,'The capture must request exactly one explicit scene render per image.');
+const standardCaptureBody=capture.slice(capture.indexOf('async function captureZoneFrame'),capture.indexOf('async function captureBeachLayerDiagnostics'));
+assert.equal(standardCaptureBody.split('api.render();').length-1,1,'Each standard A/B image must request exactly one explicit scene render.');
+assert.ok(capture.includes("async function captureBeachLayerDiagnostics(page, shot, phase, label)") &&
+  capture.includes("const modes = ['sand-only','no-shadow-receiver','no-terrain','no-submerged-sand','no-water','no-foam']") &&
+  capture.includes("api.setBeachDiagnosticLayers('restore')") &&
+  capture.includes("manifest.beachLayerDiagnostics=await captureBeachLayerDiagnostics"),
+  'The candidate A/B must capture reversible beach-layer isolation frames and restore all visibility states afterward.');
 assert.doesNotMatch(capture,/prepareStaticCaptureFrame|api\.pauseForCapture\(\)|api\.resumeAfterCapture\(\)/,'Capture must not use the legacy helper that removes reflection or the candidate-only loop scheduler.');
 assert.ok(capture.includes('const bytes=Buffer.from(prepared.dataUrl.slice(prefix.length),\'base64\')') &&
   capture.includes('dimensions.width!==expectedWidth||dimensions.height!==expectedHeight'),
