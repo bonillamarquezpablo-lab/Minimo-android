@@ -2,7 +2,6 @@
   "schema": 1,
   "startedAt": "2026-12-27T17:24:07.001Z",
   "level": "deep",
-  "visualCapturesSkipped": false,
   "phases": [
     {
       "name": "Arranque del juego y modelo vikingo real",
@@ -83,6 +82,25 @@
       "exitCode": null,
       "error": "Ejecución aislada: comparación A/B más aislamiento individual de las capas de costa; se omiten los diagnósticos generales.",
       "finishedAt": "2026-12-27T17:33:27.414Z"
+    },
+    {
+      "name": "Lámina de referencias costeras",
+      "script": "scripts/create_coastal_contact_sheet.py",
+      "startedAt": "2026-12-27T17:33:27.415Z",
+      "status": "passed",
+      "durationMs": 5400,
+      "exitCode": 0,
+      "error": null,
+      "finishedAt": "2026-12-27T17:33:32.815Z"
+    },
+    {
+      "name": "Comparación gráfica móvil S26 Ultra ANTES/DESPUÉS + FPS — cuatro fases horarias",
+      "script": "scripts/hrafn-before-after.mjs",
+      "startedAt": "2026-12-27T17:33:32.816Z",
+      "status": "running",
+      "durationMs": null,
+      "exitCode": null,
+      "error": null
     }
   ],
   "finishedAt": null
