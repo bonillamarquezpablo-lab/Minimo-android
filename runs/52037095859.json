@@ -102,6 +102,16 @@
       "exitCode": 0,
       "error": null,
       "finishedAt": "2026-12-27T01:31:23.365Z"
+    },
+    {
+      "name": "Informe visual ANTES/DESPUÉS y mapas de diferencias",
+      "script": "scripts/create_hrafn_ab_report.py",
+      "startedAt": "2026-12-27T01:31:23.367Z",
+      "status": "passed",
+      "durationMs": 13063,
+      "exitCode": 0,
+      "error": null,
+      "finishedAt": "2026-12-27T01:31:36.430Z"
     }
   ],
   "finishedAt": null
