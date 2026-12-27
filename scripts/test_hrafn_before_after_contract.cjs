@@ -114,6 +114,10 @@ assert.match(app,/activeCompareZone/);
 assert.match(app,/setCompareImageFrame/);
 assert.match(app,/compareZone/);
 assert.match(app,/width='400%'/);
+const performanceSamplingPosition=capture.indexOf('const performance = await sampleGraphicsPerformance(page, label, startupHeapTrace);');
+const visualCaptureProfilePosition=capture.indexOf('const inspectionVisualProfile = await enableInspectionVisualQuality(page,label);');
+assert.ok(performanceSamplingPosition>=0&&visualCaptureProfilePosition>performanceSamplingPosition,
+  'Gameplay performance must be sampled before temporary high-depth capture effects are enabled.');
 assert.ok(capture.includes('async function enableInspectionVisualQuality(page,label)') &&
   capture.includes('new B.SSAO2RenderingPipeline') &&
   capture.includes('new B.CascadedShadowGenerator(2048,atmosphere.sunLight)') &&
