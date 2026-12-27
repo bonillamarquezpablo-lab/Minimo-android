@@ -15144,7 +15144,7 @@ function update(dt){
   let beachDiagnosticRestore=null;
   function setBeachDiagnosticLayers(mode='restore'){
    if(!testModeEnabled)throw new Error('Beach layer isolation requires ?test=1');
-   const allowed=['restore','all','sand-only','no-shadow-receiver','no-terrain','no-submerged-sand','no-water','no-foam','no-footprints','no-trails'];
+   const allowed=['restore','all','sand-only','no-shadow-receiver','no-shore-foundation','no-terrain','no-submerged-sand','no-water','no-foam','no-footprints','no-trails'];
    if(!allowed.includes(mode))throw new Error('Unknown beach diagnostic mode: '+mode);
    if(beachDiagnosticRestore){
     for(const [mesh,visible] of beachDiagnosticRestore){
@@ -15155,18 +15155,19 @@ function update(dt){
    if(mode==='restore')return {mode,restored:true};
    const islandIndex=activeBeachIslandIndex,layer=livingBeachLayers[islandIndex];
    if(!layer)return {mode,available:false,islandIndex};
-   const terrain=islandTerrainMeshes[islandIndex]||null,seabed=coastalSeabedMeshes[islandIndex]||null;
+   const terrain=islandTerrainMeshes[islandIndex]||null,seabed=coastalSeabedMeshes[islandIndex]||null,shoreFoundation=shoreFoundationMeshes[islandIndex]||null;
    const related=scene.meshes.filter(mesh=>{
     const meshIsland=Number(mesh?.metadata?.islandIndex);
     if(Number.isFinite(meshIsland)&&meshIsland!==islandIndex)return false;
     return /ShoreBreakerWash|ContinuousOrganicShoreFoam|VolumetricShoreBreaker|Footprint|TidalFoam|OceanSurface|WaterSurface|SeaSurface/i.test(mesh?.name||'');
    });
    const coastTrails=packedTrailMeshes.filter(mesh=>Number(mesh?.metadata?.islandIndex)===islandIndex);
-   const candidates=new Set([layer.mesh,layer.shadowReceiver,terrain,seabed,...related,...coastTrails].filter(Boolean));
+   const candidates=new Set([layer.mesh,layer.shadowReceiver,shoreFoundation,terrain,seabed,...related,...coastTrails].filter(Boolean));
    beachDiagnosticRestore=Array.from(candidates,mesh=>[mesh,mesh.isVisible]);
    const classify=mesh=>{
     if(mesh===layer.shadowReceiver)return 'shadow';
     if(mesh===layer.mesh)return 'sand';
+    if(mesh===shoreFoundation)return 'shore-foundation';
     if(mesh===terrain)return 'terrain';
     if(mesh?.metadata?.coastalTrail===true)return 'trail';
     if(mesh===seabed||/NordicSubmergedSand/i.test(mesh.name||''))return 'submerged-sand';
@@ -15179,6 +15180,7 @@ function update(dt){
     const type=classify(mesh);
     if(mode==='sand-only')mesh.isVisible=visible&&type==='sand';
     else if(mode==='no-shadow-receiver'&&type==='shadow')mesh.isVisible=false;
+    else if(mode==='no-shore-foundation'&&type==='shore-foundation')mesh.isVisible=false;
     else if(mode==='no-terrain'&&type==='terrain')mesh.isVisible=false;
     else if(mode==='no-submerged-sand'&&type==='submerged-sand')mesh.isVisible=false;
     else if(mode==='no-water'&&['water','submerged-sand'].includes(type))mesh.isVisible=false;
@@ -15279,7 +15281,8 @@ function update(dt){
      wash:activeFoam?inspectPolarSeam(activeFoam.washPositions,activeFoam.washNormals,activeFoam.washRows,activeFoam.segments,activeFoam.cols):{available:false}
     },
     performance:{
-     workBudgetMs:BEACH_WORK_BUDGET_MS,cellBudgetMs:BEACH_CELL_BUDGET_MS,
+     workBudgetMs:GroundDynamics.counts().beachWorkBudgetMs,
+      cellBudgetMs:GroundDynamics.counts().beachWorkBudgetMs*.68,
      lastUpdateMs:beachUpdateLastMs,lastSliceMs:beachWorkLastSliceMs,maxSliceMs:beachWorkMaxSliceMs,
      updateP95Ms:p95,textureUploads:beachStateTextureUploads,
      cellsLast:beachUpdateCellsLast,cellsTotal:beachUpdateCellsTotal
