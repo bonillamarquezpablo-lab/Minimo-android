@@ -17,10 +17,11 @@
       "name": "Texturas, carga y preparación de cámara",
       "script": "scripts/texture-readiness-smoke.mjs",
       "startedAt": "2026-12-27T08:02:52.988Z",
-      "status": "running",
-      "durationMs": null,
-      "exitCode": null,
-      "error": null
+      "status": "passed",
+      "durationMs": 84408,
+      "exitCode": 0,
+      "error": null,
+      "finishedAt": "2026-12-27T08:04:17.396Z"
     }
   ],
   "finishedAt": null
