@@ -9,6 +9,10 @@ assert.ok(html.includes('beachRenderingAudit:()=>auditBeachRenderingConfiguratio
 assert.ok(html.includes('periodicU:texture?.wrapU===B.Texture.WRAP_ADDRESSMODE'));
 assert.ok(html.includes('alphaTestAndBlend:material?.transparencyMode===B.Material.MATERIAL_ALPHATESTANDBLEND'));
 assert.ok(html.includes('backFaceCulling:material?.backFaceCulling===true'));
+assert.ok(html.includes('polarSeamNormalsSmoothed:true') &&
+  html.includes('normals[first]=normals[last]=nx') &&
+  html.includes('maxSeamNormalDelta'),
+  'The duplicate polar endpoints must share their averaged normals and expose the seam error.');
 assert.match(html,/function auditIslandGeometry\(\)/);
 for(const mesh of ['IslandHeightfield','NordicSubmergedSand','LivingCoastalSand','ShoreBreakerWash']) assert.ok(html.includes("'"+mesh+"'"),'Missing '+mesh);
 assert.match(html,/maxConsecutiveNullColumns/);
