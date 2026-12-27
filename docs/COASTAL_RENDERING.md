@@ -85,6 +85,21 @@ Reglas:
 
 ## 6. Rendimiento y calidad
 
+La densidad de la malla se calcula por perímetro de costa y por el ancho de la franja, con un límite superior definido. En la arena visible, el paso radial objetivo es submétrico: 0,68 m en Rendimiento, 0,42 m en móvil Calidad y 0,36 m en escritorio Calidad. El número de filas queda limitado por la capacidad de índices de 16 bits y por un máximo de 31 filas. El perfil Rendimiento usa una resolución menor; no se debe copiar ese límite al perfil Calidad ni eliminar detalle de arena, espuma, huellas o vegetación para compensar un trabajo innecesario.
+
+La simulación de humedad se procesa por celdas y por fragmentos de trabajo. La actualización de espuma se reparte en intervalos y en porciones de columnas, en vez de recalcular toda la costa en un único fotograma. La malla de arena recalcula sus normales solo cuando la altura acumulada de un vértice cambia al menos 2,5 mm; la reconstrucción se hace con la misma función de cierre polar y se mide su coste. Las normales de la rompiente se actualizan con una cadencia controlada (cada 4 actualizaciones en móvil y cada 2 en escritorio), sin recalcular la costa entera en cada fotograma.
+
+En el código fuente, el trabajo de humedad reserva hasta 1,5 ms por fragmento táctil y 2,0 ms en escritorio. El generador reduce ese presupuesto en el paquete final a 0,75 ms en móvil y 1,4 ms en escritorio. No ampliar estos límites sin comprobar P95 en dispositivos reales.
+
+Prioridades de optimización:
+
+- Reutilizar buffers, mallas y texturas de la isla activa.
+- Evitar crear materiales, texturas o generadores de sombras dentro del bucle de actualización.
+- No recalcular normales de todas las capas en cada fotograma.
+- Recalcular normales de la rompiente solo en su cadencia controlada y cerrar la costura después.
+- Mantener el modo móvil sin postprocesado volumétrico de pantalla completa.
+- No reducir la densidad de hierba ni la calidad de otras partes del mundo como atajo para mejorar el coste de la playa.
+
 La densidad de la malla se calcula por perímetro de costa, con un límite superior definido. El perfil Rendimiento usa una resolución menor; no se debe copiar ese límite al perfil Calidad ni eliminar detalle de arena, espuma, huellas o vegetación para compensar un trabajo innecesario.
 
 La simulación de humedad se procesa por celdas y por fragmentos de trabajo. La actualización de espuma se reparte en intervalos y en porciones de columnas, en vez de recalcular toda la costa en un único fotograma. Mantener los presupuestos actuales de trabajo costero y medir P95 antes de modificarlos.
@@ -98,7 +113,7 @@ Prioridades de optimización:
 - Mantener el modo móvil sin postprocesado volumétrico de pantalla completa.
 - No reducir la densidad de hierba ni la calidad de otras partes del mundo como atajo para mejorar el coste de la playa.
 
-## 7. Diagnóstico y mantenimiento
+## 8. Diagnóstico y mantenimiento
 
 La auditoría de la isla activa está disponible mediante:
 
@@ -129,7 +144,7 @@ Para inspeccionar las trece islas y las uniones entre sus superficies se usan `a
 5. Si solo aparece en la transición húmeda, revisar la textura de estado y la cobertura real de agua.
 6. Repetir las capturas con la misma cámara, semilla, hora y renderizador nativo antes de aceptar el cambio.
 
-## 8. Pruebas que protegen el sistema
+## 9. Pruebas que protegen el sistema
 
 - `scripts/test_beach_state.cjs`: estado de humedad, secado, espuma, atlas de huellas y utilidad de costura polar.
 - `scripts/test_coastal_mesh_continuity.cjs`: repetición de textura, culling, perfil de malla y conservación del cierre en la compilación.
@@ -139,3 +154,20 @@ Para inspeccionar las trece islas y las uniones entre sus superficies se usan `a
 - `scripts/validate_release.py`: verifica que la utilidad y las reglas de costura viajen al paquete publicado.
 
 La reparación solo se acepta cuando las pruebas pasan, las cuatro costuras están continuas en el informe y las capturas nuevas muestran la playa completa sin el artefacto. No se debe marcar como resuelto únicamente porque la compilación termine correctamente.
+
+
+## 10. Referencias técnicas evaluadas
+
+Estas referencias informan decisiones de arquitectura; no se copian soluciones que no encajan con el presupuesto de dispositivos móviles del juego.
+
+- [Babylon.js — Shadows](https://doc.babylonjs.com/features/featuresDeepDive/lights/shadows): ajuste de mapas de sombra, sesgo/profundidad y lista de emisores.
+- [Babylon.js — ShadowDepthWrapper](https://doc.babylonjs.com/features/featuresDeepDive/materials/advanced/shadows): útil cuando un objeto que proyecta sombra deforma sus vértices en un shader personalizado. La arena actual no desplaza sus vértices en el vertex shader; por eso conserva un receptor `BackgroundMaterial.shadowOnly` que comparte exactamente la malla de playa.
+- [Babylon.js — Water Material](https://github.com/BabylonJS/Babylon.js/tree/master/packages/dev/materials/src/water): referencias para bump, dirección de viento, reflexión, refracción y color de agua. No se sustituye el sistema propio por `WaterMaterial`, porque la costa actual usa oleaje y estado húmedo por isla, geometría de rompiente y controles de coste específicos.
+- [Babylon.js Forum — Shoreline / Beach Surf](https://forum.babylonjs.com/): las propuestas revisadas recomiendan separar espuma de avance/retirada, sincronizar una máscara de agua compartida con la transición de arena húmeda y concentrar resolución donde rompe la ola, en lugar de simular un fluido completo.
+- [Babylon.js — Mystery Demo, Sandy Sea Floor with Node Material Lighting](https://www.youtube.com/watch?v=505dWUrGhUg): combinación de iluminación PBR y cáusticas para un fondo arenoso.
+- [Wael Yasmina — Procedural Textures in Babylon.js](https://www.youtube.com/watch?v=lQ93V0EvcFw): ruido procedural y texturas en espacio de mundo.
+- [Jonas Noell — Procedural Shoreline / Wet Sand Shader](https://www.youtube.com/watch?v=wODhfIgLlSw): máscaras de contacto, saturación, glossiness y transición orgánica agua-arena (V-Ray/3ds Max; los principios son trasladables, no el código).
+- [jourverse — Create a Beach in Unreal Engine 5.3](https://www.youtube.com/watch?v=JFiK9lkWFBI): transición de arena húmeda basada en nivel del agua y cáusticas.
+- [Abyssal — Babylon.js / WebGPU spectral ocean](https://github.com/stanleyuka20-ctrl/ocean): ejemplo avanzado de FFT en GPU, whitecaps y fondo submarino. Se toma como referencia de investigación, no como dependencia: su complejidad y coste no están justificados para la ruta WebGL/móvil actual.
+
+La evidencia se debe valorar según el objetivo de EL SIN NOMBRE: playa integrada en un mundo con trece islas, WebGL y teléfonos de distintas capacidades. La fidelidad visual no puede depender de una técnica que exceda el presupuesto de CPU/GPU de móvil.
