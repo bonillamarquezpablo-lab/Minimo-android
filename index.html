@@ -3486,7 +3486,7 @@ function waterSurfaceNormalAt(x,z,t=oceanTime,step=.25,fadeRadius=WATER_DETAIL_R
       const foamVisibility=Math.max(Math.min(.94,foamStrength/.16),.22,foamBreakStrength*.82);
       // Fade visible foam at the shore corridor edges. Mesh rows and segments remain untouched.
       const radialOffsetFromShore=radius-shoreline;
-      const shorelineBandFade=smooth01((radialOffsetFromShore+1.50)/.18)*(1-smooth01((radialOffsetFromShore-.58)/.22));
+      const shorelineBandFade=radialOffsetFromShore>=.80||radialOffsetFromShore<=-1.50?0:smooth01((radialOffsetFromShore+1.50)/.18)*(1-smooth01((radialOffsetFromShore-.54)/.20));
       const alpha=Math.min(.92,foamVisibility*foamAlphaMask[vertex]*(.82+.18*secondary)*foamTerrainContact*shorelineBandFade);
       colors[color]=.98;colors[color+1]=.99;colors[color+2]=1;colors[color+3]=alpha;
     }
