@@ -1887,6 +1887,7 @@
     if(profile==='surf-foam')return 'Espuma y rompiente';
     if(profile==='wet-dry-transition')return 'Arena húmeda y seca';
     const title=zonePickerTitle(zone).replace(/^Isla\s+0*\d+\s*[—–-]\s*/i,'');
+    if(profile==='coastline-light-depth-shadows'||/costa desde mar abierto/i.test(title))return 'Costa general · vista panorámica';
     return title.replace(/\s*[—–-]\s*encuadre\s+\d+\/\d+$/i,'').trim()||'Vista costera';
   }
   function setZonePickerOpen(open){
