@@ -2094,7 +2094,7 @@
       setCompareText('compareCaptureState',availablePhases===phaseRows.length&&phaseRows.length>0?'Completa':availablePhases>0?'Parcial':'Pendiente');
       setCompareText('compareCaptureStateNote',availablePhases+' de '+phaseRows.length+' horas verificadas');
       setCompareText('compareOverallStatus',ready?'COMPARACIÓN DISPONIBLE':availablePhases?'EVIDENCIA PARCIAL':'ESPERANDO CAPTURAS');
-      setCompareText('compareChangedHeading','Imagen completa · píxeles diferentes');
+      setCompareText('compareChangedHeading','Imagen completa · cambio visible (Δ ≥ 12/255)');
       setCompareText('compareSandHeading','Arena · diferencia dentro de la máscara mineral');
       setCompareText('compareChangedRatio',phaseComparison.changedPixelRatio!==null&&phaseComparison.changedPixelRatio!==undefined?number(Number(phaseComparison.changedPixelRatio)*100,1)+'%':'—');
       setCompareText('compareChangedPixels',phaseComparison.changedPixels!==null&&phaseComparison.changedPixels!==undefined?number(phaseComparison.changedPixels,0)+' de '+number(phaseComparison.totalPixels,0)+' píxeles':'Sin medición disponible');
@@ -2247,7 +2247,7 @@
     $('beforeTag').textContent='ANTES · '+(data?.builds?.before?.build||'versión anterior');
     $('afterTag').textContent='DESPUÉS · '+(data?.builds?.after?.build||'candidata');
     const comparison=data?.phases?.find(p=>p.id===activePhase)?.comparison;
-    $('phaseMeta').textContent=ready.length+' / 4 fases · '+(comparison?.changedPixelRatio!=null?number(comparison.changedPixelRatio*100,1)+'% de píxeles distintos':'comparación visual capturada');
+    $('phaseMeta').textContent=ready.length+' / 4 fases · '+(comparison?.changedPixelRatio!=null?number(comparison.changedPixelRatio*100,1)+'% con cambio visible':'comparación visual capturada');
     updateCompareOverlay();
   }
     function updateCompareOverlay(){
