@@ -147,6 +147,11 @@ assert.ok(game.includes("maxRadialRows:63") &&
   game.includes("dynamicNormals:{") &&
   game.includes("depthBiasUnits:Number(shadowMaterial?.zOffsetUnits)||0"),
   'The A/B manifest source must expose the 63-row index-safe mesh budget, actual radial spacing, dynamic-normal cost and shadow receiver depth bias.');
+assert.ok(game.includes("material.zOffsetUnits=-1;") &&
+  game.includes("coastalSandDepthBiasUnits:-1") &&
+  game.includes("sandDepthBias:{") &&
+  game.includes("zOffsetUnits:Number(layer.material?.zOffsetUnits)||0"),
+  'The A/B manifest source must record the active sand-heightfield depth bias so a black z-fighting seam can be correlated with the render state.');
 assert.ok(capture.includes("captureVisualProfileMode,") &&
   capture.includes("captureVisualProfileMode==='high-depth'") &&
   capture.includes("scope:'native-game-renderer'"),
