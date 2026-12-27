@@ -85,24 +85,11 @@ Reglas:
 
 ## 6. Rendimiento y calidad
 
-La densidad de la malla se calcula por perímetro de costa y por el ancho de la franja, con un límite superior definido. En la arena visible, el paso radial objetivo es submétrico: 0,68 m en Rendimiento, 0,42 m en móvil Calidad y 0,36 m en escritorio Calidad. El número de filas queda limitado por la capacidad de índices de 16 bits y por un máximo de 31 filas. El perfil Rendimiento usa una resolución menor; no se debe copiar ese límite al perfil Calidad ni eliminar detalle de arena, espuma, huellas o vegetación para compensar un trabajo innecesario.
+La densidad radial se decide a partir del ancho de la franja y del paso objetivo (0,68 m en Rendimiento, 0,42 m en móvil Calidad y 0,36 m en escritorio Calidad). La malla final queda limitada por dos condiciones simultáneas: un máximo de 63 filas y el número de vértices permitido por índices de 16 bits (`floor(65535 / cols)`). Por tanto, el paso real puede superar el objetivo en islas grandes o con muchas columnas. El Inspector debe mostrar siempre `radialStepMeters`, `radialRows` e `indexSafeRows`; nunca debe afirmar que alcanzó el paso objetivo si el límite de índices lo impidió. El modo Rendimiento conserva menos columnas y una malla más ligera; no se debe copiar ese presupuesto al perfil Calidad ni eliminar detalle de arena, espuma, huellas o vegetación como atajo.
 
-La simulación de humedad se procesa por celdas y por fragmentos de trabajo. La actualización de espuma se reparte en intervalos y en porciones de columnas, en vez de recalcular toda la costa en un único fotograma. La malla de arena recalcula sus normales solo cuando la altura acumulada de un vértice cambia al menos 2,5 mm; la reconstrucción se hace con la misma función de cierre polar y se mide su coste. Las normales de la rompiente se actualizan con una cadencia controlada (cada 4 actualizaciones en móvil y cada 2 en escritorio), sin recalcular la costa entera en cada fotograma.
+La simulación de humedad se procesa por celdas y por fragmentos de trabajo. La actualización de espuma se reparte en intervalos y porciones de columnas, en vez de recalcular toda la costa en un único fotograma. Las normales de la arena se refrescan solo al acumular 2,5 mm de movimiento; el coste y la continuidad de la costura quedan registrados. Las normales de la rompiente se actualizan con una cadencia controlada (cada 4 actualizaciones en móvil y cada 2 en escritorio), sin recalcular la costa entera en cada fotograma.
 
 En el código fuente, el trabajo de humedad reserva hasta 1,5 ms por fragmento táctil y 2,0 ms en escritorio. El generador reduce ese presupuesto en el paquete final a 0,75 ms en móvil y 1,4 ms en escritorio. No ampliar estos límites sin comprobar P95 en dispositivos reales.
-
-Prioridades de optimización:
-
-- Reutilizar buffers, mallas y texturas de la isla activa.
-- Evitar crear materiales, texturas o generadores de sombras dentro del bucle de actualización.
-- No recalcular normales de todas las capas en cada fotograma.
-- Recalcular normales de la rompiente solo en su cadencia controlada y cerrar la costura después.
-- Mantener el modo móvil sin postprocesado volumétrico de pantalla completa.
-- No reducir la densidad de hierba ni la calidad de otras partes del mundo como atajo para mejorar el coste de la playa.
-
-La densidad de la malla se calcula por perímetro de costa, con un límite superior definido. El perfil Rendimiento usa una resolución menor; no se debe copiar ese límite al perfil Calidad ni eliminar detalle de arena, espuma, huellas o vegetación para compensar un trabajo innecesario.
-
-La simulación de humedad se procesa por celdas y por fragmentos de trabajo. La actualización de espuma se reparte en intervalos y en porciones de columnas, en vez de recalcular toda la costa en un único fotograma. Mantener los presupuestos actuales de trabajo costero y medir P95 antes de modificarlos.
 
 Prioridades de optimización:
 
