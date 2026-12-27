@@ -806,6 +806,11 @@ async function main() {
     if (beachRenderingAudit?.shadowReceiver?.available) {
       assert.equal(beachRenderingAudit.shadowReceiver.backFaceCulling, true, 'El receptor de sombras de la arena no debe dibujar caras traseras.');
     }
+    for (const [layerName, seam] of Object.entries(beachRenderingAudit?.polarSeams||{})) {
+      assert.equal(seam?.available, true, 'Falta la auditoría de costura de la capa ' + layerName + '.');
+      assert.equal(seam?.positionsContinuous, true, 'La malla ' + layerName + ' tiene una costura geométrica abierta: ' + JSON.stringify(seam));
+      assert.equal(seam?.normalsContinuous, true, 'La malla ' + layerName + ' tiene una costura de normales: ' + JSON.stringify(seam));
+    }
 
     const geometryAudit = await page.evaluate(() => window.__ELSN_TEST__.auditIslandGeometry());
     manifest.geometryAudit = geometryAudit;
