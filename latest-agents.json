@@ -2,25 +2,27 @@
   "schema": 1,
   "project": "EL SIN NOMBRE",
   "kind": "autonomous-specialist-agent-report",
-  "generatedAt": "2026-12-27T01:32:24.478Z",
+  "generatedAt": "2026-12-27T02:20:58.155Z",
   "run": {
-    "id": "52037095859",
-    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/52037095859",
-    "commit": "492b46e758b4d0c9b15ba732ea4255e73a05bb3c",
+    "id": "52043559690",
+    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/52043559690",
+    "commit": "638860b7ba195fb68e2db945a8ae07d69e8473f1",
     "ref": "refs/heads/fix/beach-depth-shadows-0410"
   },
   "summary": {
-    "inspectionLevel": "deep",
-    "phases": 11,
-    "passed": 2,
+    "inspectionLevel": null,
+    "phases": 0,
+    "passed": 0,
     "failed": 0,
-    "skipped": 9,
+    "skipped": 0,
     "unknown": 0,
     "evidenceMissing": [
+      "artifacts/unified-inspector/manifest.json",
       "artifacts/player-startup/manifest.json",
       "artifacts/texture-readiness-smoke/manifest.json",
       "artifacts/structure-grounding/manifest.json",
-      "artifacts/custom-scene-captures/manifest.json"
+      "artifacts/custom-scene-captures/manifest.json",
+      "artifacts/hrafn-before-after/manifest.json"
     ],
     "faunaVerdict": null,
     "faunaFailures": 0,
@@ -51,23 +53,8 @@
         "draw calls",
         "startup"
       ],
-      "status": "evidence-found",
-      "findings": [
-        {
-          "status": "measured",
-          "metric": "afterFps",
-          "value": 1,
-          "unit": "fps",
-          "evidence": "Hrafn before/after report"
-        },
-        {
-          "status": "compared",
-          "metric": "fpsDeltaPercent",
-          "value": null,
-          "unit": "%",
-          "evidence": "Same-run before/after comparison"
-        }
-      ],
+      "status": "insufficient-data",
+      "findings": [],
       "guardrail": "Never recommend lowering visual quality or removing gameplay systems as a first-line fix."
     },
     {
@@ -122,7 +109,7 @@
         "artifacts",
         "regression gates"
       ],
-      "status": "passed-or-skipped",
+      "status": "no-run-data",
       "findings": [],
       "guardrail": "Skipped phases are not passes. Missing test evidence never counts as a successful validation."
     }
@@ -135,6 +122,14 @@
       "title": "Recoger evidencia visual de todos los guerreros y aldeanos cercanos",
       "evidence": "El informe de sesión no incluye getGameNpcVisualDiagnostics.",
       "nextAction": "Ejecutar la inspección bajo demanda y conservar la imagen de la cámara del juego junto al inventario de cuerpos, mallas y animaciones."
+    },
+    {
+      "id": "collect-performance-evidence",
+      "priority": "P2",
+      "owner": "npc-performance",
+      "title": "Completar evidencia de rendimiento comparable",
+      "evidence": "No se ha localizado una métrica FPS válida en el manifiesto Hrafn.",
+      "nextAction": "Comprobar el contrato del perfilador y mantener separados los resultados emulados de los obtenidos en Adreno."
     },
     {
       "id": "collect-visual-evidence",
