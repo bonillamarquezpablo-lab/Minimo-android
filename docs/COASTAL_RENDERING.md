@@ -82,6 +82,7 @@ Reglas:
 - El receptor `shadowOnly` comparte la geometría de arena, pero usa `zOffsetUnits = -2` frente al `-1` de la arena visible. Ese paso adicional de sesgo de rasterización separa las superficies coplanares en el búfer de profundidad; no elevar físicamente ninguna de las dos mallas.
 - El Inspector registra ambos sesgos por separado (`sandDepthBias` y `shadowReceiver`) para distinguir un z-fighting de superficie de un artefacto del mapa de sombras.
 - El receptor y su material deben liberarse cuando se reconstruya o retire la capa.
+- Los árboles conservan toda su copa y todas las hojas; para las sombras direccionales solo se registran los lotes fusionados de madera (tronco y ramas). Las tarjetas opacas de follaje no se usan como emisores, porque su silueta acumulada puede convertirse en una banda oscura continua sobre la playa. Las hojas siguen recibiendo sombras; no se reduce la densidad visual de vegetación.
 - No añadir otro generador de sombras por cada trozo de arena.
 - No activar SSAO o cascaded-shadow overrides del Inspector para las capturas normales; el modo normal A/B debe conservar el renderizador real de cada versión. El modo `high-depth` queda reservado para diagnóstico explícito.
 
