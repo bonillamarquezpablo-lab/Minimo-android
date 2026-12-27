@@ -69,7 +69,7 @@ assert.ok(capture.includes("typeof api.stop!=='function'||typeof api.render!=='f
 const standardCaptureBody=capture.slice(capture.indexOf('async function captureZoneFrame'),capture.indexOf('async function captureBeachLayerDiagnostics'));
 assert.equal(standardCaptureBody.split('api.render();').length-1,1,'Each standard A/B image must request exactly one explicit scene render.');
 assert.ok(capture.includes("async function captureBeachLayerDiagnostics(page, shot, phase, label)") &&
-  capture.includes("const modes = ['sand-only','no-shadow-receiver','no-shore-foundation','no-terrain','no-submerged-sand','no-water','no-foam','no-footprints','no-trails']") &&
+  capture.includes("const modes = ['sand-only','sand-no-cull','sand-alpha-blend','sand-legacy-material','no-shadow-receiver','no-shore-foundation','no-terrain','no-submerged-sand','no-water','no-foam','no-footprints','no-trails']") &&
   capture.includes("api.setBeachDiagnosticLayers('restore')") &&
   capture.includes("catch(error){auditError=String(error?.message||error);}") &&
   capture.includes("auditError:entry.auditError||null") &&  capture.includes("manifest.beachLayerDiagnostics=await captureBeachLayerDiagnostics"),
@@ -142,10 +142,19 @@ assert.ok(capture.includes('async function enableInspectionVisualQuality(page,la
   "The optional high-depth profile must remain available, while the default A/B preserves each build's native render pipeline.");
 
 assert.ok(capture.includes("async function captureBeachLayerDiagnostics(page, shot, phase, label)") &&
-  capture.includes("const modes = ['sand-only','no-shadow-receiver','no-shore-foundation','no-terrain','no-submerged-sand','no-water','no-foam','no-footprints','no-trails']") &&
+  capture.includes("const modes = ['sand-only','sand-no-cull','sand-alpha-blend','sand-legacy-material','no-shadow-receiver','no-shore-foundation','no-terrain','no-submerged-sand','no-water','no-foam','no-footprints','no-trails']") &&
   capture.includes("api.setBeachDiagnosticLayers('restore')") &&
   capture.includes("manifest.beachLayerDiagnostics=await captureBeachLayerDiagnostics"),
   'The candidate A/B must capture reversible layer-isolation PNGs and restore every mesh after each diagnosis.');
+
+assert.ok(capture.includes("const diagnosticShot=comparisonPlan.shots.find(shot=>shot.islandIndex===0&&shot.phaseId==='noon')") &&
+  capture.includes("const diagnosticPhase=phases.find(phase=>phase.id==='noon')"),
+  "Material and face-culling diagnostic captures must use the noon frame so their output is bright enough to inspect.");
+assert.ok(capture.includes("sand-no-cull") && capture.includes("sand-alpha-blend") && capture.includes("sand-legacy-material"),
+  "The beach diagnostics must compare the production culling/alpha mode against two independent and one combined legacy render variants.");
+assert.ok(capture.includes("visibleLayers:entry.state?.layers||[]") && capture.includes("beachAudit:entry.audit||null"),
+  "Every isolated frame must retain mesh visibility, enabled state, material readiness, bounds and depth-bias evidence.");
+
 assert.ok(game.includes("maxRadialRows:63") &&
   game.includes("radialStepMeters:Number(layer.radialStepMeters)||null") &&
   game.includes("dynamicNormals:{") &&
