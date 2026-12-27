@@ -1458,6 +1458,13 @@ def main() -> None:
     if ("material.backFaceCulling=true;material.alpha=1;material.transparencyMode=B.Material.MATERIAL_ALPHATESTANDBLEND;" not in index_html
             or "shadowMaterial.backFaceCulling=true;" not in index_html):
         fail("La arena transparente y su receptor de sombras deben descartar caras traseras y filtrar píxeles alfa vacíos.")
+    beach_state_module = DIST / "scripts" / "nordic" / "beach-state.js"
+    if not beach_state_module.is_file():
+        fail("Falta el módulo de estado y cierre de costura de la playa en el paquete publicado.")
+    beach_state_source = beach_state_module.read_text(encoding="utf-8")
+    if ("function closePolarMeshSeam(options)" not in beach_state_source
+            or "closePolarMeshSeam" not in beach_state_source[beach_state_source.rfind("return {"):]):
+        fail("El módulo publicado de playa no incluye el cierre reutilizable de mallas polares.")
     beach_rendering_contract = (
         "function auditBeachRenderingConfiguration()",
         "beachRenderingAudit:()=>auditBeachRenderingConfiguration()",
@@ -1468,6 +1475,12 @@ def main() -> None:
         "periodicU:texture?.wrapU===B.Texture.WRAP_ADDRESSMODE",
         "alphaTestAndBlend:material?.transparencyMode===B.Material.MATERIAL_ALPHATESTANDBLEND",
         "polarSeamNormalsSmoothed:true",
+        "NorseBeachState.closePolarMeshSeam({positions,normals,colors,rows,segments,cols})",
+        "polarSeamMaxPositionGapBeforeRepair:polarSeam.maxPositionGapBeforeRepairMeters",
+        "positions[last3+axis]=positions[first3+axis]",
+        "waveBodyPositions[last3+axis]=waveBodyPositions[first3+axis]",
+        "NorseBeachState.closePolarMeshSeam({positions:waveBodyPositions,normals:waveBodyNormals",
+        "NorseBeachState.closePolarMeshSeam({positions:washPositions,normals:washNormals",
         "normals[first]=normals[last]=nx",
         "normalsContinuous:maxSeamNormalDelta<=.00001",
         "layer.shadowReceiver?.dispose(false,false)",
