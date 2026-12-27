@@ -415,6 +415,12 @@ def main() -> None:
         "auditCoastalMeshContinuity:(islandIndex=null)=>auditCoastalMeshContinuity(islandIndex)",
         "thresholdMeters=.05",
         "rows=isPerformanceMode?10:(isTouchDevice?32:48)",
+        "const beachBandWidthMeters=Math.max(.1,island.r*(1.085-.755))",
+        "const targetRadialStepMeters=isPerformanceMode ? .68 : (isTouchDevice ? .42 : .36)",
+        "const rows=Math.min(31,indexSafeRows,Math.max(minimumRadialRows",
+        "function refreshLivingBeachNormals(layer)",
+        "if(layer.normalRefreshPending)refreshLivingBeachNormals(layer)",
+        "shadowMaterial.zOffsetUnits=-1",
     )
     missing_coastal_continuity_markers = [
         marker for marker in coastal_continuity_markers if marker not in index_html
