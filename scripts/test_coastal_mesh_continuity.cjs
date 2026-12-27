@@ -36,8 +36,20 @@ assert.ok(build.includes('rows=isPerformanceMode?10:(isTouchDevice?32:48)'),
   'Quality radial density must be increased while Performance keeps its established budget.');
 assert.ok(build.includes('const segments=coastColumns,rows=isPerformanceMode?15:(isTouchDevice?64:96),cols=segments+1;')===false,
   'Build patch must not silently change the established low-memory performance beach budget.');
-assert.ok(build.includes('const segments=coastColumns,rows=isPerformanceMode?13:(isTouchDevice?32:48),cols=segments+1;'),
-  'Quality beach radial density must match the corresponding 64/96-row submerged seabed and avoid triangulation gaps.');
+assert.ok(!build.includes('const segments=coastColumns,rows=isPerformanceMode?13:(isTouchDevice?32:48),cols=segments+1;') &&
+ html.includes('const beachBandWidthMeters=Math.max(.1,island.r*(1.085-.755))') &&
+ html.includes('const targetRadialStepMeters=isPerformanceMode ? .68 : (isTouchDevice ? .42 : .36)') &&
+ html.includes('const indexSafeRows=Math.max(2,Math.floor(65535/cols))') &&
+ html.includes('const rows=Math.min(31,indexSafeRows,Math.max(minimumRadialRows'),
+ 'LivingCoastalSand must use one adaptive sub-metre radial spacing rule in both source and release, bounded to 31 rows and the 16-bit index limit.');
+assert.ok(html.includes('const BEACH_NORMAL_REBUILD_THRESHOLD_METERS=.0025') &&
+ html.includes('function refreshLivingBeachNormals(layer)') &&
+ html.includes('B.VertexData.ComputeNormals(layer.positions,layer.mesh.getIndices(),rebuiltNormals)') &&
+ html.includes('layer.mesh.updateVerticesData(B.VertexBuffer.NormalKind,layer.normals,false,false)'),
+ 'Dynamic deformation must refresh beach normals only after meaningful movement, preserve the polar seam and record its cost.');
+assert.ok(html.includes('shadowMaterial.zOffsetUnits=-1;') &&
+ !html.includes('shadowReceiver.position.y+=.014'),
+ 'The shadow-only overlay must use a stable material depth bias rather than a detached world-space lift.');
 assert.ok(build.includes('function auditCoastalMeshContinuity(onlyIslandIndex=null)'),
   'The runtime must expose the cross-mesh continuity audit.');
 assert.ok(build.includes("probe.position=v(land[0].x,.42,land[0].z+land[0].r*1.40);"),
