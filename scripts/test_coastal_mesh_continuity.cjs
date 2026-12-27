@@ -89,3 +89,17 @@ assert.ok(build.includes('function waterHeight(x,z,t=oceanTime,detailFade)') &&
   build.includes("analyticGameplaySampler:'waterHeight'"),
   'The coast and vessel simulation must retain its canonical analytical wave sampler.');
 console.log('COASTAL MESH CONTINUITY CONTRACT OK: single seabed profile, 5 cm seam audit, GPU ocean and centralized release version.');
+
+const beachAuditStart = html.indexOf("function auditBeachRenderingConfiguration(){");
+const beachAuditEnd = html.indexOf("window.__ELSN_TEST__={",beachAuditStart);
+assert.ok(beachAuditStart>=0 && beachAuditEnd>beachAuditStart,
+  "The beach rendering audit must remain available to isolated A/B captures.");
+const beachAudit = html.slice(beachAuditStart,beachAuditEnd);
+assert.ok(beachAudit.includes("const work=GroundDynamics.counts();") &&
+  beachAudit.includes("lastSliceMs:work.beachWorkLastSliceMs") &&
+  beachAudit.includes("maxSliceMs:work.beachWorkMaxSliceMs") &&
+  beachAudit.includes("workBudgetMs:work.beachWorkBudgetMs"),
+  "The beach audit must read slice timings through GroundDynamics.counts(), not through variables private to its child closure.");
+assert.doesNotMatch(beachAudit,/lastSliceMs:beachWorkLastSliceMs|maxSliceMs:beachWorkMaxSliceMs/,
+  "The beach audit must not reference inaccessible child-closure variables that crash sand-only isolation.");
+console.log("COASTAL AUDIT SCOPE CONTRACT OK: isolated beach diagnostics read timing through GroundDynamics.");
