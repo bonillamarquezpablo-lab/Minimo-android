@@ -3522,7 +3522,9 @@ function waterSurfaceNormalAt(x,z,t=oceanTime,step=.25,fadeRadius=WATER_DETAIL_R
      const flowPulse=.86+.14*(.5+.5*Math.sin(flowAxis*1.36-oceanTime*1.35+washPattern[vertex]*2.1));
      const filmStrength=Math.max(0,Math.min(1.1,oceanDepthSettings.sheetStrength));
      const filmAlpha=filmCoverage*(.20+.34*breakStrength)*flowPulse*filmStrength*shallowWashContact;
-     const alpha=Math.min(.80,filmAlpha+whitewater*.76+trailingFoam*.70);
+     const washRadialOffsetFromShore=radius-shoreline;
+      const washBandFade=washRadialOffsetFromShore>=.80||washRadialOffsetFromShore<=-1.50?0:smooth01((washRadialOffsetFromShore+1.50)/.18)*(1-smooth01((washRadialOffsetFromShore-.54)/.20));
+      const alpha=Math.min(.80,(filmAlpha+whitewater*.76+trailingFoam*.70)*washBandFade);
      washPositions[offset]=x;
      washPositions[offset+1]=window.NorseCoastalInteraction.filmSurfaceHeight(terrainY,water,filmWave);
      washPositions[offset+2]=z;
