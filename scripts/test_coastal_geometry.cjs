@@ -9,6 +9,8 @@ assert.ok(html.includes('beachRenderingAudit:()=>auditBeachRenderingConfiguratio
 assert.ok(html.includes('periodicU:texture?.wrapU===B.Texture.WRAP_ADDRESSMODE'));
 assert.ok(html.includes('alphaTestAndBlend:material?.transparencyMode===B.Material.MATERIAL_ALPHATESTANDBLEND'));
 assert.ok(html.includes('backFaceCulling:material?.backFaceCulling===true'));
+assert.ok(html.includes('if(madeBeach){const layer=livingBeachLayers[index];if(layer){try{layer.shadowReceiver?.dispose(false,false);}catch(_){}try{layer.shadowMaterial?.dispose(false,false);}catch(_){}') ,
+  'Temporary all-island geometry audits must dispose the beach shadow receiver and its material.');
 assert.ok(html.includes('polarSeamNormalsSmoothed:true') &&
   html.includes('normals[first]=normals[last]=nx') &&
   html.includes('maxSeamNormalDelta'),
