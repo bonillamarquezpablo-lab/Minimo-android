@@ -141,10 +141,30 @@ assert.ok(html.includes("new B.BackgroundMaterial('LivingBeachShadowOnly_'+index
  html.includes("shadowMaterial.shadowLevel=.46") &&
  html.includes("shadowReceiver=mesh.clone('LivingBeachShadowReceiver_'+index,null,true)") &&
  html.includes("shadowReceiver.receiveShadows=true") &&
- html.includes("shadowReceiver.position.y+=.014") &&
+ html.includes("shadowMaterial.zOffset=0") &&
+ html.includes("shadowMaterial.zOffsetUnits=-1") &&
+ !html.includes("shadowReceiver.position.y+=.014") &&
  html.includes("if(layer.shadowReceiver)layer.shadowReceiver.dispose(false,false)") &&
  html.includes("if(layer.shadowMaterial)layer.shadowMaterial.dispose(false,false)"),
- "The active beach must receive real Babylon directional shadows through one native shadow-only overlay, disposed when the player leaves the island.");
+ "The active beach must receive real Babylon directional shadows through one shadow-only overlay using polygon depth bias rather than a detached world-space lift, and dispose it with the island.");
+assert.ok(html.includes("const beachBandWidthMeters=Math.max(.1,island.r*(1.085-.755))") &&
+ html.includes("const targetRadialStepMeters=isPerformanceMode ? .68 : (isTouchDevice ? .42 : .36)") &&
+ html.includes("const indexSafeRows=Math.max(2,Math.floor(65535/cols))") &&
+ html.includes("const rows=Math.min(31,indexSafeRows,Math.max(minimumRadialRows"),
+ "The wet/dry beach overlay must sample the radial terrain at a controlled sub-metre interval while keeping the vertex count inside the 16-bit index budget.");
+assert.ok(html.includes("const BEACH_NORMAL_REBUILD_THRESHOLD_METERS=.0025") &&
+ html.includes("normalReferenceY:new Float32Array(baseY)") &&
+ html.includes("const nextY=livingBeachSurfaceAt(layer.island,layer.index,x,z)") &&
+ html.includes("if(Math.abs(nextY-layer.normalReferenceY[vertex])>=BEACH_NORMAL_REBUILD_THRESHOLD_METERS)layer.normalRefreshPending=true") &&
+ html.includes("B.VertexData.ComputeNormals(layer.positions,layer.mesh.getIndices(),rebuiltNormals)") &&
+ html.includes("window.NorseBeachState.closePolarMeshSeam({") &&
+ html.includes("layer.mesh.updateVerticesData(B.VertexBuffer.NormalKind,layer.normals,false,false)") &&
+ html.includes("if(layer.normalRefreshPending)refreshLivingBeachNormals(layer)"),
+ "Dynamic beach deformation must refresh the lighting normals after meaningful cumulative movement and re-validate the circular seam.");
+assert.ok(html.includes("coastalDynamicNormalRefreshes") &&
+ html.includes("coastalDynamicNormalRefreshMaxMs") &&
+ html.includes("coastalMeshRadialStepMeters"),
+ "The active beach mesh must expose its radial tessellation and dynamic-normal costs to the Inspector.");
 assert.match(html,/addModelShadow\(root,isPerformanceMode\?1:2\);/,"Tree canopies must cast real world shadows with a bounded caster budget on mobile.");
 assert.match(html,/mesh\.receiveShadows=false;mesh\.castShadows=false;mesh\.hasVertexAlpha=true/,"The auxiliary wet-sand layer must not introduce hard shadow bands.");
 assert.match(html,/washMaterial\.bumpTexture=M\.water\.bumpTexture\|\|albedoNormalWater/,"The moving sheet must use animated ocean normals.");
