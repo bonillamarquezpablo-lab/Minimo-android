@@ -852,7 +852,7 @@ async function main() {
           disabledMode: item.mode,
           hour: 12,
           tide: 'natural',
-          camera: focusedBeachBandCamera,
+          camera: focusedBeachCamera,
           visibleLayers: diagnostic.isolation.layers?.filter(layer => layer.visible).map(layer => layer.type) || [],
           isolatedLayers: diagnostic.isolation.layers?.filter(layer => !layer.visible).map(layer => layer.type) || [],
           restored: diagnostic.restored.restored
