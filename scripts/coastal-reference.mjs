@@ -101,6 +101,8 @@ const manifest = {
   shadowIsolationCapture: null,
   trailIsolationCapture: null,
   diagnosticCaptures: [],
+  focusedBeachBandCaptures: [],
+  focusedBeachBandCamera: null,
   sheetOpacityDiagnostics: {},
   structureVisibility: [],
   timingsMs: {},
@@ -736,6 +738,112 @@ async function main() {
     assert.equal(manifest.diagnosticCaptures.length, 54,
       'The three diagnostic cameras must each contain a baseline and seventeen isolated variants');
     console.log('[coastal-reference] 54 same-state A/B captures complete; four coastal meshes, shoreline, vertex-alpha and sheet-depth metrics recorded');
+
+    // Reproduce the exact HRAFN comparison framing at full noon so the black shoreline band
+    // can be traced with one variable changed at a time. Earlier layer-isolation PNGs used a
+    // midnight/default camera and were not suitable to identify the visible daytime defect.
+    const focusedBeachBandModes = [
+      { id: 'baseline', mode: 'restore' },
+      { id: 'no-shadow-receiver', mode: 'no-shadow-receiver' },
+      { id: 'no-shore-foundation', mode: 'no-shore-foundation' },
+      { id: 'no-terrain', mode: 'no-terrain' },
+      { id: 'no-submerged-sand', mode: 'no-submerged-sand' },
+      { id: 'no-water', mode: 'no-water' },
+      { id: 'no-foam', mode: 'no-foam' },
+      { id: 'no-footprints', mode: 'no-footprints' },
+      { id: 'no-trails', mode: 'no-trails' },
+      { id: 'sand-only', mode: 'sand-only' }
+    ];
+    const focusedBeachCamera = await page.evaluate(({ island }) => {
+      const api = window.__ELSN_TEST__;
+      const controls = window.__ELSN_ATMOSPHERE_CONTROLS;
+      if (!api || typeof api.setBeachDiagnosticLayers !== 'function') {
+        throw new Error('The isolated beach-layer diagnostic API is unavailable.');
+      }
+      if (!controls || typeof controls.setTime !== 'function' || typeof controls.pause !== 'function') {
+        throw new Error('The unified atmosphere controls are unavailable for the noon beach isolation.');
+      }
+      const angle = Math.PI / 4;
+      const shoreRadius = island.r * 1.02;
+      const targetX = island.x + Math.sin(angle) * shoreRadius;
+      const targetZ = island.z + Math.cos(angle) * shoreRadius;
+      const targetY = 2.2;
+      const offshoreDistance = island.r * 0.50;
+      const cameraHeight = Math.max(14, island.r * 0.38);
+      const camera = {
+        x: targetX + Math.sin(angle) * offshoreDistance,
+        y: targetY + cameraHeight,
+        z: targetZ + Math.cos(angle) * offshoreDistance,
+        targetX, targetY, targetZ
+      };
+      controls.setTime(12);
+      controls.pause();
+      api.setCamera(camera);
+      api.setWaterState({ time: 37, tide: 'natural' });
+      api.render();
+      return {
+        ...camera,
+        hour: 12,
+        tide: 'natural',
+        view: 'HRAFN Isla 1 coastal A/B framing'
+      };
+    }, { island: mainIsland });
+    manifest.focusedBeachBandCamera = focusedBeachCamera;
+    const focusedBeachOut = path.join(OUT, 'midday-beach-band');
+    fs.mkdirSync(focusedBeachOut, { recursive: true });
+    try {
+      for (const item of focusedBeachBandModes) {
+        const diagnostic = await page.evaluate(({ item }) => {
+          const api = window.__ELSN_TEST__;
+          const isolation = api.setBeachDiagnosticLayers(item.mode);
+          if (!isolation || isolation.available !== true) {
+            throw new Error('No se pudo aislar la capa costera ' + item.id + ': ' + JSON.stringify(isolation));
+          }
+          api.setWaterState({ time: 37, tide: 'natural' });
+          api.render();
+          const canvasPng = api.captureCanvas();
+          const restored = api.setBeachDiagnosticLayers('restore');
+          api.setWaterState({ time: 37, tide: 'natural' });
+          api.render();
+          return { isolation, restored, canvasPng };
+        }, { item });
+        const prefix = 'data:image/png;base64,';
+        assert.ok(typeof diagnostic.canvasPng === 'string' && diagnostic.canvasPng.startsWith(prefix),
+          'Midday beach-band isolation did not return a PNG: ' + item.id);
+        const png = Buffer.from(diagnostic.canvasPng.slice(prefix.length), 'base64');
+        assert.ok(png.length > 1000, 'Midday beach-band PNG was empty: ' + item.id);
+        assert.equal(png.subarray(0, 8).toString('hex'), '89504e470d0a1a0a',
+          'Midday beach-band image is not a valid PNG: ' + item.id);
+        assert.equal(diagnostic.restored?.restored, true,
+          'Every temporary beach-layer isolation must restore the live scene: ' + item.id);
+        const file = 'midday-beach-band/' + item.id + '.png';
+        fs.writeFileSync(path.join(OUT, file), png);
+        manifest.focusedBeachBandCaptures.push({
+          id: item.id,
+          file,
+          disabledMode: item.mode,
+          hour: 12,
+          tide: 'natural',
+          camera: focusedBeachBandCamera,
+          visibleLayers: diagnostic.isolation.layers?.filter(layer => layer.visible).map(layer => layer.type) || [],
+          isolatedLayers: diagnostic.isolation.layers?.filter(layer => !layer.visible).map(layer => layer.type) || [],
+          restored: diagnostic.restored.restored
+        });
+      }
+      assert.equal(manifest.focusedBeachBandCaptures.length, focusedBeachBandModes.length,
+        'All same-camera noon beach-band isolation captures must be present.');
+    } finally {
+      await page.evaluate(() => {
+        window.__ELSN_TEST__?.setBeachDiagnosticLayers?.('restore');
+        const controls = window.__ELSN_ATMOSPHERE_CONTROLS;
+        controls?.setTime?.(9);
+        controls?.pause?.();
+        window.__ELSN_TEST__?.setWaterState?.({ time: 37, tide: 'natural' });
+        window.__ELSN_TEST__?.render?.();
+      }).catch(() => {});
+    }
+    console.log('[coastal-reference] focused noon beach-band isolation complete: ' +
+      manifest.focusedBeachBandCaptures.length + ' same-camera layer captures');
 
     // Focused same-state A/B at the measured outlier sector on Isla del Cuervo.
     const hotspotVariants = [
