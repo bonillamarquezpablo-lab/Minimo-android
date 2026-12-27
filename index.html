@@ -15024,6 +15024,48 @@ function update(dt){
    const cause=!insideDryIslandFootprint?'parcel-outside-island':(Math.abs(analyticVsRenderedMeters)>.02?'analytic-vs-rendered-mesh':(Math.abs(terrainDeformationMeters)>.02?'beach-terrain-modification':(maxBaseGapMeters>.02?'base-not-seated-on-rendered-terrain':(!highTideSafe?'inside-high-tide-water':'grounded'))));
    return {island:island.name,islandIndex,x:Number(x.toFixed(3)),z:Number(z.toFixed(3)),baseY:Number(baseY.toFixed(4)),renderedTerrainY:Number(centerTerrainY.toFixed(4)),analyticTerrainY:Number(analyticCenterY.toFixed(4)),analyticVsRenderedMeters,terrainDeformationMeters,baseGapMeters:Number((baseY-centerTerrainY).toFixed(4)),maximumBaseGapMeters:Number(maxBaseGapMeters.toFixed(4)),minimumRenderedTerrainY:Number(minTerrainY.toFixed(4)),highWaterY:Number(highWaterY.toFixed(4)),highTideDryMarginMeters,highTideSafe,distanceToCoastMeters,shorelineRadiusMeters:Number.isFinite(shorelineRadius)?Number(shorelineRadius.toFixed(3)):null,insideDryIslandFootprint,baseWithinTwoCm,cause,samples};
   }
+  function auditBeachRenderingConfiguration(){
+   const index=activeBeachIslandIndex,layer=livingBeachLayers[index]||null;
+   if(!layer)return {schema:1,available:false,islandIndex:index};
+   const texture=layer.coastalStateTexture,material=layer.material,shadowMaterial=layer.shadowMaterial,shadowReceiver=layer.shadowReceiver;
+   const size=texture&&typeof texture.getSize==='function'?texture.getSize():null;
+   const samples=Array.from(beachUpdateSamples.subarray(0,beachUpdateSampleCount)).filter(Number.isFinite).sort((a,b)=>a-b);
+   const p95=samples.length?samples[Math.min(samples.length-1,Math.ceil(samples.length*.95)-1)]:null;
+   const vertices=Number(layer.mesh?.getTotalVertices?.())||0;
+   const indices=Number(layer.mesh?.getTotalIndices?.())||0;
+   const finitePositions=layer.positions&&typeof layer.positions.every==='function'
+    ?layer.positions.every(Number.isFinite):false;
+   return {
+    schema:1,available:true,islandIndex:index,island:land[index]?.name||null,
+    geometry:{segments:layer.segments,radialRows:layer.rows,gridColumns:layer.cols,vertices,triangles:Math.floor(indices/3),finitePositions},
+    stateTexture:{
+     width:size?.width??null,height:size?.height??null,
+     gridColumns:layer.coastalState?.columns??null,gridRows:layer.coastalState?.rows??null,
+     wrapU:texture?.wrapU??null,wrapV:texture?.wrapV??null,
+     periodicU:texture?.wrapU===B.Texture.WRAP_ADDRESSMODE,
+     clampedV:texture?.wrapV===B.Texture.CLAMP_ADDRESSMODE
+    },
+    material:{
+     alphaTestAndBlend:material?.transparencyMode===B.Material.MATERIAL_ALPHATESTANDBLEND,
+     backFaceCulling:material?.backFaceCulling===true,
+     depthPrePass:material?.needDepthPrePass===true,
+     alphaCutoff:Number.isFinite(material?.alphaCutOff)?material.alphaCutOff:null,
+     writesDepth:material?.disableDepthWrite===false
+    },
+    shadowReceiver:{
+     available:!!shadowReceiver,visible:!!shadowReceiver?.isVisible,
+     shadowOnly:shadowMaterial?.shadowOnly===true,
+     backFaceCulling:shadowMaterial?.backFaceCulling===true,
+     shadowLevel:shadowMaterial?.shadowLevel??null
+    },
+    performance:{
+     workBudgetMs:BEACH_WORK_BUDGET_MS,cellBudgetMs:BEACH_CELL_BUDGET_MS,
+     lastUpdateMs:beachUpdateLastMs,lastSliceMs:beachWorkLastSliceMs,maxSliceMs:beachWorkMaxSliceMs,
+     updateP95Ms:p95,textureUploads:beachStateTextureUploads,
+     cellsLast:beachUpdateCellsLast,cellsTotal:beachUpdateCellsTotal
+    }
+   };
+  }
   window.__ELSN_TEST__={
    build:document.querySelector('meta[name="el-sin-nombre-build"]')?.content||'unknown',
    walkRoute:(islandIndex)=>startNpcTestRoute(islandIndex),
@@ -15133,6 +15175,7 @@ function update(dt){
     }else throw new Error('Unknown coastal diagnostic variant: '+kind);
     return {kind,disabled,islandHeightfieldVisible:islandTerrainMeshes[activeBeachIslandIndex]?.isVisible?1:0,shoreFoundationVisible:shoreFoundationMeshes.filter(mesh=>mesh&&mesh.isVisible).length,villageBuildingGroupsVisible:villages.flatMap(village=>village.houseGroups||[]).filter(group=>group.isVisible!==false&&(!(typeof group.isEnabled==='function')||group.isEnabled())).length,waterNormalMapEnabled:!!M.water.bumpTexture,oceanVertexAlphaEnabled:!!M.water.useVertexAlpha,groundVertexAlphaEnabled:!!ground.hasVertexAlpha,oceanDepthTintEnabled:kind==='ocean-depth-tint'?!disabled:true,nearWaterDetailEnabled:!coastalDiagnosticOverrides.disableNearWaterDetail,waterNormalLevel:M.water.bumpTexture?.level??null,waterNormalUScale:M.water.bumpTexture?.uScale??null,waterNormalVScale:M.water.bumpTexture?.vScale??null,waterSpecularColor:{r:M.water.specularColor.r,g:M.water.specularColor.g,b:M.water.specularColor.b},shortVertexWavesDisabled:coastalDiagnosticOverrides.disableShortVertexWaves,shoreBreakerWashVisible:tidalFoamMeshes.filter(foam=>foam.washMesh.isVisible).length,volumetricShoreBreakerVisible:tidalFoamMeshes.filter(foam=>foam.waveBodyMesh.isVisible).length,livingBeachLayerVisible:livingBeachLayers[activeBeachIslandIndex]?.mesh?.isVisible?1:0,submergedSandVisible:coastalSeabedMeshes[activeBeachIslandIndex]?.isVisible?1:0,continuousShoreFoamVisible:tidalFoamMeshes.filter(foam=>foam.mesh.isVisible).length};
    },
+   beachRenderingAudit:()=>auditBeachRenderingConfiguration(),
    auditIslandGeometry:()=>auditIslandGeometry(),
    auditIslandGeometryForIsland:(islandIndex)=>auditIslandGeometryScoped(islandIndex),
    coastalSceneInventory:(limit=500)=>getCoastalSceneInventory(limit),
