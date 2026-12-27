@@ -289,7 +289,8 @@ async function main(){
     HRAFN_BEFORE_URL,HRAFN_AFTER_URL,
     HRAFN_COMPARE_OUT:'artifacts/hrafn-before-after',
     HRAFN_CAPTURE_SEED:process.env.CAPTURE_SEED||'20261110',
-    HRAFN_CAPTURE_ISLANDS:process.env.HRAFN_CAPTURE_ISLANDS||''
+    HRAFN_CAPTURE_ISLANDS:process.env.HRAFN_CAPTURE_ISLANDS||'',
+    HRAFN_CAPTURE_VISUAL_PROFILE:process.env.HRAFN_CAPTURE_VISUAL_PROFILE||'native'
   },35*60*1000);
   await runPythonPhase('Informe visual ANTES/DESPUÉS y mapas de diferencias','scripts/create_hrafn_ab_report.py','artifacts/hrafn-before-after');
 
