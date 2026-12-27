@@ -3540,6 +3540,12 @@ function waterSurfaceNormalAt(x,z,t=oceanTime,step=.25,fadeRadius=WATER_DETAIL_R
    foam._norseUpdateColumn=0;
    // Close the duplicate 0/360-degree column on every moving shoreline mesh before GPU upload.
   // This is a geometry invariant, not a visual patch: all visible layers share the same seam.
+  // Keep the duplicate seam's simulation state identical as well as its rendered vertices.
+  // The shoreline solver may choose a different fallback root at 2π than at 0 radians.
+  foam.lastShoreline[segments]=foam.lastShoreline[0];
+  foam.retreatResidue[segments]=foam.retreatResidue[0];
+  foam.backwashVelocity[segments]=foam.backwashVelocity[0];
+  foam.foamCenter[segments]=foam.foamCenter[0];
   for(let row=0;row<rows;row++){
    const first=row*cols,last=first+segments,first3=first*3,last3=last*3,first4=first*4,last4=last*4;
    for(let axis=0;axis<3;axis++)positions[last3+axis]=positions[first3+axis];
