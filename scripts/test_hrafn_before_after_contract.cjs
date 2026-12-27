@@ -138,7 +138,7 @@ assert.ok(capture.includes('async function enableInspectionVisualQuality(page,la
   "The optional high-depth profile must remain available, while the default A/B preserves each build's native render pipeline.");
 
 assert.ok(capture.includes("async function captureBeachLayerDiagnostics(page, shot, phase, label)") &&
-  capture.includes("const modes = ['sand-only','no-shadow-receiver','no-terrain','no-submerged-sand','no-water','no-foam']") &&
+  capture.includes("const modes = ['sand-only','no-shadow-receiver','no-terrain','no-submerged-sand','no-water','no-foam','no-footprints','no-trails']") &&
   capture.includes("api.setBeachDiagnosticLayers('restore')") &&
   capture.includes("manifest.beachLayerDiagnostics=await captureBeachLayerDiagnostics"),
   'The candidate A/B must capture reversible layer-isolation PNGs and restore every mesh after each diagnosis.');
