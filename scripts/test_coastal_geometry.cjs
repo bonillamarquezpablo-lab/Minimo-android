@@ -77,6 +77,12 @@ assert.match(beachMeshSource,/NorseBeachState\.closePolarMeshSeam\(\{positions,n
   'The visible sand mesh must close duplicated angular positions and average its endpoint normals.');
 assert.match(beachMeshSource,/polarSeamMaxPositionGapBeforeRepair:polarSeam\.maxPositionGapBeforeRepairMeters/,
   'The visible beach must retain the measured pre-repair seam gap for diagnostics.');
+assert.match(beachMeshSource,/material\.zOffsetUnits=-1;/,
+  'The visible sand must keep its own stable depth bias without moving the shoreline geometry.');
+assert.match(beachMeshSource,/shadowMaterial\.zOffsetUnits=-2;/,
+  'The coplanar shadow-only receiver must use a distinct raster depth bias to avoid z-fighting with visible sand.');
+assert.doesNotMatch(beachMeshSource,/shadowMaterial\.zOffsetUnits=-1;/,
+  'The visible sand and shadow-only receiver must never share the same coplanar depth bias.');
 const foamStart=html.indexOf('function buildTidalFoam');
 const foamEnd=html.indexOf('function syncActiveTidalFoamIsland',foamStart);
 const foamSource=html.slice(foamStart,foamEnd);
