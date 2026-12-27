@@ -1676,9 +1676,12 @@
       return;
     }
     if(ready){
-      setCompareControlsEnabled(true,differenceReady);
-      if(status)status.textContent='Las dos imágenes originales están cargadas y superan la comprobación de resolución.';
       if(stage){stage.hidden=false;stage.dataset.ready='true';}
+      const aspect=syncCompareStageAspectRatio();
+      setCompareControlsEnabled(true,differenceReady);
+      if(status)status.textContent=aspect?.mismatch
+        ?'Las capturas tienen formatos distintos; se muestran completas, sin recortarlas.'
+        :'Las dos imágenes originales están cargadas y se muestran con su proporción real.';
       if(empty)empty.hidden=true;
       $('compareOverallStatus').textContent='COMPARACIÓN VERIFICADA';
       return;
@@ -1688,6 +1691,53 @@
     if(empty)empty.hidden=false;
     if(required.length&&status)status.textContent='Comprobando archivos ANTES y DESPUÉS…';
   }
+  function syncCompareStageAspectRatio(){
+    const stage=$('compareStage');
+    if(!stage)return null;
+    const before=$('beforeImage'),after=$('afterImage');
+    const ratioFor=image=>{
+      if(!image||image.dataset.captureState!=='ready'||!(image.naturalWidth>0)||!(image.naturalHeight>0))return null;
+      const frameWidth=image.dataset.captureStrip==='1'?image.naturalWidth/PHASES.length:image.naturalWidth;
+      const ratio=frameWidth/image.naturalHeight;
+      return Number.isFinite(ratio)&&ratio>.08&&ratio<8?ratio:null;
+    };
+    const beforeRatio=ratioFor(before),afterRatio=ratioFor(after),ratio=beforeRatio||afterRatio;
+    if(!ratio)return null;
+    const mismatch=beforeRatio!==null&&afterRatio!==null&&Math.abs(Math.log(beforeRatio/afterRatio))>.02;
+    const orientation=ratio<.8?'portrait':ratio>1.25?'landscape':'square';
+    stage.dataset.captureOrientation=orientation;
+    stage.dataset.captureAspectMismatch=String(mismatch);
+    stage.dataset.captureRatio=ratio.toFixed(5);
+    stage.style.setProperty('--capture-image-ratio',ratio.toFixed(6));
+    if(stage.matches(':fullscreen')){
+      stage.style.removeProperty('width');
+      stage.style.removeProperty('height');
+      stage.style.removeProperty('aspect-ratio');
+      return {ratio,mismatch,orientation};
+    }
+    let availableWidth=0;
+    for(let node=stage.parentElement;node&&node!==document.body;node=node.parentElement){
+      const width=node.getBoundingClientRect?.().width||0;
+      if(width>0){availableWidth=width;break;}
+    }
+    if(!(availableWidth>0))availableWidth=Math.max(240,window.innerWidth||0);
+    const viewportHeight=window.visualViewport?.height||window.innerHeight||0;
+    const maxHeight=Math.max(160,Math.min((viewportHeight||790)*.66,720));
+    const width=Math.max(120,Math.min(availableWidth,maxHeight*ratio));
+    const height=width/ratio;
+    stage.style.setProperty('width',Math.round(width)+'px','important');
+    stage.style.setProperty('height',Math.round(height)+'px','important');
+    stage.style.setProperty('aspect-ratio',ratio.toFixed(6),'important');
+    stage.style.setProperty('max-width','100%','important');
+    stage.style.setProperty('max-height','none','important');
+    stage.style.setProperty('min-height','0','important');
+    stage.style.setProperty('margin-left','auto','important');
+    stage.style.setProperty('margin-right','auto','important');
+    return {ratio,mismatch,orientation,width,height};
+  }
+  window.addEventListener('resize',syncCompareStageAspectRatio,{passive:true});
+  document.addEventListener('fullscreenchange',syncCompareStageAspectRatio);
+
   function setCompareImageFrame(image,url,phaseIndex,isStrip,forceReload=false){
     if(!image)return;
     const safeUrl=safeComparisonUrl(url);
