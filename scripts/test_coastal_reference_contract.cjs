@@ -249,3 +249,5 @@ assert.ok(captureRunner.includes("state.sharedDirectionalLightEnabled && !state.
 assert.ok(!captureRunner.includes("a.moonLight") && !captureRunner.includes("state.moonEnabled") && !captureRunner.includes("state.sunEnabled"),
   "Do not reintroduce a stale expectation for a separate moon directional light.");
 console.log("COASTAL ATMOSPHERE SHARED-LIGHT ACCEPTANCE CONTRACT OK");
+
+assert.ok(runner.includes('const focusedBeachCamera = await page.evaluate') && runner.includes('manifest.focusedBeachBandCamera = focusedBeachCamera;') && !runner.includes('manifest.focusedBeachBandCamera = focusedBeachBandCamera;'), 'The focused noon camera manifest entry must use the declared focusedBeachCamera variable.');
