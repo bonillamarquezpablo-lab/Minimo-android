@@ -796,8 +796,13 @@ async function main() {
     assert.equal(beachRenderingAudit?.stateTexture?.clampedV, true, 'La textura de humedad/espuma debe permanecer limitada en el eje radial.');
     assert.equal(beachRenderingAudit?.material?.alphaTestAndBlend, true, 'La arena debe conservar el feather alfa y descartar fragmentos totalmente vacíos.');
     assert.equal(beachRenderingAudit?.material?.backFaceCulling, true, 'La malla de arena transparente solo debe dibujar su cara superior.');
-    assert.ok(beachRenderingAudit?.geometry?.vertices > 0 && beachRenderingAudit?.geometry?.triangles > 0 && beachRenderingAudit?.geometry?.finitePositions,
-      'La malla viva de arena debe tener geometría finita y triángulos válidos.');
+    assert.ok(beachRenderingAudit?.geometry?.vertices > 0 && beachRenderingAudit?.geometry?.triangles > 0 &&
+      beachRenderingAudit?.geometry?.finitePositions && beachRenderingAudit?.geometry?.finiteNormals,
+      'La malla viva de arena debe tener geometría y normales finitas.');
+    assert.equal(beachRenderingAudit?.angularSeam?.positionsContinuous, true,
+      'El cierre polar de posiciones debe coincidir sin una grieta geométrica.');
+    assert.equal(beachRenderingAudit?.angularSeam?.normalsContinuous, true,
+      'El cierre polar debe compartir normales idénticas para evitar una raya de iluminación.');
     if (beachRenderingAudit?.shadowReceiver?.available) {
       assert.equal(beachRenderingAudit.shadowReceiver.backFaceCulling, true, 'El receptor de sombras de la arena no debe dibujar caras traseras.');
     }
