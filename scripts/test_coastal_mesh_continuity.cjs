@@ -88,6 +88,34 @@ assert.ok(build.includes('class NordicWaterGpuPlugin extends B.MaterialPluginBas
 assert.ok(build.includes('function waterHeight(x,z,t=oceanTime,detailFade)') &&
   build.includes("analyticGameplaySampler:'waterHeight'"),
   'The coast and vessel simulation must retain its canonical analytical wave sampler.');
+
+const beachAuditStart = html.indexOf("function auditBeachRenderingConfiguration(){");
+const beachAuditEnd = html.indexOf("window.__ELSN_TEST__={",beachAuditStart);
+assert.ok(beachAuditStart>=0 && beachAuditEnd>beachAuditStart);
+const beachAudit = html.slice(beachAuditStart,beachAuditEnd);
+assert.ok(beachAudit.includes("meshState:{") &&
+  beachAudit.includes("enabled:typeof layer.mesh?.isEnabled==='function'?layer.mesh.isEnabled():null") &&
+  beachAudit.includes("materialReady:typeof material?.isReady==='function'?!!material.isReady(layer.mesh):null") &&
+  beachAudit.includes("minimumWorldY:layer.mesh?.getBoundingInfo?.()?.boundingBox?.minimumWorld?.y??null"),
+  "The beach audit must report actual enablement, shader readiness and world bounds, not only isVisible.");
+assert.ok(beachAudit.includes("backFaceCulling:material?.backFaceCulling===true") &&
+  beachAudit.includes("transparencyMode:material?.transparencyMode??null"),
+  "The beach audit must expose the actual face-culling and alpha pipeline used for the shoreline material.");
+const diagnosticStart=html.indexOf("function setBeachDiagnosticLayers(mode='restore')");
+const diagnosticEnd=html.indexOf("function auditBeachRenderingConfiguration(){",diagnosticStart);
+assert.ok(diagnosticStart>=0 && diagnosticEnd>diagnosticStart);
+const diagnostic=html.slice(diagnosticStart,diagnosticEnd);
+assert.ok(diagnostic.includes("sand-no-cull") && diagnostic.includes("sand-alpha-blend") && diagnostic.includes("sand-legacy-material"),
+  "The visual lab must compare normal culling and legacy alpha blend render modes independently and together.");
+assert.ok(diagnostic.includes("mesh.setEnabled(show)") &&
+  diagnostic.includes("typeof mesh.isEnabled==='function'?mesh.isEnabled():true") &&
+  diagnostic.includes("mesh.setEnabled(enabled)"),
+  "Layer isolation must enable the sand mesh for inspection and restore each mesh's previous enabled state.");
+assert.ok(diagnostic.includes("backFaceCulling:layer.material?.backFaceCulling") &&
+  diagnostic.includes("transparencyMode:layer.material?.transparencyMode") &&
+  diagnostic.includes("material.backFaceCulling=backFaceCulling;material.transparencyMode=transparencyMode"),
+  "Temporary material diagnostic overrides must be restored between capture modes.");
+
 console.log('COASTAL MESH CONTINUITY CONTRACT OK: single seabed profile, 5 cm seam audit, GPU ocean and centralized release version.');
 
 const beachAuditStart = html.indexOf("function auditBeachRenderingConfiguration(){");
