@@ -14,6 +14,8 @@ const output = path.resolve(process.env.HRAFN_COMPARE_OUT || 'artifacts/hrafn-be
 const captureSeed = Number.parseInt(process.env.HRAFN_CAPTURE_SEED || process.env.CAPTURE_SEED || '20261110', 10) >>> 0;
 const viewport = { width: 384, height: 832 };
 const deviceScaleFactor = 3.75;
+const captureVisualProfileMode=(process.env.HRAFN_CAPTURE_VISUAL_PROFILE||'native').trim().toLowerCase();
+if(!['native','high-depth'].includes(captureVisualProfileMode))throw new Error('HRAFN_CAPTURE_VISUAL_PROFILE must be native or high-depth.');
 const deviceProfile = { name: 'Samsung Galaxy S26 Ultra (emulado)', model: 'SM-S948B', deviceScaleFactor, deviceMemoryGB: 12, hardwareConcurrency: 8, touch: true, rendererLimit: 'CI usa ANGLE SwiftShader, no la GPU Adreno física' };
 
 async function withTimeout(promise, timeoutMs, label) {
@@ -305,13 +307,16 @@ const manifest = {
   deviceProfile,
   viewport: { ...viewport, deviceScaleFactor },
   captureSeed,
+  captureVisualProfileMode,
   beforeUrl,
   afterUrl,
   builds: {},
   phases: [],
   warnings: [
     'Pixel differences identify changes; edge energy is an auxiliary sharpness indicator, not a subjective quality verdict.',
-    'Both builds receive the same temporary high-depth capture profile: SSAO and 2-cascade 2048 px shadows; production mobile rendering is untouched.',
+    captureVisualProfileMode==='high-depth'
+      ? 'Both builds receive the same optional temporary high-depth capture profile: SSAO and 2-cascade 2048 px shadows; production mobile rendering is untouched.'
+      : 'Both builds retain their own native runtime lighting and shadow pipeline; no Inspector-only SSAO or cascaded-shadow override is applied.',
     'Performance values use S26 Ultra capability emulation on SwiftShader; they are not physical Adreno measurements.',
     'Both versions use the same deterministic random seed, menu flow, scene-readiness gate and frozen clock.'
   ]
@@ -522,7 +527,9 @@ async function bootGame(label, url) {
     return trace.samples;
   });
   const performance = await sampleGraphicsPerformance(page, label, startupHeapTrace);
-  const inspectionVisualProfile = await enableInspectionVisualQuality(page,label);
+  const inspectionVisualProfile = captureVisualProfileMode==='high-depth'
+    ? await enableInspectionVisualQuality(page,label)
+    : {version:1,scope:'native-game-renderer',appliedTo:'baseline-and-candidate',ssao:false,shadows:'runtime-native',productionMobileSettingsChanged:false};
   manifest.builds[label] = {
     url,
     build: readiness.build,
