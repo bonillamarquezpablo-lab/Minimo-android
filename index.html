@@ -4416,6 +4416,14 @@ void main(void){
    if(beachWorkVertexCursor>vertexStart&&layer.positionBuffer&&layer.positionBuffer.isUpdatable()){const start=vertexStart*3,end=beachWorkVertexCursor*3;layer.positionBuffer.updateDirectly(layer.positions.subarray(start,end),start);}
    const sliceMs=performance.now()-sliceStarted;beachWorkLastSliceMs=Number(sliceMs.toFixed(3));beachWorkMaxSliceMs=Math.max(beachWorkMaxSliceMs,sliceMs);
    if(beachWorkCellCursor>=state.size&&beachWorkVertexCursor>=layer.baseY.length){
+    // Preserve the exact duplicated angular endpoints after dynamic height updates.
+    for(let row=0;row<layer.rows;row++){
+     const first=row*layer.cols*3,last=(row*layer.cols+layer.segments)*3;
+     layer.positions[last]=layer.positions[first];
+     layer.positions[last+1]=layer.positions[first+1];
+     layer.positions[last+2]=layer.positions[first+2];
+     if(layer.positionBuffer&&layer.positionBuffer.isUpdatable())layer.positionBuffer.updateDirectly(layer.positions.subarray(last,last+3),last);
+    }
     layer.coastalStateTexture.update(state.rgba);beachStateTextureUploads++;
     if(!layer.positionBuffer||!layer.positionBuffer.isUpdatable())layer.mesh.updateVerticesData(B.VertexBuffer.PositionKind,layer.positions,false,false);
     beachUpdateCellsLast=beachWorkCellsProcessed;beachUpdateCellsTotal+=beachWorkCellsProcessed;beachUpdateLastMs=performance.now()-beachWorkStartedAt;
@@ -15074,6 +15082,29 @@ function update(dt){
    const cause=!insideDryIslandFootprint?'parcel-outside-island':(Math.abs(analyticVsRenderedMeters)>.02?'analytic-vs-rendered-mesh':(Math.abs(terrainDeformationMeters)>.02?'beach-terrain-modification':(maxBaseGapMeters>.02?'base-not-seated-on-rendered-terrain':(!highTideSafe?'inside-high-tide-water':'grounded'))));
    return {island:island.name,islandIndex,x:Number(x.toFixed(3)),z:Number(z.toFixed(3)),baseY:Number(baseY.toFixed(4)),renderedTerrainY:Number(centerTerrainY.toFixed(4)),analyticTerrainY:Number(analyticCenterY.toFixed(4)),analyticVsRenderedMeters,terrainDeformationMeters,baseGapMeters:Number((baseY-centerTerrainY).toFixed(4)),maximumBaseGapMeters:Number(maxBaseGapMeters.toFixed(4)),minimumRenderedTerrainY:Number(minTerrainY.toFixed(4)),highWaterY:Number(highWaterY.toFixed(4)),highTideDryMarginMeters,highTideSafe,distanceToCoastMeters,shorelineRadiusMeters:Number.isFinite(shorelineRadius)?Number(shorelineRadius.toFixed(3)):null,insideDryIslandFootprint,baseWithinTwoCm,cause,samples};
   }
+  // Reversible isolation of rendering layers; available only to automated test captures.
+  let beachDiagnosticRestore=null;
+  function setBeachDiagnosticLayers(mode='restore'){
+   if(!testModeEnabled)throw new Error('Beach layer isolation requires ?test=1');
+   const allowed=['restore','all','sand-only','no-shadow-receiver','no-water','no-foam','no-footprints'];
+   if(!allowed.includes(mode))throw new Error('Unknown beach diagnostic mode: '+mode);
+   if(beachDiagnosticRestore){for(const [mesh,visible] of beachDiagnosticRestore){if(!mesh.isDisposed?.())mesh.isVisible=visible;}beachDiagnosticRestore=null;}
+   if(mode==='restore')return {mode,restored:true};
+   const layer=livingBeachLayers[activeBeachIslandIndex];
+   if(!layer)return {mode,available:false};
+   const candidates=new Set([layer.mesh,layer.shadowReceiver,...scene.meshes.filter(m=>/NordicSubmergedSand|ShoreBreakerWash|ContinuousOrganicShoreFoam|VolumetricShoreBreaker|Footprint/i.test(m.name||''))].filter(Boolean));
+   beachDiagnosticRestore=Array.from(candidates,m=>[m,m.isVisible]);
+   const classify=m=>m===layer.shadowReceiver?'shadow':m===layer.mesh?'sand':/Footprint/i.test(m.name)?'footprints':/Foam/i.test(m.name)?'foam':'water';
+   for(const [m,visible] of beachDiagnosticRestore){
+    const type=classify(m);
+    if(mode==='sand-only')m.isVisible=visible&&type==='sand';
+    else if(mode==='no-shadow-receiver'&&type==='shadow')m.isVisible=false;
+    else if(mode==='no-water'&&type==='water')m.isVisible=false;
+    else if(mode==='no-foam'&&type==='foam')m.isVisible=false;
+    else if(mode==='no-footprints'&&type==='footprints')m.isVisible=false;
+   }
+   return {mode,available:true,islandIndex:activeBeachIslandIndex,meshCount:candidates.size,visible:Array.from(candidates).filter(m=>m.isVisible).map(m=>m.name)};
+  }
   function auditBeachRenderingConfiguration(){
    const index=activeBeachIslandIndex,layer=livingBeachLayers[index]||null;
    if(!layer)return {schema:1,available:false,islandIndex:index};
@@ -15239,6 +15270,7 @@ function update(dt){
     return {kind,disabled,islandHeightfieldVisible:islandTerrainMeshes[activeBeachIslandIndex]?.isVisible?1:0,shoreFoundationVisible:shoreFoundationMeshes.filter(mesh=>mesh&&mesh.isVisible).length,villageBuildingGroupsVisible:villages.flatMap(village=>village.houseGroups||[]).filter(group=>group.isVisible!==false&&(!(typeof group.isEnabled==='function')||group.isEnabled())).length,waterNormalMapEnabled:!!M.water.bumpTexture,oceanVertexAlphaEnabled:!!M.water.useVertexAlpha,groundVertexAlphaEnabled:!!ground.hasVertexAlpha,oceanDepthTintEnabled:kind==='ocean-depth-tint'?!disabled:true,nearWaterDetailEnabled:!coastalDiagnosticOverrides.disableNearWaterDetail,waterNormalLevel:M.water.bumpTexture?.level??null,waterNormalUScale:M.water.bumpTexture?.uScale??null,waterNormalVScale:M.water.bumpTexture?.vScale??null,waterSpecularColor:{r:M.water.specularColor.r,g:M.water.specularColor.g,b:M.water.specularColor.b},shortVertexWavesDisabled:coastalDiagnosticOverrides.disableShortVertexWaves,shoreBreakerWashVisible:tidalFoamMeshes.filter(foam=>foam.washMesh.isVisible).length,volumetricShoreBreakerVisible:tidalFoamMeshes.filter(foam=>foam.waveBodyMesh.isVisible).length,livingBeachLayerVisible:livingBeachLayers[activeBeachIslandIndex]?.mesh?.isVisible?1:0,submergedSandVisible:coastalSeabedMeshes[activeBeachIslandIndex]?.isVisible?1:0,continuousShoreFoamVisible:tidalFoamMeshes.filter(foam=>foam.mesh.isVisible).length};
    },
    beachRenderingAudit:()=>auditBeachRenderingConfiguration(),
+   setBeachDiagnosticLayers:(mode)=>setBeachDiagnosticLayers(mode),
    auditIslandGeometry:()=>auditIslandGeometry(),
    auditIslandGeometryForIsland:(islandIndex)=>auditIslandGeometryScoped(islandIndex),
    coastalSceneInventory:(limit=500)=>getCoastalSceneInventory(limit),
