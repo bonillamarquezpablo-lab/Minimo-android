@@ -75,6 +75,15 @@ for(const marker of ['BENCHMARK_MS=15000','PRESETS=[1.8,2.1,2.5,3.0,3.75]','CROP
 assert.ok(!lab.includes('localStorage'),'The quality lab must not persist settings by default.');
 assert.ok(builder.includes('legacy_fsr_guard = "if(" + "fsr1" + "Candidate){"') && builder.includes('html.replace(legacy_fsr_guard, "if(!fsr1Candidate)'), 'The obsolete FSR block must be guarded before scene construction.');
 assert.ok(gameSource.includes("antialias:activeGraphicsProfile!=='performance'"), 'Native engine antialiasing must remain enabled in Quality.');
+const treeShadowStart=gameSource.indexOf('function createTree(');
+const treeShadowEnd=gameSource.indexOf('function isSafeShrubGroundPoint',treeShadowStart);
+const treeShadowSource=gameSource.slice(treeShadowStart,treeShadowEnd);
+assert.ok(treeShadowStart>=0&&treeShadowEnd>treeShadowStart&&
+  gameSource.includes('casterFilter=null')&&
+  gameSource.includes("const candidates=typeof casterFilter==='function'?meshes.filter(casterFilter):meshes;")&&
+  treeShadowSource.includes('addModelShadow(root,isPerformanceMode?1:2,mesh=>mesh.material===trunkMat)')&&
+  !treeShadowSource.includes('addModelShadow(root,isPerformanceMode?1:2);'),
+  'Tree shadow casting must use the merged woody trunk/branch batches only; dense leaf cards must not create solid shoreline shadow bands.');
 assert.ok(builder.includes('class NordicWaterGpuPlugin extends B.MaterialPluginBase') &&
   builder.includes('CUSTOM_VERTEX_UPDATE_POSITION') && builder.includes('CUSTOM_VERTEX_UPDATE_NORMAL') &&
   builder.includes("ground.setVerticesData('norseWaterCoastalCap',waterCoastalCapStrength,false,1)"),
