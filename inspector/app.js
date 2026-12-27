@@ -2083,6 +2083,7 @@
       const phaseIndexForHeading=PHASES.findIndex(phase=>phase.id===activePhase);
       const comparison=selectedPhase?.comparison||{};
       const phaseComparison=comparison;
+      const hasVisibleChangeThreshold=Number(phaseComparison.pixelChangeThreshold)===12;
       const sandRegion=comparison?.sandRegion?.status==='measured'&&Number.isFinite(Number(comparison?.sandRegion?.changedPixelRatio))?comparison.sandRegion:null;
       const measuredZoneRatios=phaseRows.map(row=>row?.comparison?.changedPixelRatio).filter(value=>value!==null&&value!==undefined&&Number.isFinite(Number(value))).map(Number);
       const zoneAverage=selectedZone.averageChangedPixelRatio!==null&&selectedZone.averageChangedPixelRatio!==undefined
@@ -2094,9 +2095,13 @@
       setCompareText('compareCaptureState',availablePhases===phaseRows.length&&phaseRows.length>0?'Completa':availablePhases>0?'Parcial':'Pendiente');
       setCompareText('compareCaptureStateNote',availablePhases+' de '+phaseRows.length+' horas verificadas');
       setCompareText('compareOverallStatus',ready?'COMPARACIÓN DISPONIBLE':availablePhases?'EVIDENCIA PARCIAL':'ESPERANDO CAPTURAS');
-      setCompareText('compareChangedHeading','Imagen completa · cambio visible (Δ ≥ 12/255)');
+      setCompareText('compareChangedHeading',hasVisibleChangeThreshold
+        ?'Imagen completa · cambio visible (Δ ≥ 12/255)'
+        :'Imagen completa · diferencias de píxel (sin umbral)');
       setCompareText('compareSandHeading','Arena · diferencia dentro de la máscara mineral');
-      setCompareText('compareChangedRatio',phaseComparison.changedPixelRatio!==null&&phaseComparison.changedPixelRatio!==undefined?number(Number(phaseComparison.changedPixelRatio)*100,1)+'%':'—');
+      setCompareText('compareChangedRatio',phaseComparison.changedPixelRatio!==null&&phaseComparison.changedPixelRatio!==undefined
+        ?number(Number(phaseComparison.changedPixelRatio)*100,1)+'%'+(hasVisibleChangeThreshold?' · visible':' · sin umbral')
+        :'—');
       setCompareText('compareChangedPixels',phaseComparison.changedPixels!==null&&phaseComparison.changedPixels!==undefined?number(phaseComparison.changedPixels,0)+' de '+number(phaseComparison.totalPixels,0)+' píxeles':'Sin medición disponible');
       setCompareText('compareSandChangedRatio',sandRegion?number(Number(sandRegion.changedPixelRatio)*100,1)+'%':'Sin medición disponible');
       setCompareText('compareSandChangedPixels',sandRegion?number(sandRegion.changedPixels,0)+' de '+number(sandRegion.maskPixelCount,0)+' píxeles de la máscara':'Sin medición de arena');
@@ -2247,7 +2252,10 @@
     $('beforeTag').textContent='ANTES · '+(data?.builds?.before?.build||'versión anterior');
     $('afterTag').textContent='DESPUÉS · '+(data?.builds?.after?.build||'candidata');
     const comparison=data?.phases?.find(p=>p.id===activePhase)?.comparison;
-    $('phaseMeta').textContent=ready.length+' / 4 fases · '+(comparison?.changedPixelRatio!=null?number(comparison.changedPixelRatio*100,1)+'% con cambio visible':'comparación visual capturada');
+    const hasVisibleThreshold=Number(comparison?.pixelChangeThreshold)===12;
+    $('phaseMeta').textContent=ready.length+' / 4 fases · '+(comparison?.changedPixelRatio!=null
+      ?number(comparison.changedPixelRatio*100,1)+'% '+(hasVisibleThreshold?'con cambio visible':'con diferencias sin umbral')
+      :'comparación visual capturada');
     updateCompareOverlay();
   }
     function updateCompareOverlay(){
