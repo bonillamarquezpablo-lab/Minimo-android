@@ -56,6 +56,12 @@ assert.ok(build.includes("probe.position=v(land[0].x,.42,land[0].z+land[0].r*1.4
   'The synthetic offshore-hut probe must remain inside the test camera visibility radius after safe-ground relocation.');
 assert.ok(build.includes('thresholdMeters=.05'),
   'Cross-mesh seam tolerance must be fixed at 5 cm.');
+assert.ok(html.includes("material.zOffset=0;") &&
+ html.includes("material.zOffsetUnits=-1;") &&
+ html.includes("coastalSandDepthBiasUnits:-1") &&
+ html.includes("sandDepthBias:{") &&
+ html.includes("worldSpaceLiftMeters:0"),
+ "The render-visible sand must use a controlled raster depth bias against its coplanar heightfield without creating a physical shoreline step.");
 assert.ok(build.includes('auditCoastalMeshContinuity:(islandIndex=null)=>auditCoastalMeshContinuity(islandIndex)'),
   'The browser test API must expose the cross-mesh audit.');
 assert.ok(release.includes('VERSION_FILE = ROOT / "VERSION"') &&
