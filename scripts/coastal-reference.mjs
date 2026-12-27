@@ -790,7 +790,7 @@ async function main() {
     stepStartedAt = performance.now();
     const beachRenderingAudit = await page.evaluate(() => window.__ELSN_TEST__.beachRenderingAudit());
     manifest.beachRenderingAudit = beachRenderingAudit;
-    fs.writeFileSync(path.join(OUT, 'beach-rendering-audit.json'), JSON.stringify(beachRenderingAudit, null, 2) + '\\n');
+    fs.writeFileSync(path.join(OUT, 'beach-rendering-audit.json'), JSON.stringify(beachRenderingAudit, null, 2) + '\n');
     assert.equal(beachRenderingAudit?.available, true, 'La auditoría de arena debe inspeccionar la isla activa.');
     assert.equal(beachRenderingAudit?.stateTexture?.periodicU, true, 'La textura de humedad/espuma debe cerrar la costura angular U=0/1.');
     assert.equal(beachRenderingAudit?.stateTexture?.clampedV, true, 'La textura de humedad/espuma debe permanecer limitada en el eje radial.');
