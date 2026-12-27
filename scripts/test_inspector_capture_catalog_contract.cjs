@@ -72,4 +72,6 @@ assert.ok(html.includes('app.js?v=20261227.1') &&
           html.includes('pendiente de tu revisión visual'),
   'The deployed Inspector must expose the R01 review label and refresh its cached application script.');
 
+assert.ok(app.includes("item.review?.runId||item.runId") && app.includes("const runId=review?.runId||publishedData.captureRunId") && app.includes("else if(runId)automaticDetails.textContent+=' · LOTE #'") && app.includes("52049731641"), 'Unreviewed batches must retain their exact run ID in cards and details.');
+
 console.log('Inspector automatic latest-capture catalogue and sand-first gallery contract: PASS');
