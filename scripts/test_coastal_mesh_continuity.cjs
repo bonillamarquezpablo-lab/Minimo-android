@@ -40,8 +40,8 @@ assert.ok(!build.includes('const segments=coastColumns,rows=isPerformanceMode?13
  html.includes('const beachBandWidthMeters=Math.max(.1,island.r*(1.085-.755))') &&
  html.includes('const targetRadialStepMeters=isPerformanceMode ? .68 : (isTouchDevice ? .42 : .36)') &&
  html.includes('const indexSafeRows=Math.max(2,Math.floor(65535/cols))') &&
- html.includes('const rows=Math.min(31,indexSafeRows,Math.max(minimumRadialRows'),
- 'LivingCoastalSand must use one adaptive sub-metre radial spacing rule in both source and release, bounded to 31 rows and the 16-bit index limit.');
+ html.includes('const rows=Math.min(63,indexSafeRows,Math.max(minimumRadialRows'),
+ 'LivingCoastalSand must use one adaptive sub-metre radial spacing rule in both source and release, bounded to 63 rows and the 16-bit index limit.');
 assert.ok(html.includes('const BEACH_NORMAL_REBUILD_THRESHOLD_METERS=.0025') &&
  html.includes('function refreshLivingBeachNormals(layer)') &&
  html.includes('B.VertexData.ComputeNormals(layer.positions,layer.mesh.getIndices(),rebuiltNormals)') &&
