@@ -323,6 +323,7 @@
     if (uvs && uvs.length < vertexCount * 2) {
       throw new RangeError("Polar seam UVs do not cover the requested grid.");
     }
+    let maxPositionGapBeforeRepairMeters = 0;
     let maxPositionGapMeters = 0;
     let maxNormalDelta = 0;
     let maxNormalDeltaBefore = 0;
@@ -337,7 +338,7 @@
       const dy = Number(positions[last3 + 1]) - Number(positions[first3 + 1]);
       const dz = Number(positions[last3 + 2]) - Number(positions[first3 + 2]);
       const gap = Math.hypot(dx, dy, dz);
-      if (Number.isFinite(gap)) maxPositionGapMeters = Math.max(maxPositionGapMeters, gap);
+      if (Number.isFinite(gap)) maxPositionGapBeforeRepairMeters = Math.max(maxPositionGapBeforeRepairMeters, gap);
       else finitePositions = false;
 
       // Preserve U=1 on the sand-state texture: WRAP_ADDRESSMODE samples it as U=0.
@@ -378,6 +379,17 @@
         else finiteNormals = false;
       }
     }
+    for (let row = 0; row < rows; row++) {
+      const first3 = (row * cols) * 3;
+      const last3 = (row * cols + segments) * 3;
+      const gap = Math.hypot(
+        Number(positions[last3]) - Number(positions[first3]),
+        Number(positions[last3 + 1]) - Number(positions[first3 + 1]),
+        Number(positions[last3 + 2]) - Number(positions[first3 + 2])
+      );
+      if (Number.isFinite(gap)) maxPositionGapMeters = Math.max(maxPositionGapMeters, gap);
+      else finitePositions = false;
+    }
     for (let i = 0; i < vertexCount * 3; i++) {
       if (!Number.isFinite(Number(positions[i]))) { finitePositions = false; break; }
     }
@@ -389,6 +401,7 @@
     return {
       rows, segments, cols,
       maxPositionGapMeters,
+      maxPositionGapBeforeRepairMeters,
       maxNormalDeltaBefore,
       maxNormalDelta,
       positionsContinuous: finitePositions && maxPositionGapMeters <= 0.0001,
