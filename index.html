@@ -2535,14 +2535,17 @@ async function removeStrayDebugGeometry(targetScene){
   }
  }catch(shadowInitError){console.warn('Sombras dinámicas no disponibles; el juego continuará con iluminación directa:',shadowInitError);shadowGen=null;}
  const managedWorldShadowGroups=[];let managedActiveWorldShadowCount=0,managedShadowCullAt=0;
- function addModelShadow(root,maxCasters=(isUltraLowEndMobile||isGalaxyA12NachoPerformance)?1:(isConstrainedMobile?2:(isPerformanceMode?2:7))) {
+ function addModelShadow(root,maxCasters=(isUltraLowEndMobile||isGalaxyA12NachoPerformance)?1:(isConstrainedMobile?2:(isPerformanceMode?2:7)),casterFilter=null) {
   if(!root||!root.getChildMeshes)return;
   const meshes=root.getChildMeshes(false).filter(mesh=>mesh&&mesh.getTotalVertices&&mesh.getTotalVertices()>0);
   meshes.forEach(mesh=>{mesh.receiveShadows=true;});
   if(!shadowGen)return;
   // Las sombras permanecen completas en la zona jugable; las estructuras lejanas
   // salen del pase local y vuelven a entrar cuando el jugador se aproxima.
-  const casterMeshes=meshes.sort((a,b)=>(b.getTotalVertices()||0)-(a.getTotalVertices()||0)).slice(0,maxCasters);
+  // Dense opaque leaf cards were making an oversized, almost solid shadow band.
+  // Tree callers can restrict casting to woody batches; foliage still renders and receives shadows.
+  const candidates=typeof casterFilter==='function'?meshes.filter(casterFilter):meshes;
+  const casterMeshes=candidates.sort((a,b)=>(b.getTotalVertices()||0)-(a.getTotalVertices()||0)).slice(0,maxCasters);
   casterMeshes.forEach(mesh=>shadowGen.addShadowCaster(mesh));
   if(casterMeshes.length){managedWorldShadowGroups.push({root,meshes:casterMeshes,active:true});managedActiveWorldShadowCount+=casterMeshes.length;}
  }
@@ -5215,9 +5218,10 @@ void main(void){
   });
   mergeStaticDecorByMaterial(canopy,'NorseTreeCanopy');
   root.position=v(x,terrainSurfaceAt(x,z),z);root.rotation.y=baseYaw;root.scaling.setAll(scale);
-  // Trees are real shadow casters, not just shadow receivers; keep one caster in
-  // performance mode and two in full quality so the canopy silhouette survives on mobile.
-  addModelShadow(root,isPerformanceMode?1:2);
+  // Keep directional tree shadows grounded and narrow: the merged woody structure casts,
+  // while dense opaque leaf batches do not project a solid canopy band across the beach.
+  // Full foliage density is preserved and the leaves continue to receive nearby shadows.
+  addModelShadow(root,isPerformanceMode?1:2,mesh=>mesh.material===trunkMat);
   return {root,canopy,x,z,radius:.62*scale,hp:3,alive:true,hitFlash:0,falling:null,fallX:0,fallZ:0,species,baseYaw,windPhase:rand(0,Math.PI*2)};
  }
  function isSafeShrubGroundPoint(is,x,z){
