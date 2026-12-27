@@ -16,6 +16,10 @@ assert.ok(html.includes('polarSeams:{') &&
   html.includes("breaker:activeFoam?inspectPolarSeam") &&
   html.includes("wash:activeFoam?inspectPolarSeam"),
   'The runtime audit must expose independent seam measurements for every visible coastal mesh.');
+assert.ok(html.includes("normalRebuildThresholdMeters:.0025") &&
+  html.includes("thresholdMeters:Number(layer.normalRebuildThresholdMeters)||.0025") &&
+  !html.includes("thresholdMeters:BEACH_NORMAL_REBUILD_THRESHOLD_METERS"),
+  'The beach audit must read the dynamic-normal threshold from the active layer and never reference a local update-function constant.');
 assert.ok(html.includes('beachRenderingAudit:()=>auditBeachRenderingConfiguration()'));
 assert.ok(html.includes('periodicU:texture?.wrapU===B.Texture.WRAP_ADDRESSMODE'));
 assert.ok(html.includes('alphaTestAndBlend:material?.transparencyMode===B.Material.MATERIAL_ALPHATESTANDBLEND'));
