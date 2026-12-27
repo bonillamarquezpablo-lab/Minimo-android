@@ -130,7 +130,7 @@ async function captureZoneFrame(page, shot, phase, label) {
 }
 async function captureBeachLayerDiagnostics(page, shot, phase, label) {
   const full = await captureZoneFrame(page, shot, phase, label+'-diagnostic-full');
-  const modes = ['sand-only','no-shadow-receiver','no-shore-foundation','no-terrain','no-submerged-sand','no-water','no-foam','no-footprints','no-trails'];
+  const modes = ['sand-only','sand-no-cull','sand-alpha-blend','sand-legacy-material','no-shadow-receiver','no-shore-foundation','no-terrain','no-submerged-sand','no-water','no-foam','no-footprints','no-trails'];
   const payload = await withTimeout(page.evaluate(async ({ modes }) => {
     const api=window.__ELSN_TEST__;
     if(!api||typeof api.setBeachDiagnosticLayers!=='function'||typeof api.render!=='function'||typeof api.captureCanvas!=='function'){
@@ -152,6 +152,9 @@ async function captureBeachLayerDiagnostics(page, shot, phase, label) {
         if(!audit?.available)throw new Error('La auditoría de arena no está disponible en '+mode+'.');
         const hiddenByMode={
           'sand-only':['shadow','shore-foundation','terrain','submerged-sand','foam','footprints','trail','water'],
+          'sand-no-cull':['shadow','shore-foundation','terrain','submerged-sand','foam','footprints','trail','water'],
+          'sand-alpha-blend':['shadow','shore-foundation','terrain','submerged-sand','foam','footprints','trail','water'],
+          'sand-legacy-material':['shadow','shore-foundation','terrain','submerged-sand','foam','footprints','trail','water'],
           'no-shadow-receiver':['shadow'],
           'no-shore-foundation':['shore-foundation'],
           'no-terrain':['terrain'],
@@ -740,9 +743,11 @@ try {
   // The full image is captured first, then each rendering layer is hidden independently.
   // The helper always restores every layer before the normal A/B session continues.
   if(process.env.HRAFN_CAPTURE_BEACH_DIAGNOSTICS!=='0'){
-    const diagnosticShot=comparisonPlan.shots.find(shot=>shot.islandIndex===0&&shot.phaseId==='midnight');
+    // Diagnose the beach under noon sunlight so material alpha, face culling and
+    // shadow-layer differences remain visible instead of disappearing into night exposure.
+    const diagnosticShot=comparisonPlan.shots.find(shot=>shot.islandIndex===0&&shot.phaseId==='noon');
     if(diagnosticShot){
-      const diagnosticPhase=phases.find(phase=>phase.id==='midnight');
+      const diagnosticPhase=phases.find(phase=>phase.id==='noon');
       manifest.beachLayerDiagnostics=await captureBeachLayerDiagnostics(after.page,diagnosticShot,diagnosticPhase,'after');
       saveManifest();
       console.log('[HRAFN_BEACH_LAYER_DIAGNOSTICS] '+JSON.stringify(manifest.beachLayerDiagnostics.map(item=>({mode:item.mode,file:item.file,bytes:item.bytes}))));
