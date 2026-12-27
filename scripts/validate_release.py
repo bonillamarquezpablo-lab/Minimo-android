@@ -1458,6 +1458,19 @@ def main() -> None:
     if ("material.backFaceCulling=true;material.alpha=1;material.transparencyMode=B.Material.MATERIAL_ALPHATESTANDBLEND;" not in index_html
             or "shadowMaterial.backFaceCulling=true;" not in index_html):
         fail("La arena transparente y su receptor de sombras deben descartar caras traseras y filtrar píxeles alfa vacíos.")
+    beach_rendering_contract = (
+        "function auditBeachRenderingConfiguration()",
+        "beachRenderingAudit:()=>auditBeachRenderingConfiguration()",
+        "coastalStateTexture.wrapU=B.Texture.WRAP_ADDRESSMODE;",
+        "coastalStateTexture.wrapV=B.Texture.CLAMP_ADDRESSMODE;",
+        "material.backFaceCulling=true;material.alpha=1;material.transparencyMode=B.Material.MATERIAL_ALPHATESTANDBLEND;",
+        "shadowMaterial.backFaceCulling=true;",
+        "periodicU:texture?.wrapU===B.Texture.WRAP_ADDRESSMODE",
+        "alphaTestAndBlend:material?.transparencyMode===B.Material.MATERIAL_ALPHATESTANDBLEND",
+    )
+    missing_beach_rendering = [marker for marker in beach_rendering_contract if marker not in index_html]
+    if missing_beach_rendering:
+        fail("El sistema de arena no conserva la costura periódica, el alfa seguro o su auditoría runtime: " + ", ".join(repr(marker) for marker in missing_beach_rendering))
     if "inlandDistance<4.8" in index_html or "wetSandCol=" in index_html or "wetBlend=wetSand" in index_html:
         fail("La arena seca no puede contener un tinte húmedo ni una franja artificial.")
     if "NorseBeachState.createCoastalGrid" not in index_html or "state.stepCell(cell,coverage,elapsed,BEACH_STATE_DEFAULTS)" not in index_html:
