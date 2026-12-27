@@ -42,6 +42,65 @@
       "exitCode": 1,
       "error": "exit=1 signal=none",
       "finishedAt": "2026-12-27T17:11:41.240Z"
+    },
+    {
+      "name": "Inventario completo, identidades y cámaras desde el agua",
+      "script": "scripts/custom-scene-capture.mjs",
+      "startedAt": "2026-12-27T17:11:41.243Z",
+      "status": "skipped",
+      "durationMs": 0,
+      "exitCode": null,
+      "error": "Ejecución aislada: comparación A/B más aislamiento individual de las capas de costa; se omiten los diagnósticos generales.",
+      "finishedAt": "2026-12-27T17:11:41.243Z"
+    },
+    {
+      "name": "Capturas visuales y diagnóstico de fauna terrestre",
+      "script": "scripts/fauna-visual-capture.mjs",
+      "startedAt": "2026-12-27T17:11:41.243Z",
+      "status": "skipped",
+      "durationMs": 0,
+      "exitCode": null,
+      "error": "Ejecución aislada: comparación A/B más aislamiento individual de las capas de costa; se omiten los diagnósticos generales.",
+      "finishedAt": "2026-12-27T17:11:41.243Z"
+    },
+    {
+      "name": "Lámina e informe visual de fauna",
+      "script": "scripts/create_fauna_contact_sheet.py",
+      "startedAt": "2026-12-27T17:11:41.244Z",
+      "status": "skipped",
+      "durationMs": 0,
+      "exitCode": null,
+      "error": "Ejecución aislada: comparación A/B más aislamiento individual de las capas de costa; se omiten los diagnósticos generales.",
+      "finishedAt": "2026-12-27T17:11:41.244Z"
+    },
+    {
+      "name": "Informe visual unificado de estructuras",
+      "script": "scripts/create_scene_capture_contact_sheet.py",
+      "startedAt": "2026-12-27T17:11:41.244Z",
+      "status": "skipped",
+      "durationMs": 0,
+      "exitCode": null,
+      "error": "Ejecución aislada: comparación A/B más aislamiento individual de las capas de costa; se omiten los diagnósticos generales.",
+      "finishedAt": "2026-12-27T17:11:41.244Z"
+    },
+    {
+      "name": "Lámina de referencias costeras",
+      "script": "scripts/create_coastal_contact_sheet.py",
+      "startedAt": "2026-12-27T17:11:41.245Z",
+      "status": "failed",
+      "durationMs": 44,
+      "exitCode": 1,
+      "error": "exit=1 signal=none",
+      "finishedAt": "2026-12-27T17:11:41.289Z"
+    },
+    {
+      "name": "Comparación gráfica móvil S26 Ultra ANTES/DESPUÉS + FPS — cuatro fases horarias",
+      "script": "scripts/hrafn-before-after.mjs",
+      "startedAt": "2026-12-27T17:11:41.290Z",
+      "status": "running",
+      "durationMs": null,
+      "exitCode": null,
+      "error": null
     }
   ],
   "finishedAt": null
