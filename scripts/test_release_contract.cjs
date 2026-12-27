@@ -88,6 +88,11 @@ assert.ok(startupCoastWarmup.includes("if(!coastalReferenceMode)")&&
 assert.ok(buildSite.includes('html = html.replace(fauna_scene_marker, startup_coast_warmup_code + "\\n" + fauna_scene_marker, 1)'),
   "Initial coastal warm-up must be inserted before the complete scene/shader readiness barrier.");
 
+
+assert.ok(validator.includes("if(\"if(window.__elSinNombreBackgroundModelTasks&&!coastalReferenceMode&&window.__elSinNombreBackgroundModelTasks.fauna!=='ready-before-entry')\" not in index_html or") &&
+  validator.includes("faunaBackgroundLoad:window.__elSinNombreBackgroundModelTasks&&window.__elSinNombreBackgroundModelTasks.fauna||'not-started'"),
+  "The release validator must require the coastref guard and the real deferred-fauna state in the packaged HTML.");
+
 assert.ok(buildSite.includes("fauna_ready_guard_marker = \"\"\" if(window.__elSinNombreBackgroundModelTasks&&!coastalReferenceMode){") &&
   buildSite.includes("fauna_ready_guard_replacement = \"\"\" if(window.__elSinNombreBackgroundModelTasks&&!coastalReferenceMode&&window.__elSinNombreBackgroundModelTasks.fauna!=='ready-before-entry'){"),
   "The release transform must preserve coastref fauna isolation while guarding the normal game's ready-before-entry roster.");
