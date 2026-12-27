@@ -167,7 +167,8 @@ async function publishComparisonPreviews(manifest){
           const bytes=fs.readFileSync(imagePath);
           if(bytes.length<512||bytes.subarray(0,8).toString('hex')!=='89504e470d0a1a0a')throw new Error('La captura no es un PNG válido: '+filename+' ('+bytes.length+' bytes).');
           const width=bytes.readUInt32BE(16),height=bytes.readUInt32BE(20);
-          const expectedWidth=Number(row[kind]?.width),expectedHeight=Number(row[kind]?.height);
+          const dimensionSource=kind==='difference'?row.before:row[kind];
+          const expectedWidth=Number(dimensionSource?.width),expectedHeight=Number(dimensionSource?.height);
           if(!Number.isInteger(width)||!Number.isInteger(height)||width!==expectedWidth||height!==expectedHeight) {
             throw new Error('La resolución PNG publicada no coincide con la captura original: '+filename+' ('+width+'×'+height+' frente a '+expectedWidth+'×'+expectedHeight+').');
           }
