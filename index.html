@@ -3428,6 +3428,9 @@ function waterSurfaceNormalAt(x,z,t=oceanTime,step=.25,fadeRadius=WATER_DETAIL_R
     foam.retreatResidue[col]=Math.min(.98,foam.retreatResidue[col]*retreatFade+residueDeposit);
     foam.lastShoreline[col]=shoreline;
     if(!Number.isFinite(foam.foamCenter[col]))foam.foamCenter[col]=shoreline-.10;
+    // Keep the entire moving foam ribbon inside the current shoreline corridor.
+    // This also pulls stale centres landward when the tide advances.
+    foam.foamCenter[col]=Math.max(shoreline-.35,Math.min(shoreline-.10,foam.foamCenter[col]));
     const foamWaveX=island.x+cs*shoreline,foamWaveZ=island.z+sn*shoreline;
     const foamBreakerPhase=(foamWaveX+foamWaveZ*.62)*.052+oceanTime*1.28;
     const foamAngularStep=.052*shoreline*(-sn+.62*cs)*(Math.PI*2/segments);
