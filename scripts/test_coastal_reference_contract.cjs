@@ -231,6 +231,14 @@ assert.ok(builder.includes('water_gpu_required_markers') && builder.includes('cl
 assert.match(captureRunner, /waterGpu\?\.materialReady/);
 assert.match(captureRunner, /dynamicPositionUploads/);
 
+
+assert.ok(captureRunner.includes("if (agreement?.requested === 100)") &&
+  captureRunner.includes("assert.equal(boot.waterGpu?.mode, 'gpu-vertex-displacement')") &&
+  captureRunner.includes("assert.equal(boot.waterGpu?.materialReady, true)") &&
+  captureRunner.includes("assert.equal(boot.waterGpu?.analyticGameplaySampler, 'waterHeight')") &&
+  captureRunner.includes("CPU readback is intentionally inactive for the production GPU vertex-displacement path."),
+  "The coastal reference must retain the 100-sample CPU check for legacy mesh updates and validate the GPU shader path when CPU vertex uploads are intentionally disabled.");
+
 assert.ok(captureRunner.includes("sharedDirectionalLightEnabled: !!a.sunLight?.isEnabled()") &&
   captureRunner.includes("moonDiscVisible: !!a.moonDisc && a.moonDisc.isEnabled() && a.moonDisc.visibility > 0.5") &&
   captureRunner.includes("directLightIntensity: Number(a.sunLight?.intensity) || 0"),
