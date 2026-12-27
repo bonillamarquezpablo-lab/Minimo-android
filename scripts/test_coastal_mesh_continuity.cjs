@@ -8,6 +8,11 @@ const html=fs.readFileSync('index.html','utf8');
 const deploy=fs.readFileSync('.github/workflows/deploy-pages.yml','utf8');
 const validate=fs.readFileSync('.github/workflows/validate-pr.yml','utf8');
 
+assert.ok(fs.readFileSync('scripts/nordic/beach-state.js','utf8').includes('function closePolarMeshSeam(options)'),
+  'The common polar seam repair utility must remain in the project-owned beach-state module.');
+assert.ok(html.includes('NorseBeachState.closePolarMeshSeam({positions,normals,colors,rows,segments,cols})') &&
+  html.includes('shadowMaterial.backFaceCulling=true;'),
+  'The rendered beach must average its duplicated seam normals and use one-sided shadow reception.');
 assert.ok(html.includes('coastalStateTexture.wrapU=B.Texture.WRAP_ADDRESSMODE;') &&
   html.includes('coastalStateTexture.wrapV=B.Texture.CLAMP_ADDRESSMODE;'),
   'The polar wetness/foam texture must repeat around U=0/1 and remain clamped radially.');
