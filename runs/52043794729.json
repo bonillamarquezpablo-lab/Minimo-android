@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "startedAt": "2026-12-27T02:23:42.907Z",
+  "level": "deep",
+  "visualCapturesSkipped": false,
+  "phases": [
+    {
+      "name": "Arranque del juego y modelo vikingo real",
+      "script": "scripts/player-startup-smoke.mjs",
+      "startedAt": "2026-12-27T02:23:42.908Z",
+      "status": "skipped",
+      "durationMs": 0,
+      "exitCode": null,
+      "error": "Ejecución aislada: solo A/B costero y su informe; se omiten los diagnósticos generales.",
+      "finishedAt": "2026-12-27T02:23:42.908Z"
+    }
+  ],
+  "finishedAt": null
+}
