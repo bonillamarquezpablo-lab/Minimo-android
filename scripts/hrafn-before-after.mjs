@@ -139,7 +139,10 @@ async function captureBeachLayerDiagnostics(page, shot, phase, label) {
         if(typeof dataUrl!=='string'||!dataUrl.startsWith('data:image/png;base64,')){
           throw new Error('La capa '+mode+' no produjo una captura PNG válida.');
         }
-        results.push({mode,state,dataUrl,audit:api.beachRenderingAudit?.()||null});
+        let audit=null,auditError=null;
+        try{audit=api.beachRenderingAudit?.()||null;}
+        catch(error){auditError=String(error?.message||error);}
+        results.push({mode,state,dataUrl,audit,auditError});
       }
     }finally{
       api.setBeachDiagnosticLayers('restore');
@@ -164,7 +167,7 @@ async function captureBeachLayerDiagnostics(page, shot, phase, label) {
     fs.writeFileSync(target,bytes);
     diagnostics.push({mode:entry.mode,file:relative.replaceAll(path.sep,'/'),bytes:bytes.length,
       width:bytes.readUInt32BE(16),height:bytes.readUInt32BE(20),visibleLayers:entry.state?.layers||[],
-      beachAudit:entry.audit||null});
+      beachAudit:entry.audit||null,auditError:entry.auditError||null});
   }
   return diagnostics;
 }
