@@ -3528,29 +3528,45 @@ function waterSurfaceNormalAt(x,z,t=oceanTime,step=.25,fadeRadius=WATER_DETAIL_R
    foam._norseUpdateColumn=col;
    if(col<=segments){foamWorkComplete=false;continue;}
    foam._norseUpdateColumn=0;
-   // Re-close the duplicated angular seam after every water/shore update.
-
+   // Close the duplicate 0/360-degree column on every moving shoreline mesh before GPU upload.
+  // This is a geometry invariant, not a visual patch: all visible layers share the same seam.
+  for(let row=0;row<rows;row++){
+   const first=row*cols,last=first+segments,first3=first*3,last3=last*3,first4=first*4,last4=last*4;
+   for(let axis=0;axis<3;axis++){
+    positions[last3+axis]=positions[first3+axis];
+    waveBodyPositions[last3+axis]=waveBodyPositions[first3+axis];
+   }
+   for(let channel=0;channel<4;channel++){
+    colors[last4+channel]=colors[first4+channel];
+    waveBodyColors[last4+channel]=waveBodyColors[first4+channel];
+   }
+   foamPattern[last]=foamPattern[first];
+   foamAlphaMask[last]=foamAlphaMask[first];
+  }
   for(let row=0;row<washRows;row++){
-   const first=row*cols,last=first+segments,first3=first*3,last3=last*3,first2=first*2,last2=last*2,first4=first*4,last4=last*4;
+   const first=row*cols,last=first+segments,first3=first*3,last3=last*3,first4=first*4,last4=last*4;
    for(let axis=0;axis<3;axis++)washPositions[last3+axis]=washPositions[first3+axis];
-   
    for(let channel=0;channel<4;channel++)washColors[last4+channel]=washColors[first4+channel];
    washPattern[last]=washPattern[first];
+   washLeadingCellular[last]=washLeadingCellular[first];
+   washTrailingProfile[last]=washTrailingProfile[first];
+   washFilmCoverage[last]=washFilmCoverage[first];
    if(washDiagnosticDepths)washDiagnosticDepths[last]=washDiagnosticDepths[first];
   }
-   waveBodyMesh.updateVerticesData(B.VertexBuffer.PositionKind,waveBodyPositions,false,false);
-    waveBodyMesh.updateVerticesData(B.VertexBuffer.ColorKind,waveBodyColors,false,false);
-    // Refresh crest normals periodically so lighting follows the moving breaker profile.
-    foam.waveBodyNormalRefreshCounter++;
-    if(foam.waveBodyNormalRefreshCounter>=(isTouchDevice?4:2)){
-     foam.waveBodyNormalRefreshCounter=0;
-     B.VertexData.ComputeNormals(waveBodyPositions,waveBodyIndices,waveBodyNormals);
-     waveBodyMesh.updateVerticesData(B.VertexBuffer.NormalKind,waveBodyNormals,false,false);
-    }
-    foam.mesh.updateVerticesData(B.VertexBuffer.PositionKind,positions,false,false);
-   foam.mesh.updateVerticesData(B.VertexBuffer.ColorKind,colors,false,false);
-   washMesh.updateVerticesData(B.VertexBuffer.PositionKind,washPositions,false,false);
-   washMesh.updateVerticesData(B.VertexBuffer.ColorKind,washColors,false,false);
+  waveBodyMesh.updateVerticesData(B.VertexBuffer.PositionKind,waveBodyPositions,false,false);
+  waveBodyMesh.updateVerticesData(B.VertexBuffer.ColorKind,waveBodyColors,false,false);
+  // Refresh breaker normals on the existing throttled cadence, then re-average the seam.
+  foam.waveBodyNormalRefreshCounter++;
+  if(foam.waveBodyNormalRefreshCounter>=(isTouchDevice?4:2)){
+   foam.waveBodyNormalRefreshCounter=0;
+   B.VertexData.ComputeNormals(waveBodyPositions,waveBodyIndices,waveBodyNormals);
+   window.NorseBeachState.closePolarMeshSeam({positions:waveBodyPositions,normals:waveBodyNormals,colors:waveBodyColors,uvs:waveBodyUvs,rows:waveBodyRows,segments,cols,copyUV:true});
+   waveBodyMesh.updateVerticesData(B.VertexBuffer.NormalKind,waveBodyNormals,false,false);
+  }
+  foam.mesh.updateVerticesData(B.VertexBuffer.PositionKind,positions,false,false);
+  foam.mesh.updateVerticesData(B.VertexBuffer.ColorKind,colors,false,false);
+  washMesh.updateVerticesData(B.VertexBuffer.PositionKind,washPositions,false,false);
+  washMesh.updateVerticesData(B.VertexBuffer.ColorKind,washColors,false,false);
   }
   tidalFoamLastUpdateMs=performance.now()-foamWorkStarted;
   tidalFoamMaxUpdateMs=Math.max(tidalFoamMaxUpdateMs,tidalFoamLastUpdateMs);
@@ -4083,7 +4099,7 @@ void main(void){
   material.setVector3('cameraPos',scene.activeCamera&&scene.activeCamera.position?scene.activeCamera.position:v(0,6,0));material.setVector3('beachLightDir',sun&&sun.direction?sun.direction.scale(-1):v(-.36,.90,.25));
   material.backFaceCulling=true;material.alpha=1;material.transparencyMode=B.Material.MATERIAL_ALPHATESTANDBLEND;material.disableDepthWrite=false;
   mesh.material=material;mesh.isPickable=false;mesh.receiveShadows=false;mesh.castShadows=false;mesh.hasVertexAlpha=true;
-  mesh.metadata=Object.assign({},mesh.metadata||{},{livingBeachSurface:true,islandIndex:index,wetnessSimulation:true,coastalStateMap:true,shaderFoamLace:true,polarSeamNormalsSmoothed:true,polarSeamMaxPositionGap,polarSeamMaxNormalDelta});
+  mesh.metadata=Object.assign({},mesh.metadata||{},{livingBeachSurface:true,islandIndex:index,wetnessSimulation:true,coastalStateMap:true,shaderFoamLace:true,polarSeamNormalsSmoothed:true,polarSeamMaxPositionGap,polarSeamMaxPositionGapBeforeRepair:polarSeam.maxPositionGapBeforeRepairMeters,polarSeamMaxNormalDelta});
   // Visual acceptance gate: verify real sun shadows over the live wet/dry beach surface.
   // ShaderMaterial is intentionally custom and does not inherit Babylon's light/shadow
   // includes. Add one native shadow-only receiver over the active coast mesh so trees,
@@ -4680,7 +4696,7 @@ void main(void){
   }
   washMesh.material=washMaterial;washMesh.isPickable=false;washMesh.receiveShadows=false;washMesh.castShadows=false;
   washMesh.hasVertexAlpha=true;washMesh.renderingGroupId=0;
-  tidalFoamMeshes.push({mesh,positions,foamUvs,colors,foamPattern,foamAlphaMask,lastShoreline,retreatResidue,backwashVelocity,foamCenter,angleValues,angleCos,angleSin,island,centerX:island.x,centerZ:island.z,index,segments,rows,cols,radialOffsets,terrainProfileCenters,terrainProfile,waveBodyMesh,waveBodyPositions,waveBodyNormals,waveBodyColors,waveBodyUvs,waveBodyIndices,waveBodyNormalRefreshCounter:0,foamNormalRefreshCounter:0,waveBodyOffsets,waveBodyRows,waveBodyCrestProfile,waveBodyShoulderProfile,waveBodySteepFaceProfile,waveBodyEdgeProfile,waveBodyTerrainSamples,waveBodyWaterSamples,washMesh,washPositions,washUvs,washColors,washPattern,washLeadingCellular,washTrailingProfile,washFilmCoverage,washLipProfile,washFractions,washRows,washDiagnosticDepths});
+  tidalFoamMeshes.push({mesh,positions,foamUvs,colors,foamPattern,foamAlphaMask,lastShoreline,retreatResidue,backwashVelocity,foamCenter,angleValues,angleCos,angleSin,island,centerX:island.x,centerZ:island.z,index,segments,rows,cols,radialOffsets,terrainProfileCenters,terrainProfile,waveBodyMesh,waveBodyPositions,waveBodyNormals,waveBodyColors,waveBodyUvs,waveBodyIndices,waveBodyNormalRefreshCounter:0,waveBodyOffsets,waveBodyRows,waveBodyCrestProfile,waveBodyShoulderProfile,waveBodySteepFaceProfile,waveBodyEdgeProfile,waveBodyTerrainSamples,waveBodyWaterSamples,washMesh,washPositions,washUvs,washColors,washPattern,washLeadingCellular,washTrailingProfile,washFilmCoverage,washLipProfile,washFractions,washRows,washDiagnosticDepths});
  }
  let activeTidalFoamIslandIndex=-2;
  function syncActiveTidalFoamIsland(){
