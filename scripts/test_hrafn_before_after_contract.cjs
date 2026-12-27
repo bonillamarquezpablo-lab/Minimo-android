@@ -142,6 +142,11 @@ assert.ok(capture.includes("async function captureBeachLayerDiagnostics(page, sh
   capture.includes("api.setBeachDiagnosticLayers('restore')") &&
   capture.includes("manifest.beachLayerDiagnostics=await captureBeachLayerDiagnostics"),
   'The candidate A/B must capture reversible layer-isolation PNGs and restore every mesh after each diagnosis.');
+assert.ok(game.includes("maxRadialRows:63") &&
+  game.includes("radialStepMeters:Number(layer.radialStepMeters)||null") &&
+  game.includes("dynamicNormals:{") &&
+  game.includes("depthBiasUnits:Number(shadowMaterial?.zOffsetUnits)||0"),
+  'The A/B manifest source must expose the 63-row index-safe mesh budget, actual radial spacing, dynamic-normal cost and shadow receiver depth bias.');
 assert.ok(capture.includes("captureVisualProfileMode,") &&
   capture.includes("captureVisualProfileMode==='high-depth'") &&
   capture.includes("scope:'native-game-renderer'"),
