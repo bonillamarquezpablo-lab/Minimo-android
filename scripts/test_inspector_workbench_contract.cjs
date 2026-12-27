@@ -2,6 +2,9 @@
 const fs=require("node:fs");
 const assert=require("node:assert/strict");
 const html=fs.readFileSync("inspector/index.html","utf8");
+const gameHtml=fs.readFileSync("index.html","utf8");
+assert.ok(gameHtml.includes('href="./inspector/" aria-label="Abrir el Centro de Inspección dentro de la aplicación"'),"The game home screen must open the Inspector in the same installed-app window.");
+assert.ok(!gameHtml.includes('href="./inspector/" target="_blank"'),"The in-app Inspector entry must not open a separate browser tab.");
 const js=fs.readFileSync("inspector/unified-workbench.js","utf8");
 const css=fs.readFileSync("inspector/unified-workbench.css","utf8");
 const live=fs.readFileSync("inspector/phase1-live.js","utf8");
