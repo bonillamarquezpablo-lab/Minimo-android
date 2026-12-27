@@ -181,7 +181,8 @@ assert.ok(html.includes("material.zOffset=0;") &&
 assert.ok(html.includes("dynamicNormals:{") &&
  html.includes("refreshes:Number(layer.normalRefreshCount)||0") &&
  html.includes("lastRefreshMs:Number(layer.normalRefreshLastMs)||0") &&
- html.includes("thresholdMeters:BEACH_NORMAL_REBUILD_THRESHOLD_METERS") &&
+ html.includes("normalRebuildThresholdMeters:.0025") &&
+ html.includes("thresholdMeters:Number(layer.normalRebuildThresholdMeters)||.0025") &&
  html.includes("radialStepMeters:Number(layer.radialStepMeters)||null") &&
  html.includes("depthBiasUnits:Number(shadowMaterial?.zOffsetUnits)||0") &&
  html.includes("worldSpaceLiftMeters:0"),
