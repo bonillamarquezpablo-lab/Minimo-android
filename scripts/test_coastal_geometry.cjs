@@ -5,6 +5,11 @@ const html=fs.readFileSync('index.html','utf8');
 const runner=fs.readFileSync('scripts/coastal-reference.mjs','utf8');
 const workflow=fs.readFileSync('.github/workflows/coastal-reference.yml','utf8');
 assert.ok(html.includes('function auditBeachRenderingConfiguration()'));
+assert.ok(html.includes('polarSeams:{') &&
+  html.includes("foam:activeFoam?inspectPolarSeam") &&
+  html.includes("breaker:activeFoam?inspectPolarSeam") &&
+  html.includes("wash:activeFoam?inspectPolarSeam"),
+  'The runtime audit must expose independent seam measurements for every visible coastal mesh.');
 assert.ok(html.includes('beachRenderingAudit:()=>auditBeachRenderingConfiguration()'));
 assert.ok(html.includes('periodicU:texture?.wrapU===B.Texture.WRAP_ADDRESSMODE'));
 assert.ok(html.includes('alphaTestAndBlend:material?.transparencyMode===B.Material.MATERIAL_ALPHATESTANDBLEND'));
