@@ -1239,7 +1239,7 @@
         '<span class="capture-recent-card-copy"><strong>Isla '+String(group.index+1).padStart(2,'0')+'</strong><small>'+esc(item.view)+'</small><small class="capture-island-source">'+esc(summary||'Vista guardada')+'</small>'+
         (item.sameRuntimeCameraReplay?'<small class="capture-island-camera-mode">MISMA CÁMARA A/B · COMPARACIÓN DIRECTA</small>':
           (item.source==='ENLAZADA'||item.source==='ARCHIVO'?'<small class="capture-island-camera-mode is-archive">REFERENCIA DEL ARCHIVO HISTÓRICO</small>':''))+
-        (item.review?'<small class="capture-island-review" title="'+esc(item.review.title||item.review.label||'')+'">'+esc(item.review.label||('REV '+item.review.id))+'</small>':'')+(item.runId||item.review?.runId?'<small class="capture-island-run">LOTE #'+esc(item.runId||item.review.runId)+'</small>':'')+
+        (item.review?'<small class="capture-island-review" title="'+esc(item.review.title||item.review.label||'')+'">'+esc(item.review.label||('REV '+item.review.id))+'</small>':'')+(item.runId||item.review?.runId?'<small class="capture-island-run">LOTE #'+esc(item.review?.runId||item.runId)+'</small>':'')+
         '<small class="capture-island-version">v'+esc(beforeBuild)+' → v'+esc(afterBuild)+'</small></span>'+
       '</button>';
     }).join('');
@@ -2018,11 +2018,13 @@
       automaticStatus.textContent=zones.length+' vistas guardadas · '+verifiedPairs+' parejas verificadas';
       if(automaticDetails)automaticDetails.textContent=detailText;
     }
-    if(automaticDetails&&publishedReady&&publishedData.captureReview?.id){
+    if(automaticDetails&&publishedReady){
       const review=publishedData.captureReview;
-      automaticDetails.textContent+=' · REV '+review.id+' · '+(review.title||'Revisión visual')+
+      const runId=review?.runId||publishedData.captureRunId;
+      if(review?.id)automaticDetails.textContent+=' · REV '+review.id+' · '+(review.title||'Revisión visual')+
         ' · LOTE #'+(review.runId||publishedData.captureRunId||'—')+
         ' · '+(review.status||'pendiente de revisión visual');
+      else if(runId)automaticDetails.textContent+=' · LOTE #'+runId+' · '+(String(runId)==='52049731641'?'27/12/2026 · Ajuste de profundidad y sombras':'Revisión visual pendiente');
     }
     if(!zones.length)renderIslandGallery(data);
     const persistence=data?.previewPersistence||manifest?.capturePersistence;
