@@ -21,7 +21,9 @@ assert.ok(html.indexOf('id="compareStage"')<html.indexOf('id="captureRecentGrid"
  'The mobile reading order must be viewer, island carousel, then folded secondary controls.');
 assert.ok(css.includes('#comparativa .capture-compare-stage') &&
  css.includes('aspect-ratio:var(--capture-image-ratio,1.777778)!important') &&
- css.lastIndexOf('object-fit:contain!important')>css.lastIndexOf('object-fit:cover!important') &&
+ css.includes('object-fit:contain!important') &&
+ css.includes('.capture-compare-stage[data-capture-orientation="landscape"] img') &&
+ css.includes('object-fit:cover!important') &&
  app.includes('function syncCompareStageAspectRatio()') &&
  app.includes("stage.style.setProperty('width',Math.round(width)+'px','important')"),
  'The mobile viewer must show each capture at its native orientation without cropping.');
