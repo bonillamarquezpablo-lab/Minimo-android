@@ -135,3 +135,21 @@ assert.ok(sideRailStart>=0&&sideRailEnd>sideRailStart,"The comparison must have 
 for(const controlId of ["compareDownloadMenu","compareSideBySide","compareFullscreen","compareRange","compareZoneTrigger","capturePhaseTitle"])
   assert.ok(html.indexOf('id="'+controlId+'"')>sideRailStart&&html.indexOf('id="'+controlId+'"')<sideRailEnd,"The right-hand rail must contain "+controlId+".");
 assert.ok(html.indexOf('id="compareStage"')<html.indexOf('id="captureRecentViews"'),"The island photo carousel must follow the comparison viewer in document order.");
+
+assert.ok(!Object.prototype.hasOwnProperty.call(pwaManifest,"handle_links"),
+  "Do not depend on the unsupported handle_links manifest proposal for Android WebAPK routing.");
+const appLaunch = fs.readFileSync("inspector/app-launch.js","utf8");
+assert.ok(html.includes('id="inspectorOpenApp"') && html.includes('src="app-launch.js?v=1"'),
+  "The Inspector must expose its Android app handoff control and load the dedicated launcher.");
+assert.ok(appLaunch.includes('matchMedia("(display-mode: standalone)")') &&
+  appLaunch.includes('matchMedia("(display-mode: fullscreen)")') &&
+  appLaunch.includes('navigator.standalone === true'),
+  "The handoff control must stay hidden when the Inspector is already running as an installed app.");
+assert.ok(appLaunch.includes("intent://") &&
+  appLaunch.includes("android.intent.action.VIEW") &&
+  appLaunch.includes("android.intent.category.BROWSABLE") &&
+  appLaunch.includes("S.browser_fallback_url="),
+  "The handoff must ask Android to resolve the Inspector's same-scope HTTPS URL, with a safe browser fallback.");
+assert.ok(appLaunch.includes("/Android/i.test(navigator.userAgent || \"\")"),
+  "The app handoff control must only appear on Android browsers.");
+console.log("Android installed-app handoff contract: PASS");

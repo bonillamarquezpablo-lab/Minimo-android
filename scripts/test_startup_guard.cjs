@@ -349,3 +349,8 @@ assert.match(sw,/contentType\.includes\("text\/html"\)/);
   'Los módulos ligeros precargados deben servirse desde SHELL_CACHE, no solo figurar en la lista de instalación.');
 
 console.log('OK: protagonist + initial-island NPC + scene/shaders block entry; complete fauna loads after worldReady without blocking campaign entry.');
+
+assert.ok(sw.includes('"./icon-192.png"') && sw.includes('"./icon-512.png"') &&
+  sw.includes('url.pathname.endsWith("/icon-192.png")') &&
+  sw.includes('url.pathname.endsWith("/icon-512.png")'),
+  "Both Android PWA icons must be precached and served from SHELL_CACHE for offline WebAPK updates.");

@@ -8642,7 +8642,7 @@ function getWorldPhaseTimingSnapshot(){
             + ", ".join(missing_music)
         )
 
-    for name in ("sw.js", "manifest.webmanifest", "guest-manifest.webmanifest", "invitado-manifest.webmanifest", "guest-file-manifest.webmanifest", "icon.svg", "ASSET-LICENSES.md"):
+    for name in ("sw.js", "manifest.webmanifest", "guest-manifest.webmanifest", "invitado-manifest.webmanifest", "guest-file-manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png", "ASSET-LICENSES.md"):
         source = ROOT / name
         if not source.exists():
             raise SystemExit(f"Falta el archivo de despliegue: {name}")

@@ -14,6 +14,12 @@ const deployWorkflow=fs.readFileSync('.github/workflows/deploy-pages.yml','utf8'
 const startupSmoke=fs.readFileSync('scripts/player-startup-smoke.mjs','utf8');
 
 const expectedVersion=fs.readFileSync('VERSION','utf8').trim();
+
+assert.ok(buildSite.includes('"icon-192.png"') && buildSite.includes('"icon-512.png"'),
+  "The production site builder must copy both PWA PNG icons into dist.");
+assert.ok(validator.includes('"icon-192.png"') && validator.includes('"icon-512.png"'),
+  "The release validator must require both PWA PNG icons in the packaged site.");
+
 assert.ok(buildSite.includes("window.getGamePerformanceSnapshot=(options={})=>{") &&
   buildSite.includes("preWorldMaintenanceTimings:typeof getFrameMaintenanceTimingSnapshot") &&
   buildSite.includes("worldPhaseTimings:typeof getWorldPhaseTimingSnapshot") &&

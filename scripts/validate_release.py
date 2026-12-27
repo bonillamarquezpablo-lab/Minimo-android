@@ -142,6 +142,8 @@ REQUIRED_FILES = (
     "scripts/npc-dialogue.css",
     *MANIFESTS,
     "icon.svg",
+    "icon-192.png",
+    "icon-512.png",
     "assets/asset-manifest.json",
     "assets/cover/1797294211002.jpg",
     "assets/environmentSpecular.env",
