@@ -135,6 +135,11 @@ assert.ok(capture.includes("captureVisualProfileMode,") &&
   capture.includes("captureVisualProfileMode==='high-depth'") &&
   capture.includes("scope:'native-game-renderer'"),
   'The manifest must record whether the A/B used each build native renderer or the optional high-depth inspection profile.');
+assert.ok(capture.includes("const profileKeys=[") &&
+  capture.includes("JSON.stringify(profileSignature(beforeVisual))===JSON.stringify(profileSignature(afterVisual))") &&
+  capture.includes("const nativeProfileValid=captureVisualProfileMode!=='native'") &&
+  capture.includes("beforeVisual?.shadows==='runtime-native'"),
+  'A/B validation must accept matching native profiles and matching opt-in high-depth profiles without forcing SSAO/CSM in native mode.');
 assert.ok(report.includes("pixel_change_threshold = 12") &&
   report.includes("rawChangedPixelRatio") &&
   report.includes("pixelChangeThreshold"),
