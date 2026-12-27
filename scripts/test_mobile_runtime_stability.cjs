@@ -431,8 +431,12 @@ assert.ok(builder.includes('wildlife_update_marker = "function updateWildlife(dt
   builder.includes('_wildlifeNextDecisionAt') && builder.includes('_wildlifeVelocityX'),
   'Wildlife pathfinding/collision decisions must be throttled while root motion remains frame-integrated.');
 assert.ok(builder.includes('rows=isPerformanceMode?10:(isTouchDevice?32:48)') &&
-  builder.includes('rows=isPerformanceMode?13:(isTouchDevice?32:48)'),
-  'Quality coast meshes must avoid the fourfold radial oversampling previously applied to touch devices.');
+  !builder.includes('const segments=coastColumns,rows=isPerformanceMode?13:(isTouchDevice?32:48),cols=segments+1;') &&
+  source.includes('const beachBandWidthMeters=Math.max(.1,island.r*(1.085-.755))') &&
+  source.includes('const targetRadialStepMeters=isPerformanceMode ? .68 : (isTouchDevice ? .42 : .36)') &&
+  source.includes('const indexSafeRows=Math.max(2,Math.floor(65535/cols))') &&
+  source.includes('const rows=Math.min(31,indexSafeRows,Math.max(minimumRadialRows'),
+  'Quality coast meshes must use adaptive sub-metre beach tessellation, bounded by the 16-bit index limit, without fourfold touch-device oversampling.');
 
 
 assert.ok(!source.includes('worldColliders.push({'), 'Structures must not bypass the live spatial-hash collider registrar.');
