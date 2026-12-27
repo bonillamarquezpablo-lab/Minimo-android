@@ -1232,7 +1232,7 @@
       return '<button class="capture-recent-card capture-island-card'+(selected?' is-selected':'')+'" type="button" data-recent-zone="'+esc(item.zoneId)+'" data-recent-phase="'+esc(item.phaseId)+'" data-island-index="'+group.index+'" aria-pressed="'+String(selected)+'" aria-label="Abrir Isla '+(group.index+1)+', '+esc(item.view)+'">'+
         '<span class="capture-recent-image"><img src="'+esc(item.after)+'" alt="Miniatura de Isla '+(group.index+1)+' · '+esc(item.view)+'" loading="lazy" decoding="async"><span>DESPUÉS · v'+esc(afterBuild)+'</span></span>'+
         '<span class="capture-recent-card-copy"><strong>Isla '+String(group.index+1).padStart(2,'0')+'</strong><small>'+esc(item.view)+'</small><small class="capture-island-source">'+esc(summary||'Vista guardada')+'</small>'+
-        (item.review?'<small class="capture-island-review" title="'+esc(item.review.title||item.review.label||'')+'">'+esc(item.review.label||('REV '+item.review.id))+'</small><small class="capture-island-run">LOTE #'+esc(item.runId||item.review.runId||'—')+' · '+(item.review.cameraMatching==='same-runtime-camera-replay'?'MISMA CÁMARA A/B':'CÁMARA DE REFERENCIA')+'</small>':'')+
+        (item.review?'<small class="capture-island-review" title="'+esc(item.review.title||item.review.label||'')+'">'+esc(item.review.label||('REV '+item.review.id))+'</small>':'')+(item.runId||item.review?.runId?'<small class="capture-island-run">LOTE #'+esc(item.runId||item.review.runId)+'</small>':'')+
         '<small class="capture-island-version">v'+esc(beforeBuild)+' → v'+esc(afterBuild)+'</small></span>'+
       '</button>';
     }).join('');
@@ -2057,11 +2057,10 @@
       renderIslandGallery(data);
       const island=Number.isInteger(selectedZone.islandIndex)?' · Isla '+(selectedZone.islandIndex+1):'';
       const selectedReview=selectedZone.captureReview||null;
-      const reviewMeta=selectedReview?.id
-        ?' · REV '+selectedReview.id+' · '+(selectedReview.title||'Revisión visual')+
-          ' · LOTE #'+(selectedReview.runId||selectedZone.captureRunId||'—')+
-          ' · '+(selectedReview.cameraPolicy||'Cámaras A/B verificadas')
-        :'';
+      const selectedRunId=selectedZone.captureRunId||selectedReview?.runId||'';
+      const reviewMeta=(selectedReview?.id?' · REV '+selectedReview.id+' · '+(selectedReview.title||'Revisión visual'):'')+
+        (selectedRunId?' · LOTE #'+selectedRunId:'')+
+        (selectedRunId==='52049731641'?' · 27/12/2026 · Ajuste de profundidad y sombras':'');
       $('compareZoneMeta').textContent=(selectedZone.label||selectedZone.id)+island+reviewMeta+' · hora registrada y cámara comprobada frente a la solicitud';
       const phaseRows=selectedZone.phases||selectedPreviews?.phases||[];
       const usablePhase=row=>!!(row?.before?.cameraVerified&&row?.after?.cameraVerified&&
