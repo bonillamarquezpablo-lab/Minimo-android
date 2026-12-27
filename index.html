@@ -4703,7 +4703,7 @@ void main(void){
   }
   washMesh.material=washMaterial;washMesh.isPickable=false;washMesh.receiveShadows=false;washMesh.castShadows=false;
   washMesh.hasVertexAlpha=true;washMesh.renderingGroupId=0;
-  tidalFoamMeshes.push({mesh,positions,foamUvs,colors,foamPattern,foamAlphaMask,lastShoreline,retreatResidue,backwashVelocity,foamCenter,angleValues,angleCos,angleSin,island,centerX:island.x,centerZ:island.z,index,segments,rows,cols,radialOffsets,terrainProfileCenters,terrainProfile,waveBodyMesh,waveBodyPositions,waveBodyNormals,waveBodyColors,waveBodyUvs,waveBodyIndices,waveBodyNormalRefreshCounter:0,waveBodyOffsets,waveBodyRows,waveBodyCrestProfile,waveBodyShoulderProfile,waveBodySteepFaceProfile,waveBodyEdgeProfile,waveBodyTerrainSamples,waveBodyWaterSamples,washMesh,washPositions,washUvs,washColors,washPattern,washLeadingCellular,washTrailingProfile,washFilmCoverage,washLipProfile,washFractions,washRows,washDiagnosticDepths});
+  tidalFoamMeshes.push({mesh,positions,foamUvs,colors,foamPattern,foamAlphaMask,foamNormals:normals,lastShoreline,retreatResidue,backwashVelocity,foamCenter,angleValues,angleCos,angleSin,island,centerX:island.x,centerZ:island.z,index,segments,rows,cols,radialOffsets,terrainProfileCenters,terrainProfile,waveBodyMesh,waveBodyPositions,waveBodyNormals,waveBodyColors,waveBodyUvs,waveBodyIndices,waveBodyNormalRefreshCounter:0,waveBodyOffsets,waveBodyRows,waveBodyCrestProfile,waveBodyShoulderProfile,waveBodySteepFaceProfile,waveBodyEdgeProfile,waveBodyTerrainSamples,waveBodyWaterSamples,washMesh,washPositions,washUvs,washColors,washPattern,washNormals,washLeadingCellular,washTrailingProfile,washFilmCoverage,washLipProfile,washFractions,washRows,washDiagnosticDepths});
  }
  let activeTidalFoamIslandIndex=-2;
  function syncActiveTidalFoamIsland(){
@@ -15113,6 +15113,20 @@ function update(dt){
    const p95=samples.length?samples[Math.min(samples.length-1,Math.ceil(samples.length*.95)-1)]:null;
    const vertices=Number(layer.mesh?.getTotalVertices?.())||0;
    const indices=Number(layer.mesh?.getTotalIndices?.())||0;
+   const activeFoam=tidalFoamMeshes.find(item=>item.index===index)||null;
+   const inspectPolarSeam=(positions,normals,rowCount,segmentCount,columnCount)=>{
+    if(!positions||!normals||!Number.isInteger(rowCount)||!Number.isInteger(segmentCount)||columnCount!==segmentCount+1)return {available:false};
+    let positionGap=0,normalDelta=0,finite=true;
+    for(let row=0;row<rowCount;row++){
+     const first=(row*columnCount)*3,last=(row*columnCount+segmentCount)*3;
+     const gap=Math.hypot(positions[last]-positions[first],positions[last+1]-positions[first+1],positions[last+2]-positions[first+2]);
+     const delta=Math.hypot(normals[last]-normals[first],normals[last+1]-normals[first+1],normals[last+2]-normals[first+2]);
+     if(Number.isFinite(gap))positionGap=Math.max(positionGap,gap);else finite=false;
+     if(Number.isFinite(delta))normalDelta=Math.max(normalDelta,delta);else finite=false;
+    }
+    return {available:true,rows:rowCount,segments:segmentCount,maxPositionGapMeters:positionGap,maxNormalDelta:normalDelta,finite,
+     positionsContinuous:finite&&positionGap<=.0001,normalsContinuous:finite&&normalDelta<=.00001};
+   };
    const finitePositions=layer.positions&&typeof layer.positions.every==='function'
     ?layer.positions.every(Number.isFinite):false;
    const normals=layer.mesh?.getVerticesData?.(B.VertexBuffer.NormalKind)||[];
@@ -15150,6 +15164,12 @@ function update(dt){
      shadowOnly:shadowMaterial?.shadowOnly===true,
      backFaceCulling:shadowMaterial?.backFaceCulling===true,
      shadowLevel:shadowMaterial?.shadowLevel??null
+    },
+    polarSeams:{
+     beach:inspectPolarSeam(layer.positions,normals,layer.rows,layer.segments,layer.cols),
+     foam:activeFoam?inspectPolarSeam(activeFoam.positions,activeFoam.foamNormals,activeFoam.rows,activeFoam.segments,activeFoam.cols):{available:false},
+     breaker:activeFoam?inspectPolarSeam(activeFoam.waveBodyPositions,activeFoam.waveBodyNormals,activeFoam.waveBodyRows,activeFoam.segments,activeFoam.cols):{available:false},
+     wash:activeFoam?inspectPolarSeam(activeFoam.washPositions,activeFoam.washNormals,activeFoam.washRows,activeFoam.segments,activeFoam.cols):{available:false}
     },
     performance:{
      workBudgetMs:BEACH_WORK_BUDGET_MS,cellBudgetMs:BEACH_CELL_BUDGET_MS,
