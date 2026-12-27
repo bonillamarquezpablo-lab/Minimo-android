@@ -120,6 +120,89 @@ async function captureZoneFrame(page, shot, phase, label) {
     width:dimensions.width,height:dimensions.height,renderPaused:prepared.renderPaused,
     cameraReadback:prepared.cameraReadback,cameraVerified:prepared.cameraVerified,clockState:prepared.clockState};
 }
+async function enableInspectionVisualQuality(page,label) {
+  return withTimeout(page.evaluate(() => {
+    const atmosphere=window.__ELSN_ATMOSPHERE;
+    const B=atmosphere?.B||window.BABYLON;
+    if(!atmosphere||!B||!atmosphere.scene||!atmosphere.camera||!atmosphere.sunLight) {
+      throw new Error('No se puede activar el perfil visual: faltan la escena, cámara o luz solar del runtime.');
+    }
+    let ssao=atmosphere.ssaoPipeline||null;
+    let ssaoMode=ssao?'existing':null;
+    const ssaoRatio=.65;
+    if(!ssao) {
+      if(B.SSAO2RenderingPipeline) {
+        ssao=new B.SSAO2RenderingPipeline('InspectorCaptureSSAO2',atmosphere.scene,ssaoRatio,[atmosphere.camera]);
+        ssaoMode='SSAO2';
+      } else if(B.SSAORenderingPipeline) {
+        ssao=new B.SSAORenderingPipeline('InspectorCaptureSSAO',atmosphere.scene,{ssaoRatio,combineRatio:1.0},[atmosphere.camera]);
+        ssaoMode='SSAO';
+      } else {
+        throw new Error('Este renderizador no ofrece SSAO para evaluar la profundidad.');
+      }
+      atmosphere.ssaoPipeline=ssao;
+    }
+
+    const previous=typeof atmosphere.getShadowGenerator==='function'?atmosphere.getShadowGenerator():null;
+    if(!previous||typeof atmosphere.setShadowGenerator!=='function'||!B.CascadedShadowGenerator) {
+      throw new Error('No está disponible el generador de sombras en cascada para la inspección.');
+    }
+    const previousMap=typeof previous.getShadowMap==='function'?previous.getShadowMap():null;
+    const casters=Array.isArray(previousMap?.renderList)?previousMap.renderList.slice():[];
+    if(!casters.length) throw new Error('El mapa de sombras original no contiene objetos para transferir.');
+    let cascaded=null;
+    try {
+      cascaded=new B.CascadedShadowGenerator(2048,atmosphere.sunLight);
+      cascaded.numCascades=2;
+      cascaded.lambda=.72;
+      cascaded.cascadeBlendPercentage=.075;
+      cascaded.stabilizeCascades=true;
+      cascaded.shadowMaxZ=Math.min(240,atmosphere.camera.maxZ||240);
+      cascaded.bias=.00035;
+      cascaded.normalBias=.014;
+      cascaded.darkness=.27;
+      cascaded.usePercentageCloserFiltering=true;
+      cascaded.filteringQuality=B.ShadowGenerator?.QUALITY_HIGH??0;
+      let transferred=0;
+      for(const mesh of casters) {
+        if(mesh&&!(typeof mesh.isDisposed==='function'&&mesh.isDisposed())) {
+          cascaded.addShadowCaster(mesh,false);
+          transferred++;
+        }
+      }
+      const map=typeof cascaded.getShadowMap==='function'?cascaded.getShadowMap():null;
+      if(!map||transferred===0) throw new Error('No se pudo crear un mapa de sombras con objetos válidos.');
+      // The inspector freezes the scene and renders one explicit frame per image.
+      // Refresh every frame so each solar phase gets shadows from its own sun angle.
+      map.refreshRate=1;
+      atmosphere.setShadowGenerator(cascaded);
+      atmosphere.shadowMode='csm';
+      atmosphere.isVisualInspectionMode=true;
+      try{previous.dispose();}catch(_){}
+      const state=typeof atmosphere.getState==='function'?atmosphere.getState():{};
+      if(state.ssao!==true||state.shadowMode!=='csm') {
+        throw new Error('El perfil visual no quedó activo: '+JSON.stringify(state));
+      }
+      return {
+        version:1,
+        scope:'temporary-inspector-browser-only',
+        appliedTo:'baseline-and-candidate',
+        ssao:true,
+        ssaoMode,
+        ssaoRatio,
+        shadows:'cascaded',
+        shadowMapSize:2048,
+        shadowCascades:2,
+        shadowMapRefreshRate:map.refreshRate,
+        transferredShadowCasters:transferred,
+        productionMobileSettingsChanged:false
+      };
+    } catch(error) {
+      try{cascaded?.dispose();}catch(_){}
+      throw error;
+    }
+  }),90000,label+' high-depth inspection profile');
+}
 async function buildComparisonShots(page) {
   const runtime = await page.evaluate(() => {
     const api=window.__ELSN_TEST__;
@@ -227,7 +310,7 @@ const manifest = {
   builds: {},
   phases: [],
   warnings: [
-    'Pixel differences identify changes; edge energy is an auxiliary sharpness indicator, not a subjective quality verdict.',
+    'Pixel differences identify changes; edge energy is an auxiliary sharpness indicator, not a subjective quality verdict.',\n    'Both builds receive the same temporary high-depth capture profile: SSAO and 2-cascade 2048 px shadows; production mobile rendering is untouched.',
     'Performance values use S26 Ultra capability emulation on SwiftShader; they are not physical Adreno measurements.',
     'Both versions use the same deterministic random seed, menu flow, scene-readiness gate and frozen clock.'
   ]
@@ -437,7 +520,7 @@ async function bootGame(label, url) {
     }
     return trace.samples;
   });
-  const performance = await sampleGraphicsPerformance(page, label, startupHeapTrace);
+  const inspectionVisualProfile = await enableInspectionVisualQuality(page,label);\n  const performance = await sampleGraphicsPerformance(page, label, startupHeapTrace);
   manifest.builds[label] = {
     url,
     build: readiness.build,
@@ -446,7 +529,7 @@ async function bootGame(label, url) {
     worldReady: readiness.worldReady,
     gameRunning: readiness.gameRunning,
     readiness: readiness.readiness,
-    initialClock: readiness.clock,
+    initialClock: readiness.clock,\n    captureVisualProfile: inspectionVisualProfile,
     pageErrors: errors,
     consoleErrors
   };
@@ -528,6 +611,14 @@ try {
   }
   if(beforeRevision===afterRevision){
     throw new Error('Comparación rechazada: ANTES y DESPUÉS apuntan al mismo commit '+afterRevision+'.');
+  }
+  const beforeVisual=manifest.builds.before.captureVisualProfile;
+  const afterVisual=manifest.builds.after.captureVisualProfile;
+  if(!beforeVisual?.ssao||!afterVisual?.ssao||
+     beforeVisual.shadows!=='cascaded'||afterVisual.shadows!=='cascaded'||
+     beforeVisual.shadowMapSize!==afterVisual.shadowMapSize||
+     beforeVisual.shadowCascades!==afterVisual.shadowCascades) {
+    throw new Error('Comparación rechazada: ANTES y DESPUÉS no comparten el mismo perfil de inspección de profundidad y sombras.');
   }
   manifest.builds.before.revision=beforeRevision;
   manifest.builds.after.revision=afterRevision;
