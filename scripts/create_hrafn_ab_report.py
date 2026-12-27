@@ -48,9 +48,9 @@ report_lines = [
     "- Renderer: " + str(manifest.get("renderer", "not recorded")),
     "- Perfil visual de captura: " + json.dumps(manifest.get("builds", {}).get("after", {}).get("captureVisualProfile", {}), ensure_ascii=False),
     "",
-    "ANTES y DESPUÉS usan la misma cámara, zona, semilla, perfil temporal de SSAO y sombras en cascada, y hora en ambos builds. Los originales PNG completos se conservan en before/ y after/.",
+    "ANTES y DESPUÉS usan la misma cámara, zona, semilla y hora. Cada build conserva su propio renderizador nativo salvo que se solicite explícitamente el perfil high-depth. El porcentaje de cambio visible ignora variaciones por píxel inferiores a 12/255; el porcentaje sin umbral se conserva en los datos brutos.",
     "",
-    "| Zona | Isla | Horas comparadas | Diferencia media de píxeles | Vista |",
+    "| Zona | Isla | Horas comparadas | Píxeles con cambio visible (Δ ≥ 12/255) | Vista |",
     "|---|---:|---:|---:|---|"
 ]
 
@@ -86,7 +86,11 @@ for zone in zones:
         enhanced = ImageEnhance.Contrast(difference).enhance(3.0)
         histogram = difference.convert("L").histogram()
         total_pixels = before.width * before.height
-        changed_pixels = sum(histogram[1:])
+        pixel_change_threshold = 12
+        raw_changed_pixels = sum(histogram[1:])
+        raw_changed_ratio = raw_changed_pixels / max(1, total_pixels)
+        # Ignore tiny per-pixel shifts when reporting visible changes; keep the raw ratio for audit.
+        changed_pixels = sum(histogram[pixel_change_threshold:])
         changed_ratio = changed_pixels / max(1, total_pixels)
         mean_rgb_delta = sum(ImageStat.Stat(difference).mean) / 3
         before_edge = ImageStat.Stat(before.convert("L").filter(ImageFilter.FIND_EDGES)).mean[0]
@@ -98,7 +102,10 @@ for zone in zones:
             "height": before.height,
             "changedPixels": changed_pixels,
             "totalPixels": total_pixels,
+            "pixelChangeThreshold": pixel_change_threshold,
             "changedPixelRatio": round(changed_ratio, 6),
+            "rawChangedPixels": raw_changed_pixels,
+            "rawChangedPixelRatio": round(raw_changed_ratio, 6),
             "meanAbsoluteRgbDelta": round(mean_rgb_delta, 4),
             "beforeEdgeEnergy": round(before_edge, 4),
             "afterEdgeEnergy": round(after_edge, 4),
