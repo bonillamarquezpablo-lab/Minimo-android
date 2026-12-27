@@ -171,6 +171,14 @@ assert.ok(html.includes("coastalDynamicNormalRefreshes") &&
  html.includes("coastalDynamicNormalRefreshMaxMs") &&
  html.includes("coastalMeshRadialStepMeters"),
  "The active beach mesh must expose its radial tessellation and dynamic-normal costs to the Inspector.");
+assert.ok(html.includes("dynamicNormals:{") &&
+ html.includes("refreshes:Number(layer.normalRefreshCount)||0") &&
+ html.includes("lastRefreshMs:Number(layer.normalRefreshLastMs)||0") &&
+ html.includes("thresholdMeters:BEACH_NORMAL_REBUILD_THRESHOLD_METERS") &&
+ html.includes("radialStepMeters:Number(layer.radialStepMeters)||null") &&
+ html.includes("depthBiasUnits:Number(shadowMaterial?.zOffsetUnits)||0") &&
+ html.includes("worldSpaceLiftMeters:0"),
+ "Inspector audit must expose adaptive mesh spacing, live normal-refresh cost and shadow receiver depth bias.");
 assert.match(html,/addModelShadow\(root,isPerformanceMode\?1:2\);/,"Tree canopies must cast real world shadows with a bounded caster budget on mobile.");
 assert.match(html,/mesh\.receiveShadows=false;mesh\.castShadows=false;mesh\.hasVertexAlpha=true/,"The auxiliary wet-sand layer must not introduce hard shadow bands.");
 assert.match(html,/washMaterial\.bumpTexture=M\.water\.bumpTexture\|\|albedoNormalWater/,"The moving sheet must use animated ocean normals.");
