@@ -1467,6 +1467,9 @@ def main() -> None:
         "shadowMaterial.backFaceCulling=true;",
         "periodicU:texture?.wrapU===B.Texture.WRAP_ADDRESSMODE",
         "alphaTestAndBlend:material?.transparencyMode===B.Material.MATERIAL_ALPHATESTANDBLEND",
+        "polarSeamNormalsSmoothed:true",
+        "normals[first]=normals[last]=nx",
+        "normalsContinuous:maxSeamNormalDelta<=.00001",
     )
     missing_beach_rendering = [marker for marker in beach_rendering_contract if marker not in index_html]
     if missing_beach_rendering:
