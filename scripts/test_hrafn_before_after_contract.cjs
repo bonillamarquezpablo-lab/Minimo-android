@@ -155,6 +155,13 @@ assert.ok(capture.includes("sand-no-cull") && capture.includes("sand-alpha-blend
 assert.ok(capture.includes("visibleLayers:entry.state?.layers||[]") && capture.includes("beachAudit:entry.audit||null"),
   "Every isolated frame must retain mesh visibility, enabled state, material readiness, bounds and depth-bias evidence.");
 
+
+assert.ok(capture.includes("const materialReady=audit.meshState?.materialReady;") &&
+  capture.includes("const sandMeshReady=!sandIsActive||(audit.meshState?.visible===true&&audit.meshState?.enabled===true)") &&
+  capture.includes("await new Promise(resolve=>requestAnimationFrame(()=>resolve()))") &&
+  capture.includes("if(!ready)throw new Error('La malla/material de arena no quedó listo en '+mode"),
+  "Material-variant screenshots must wait for the real sand mesh to be enabled and its Babylon effect to compile before reading the canvas.");
+
 assert.ok(game.includes("maxRadialRows:63") &&
   game.includes("radialStepMeters:Number(layer.radialStepMeters)||null") &&
   game.includes("dynamicNormals:{") &&
