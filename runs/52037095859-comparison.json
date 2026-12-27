@@ -1,0 +1,315 @@
+{
+  "schema": 1,
+  "runId": "52037095859",
+  "generatedAt": "2026-12-27T01:32:18.536Z",
+  "review": null,
+  "sourceOriginalRunId": null,
+  "capturePlan": {
+    "scope": "capture-batch",
+    "selectedIslands": [
+      1
+    ],
+    "selectedProfiles": [
+      "coastline-light-depth-shadows"
+    ],
+    "referenceRunId": null,
+    "cameraMatching": "same-runtime-camera-replay",
+    "framesPerBuild": 4
+  },
+  "captureVisualProfile": {
+    "version": 1,
+    "scope": "temporary-inspector-browser-only",
+    "appliedTo": "baseline-and-candidate",
+    "ssao": true,
+    "ssaoMode": "SSAO2",
+    "ssaoRatio": 0.65,
+    "shadows": "cascaded",
+    "shadowMapSize": 2048,
+    "shadowCascades": 2,
+    "shadowMapRefreshRate": 1,
+    "transferredShadowCasters": 207,
+    "productionMobileSettingsChanged": false
+  },
+  "builds": {
+    "before": {
+      "build": "0.6.404",
+      "revision": "13f6c10e96021fdc3ea4e2d7f68190252c5f072a"
+    },
+    "after": {
+      "build": "0.6.409",
+      "revision": "492b46e758b4d0c9b15ba732ea4255e73a05bb3c"
+    }
+  },
+  "phases": [
+    {
+      "id": "dawn",
+      "hour": 6,
+      "capturedZones": 1
+    },
+    {
+      "id": "noon",
+      "hour": 12,
+      "capturedZones": 1
+    },
+    {
+      "id": "dusk",
+      "hour": 18,
+      "capturedZones": 1
+    },
+    {
+      "id": "midnight",
+      "hour": 0,
+      "capturedZones": 1
+    }
+  ],
+  "zones": [
+    {
+      "id": "inspeccion-isla-01",
+      "label": "Isla 1 — construcciones detectadas — costa desde mar abierto",
+      "islandIndex": 0,
+      "sourceOriginalRunId": null,
+      "sourceOriginalZoneId": "inspeccion-isla-01",
+      "cameraProfile": null,
+      "cameraAngleDegrees": null,
+      "phases": [
+        {
+          "id": "dawn",
+          "hour": 6,
+          "before": {
+            "cameraVerified": true,
+            "width": 1440,
+            "height": 3120,
+            "referenceCameraVerified": false
+          },
+          "after": {
+            "cameraVerified": true,
+            "width": 1440,
+            "height": 3120,
+            "referenceCameraVerified": false
+          },
+          "referenceCamera": {
+            "x": 64.488,
+            "y": 26,
+            "z": 64.488,
+            "targetX": 43.275,
+            "targetY": 3.2,
+            "targetZ": 43.275
+          },
+          "comparison": {
+            "width": 1440,
+            "height": 3120,
+            "changedPixels": 4040476,
+            "totalPixels": 4492800,
+            "changedPixelRatio": 0.899322,
+            "meanAbsoluteRgbDelta": 7.6036,
+            "beforeEdgeEnergy": 7.9855,
+            "afterEdgeEnergy": 8.0379,
+            "edgeEnergyDeltaPct": 0.66
+          }
+        },
+        {
+          "id": "noon",
+          "hour": 12,
+          "before": {
+            "cameraVerified": true,
+            "width": 1440,
+            "height": 3120,
+            "referenceCameraVerified": false
+          },
+          "after": {
+            "cameraVerified": true,
+            "width": 1440,
+            "height": 3120,
+            "referenceCameraVerified": false
+          },
+          "referenceCamera": {
+            "x": 64.488,
+            "y": 26,
+            "z": 64.488,
+            "targetX": 43.275,
+            "targetY": 3.2,
+            "targetZ": 43.275
+          },
+          "comparison": {
+            "width": 1440,
+            "height": 3120,
+            "changedPixels": 4154077,
+            "totalPixels": 4492800,
+            "changedPixelRatio": 0.924608,
+            "meanAbsoluteRgbDelta": 16.0505,
+            "beforeEdgeEnergy": 14.7858,
+            "afterEdgeEnergy": 15.0917,
+            "edgeEnergyDeltaPct": 2.07
+          }
+        },
+        {
+          "id": "dusk",
+          "hour": 18,
+          "before": {
+            "cameraVerified": true,
+            "width": 1440,
+            "height": 3120,
+            "referenceCameraVerified": false
+          },
+          "after": {
+            "cameraVerified": true,
+            "width": 1440,
+            "height": 3120,
+            "referenceCameraVerified": false
+          },
+          "referenceCamera": {
+            "x": 64.488,
+            "y": 26,
+            "z": 64.488,
+            "targetX": 43.275,
+            "targetY": 3.2,
+            "targetZ": 43.275
+          },
+          "comparison": {
+            "width": 1440,
+            "height": 3120,
+            "changedPixels": 4032691,
+            "totalPixels": 4492800,
+            "changedPixelRatio": 0.89759,
+            "meanAbsoluteRgbDelta": 7.7256,
+            "beforeEdgeEnergy": 8.2315,
+            "afterEdgeEnergy": 8.2534,
+            "edgeEnergyDeltaPct": 0.27
+          }
+        },
+        {
+          "id": "midnight",
+          "hour": 0,
+          "before": {
+            "cameraVerified": true,
+            "width": 1440,
+            "height": 3120,
+            "referenceCameraVerified": false
+          },
+          "after": {
+            "cameraVerified": true,
+            "width": 1440,
+            "height": 3120,
+            "referenceCameraVerified": false
+          },
+          "referenceCamera": {
+            "x": 64.488,
+            "y": 26,
+            "z": 64.488,
+            "targetX": 43.275,
+            "targetY": 3.2,
+            "targetZ": 43.275
+          },
+          "comparison": {
+            "width": 1440,
+            "height": 3120,
+            "changedPixels": 3936368,
+            "totalPixels": 4492800,
+            "changedPixelRatio": 0.87615,
+            "meanAbsoluteRgbDelta": 6.0611,
+            "beforeEdgeEnergy": 5.7317,
+            "afterEdgeEnergy": 5.8088,
+            "edgeEnergyDeltaPct": 1.35
+          }
+        }
+      ]
+    }
+  ],
+  "previews": {
+    "inspeccion-isla-01": {
+      "label": "Isla 1 — construcciones detectadas — costa desde mar abierto",
+      "islandIndex": 0,
+      "before": {
+        "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52037095859/previews/inspeccion-isla-01/dawn-before.png",
+        "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52037095859/previews/inspeccion-isla-01/noon-before.png",
+        "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52037095859/previews/inspeccion-isla-01/dusk-before.png",
+        "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52037095859/previews/inspeccion-isla-01/midnight-before.png"
+      },
+      "after": {
+        "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52037095859/previews/inspeccion-isla-01/dawn-after.png",
+        "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52037095859/previews/inspeccion-isla-01/noon-after.png",
+        "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52037095859/previews/inspeccion-isla-01/dusk-after.png",
+        "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52037095859/previews/inspeccion-isla-01/midnight-after.png"
+      },
+      "difference": {
+        "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52037095859/previews/inspeccion-isla-01/dawn-difference.png",
+        "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52037095859/previews/inspeccion-isla-01/noon-difference.png",
+        "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52037095859/previews/inspeccion-isla-01/dusk-difference.png",
+        "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52037095859/previews/inspeccion-isla-01/midnight-difference.png"
+      },
+      "phases": [
+        {
+          "id": "dawn",
+          "hour": 6,
+          "comparison": {
+            "width": 1440,
+            "height": 3120,
+            "changedPixels": 4040476,
+            "totalPixels": 4492800,
+            "changedPixelRatio": 0.899322,
+            "meanAbsoluteRgbDelta": 7.6036,
+            "beforeEdgeEnergy": 7.9855,
+            "afterEdgeEnergy": 8.0379,
+            "edgeEnergyDeltaPct": 0.66
+          }
+        },
+        {
+          "id": "noon",
+          "hour": 12,
+          "comparison": {
+            "width": 1440,
+            "height": 3120,
+            "changedPixels": 4154077,
+            "totalPixels": 4492800,
+            "changedPixelRatio": 0.924608,
+            "meanAbsoluteRgbDelta": 16.0505,
+            "beforeEdgeEnergy": 14.7858,
+            "afterEdgeEnergy": 15.0917,
+            "edgeEnergyDeltaPct": 2.07
+          }
+        },
+        {
+          "id": "dusk",
+          "hour": 18,
+          "comparison": {
+            "width": 1440,
+            "height": 3120,
+            "changedPixels": 4032691,
+            "totalPixels": 4492800,
+            "changedPixelRatio": 0.89759,
+            "meanAbsoluteRgbDelta": 7.7256,
+            "beforeEdgeEnergy": 8.2315,
+            "afterEdgeEnergy": 8.2534,
+            "edgeEnergyDeltaPct": 0.27
+          }
+        },
+        {
+          "id": "midnight",
+          "hour": 0,
+          "comparison": {
+            "width": 1440,
+            "height": 3120,
+            "changedPixels": 3936368,
+            "totalPixels": 4492800,
+            "changedPixelRatio": 0.87615,
+            "meanAbsoluteRgbDelta": 6.0611,
+            "beforeEdgeEnergy": 5.7317,
+            "afterEdgeEnergy": 5.8088,
+            "edgeEnergyDeltaPct": 1.35
+          }
+        }
+      ]
+    }
+  },
+  "previewPersistence": {
+    "status": "published",
+    "completeness": "complete",
+    "complete": true,
+    "zones": 1,
+    "assets": 12,
+    "historyUrl": "https://github.com/bonillamarquezpablo-lab/Minimo-android/tree/inspector-status/runs/52037095859/previews",
+    "publishedAt": "2026-12-27T01:32:18.534Z",
+    "assetMode": "lossless-full-resolution-png-per-zone-per-hour",
+    "error": null
+  }
+}
