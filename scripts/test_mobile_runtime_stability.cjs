@@ -435,7 +435,7 @@ assert.ok(builder.includes('rows=isPerformanceMode?10:(isTouchDevice?32:48)') &&
   source.includes('const beachBandWidthMeters=Math.max(.1,island.r*(1.085-.755))') &&
   source.includes('const targetRadialStepMeters=isPerformanceMode ? .68 : (isTouchDevice ? .42 : .36)') &&
   source.includes('const indexSafeRows=Math.max(2,Math.floor(65535/cols))') &&
-  source.includes('const rows=Math.min(31,indexSafeRows,Math.max(minimumRadialRows'),
+  source.includes('const rows=Math.min(63,indexSafeRows,Math.max(minimumRadialRows'),
   'Quality coast meshes must use adaptive sub-metre beach tessellation, bounded by the 16-bit index limit, without fourfold touch-device oversampling.');
 
 
