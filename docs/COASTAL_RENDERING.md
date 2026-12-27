@@ -57,6 +57,10 @@ No aumentar el contraste del grano hasta convertirlo en ruido, ni elevar la inte
 
 La altura de la arena visible se obtiene de `livingBeachSurfaceAt(island,index,x,z)`, que consulta la altura del terreno y su deformación. No sustituir esta referencia por una segunda elevación calculada desde otra malla ni aplicar el desplazamiento del fondo dos veces.
 
+La malla de playa debe seguir la resolución del heightfield y no limitarse a una malla radial demasiado gruesa. El ancho radial visible es `island.r * (1.085 - 0.755)`; el paso de filas se limita a 0,36 m en escritorio, 0,42 m en táctil y 0,68 m en modo Rendimiento, con un máximo de 31 filas y comprobación del límite de 65.535 vértices. Este equilibrio reduce las pequeñas intersecciones entre la malla de arena y el terreno sin crear índices de 32 bits en los móviles.
+
+La deformación dinámica modifica los vértices de la playa. Las normales deben actualizarse después de un desplazamiento acumulado significativo (actualmente 2,5 mm), no quedarse congeladas desde la creación de la malla ni recalcularse en todos los fotogramas. El refresco vuelve a calcular las normales, repara la costura polar y registra el número de actualizaciones y su coste. Así el sombreado refleja el relieve actual sin cargar el bucle de renderizado con un cálculo completo por fotograma.
+
 La auditoría entre superficies comprueba las tres uniones:
 
 - `IslandHeightfield ↔ LivingCoastalSand`
@@ -74,6 +78,7 @@ Reglas:
 - Mantener un único receptor adicional para la isla activa.
 - El receptor no debe proyectar sombras ni crear colisiones.
 - El material receptor debe ser de una sola cara (`backFaceCulling = true`).
+- El receptor comparte la geometría de arena y usa `zOffsetUnits` como sesgo de profundidad; no elevar toda la malla unos milímetros en el mundo.
 - El receptor y su material deben liberarse cuando se reconstruya o retire la capa.
 - No añadir otro generador de sombras por cada trozo de arena.
 - No activar SSAO o cascaded-shadow overrides del Inspector para las capturas normales; el modo normal A/B debe conservar el renderizador real de cada versión. El modo `high-depth` queda reservado para diagnóstico explícito.
@@ -103,8 +108,9 @@ window.__ELSN_TEST__.beachRenderingAudit()
 
 El resultado incluye:
 
-- Dimensiones y número de triángulos de la arena.
+- Dimensiones, filas radiales, paso de malla y número de triángulos de la arena.
 - Finiteza de posiciones y normales.
+- Número, P95 de tiempo y coste máximo de los refrescos dinámicos de normales.
 - Separación y salto de normales en la costura angular.
 - Estado de repetición de la textura de humedad.
 - Modo alfa y culling del material.
