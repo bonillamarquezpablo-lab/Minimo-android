@@ -140,16 +140,30 @@ async function captureBeachLayerDiagnostics(page, shot, phase, label) {
     try{
       for(const mode of modes){
         const state=api.setBeachDiagnosticLayers(mode);
+        let audit=null,auditError=null,ready=false;
+        // Alpha pipeline changes can request a new Babylon effect. Do not read the
+        // canvas until the exact diagnostic material is ready and the sand mesh is
+        // actually enabled; otherwise a one-frame blank is mistaken for a layer fault.
+        for(let attempt=0;attempt<30;attempt++){
+          api.render();
+          try{audit=api.beachRenderingAudit?.()||null;}
+          catch(error){auditError=String(error?.message||error);break;}
+          if(auditError)break;
+          if(!audit?.available)break;
+          const materialReady=audit.meshState?.materialReady;
+          const sandIsActive=state?.mode?.startsWith('sand-')||state?.mode==='sand-only';
+          const sandMeshReady=!sandIsActive||(audit.meshState?.visible===true&&audit.meshState?.enabled===true);
+          if(materialReady!==false&&sandMeshReady){ready=true;break;}
+          await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
+        }
+        if(auditError)throw new Error('La auditoría de arena falló en '+mode+': '+auditError);
+        if(!audit?.available)throw new Error('La auditoría de arena no está disponible en '+mode+'.');
+        if(!ready)throw new Error('La malla/material de arena no quedó listo en '+mode+': '+JSON.stringify(audit.meshState||null));
         api.render();
         const dataUrl=api.captureCanvas();
         if(typeof dataUrl!=='string'||!dataUrl.startsWith('data:image/png;base64,')){
           throw new Error('La capa '+mode+' no produjo una captura PNG válida.');
         }
-        let audit=null,auditError=null;
-        try{audit=api.beachRenderingAudit?.()||null;}
-        catch(error){auditError=String(error?.message||error);}
-        if(auditError)throw new Error('La auditoría de arena falló en '+mode+': '+auditError);
-        if(!audit?.available)throw new Error('La auditoría de arena no está disponible en '+mode+'.');
         const hiddenByMode={
           'sand-only':['shadow','shore-foundation','terrain','submerged-sand','foam','footprints','trail','water'],
           'sand-no-cull':['shadow','shore-foundation','terrain','submerged-sand','foam','footprints','trail','water'],
