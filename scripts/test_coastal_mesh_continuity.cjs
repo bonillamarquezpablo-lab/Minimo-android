@@ -62,7 +62,7 @@ assert.ok(release.includes('VERSION_FILE = ROOT / "VERSION"') &&
   release.includes('EXPECTED_VERSION = VERSION_FILE.read_text(encoding="utf-8").strip()'));
 assert.ok(release.includes('adaptive_beach_tessellation = (') &&
   release.includes('"const targetRadialStepMeters=isPerformanceMode ? .68 : (isTouchDevice ? .42 : .36)"') &&
-  release.includes('"const rows=Math.min(31,indexSafeRows,Math.max(minimumRadialRows"'),
+  release.includes('"const rows=Math.min(63,indexSafeRows,Math.max(minimumRadialRows"'),
   'Release validation must require adaptive high-detail coast resolution while retaining the bounded low-memory profile.');
 
 assert.ok(release.includes('function auditCoastalMeshContinuity(onlyIslandIndex=null)'));
