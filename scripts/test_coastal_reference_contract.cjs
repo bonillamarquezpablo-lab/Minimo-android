@@ -19,6 +19,10 @@ assert.match(html, /coastalReferenceMode\?Promise\.resolve\(null\):loadHumanViki
   'Coastal-only runs must not wait for the protagonist GLB');
 assert.match(html, /npc:'skipped-coastal-reference'/);
 assert.match(html, /fauna:'skipped-coastal-reference'/);
+
+assert.match(html, /if\(window\.__elSinNombreBackgroundModelTasks&&!coastalReferenceMode\)\{\s*window\.__elSinNombreBackgroundModelTasks\.fauna='queued-after-entry';/,
+  'Coast-reference captures must preserve skipped-coastal-reference and must not overwrite it with queued-after-entry.');
+
 assert.match(html, /window\.__ELSN_PLAYER_STARTUP_SMOKE__/,
   'The independent player startup job needs its own in-page diagnostics');
 assert.match(html, /const groundDebugEnabled=new URLSearchParams\(window\.location\.search\)\.get\('grounddebug'\)==='1'/,
