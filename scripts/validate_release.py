@@ -1452,6 +1452,12 @@ def main() -> None:
             or "renderedTerrainSurfaceAt(x,z)" in beach_source
             or "renderedTerrainSurfaceAt(x,z)" in beach_update_source):
         fail("La superficie de playa debe coincidir con la altura interpolada de su propia malla y prolongarse con su perfil analítico, sin usar el sentinel de terreno exterior.")
+    if ("coastalStateTexture.wrapU=B.Texture.WRAP_ADDRESSMODE;" not in index_html
+            or "coastalStateTexture.wrapV=B.Texture.CLAMP_ADDRESSMODE;" not in index_html):
+        fail("La textura polar de humedad/espuma debe cerrar la costura angular con repetición U y mantener V limitada.")
+    if ("material.backFaceCulling=true;material.alpha=1;material.transparencyMode=B.Material.MATERIAL_ALPHATESTANDBLEND;" not in index_html
+            or "shadowMaterial.backFaceCulling=true;" not in index_html):
+        fail("La arena transparente y su receptor de sombras deben descartar caras traseras y filtrar píxeles alfa vacíos.")
     if "inlandDistance<4.8" in index_html or "wetSandCol=" in index_html or "wetBlend=wetSand" in index_html:
         fail("La arena seca no puede contener un tinte húmedo ni una franja artificial.")
     if "NorseBeachState.createCoastalGrid" not in index_html or "state.stepCell(cell,coverage,elapsed,BEACH_STATE_DEFAULTS)" not in index_html:
