@@ -181,6 +181,8 @@ assert.match(captureRunner, /diagnosticCaptures\.length, 54/,
 
 assert.match(captureRunner, /focusedBeachBandModes/,
   'The black beach band must have a dedicated same-camera isolation pass.');
+assert.match(captureRunner, /item\.mode === 'restore'\s*\? isolation\?\.restored === true\s*:\s*isolation\?\.available === true/,
+  'The baseline frame must accept a restored scene while every other mode must prove that its isolation succeeded.');
 assert.match(captureRunner, /controls\.setTime\(12\)/,
   'The focused beach-band captures must use full noon sunlight, not the previous midnight/default state.');
 assert.match(captureRunner, /const offshoreDistance = island\.r \* 0\.50/);
