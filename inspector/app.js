@@ -2068,7 +2068,10 @@
       const reviewMeta=(selectedReview?.id?' · REV '+selectedReview.id+' · '+(selectedReview.title||'Revisión visual'):'')+
         (selectedRunId?' · LOTE #'+selectedRunId:'')+
         (selectedRunId==='52049731641'?' · 27/12/2026 · Ajuste de profundidad y sombras':'');
-      $('compareZoneMeta').textContent=(selectedZone.label||selectedZone.id)+island+reviewMeta+' · hora registrada y cámara comprobada frente a la solicitud';
+      const cameraModeMeta=selectedZone.captureCameraMatching==='same-runtime-camera-replay'
+        ?' · MISMA CÁMARA A/B · COMPARACIÓN DIRECTA'
+        :(selectedZone.captureReferenceRunId?' · REFERENCIA DEL ARCHIVO HISTÓRICO':'');
+      $('compareZoneMeta').textContent=(selectedZone.label||selectedZone.id)+island+reviewMeta+cameraModeMeta+' · hora registrada y cámara comprobada frente a la solicitud';
       const phaseRows=selectedZone.phases||selectedPreviews?.phases||[];
       const usablePhase=row=>!!(row?.before?.cameraVerified&&row?.after?.cameraVerified&&
         getPhaseCaptureUrl(selectedPreviews,'before',row.id)&&getPhaseCaptureUrl(selectedPreviews,'after',row.id));
