@@ -47,6 +47,9 @@ assert.ok(html.includes('const BEACH_NORMAL_REBUILD_THRESHOLD_METERS=.0025') &&
  html.includes('B.VertexData.ComputeNormals(layer.positions,layer.mesh.getIndices(),rebuiltNormals)') &&
  html.includes('layer.mesh.updateVerticesData(B.VertexBuffer.NormalKind,layer.normals,false,false)'),
  'Dynamic deformation must refresh beach normals only after meaningful movement, preserve the polar seam and record its cost.');
+assert.ok(html.includes('shadowMaterial.shadowLevel=.72;') &&
+ html.includes('shadowMaterial.alpha=.24;'),
+ 'The beach shadow-only receiver must keep real shadows subtle and must not stamp a near-black band across the intertidal mesh.');
 assert.ok(html.includes('shadowMaterial.zOffsetUnits=-2;') &&
  !html.includes('shadowReceiver.position.y+=.014'),
  'The shadow-only overlay must use a stable material depth bias rather than a detached world-space lift.');
