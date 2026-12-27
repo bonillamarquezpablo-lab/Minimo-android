@@ -4,8 +4,16 @@ const fs=require('node:fs');
 const build=fs.readFileSync('scripts/build_site.py','utf8');
 const release=fs.readFileSync('scripts/validate_release.py','utf8');
 const runner=fs.readFileSync('scripts/coastal-reference.mjs','utf8');
+const html=fs.readFileSync('index.html','utf8');
 const deploy=fs.readFileSync('.github/workflows/deploy-pages.yml','utf8');
 const validate=fs.readFileSync('.github/workflows/validate-pr.yml','utf8');
+
+assert.ok(html.includes('coastalStateTexture.wrapU=B.Texture.WRAP_ADDRESSMODE;') &&
+  html.includes('coastalStateTexture.wrapV=B.Texture.CLAMP_ADDRESSMODE;'),
+  'The polar wetness/foam texture must repeat around U=0/1 and remain clamped radially.');
+assert.ok(html.includes('material.backFaceCulling=true;material.alpha=1;material.transparencyMode=B.Material.MATERIAL_ALPHATESTANDBLEND;') &&
+  html.includes('shadowMaterial.backFaceCulling=true;'),
+  'The single-sided beach and its shadow receiver must use front-face rendering with alpha-test-plus-blend.');
 
 assert.ok(build.includes('const y=shoreHeight;'),
   'NordicSubmergedSand must reuse terrainHeightOnIsland; it must not apply seabedHeight twice.');
