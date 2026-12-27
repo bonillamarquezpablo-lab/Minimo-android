@@ -3785,6 +3785,19 @@ M.water.diffuseTexture.uOffset=(oceanTime*.010)%1;M.water.diffuseTexture.vOffset
    indices[cursor++]=b;indices[cursor++]=d;indices[cursor++]=c;
   }
   const normals=[];B.VertexData.ComputeNormals(positions,indices,normals);
+  // The polar grid duplicates U=0 at U=1. Average both endpoint normals
+  // so the shader cannot create a lighting crease along the closed shoreline.
+  let polarSeamMaxNormalDelta=0,polarSeamMaxPositionGap=0;
+  for(let row=0;row<rows;row++){
+   const first=(row*cols)*3,last=(row*cols+segments)*3;
+   const px=positions[first]-positions[last],py=positions[first+1]-positions[last+1],pz=positions[first+2]-positions[last+2];
+   polarSeamMaxPositionGap=Math.max(polarSeamMaxPositionGap,Math.hypot(px,py,pz));
+   let nx=normals[first]+normals[last],ny=normals[first+1]+normals[last+1],nz=normals[first+2]+normals[last+2];
+   const length=Math.hypot(nx,ny,nz)||1;nx/=length;ny/=length;nz/=length;
+   normals[first]=normals[last]=nx;normals[first+1]=normals[last+1]=ny;normals[first+2]=normals[last+2]=nz;
+   polarSeamMaxNormalDelta=Math.max(polarSeamMaxNormalDelta,
+    Math.hypot(normals[first]-normals[last],normals[first+1]-normals[last+1],normals[first+2]-normals[last+2]));
+  }
   const mesh=new B.Mesh('NordicSubmergedSand_'+index,scene),data=new B.VertexData();
   data.positions=positions;data.indices=indices;data.normals=normals;data.uvs=uvs;data.colors=colors;
   data.applyToMesh(mesh,true);
