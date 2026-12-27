@@ -15145,16 +15145,29 @@ function update(dt){
    return {island:island.name,islandIndex,x:Number(x.toFixed(3)),z:Number(z.toFixed(3)),baseY:Number(baseY.toFixed(4)),renderedTerrainY:Number(centerTerrainY.toFixed(4)),analyticTerrainY:Number(analyticCenterY.toFixed(4)),analyticVsRenderedMeters,terrainDeformationMeters,baseGapMeters:Number((baseY-centerTerrainY).toFixed(4)),maximumBaseGapMeters:Number(maxBaseGapMeters.toFixed(4)),minimumRenderedTerrainY:Number(minTerrainY.toFixed(4)),highWaterY:Number(highWaterY.toFixed(4)),highTideDryMarginMeters,highTideSafe,distanceToCoastMeters,shorelineRadiusMeters:Number.isFinite(shorelineRadius)?Number(shorelineRadius.toFixed(3)):null,insideDryIslandFootprint,baseWithinTwoCm,cause,samples};
   }
   // Reversible isolation of rendering layers; available only to automated test captures.
-  let beachDiagnosticRestore=null;
+  let beachDiagnosticRestore=null,beachDiagnosticMaterialRestore=null;
   function setBeachDiagnosticLayers(mode='restore'){
    if(!testModeEnabled)throw new Error('Beach layer isolation requires ?test=1');
-   const allowed=['restore','all','sand-only','no-shadow-receiver','no-shore-foundation','no-terrain','no-submerged-sand','no-water','no-foam','no-footprints','no-trails'];
+   const sandModes=['sand-only','sand-no-cull','sand-alpha-blend','sand-legacy-material'];
+   const allowed=['restore','all',...sandModes,'no-shadow-receiver','no-shore-foundation','no-terrain','no-submerged-sand','no-water','no-foam','no-footprints','no-trails'];
    if(!allowed.includes(mode))throw new Error('Unknown beach diagnostic mode: '+mode);
    if(beachDiagnosticRestore){
-    for(const [mesh,visible] of beachDiagnosticRestore){
-     try{if(mesh&&!mesh.isDisposed?.())mesh.isVisible=visible;}catch(_){}
+    for(const [mesh,visible,enabled] of beachDiagnosticRestore){
+     try{
+      if(mesh&&!mesh.isDisposed?.()){
+       mesh.isVisible=visible;
+       if(typeof mesh.setEnabled==='function')mesh.setEnabled(enabled);
+      }
+     }catch(_){}
     }
     beachDiagnosticRestore=null;
+   }
+   if(beachDiagnosticMaterialRestore){
+    try{
+     const {material,backFaceCulling,transparencyMode}=beachDiagnosticMaterialRestore;
+     if(material){material.backFaceCulling=backFaceCulling;material.transparencyMode=transparencyMode;}
+    }catch(_){}
+    beachDiagnosticMaterialRestore=null;
    }
    if(mode==='restore')return {mode,restored:true};
    const islandIndex=activeBeachIslandIndex,layer=livingBeachLayers[islandIndex];
@@ -15167,7 +15180,7 @@ function update(dt){
    });
    const coastTrails=packedTrailMeshes.filter(mesh=>Number(mesh?.metadata?.islandIndex)===islandIndex);
    const candidates=new Set([layer.mesh,layer.shadowReceiver,shoreFoundation,terrain,seabed,...related,...coastTrails].filter(Boolean));
-   beachDiagnosticRestore=Array.from(candidates,mesh=>[mesh,mesh.isVisible]);
+   beachDiagnosticRestore=Array.from(candidates,mesh=>[mesh,mesh.isVisible,typeof mesh.isEnabled==='function'?mesh.isEnabled():true]);
    const classify=mesh=>{
     if(mesh===layer.shadowReceiver)return 'shadow';
     if(mesh===layer.mesh)return 'sand';
@@ -15180,10 +15193,28 @@ function update(dt){
     if(/OceanSurface|WaterSurface|SeaSurface/i.test(mesh.name||''))return 'water';
     return 'other';
    };
-   for(const [mesh,visible] of beachDiagnosticRestore){
-    const type=classify(mesh);
-    if(mode==='sand-only')mesh.isVisible=visible&&type==='sand';
-    else if(mode==='no-shadow-receiver'&&type==='shadow')mesh.isVisible=false;
+   const isolateSand=sandModes.includes(mode);
+   if(isolateSand){
+    beachDiagnosticMaterialRestore={
+     material:layer.material,
+     backFaceCulling:layer.material?.backFaceCulling,
+     transparencyMode:layer.material?.transparencyMode
+    };
+    if(mode==='sand-no-cull'&&layer.material)layer.material.backFaceCulling=false;
+    if(mode==='sand-alpha-blend'&&layer.material)layer.material.transparencyMode=B.Material.MATERIAL_ALPHABLEND;
+    if(mode==='sand-legacy-material'&&layer.material){
+     layer.material.backFaceCulling=false;
+     layer.material.transparencyMode=B.Material.MATERIAL_ALPHABLEND;
+    }
+   }
+   const initialState=new Map(beachDiagnosticRestore.map(([mesh,visible,enabled])=>[mesh,{visible,enabled}]));
+   for(const [mesh] of beachDiagnosticRestore){
+    const type=classify(mesh),initial=initialState.get(mesh);
+    if(isolateSand){
+     const show=type==='sand';
+     mesh.isVisible=show;
+     if(typeof mesh.setEnabled==='function')mesh.setEnabled(show);
+    }else if(mode==='no-shadow-receiver'&&type==='shadow')mesh.isVisible=false;
     else if(mode==='no-shore-foundation'&&type==='shore-foundation')mesh.isVisible=false;
     else if(mode==='no-terrain'&&type==='terrain')mesh.isVisible=false;
     else if(mode==='no-submerged-sand'&&type==='submerged-sand')mesh.isVisible=false;
@@ -15193,7 +15224,12 @@ function update(dt){
     else if(mode==='no-trails'&&type==='trail')mesh.isVisible=false;
    }
    return {mode,available:true,islandIndex,meshCount:candidates.size,
-    layers:Array.from(candidates,mesh=>({name:mesh.name,type:classify(mesh),visible:!!mesh.isVisible}))};
+    layers:Array.from(candidates,mesh=>{
+     const initial=initialState.get(mesh);
+     return {name:mesh.name,type:classify(mesh),visible:!!mesh.isVisible,
+      enabled:typeof mesh.isEnabled==='function'?mesh.isEnabled():true,
+      visibleBeforeIsolation:!!initial?.visible,enabledBeforeIsolation:!!initial?.enabled};
+    })};
   }
   function auditBeachRenderingConfiguration(){
    const index=activeBeachIslandIndex,layer=livingBeachLayers[index]||null,shoreFoundation=shoreFoundationMeshes[index]||null;
@@ -15256,9 +15292,19 @@ function update(dt){
      seamMaxPositionGapMeters:Number(layer.normalSeamMaxPositionGap)||0,
      pending:layer.normalRefreshPending===true
     },
+    meshState:{
+     visible:layer.mesh?.isVisible===true,
+     enabled:typeof layer.mesh?.isEnabled==='function'?layer.mesh.isEnabled():null,
+     parentName:layer.mesh?.parent?.name||null,
+     materialReady:typeof material?.isReady==='function'?!!material.isReady(layer.mesh):null,
+     minimumWorldY:layer.mesh?.getBoundingInfo?.()?.boundingBox?.minimumWorld?.y??null,
+     maximumWorldY:layer.mesh?.getBoundingInfo?.()?.boundingBox?.maximumWorld?.y??null
+    },
     sandDepthBias:{
      zOffset:Number(layer.material?.zOffset)||0,
      zOffsetUnits:Number(layer.material?.zOffsetUnits)||0,
+     backFaceCulling:material?.backFaceCulling===true,
+     transparencyMode:material?.transparencyMode??null,
      worldSpaceLiftMeters:0
     },
     angularSeam:{maxPositionGapMeters:maxSeamPositionGap,maxNormalDelta:maxSeamNormalDelta,positionsContinuous:maxSeamPositionGap<=.0001,normalsContinuous:maxSeamNormalDelta<=.00001},
