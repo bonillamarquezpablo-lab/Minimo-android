@@ -57,6 +57,28 @@ const beachStart=html.indexOf('function buildLivingBeachLayer');
 const beachEnd=html.indexOf('function ensureActiveCoastalIslandSystems',beachStart);
 const beachSource=html.slice(beachStart,beachEnd);
 assert.match(html,/function livingBeachSurfaceAt\(island,index,x,z\)/);
+const beachMeshSource=html.slice(beachStart,beachEnd);
+assert.match(beachMeshSource,/NorseBeachState\.closePolarMeshSeam\(\{positions,normals,colors,rows,segments,cols\}\)/,
+  'The visible sand mesh must close duplicated angular positions and average its endpoint normals.');
+assert.match(beachMeshSource,/polarSeamMaxPositionGapBeforeRepair:polarSeam\.maxPositionGapBeforeRepairMeters/,
+  'The visible beach must retain the measured pre-repair seam gap for diagnostics.');
+const foamStart=html.indexOf('function buildTidalFoam');
+const foamEnd=html.indexOf('function syncActiveTidalFoamIsland',foamStart);
+const foamSource=html.slice(foamStart,foamEnd);
+for(const token of [
+  'NorseBeachState.closePolarMeshSeam({positions,normals,colors,uvs:foamUvs',
+  'NorseBeachState.closePolarMeshSeam({positions:waveBodyPositions',
+  'NorseBeachState.closePolarMeshSeam({positions:washPositions'
+])assert.ok(foamSource.includes(token),'Missing seam closure for a coastal sub-mesh: '+token);
+const foamUpdaterStart=html.indexOf('function animateWater(dt)');
+const foamUpdaterEnd=html.indexOf('function rand(a,b)',foamUpdaterStart);
+const foamUpdater=html.slice(foamUpdaterStart,foamUpdaterEnd);
+assert.match(foamUpdater,/waveBodyPositions\[last3\+axis\]=waveBodyPositions\[first3\+axis\]/,
+  'The moving breaker must re-close its polar positions before each GPU upload.');
+assert.match(foamUpdater,/NorseBeachState\.closePolarMeshSeam\(\{positions:waveBodyPositions,normals:waveBodyNormals/,
+  'Refreshed breaker normals must be re-averaged at the angular seam.');
+assert.match(foamUpdater,/foamPattern\[last\]=foamPattern\[first\]/,
+  'Animated foam masks must match at U=0/1 to avoid a visible stripe.');
 assert.match(html,/terrain\.getHeightAtCoordinates\(x,z\)/);
 assert.match(beachSource,/livingBeachSurfaceAt\(island,index,x,z\)/);
 assert.doesNotMatch(beachSource,/renderedTerrainSurfaceAt\(x,z\)/);
