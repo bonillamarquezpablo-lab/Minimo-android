@@ -4,7 +4,8 @@ const fs=require('node:fs');
 const html=fs.readFileSync('index.html','utf8');
 const runner=fs.readFileSync('scripts/coastal-reference.mjs','utf8');
 const workflow=fs.readFileSync('.github/workflows/coastal-reference.yml','utf8');
-assert.ok(html.includes("const allowed=['restore','all','sand-only','no-shadow-receiver','no-shore-foundation','no-terrain','no-submerged-sand','no-water','no-foam','no-footprints','no-trails']") &&
+assert.ok(html.includes("const sandModes=['sand-only','sand-no-cull','sand-alpha-blend','sand-legacy-material']") &&
+  html.includes("const allowed=['restore','all',...sandModes,'no-shadow-receiver','no-shore-foundation','no-terrain','no-submerged-sand','no-water','no-foam','no-footprints','no-trails']") &&
   html.includes("const terrain=islandTerrainMeshes[islandIndex]||null,seabed=coastalSeabedMeshes[islandIndex]||null,shoreFoundation=shoreFoundationMeshes[islandIndex]||null") &&
   html.includes("mode==='no-shore-foundation'") &&
   html.includes("meshIsland!==islandIndex") &&
