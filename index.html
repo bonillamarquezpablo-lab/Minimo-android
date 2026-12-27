@@ -4123,9 +4123,12 @@ void main(void){
     shadowMaterial=new B.BackgroundMaterial('LivingBeachShadowOnly_'+index,scene);
     shadowMaterial.shadowOnly=true;
     shadowMaterial.shadowLights=[sun];
-    shadowMaterial.shadowLevel=.46;
+    // Keep tree/rock shadows visible but prevent the shadow-only receiver from
+    // stamping a near-black band across the full intertidal mesh.
+    // Babylon uses 1=no shadow and 0=black; alpha further limits overlay strength.
+    shadowMaterial.shadowLevel=.72;
     shadowMaterial.maxSimultaneousLights=1;
-    shadowMaterial.alpha=.40;
+    shadowMaterial.alpha=.24;
     shadowMaterial.transparencyMode=B.Material.MATERIAL_ALPHABLEND;
     shadowMaterial.disableDepthWrite=true;
     // The overlay shares the exact coast geometry: use polygon offset instead of lifting
