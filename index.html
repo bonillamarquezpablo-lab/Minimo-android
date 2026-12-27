@@ -3538,6 +3538,8 @@ function waterSurfaceNormalAt(x,z,t=oceanTime,step=.25,fadeRadius=WATER_DETAIL_R
    foam._norseUpdateColumn=col;
    if(col<=segments){foamWorkComplete=false;continue;}
    foam._norseUpdateColumn=0;
+   // The duplicate angular column must describe the same physical shoreline as its copied geometry.
+   foam.lastShoreline[segments]=foam.lastShoreline[0];
    // Close the duplicate 0/360-degree column on every moving shoreline mesh before GPU upload.
   // This is a geometry invariant, not a visual patch: all visible layers share the same seam.
   // Keep the duplicate seam's simulation state identical as well as its rendered vertices.
