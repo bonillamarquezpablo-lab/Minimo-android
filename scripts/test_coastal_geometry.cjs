@@ -4,12 +4,13 @@ const fs=require('node:fs');
 const html=fs.readFileSync('index.html','utf8');
 const runner=fs.readFileSync('scripts/coastal-reference.mjs','utf8');
 const workflow=fs.readFileSync('.github/workflows/coastal-reference.yml','utf8');
-assert.ok(html.includes("const allowed=['restore','all','sand-only','no-shadow-receiver','no-terrain','no-submerged-sand','no-water','no-foam','no-footprints','no-trails']") &&
-  html.includes("const terrain=islandTerrainMeshes[islandIndex]||null,seabed=coastalSeabedMeshes[islandIndex]||null") &&
+assert.ok(html.includes("const allowed=['restore','all','sand-only','no-shadow-receiver','no-shore-foundation','no-terrain','no-submerged-sand','no-water','no-foam','no-footprints','no-trails']") &&
+  html.includes("const terrain=islandTerrainMeshes[islandIndex]||null,seabed=coastalSeabedMeshes[islandIndex]||null,shoreFoundation=shoreFoundationMeshes[islandIndex]||null") &&
+  html.includes("mode==='no-shore-foundation'") &&
   html.includes("meshIsland!==islandIndex") &&
   html.includes("mode==='no-terrain'") &&
   html.includes("mode==='no-submerged-sand'"),
-  'Beach layer isolation must target only the active island and separate heightfield, seabed, shadow, water, foam and footprints.');
+  'Beach layer isolation must target only the active island and separate its hidden shore foundation, heightfield, seabed, shadow, water, foam and footprints.');
 assert.ok(html.includes('function auditBeachRenderingConfiguration()'));
 assert.ok(html.includes('polarSeams:{') &&
   html.includes("foam:activeFoam?inspectPolarSeam") &&
