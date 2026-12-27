@@ -420,7 +420,7 @@ def main() -> None:
         "const rows=Math.min(63,indexSafeRows,Math.max(minimumRadialRows",
         "function refreshLivingBeachNormals(layer)",
         "if(layer.normalRefreshPending)refreshLivingBeachNormals(layer)",
-        "shadowMaterial.zOffsetUnits=-1",
+        "shadowMaterial.zOffsetUnits=-2",
         "material.zOffsetUnits=-1",
         "coastalSandDepthBiasUnits:-1",
         "sandDepthBias:{",
