@@ -130,7 +130,7 @@ async function captureZoneFrame(page, shot, phase, label) {
 }
 async function captureBeachLayerDiagnostics(page, shot, phase, label) {
   const full = await captureZoneFrame(page, shot, phase, label+'-diagnostic-full');
-  const modes = ['sand-only','no-shadow-receiver','no-terrain','no-submerged-sand','no-water','no-foam','no-footprints','no-trails'];
+  const modes = ['sand-only','no-shadow-receiver','no-shore-foundation','no-terrain','no-submerged-sand','no-water','no-foam','no-footprints','no-trails'];
   const payload = await withTimeout(page.evaluate(async ({ modes }) => {
     const api=window.__ELSN_TEST__;
     if(!api||typeof api.setBeachDiagnosticLayers!=='function'||typeof api.render!=='function'||typeof api.captureCanvas!=='function'){
