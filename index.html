@@ -4152,7 +4152,7 @@ void main(void){
    }
   }
   const baseY=new Float32Array(positions.length/3);for(let vertex=0;vertex<baseY.length;vertex++)baseY[vertex]=positions[vertex*3+1];
-  livingBeachLayers[index]={mesh,material,shadowReceiver,shadowMaterial,island,index,segments,rows,cols,radials,radialStepMeters,baseAlpha,coastalState,coastalGround,coastalGroundReady:new Uint8Array(coastalState.size),coastalCellLastTime:new Float32Array(coastalState.size),coastalStateTexture,positions:new Float32Array(positions),normals:new Float32Array(normals),normalReferenceY:new Float32Array(baseY),normalRefreshPending:false,normalRefreshCount:0,normalRefreshLastMs:0,normalRefreshMaxMs:0,normalSeamMaxNormalDelta:polarSeamMaxNormalDelta,normalSeamMaxPositionGap:polarSeamMaxPositionGap,baseY,positionBuffer:mesh.getVertexBuffer(B.VertexBuffer.PositionKind),centerX:island.x,centerZ:island.z,lastStateTime:0};
+  livingBeachLayers[index]={mesh,material,shadowReceiver,shadowMaterial,island,index,segments,rows,cols,radials,radialStepMeters,normalRebuildThresholdMeters:.0025,baseAlpha,coastalState,coastalGround,coastalGroundReady:new Uint8Array(coastalState.size),coastalCellLastTime:new Float32Array(coastalState.size),coastalStateTexture,positions:new Float32Array(positions),normals:new Float32Array(normals),normalReferenceY:new Float32Array(baseY),normalRefreshPending:false,normalRefreshCount:0,normalRefreshLastMs:0,normalRefreshMaxMs:0,normalSeamMaxNormalDelta:polarSeamMaxNormalDelta,normalSeamMaxPositionGap:polarSeamMaxPositionGap,baseY,positionBuffer:mesh.getVertexBuffer(B.VertexBuffer.PositionKind),centerX:island.x,centerZ:island.z,lastStateTime:0};
  }
 
  function ensureActiveCoastalIslandSystems(index){
@@ -15230,7 +15230,7 @@ function update(dt){
      adaptiveBudget:{targetMeters:isPerformanceMode ? .68 : (isTouchDevice ? .42 : .36),maxRadialRows:63,indexSafeRows:Math.floor(65535/layer.cols)}
     },
     dynamicNormals:{
-     thresholdMeters:BEACH_NORMAL_REBUILD_THRESHOLD_METERS,
+     thresholdMeters:Number(layer.normalRebuildThresholdMeters)||.0025,
      refreshes:Number(layer.normalRefreshCount)||0,
      lastRefreshMs:Number(layer.normalRefreshLastMs)||0,
      maxRefreshMs:Number(layer.normalRefreshMaxMs)||0,
