@@ -104,6 +104,19 @@ const appBase=new URL("https://elsn.example/Minimo-android/");
 const appScope=new URL(pwaManifest.scope,appBase);
 const inspectorShortcut=new URL(pwaManifest.shortcuts.find(shortcut=>shortcut.name==="Centro de Inspección").url,appBase);
 assert.ok(appScope.origin===appBase.origin && appScope.pathname==="/Minimo-android/" && inspectorShortcut.origin===appScope.origin && inspectorShortcut.pathname.startsWith(appScope.pathname),"The installed Android WebAPK must own the complete GitHub Pages app scope, including the Inspector route.");
+const requiredPwaIcons = [
+  {src:"./icon-192.png",size:192},
+  {src:"./icon-512.png",size:512}
+];
+for (const required of requiredPwaIcons) {
+  const declaration=pwaManifest.icons.find(icon=>icon.src===required.src && icon.type==="image/png" && icon.sizes===required.size+"x"+required.size);
+  assert.ok(declaration,"The PWA manifest must declare its "+required.size+"x"+required.size+" PNG app icon for reliable Android WebAPK installation.");
+  const bytes=fs.readFileSync(required.src.replace(/^\.\//,""));
+  assert.ok(bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])),"PWA app icon must be a real PNG: "+required.src);
+  assert.equal(bytes.readUInt32BE(16),required.size,"PWA app icon width must match the declared size: "+required.src);
+  assert.equal(bytes.readUInt32BE(20),required.size,"PWA app icon height must match the declared size: "+required.src);
+}
+
 assert.ok(js.includes("data-wb-home") && !js.includes("wb-open-installed-game"),"All five Inspector screens must keep their original back navigation without injecting a separate game link.");
 assert.ok(css.includes("position:sticky!important;top:0!important;z-index:25!important") && css.includes("min-height:52px") && css.includes("min-height:44px"),"The comparison action bar must remain easy to reach in DeX and on mobile.");
 assert.ok(css.includes(".capture-viewer-toolbar{\n  position:sticky;") && css.includes(".capture-tool-button{\n  flex:0 0 auto;\n  min-height:44px"),"The comparison toolbar must also be sticky and touch-friendly on wide screens.");
