@@ -3974,7 +3974,10 @@ M.water.diffuseTexture.uOffset=(oceanTime*.010)%1;M.water.diffuseTexture.vOffset
   }
   for(let row=0;row<rows-1;row++)for(let i=0;i<segments;i++){
    const a=row*cols+i,b=a+1,c=(row+1)*cols+i,d=c+1;
-   indices.push(a,b,c,b,d,c);
+   // Match Babylon's default left-handed GroundBuilder winding (positive +Y face).
+   // The former a,b,c / b,d,c order was reversed; with backFaceCulling=true it
+   // culled the entire visible sand annulus, exposing the dark heightfield below.
+   indices.push(a,c,b,b,c,d);
   }
   const normals=[];B.VertexData.ComputeNormals(positions,indices,normals);
   const polarSeam=window.NorseBeachState.closePolarMeshSeam({positions,normals,colors,rows,segments,cols});
