@@ -124,5 +124,29 @@ assert.ok(beachAudit.includes("const work=GroundDynamics.counts();") &&
   "The beach audit must read slice timings through GroundDynamics.counts(), not through variables private to its child closure.");
 assert.doesNotMatch(beachAudit,/lastSliceMs:beachWorkLastSliceMs|maxSliceMs:beachWorkMaxSliceMs/,
   "The beach audit must not reference inaccessible child-closure variables that crash sand-only isolation.");
+
+const livingBeachSectionStart=html.indexOf("function buildLivingBeachLayer(island,index)");
+const livingBeachSectionEnd=html.indexOf("function buildTidalFoam(island,index)",livingBeachSectionStart);
+assert.ok(livingBeachSectionStart>=0 && livingBeachSectionEnd>livingBeachSectionStart,
+  "The active beach mesh builder must remain available for the render-winding contract.");
+const livingBeachSection=html.slice(livingBeachSectionStart,livingBeachSectionEnd);
+assert.ok(livingBeachSection.includes("indices.push(a,c,b,b,c,d);") &&
+  !livingBeachSection.includes("indices.push(a,b,c,b,d,c);"),
+  "The beach annulus must use Babylon's front-facing left-handed GroundBuilder winding before backFaceCulling is enabled.");
+function babylonFaceNormalY(p1,p2,p3){
+  return (p1.z-p2.z)*(p3.x-p2.x)-(p1.x-p2.x)*(p3.z-p2.z);
+}
+const innerStart={x:1,z:0},outerStart={x:2,z:0};
+const innerNext={x:Math.cos(.1),z:Math.sin(.1)},outerNext={x:2*Math.cos(.1),z:2*Math.sin(.1)};
+assert.ok(babylonFaceNormalY(innerStart,outerStart,innerNext)>0 &&
+  babylonFaceNormalY(innerNext,outerStart,outerNext)>0,
+  "Both annulus triangles must face the same positive-Y direction as Babylon's native ground mesh.");
+assert.ok(babylonFaceNormalY(innerStart,innerNext,outerStart)<0 &&
+  babylonFaceNormalY(innerNext,outerNext,outerStart)<0,
+  "The previous triangle order is verified as back-facing and must not be reintroduced.");
+assert.ok(beachAudit.includes("frontFaceWinding:{") &&
+  beachAudit.includes("allFacesUpward:sampledFaces>0&&positiveFaceNormalY===sampledFaces"),
+  "The runtime audit must record whether sampled beach faces use the expected upward-facing winding.");
+
 console.log("COASTAL AUDIT SCOPE CONTRACT OK: isolated beach diagnostics read timing through GroundDynamics.");
 console.log('COASTAL MESH CONTINUITY CONTRACT OK: single seabed profile, 5 cm seam audit, GPU ocean and centralized release version.');
