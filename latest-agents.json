@@ -2,11 +2,11 @@
   "schema": 1,
   "project": "EL SIN NOMBRE",
   "kind": "autonomous-specialist-agent-report",
-  "generatedAt": "2026-12-27T06:07:26.025Z",
+  "generatedAt": "2026-12-27T06:25:23.151Z",
   "run": {
-    "id": "52065367894",
-    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/52065367894",
-    "commit": "6371e57cc60cc86c5f8bacbccbfaf2804d383e97",
+    "id": "52066365911",
+    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/52066365911",
+    "commit": "ab6aaf26fa669ab97d744ccd3ba90521350abb7e",
     "ref": "refs/heads/fix/beach-depth-shadows-0410"
   },
   "summary": {
@@ -87,7 +87,7 @@
       "findings": [
         {
           "metric": "coastalCaptures",
-          "value": 0,
+          "value": 36,
           "unit": "captures"
         },
         {
@@ -133,28 +133,28 @@
           "status": "failed-phase",
           "phase": "Referencias costeras, agua, visibilidad y capturas de entorno",
           "result": "failed",
-          "durationMs": 70026,
+          "durationMs": 358806,
           "error": "exit=1 signal=none"
         },
         {
           "status": "failed-phase",
           "phase": "Lámina de referencias costeras",
           "result": "failed",
-          "durationMs": 37,
+          "durationMs": 44,
           "error": "exit=1 signal=none"
         },
         {
           "status": "failed-phase",
           "phase": "Comparación gráfica móvil S26 Ultra ANTES/DESPUÉS + FPS — cuatro fases horarias",
           "result": "failed",
-          "durationMs": 559654,
+          "durationMs": 614809,
           "error": "exit=1 signal=none"
         },
         {
           "status": "failed-phase",
           "phase": "Informe visual ANTES/DESPUÉS y mapas de diferencias",
           "result": "failed",
-          "durationMs": 38,
+          "durationMs": 47,
           "error": "exit=1 signal=none"
         },
         {
