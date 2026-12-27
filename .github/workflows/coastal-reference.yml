@@ -36,6 +36,16 @@ on:
       - 'scripts/test_coastal_geometry.cjs'
       - 'scripts/validate_release.py'
       - '.github/workflows/coastal-reference.yml'
+  # Review the active coast repair PR with the same full Deep A/B lab used by the dedicated branch run.
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - '.github/workflows/coastal-reference.yml'
+      - 'scripts/coastal-reference.mjs'
+      - 'scripts/hrafn-before-after.mjs'
+      - 'scripts/test_coastal_mesh_continuity.cjs'
+      - 'scripts/test_coastal_reference_contract.cjs'
   # The coast candidate gets one isolated Deep A/B run on its branch; production remains main-only.
   # Runs the complete cloud lab nightly and a deep A/B pass every Sunday.
   schedule:
@@ -90,6 +100,7 @@ concurrency:
 
 jobs:
   unified-inspector:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.ref == 'fix/beach-depth-shadows-0410'
     name: 'Inspector único: todas las pruebas, diagnósticos y capturas'
     runs-on: ubuntu-24.04
     timeout-minutes: 180
@@ -124,11 +135,11 @@ jobs:
             el-sin-nombre-assets-${{ runner.os }}-${{ runner.arch }}-
 
       - name: Resolve the exact baseline commit for before/after
-        if: (github.event_name == 'workflow_dispatch' && inputs.inspection_level == 'deep') || (github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') || (github.event_name == 'push' && github.ref == 'refs/heads/fix/beach-depth-shadows-0410')
+        if: (github.event_name == 'workflow_dispatch' && inputs.inspection_level == 'deep') || (github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') || (github.event_name == 'push' && github.ref == 'refs/heads/fix/beach-depth-shadows-0410') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'fix/beach-depth-shadows-0410')
         id: baseline
         shell: bash
         env:
-          DISPATCH_BASE_REF: ${{ inputs.before_ref || ((github.event_name == 'push' && github.ref == 'refs/heads/fix/beach-depth-shadows-0410') && 'main') }}
+          DISPATCH_BASE_REF: ${{ inputs.before_ref || (((github.event_name == 'push' && github.ref == 'refs/heads/fix/beach-depth-shadows-0410') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'fix/beach-depth-shadows-0410')) && 'main') }}
         run: |
           if [ -n "$DISPATCH_BASE_REF" ]; then
             BASE_REF="$DISPATCH_BASE_REF"
@@ -147,10 +158,10 @@ jobs:
           echo "Hrafn baseline: $BASE_REF ($BASE_SHA)"
 
       - name: Build the baseline game in an isolated worktree
-        if: (github.event_name == 'workflow_dispatch' && inputs.inspection_level == 'deep') || (github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') || (github.event_name == 'push' && github.ref == 'refs/heads/fix/beach-depth-shadows-0410')
+        if: (github.event_name == 'workflow_dispatch' && inputs.inspection_level == 'deep') || (github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') || (github.event_name == 'push' && github.ref == 'refs/heads/fix/beach-depth-shadows-0410') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'fix/beach-depth-shadows-0410')
         env:
           HRAFN_BASE_SHA: ${{ steps.baseline.outputs.sha }}
-          DISPATCH_BASE_REF: ${{ inputs.before_ref || ((github.event_name == 'push' && github.ref == 'refs/heads/fix/beach-depth-shadows-0410') && 'main') }}
+          DISPATCH_BASE_REF: ${{ inputs.before_ref || (((github.event_name == 'push' && github.ref == 'refs/heads/fix/beach-depth-shadows-0410') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'fix/beach-depth-shadows-0410')) && 'main') }}
         run: |
           CANDIDATE_VERSION="$(tr -d '[:space:]' < VERSION)"
           if [ -z "$CANDIDATE_VERSION" ]; then
@@ -244,7 +255,7 @@ jobs:
 
       - name: Start candidate game server (and baseline only for Deep)
         env:
-          INSPECTOR_LEVEL: ${{ inputs.inspection_level || ((github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') && 'deep') || ((github.event_name == 'push' && github.ref == 'refs/heads/fix/beach-depth-shadows-0410') && 'deep') || (github.event_name == 'schedule' && 'complete') || (github.event_name == 'push' && 'complete') || 'quick' }}
+          INSPECTOR_LEVEL: ${{ inputs.inspection_level || ((github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') && 'deep') || (((github.event_name == 'push' && github.ref == 'refs/heads/fix/beach-depth-shadows-0410') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'fix/beach-depth-shadows-0410')) && 'deep') || (github.event_name == 'schedule' && 'complete') || (github.event_name == 'push' && 'complete') || 'quick' }}
         run: |
           if [ "$INSPECTOR_LEVEL" = "deep" ]; then
             python3 -m http.server 4176 --directory "$RUNNER_TEMP/hrafn-before-dist" > /tmp/elsn-hrafn-before-http.log 2>&1 &
@@ -267,17 +278,17 @@ jobs:
       - name: Run the single unified inspector
         env:
           INSPECTOR_TEST_URL: http://127.0.0.1:4175/
-          HRAFN_BEFORE_URL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.inspection_level == 'deep') || (github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') || (github.event_name == 'push' && github.ref == 'refs/heads/fix/beach-depth-shadows-0410')) && 'http://127.0.0.1:4176/' || '' }}
+          HRAFN_BEFORE_URL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.inspection_level == 'deep') || (github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') || (github.event_name == 'push' && github.ref == 'refs/heads/fix/beach-depth-shadows-0410') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'fix/beach-depth-shadows-0410') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'fix/beach-depth-shadows-0410')) && 'http://127.0.0.1:4176/' || '' }}
           HRAFN_BEFORE_REVISION: ${{ steps.baseline.outputs.sha }}
           HRAFN_AFTER_REVISION: ${{ github.sha }}
           HRAFN_AFTER_URL: http://127.0.0.1:4175/
           CAPTURE_PLAN_INPUT: ${{ inputs.capture_plan }}
           CAPTURE_SEED: '20261110'
-          INSPECTOR_LEVEL: ${{ inputs.inspection_level || ((github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') && 'deep') || ((github.event_name == 'push' && github.ref == 'refs/heads/fix/beach-depth-shadows-0410') && 'deep') || (github.event_name == 'schedule' && 'complete') || (github.event_name == 'push' && 'complete') || 'quick' }}
+          INSPECTOR_LEVEL: ${{ inputs.inspection_level || ((github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') && 'deep') || (((github.event_name == 'push' && github.ref == 'refs/heads/fix/beach-depth-shadows-0410') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'fix/beach-depth-shadows-0410')) && 'deep') || (github.event_name == 'schedule' && 'complete') || (github.event_name == 'push' && 'complete') || 'quick' }}
           INSPECTOR_GITHUB_TOKEN: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && github.token || '' }}
           INSPECTOR_STATUS_BRANCH: inspector-status
-          CAPTURE_AB_ONLY: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/fix/beach-depth-shadows-0410') && '1' || '0' }}
-          HRAFN_CAPTURE_ISLANDS: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/fix/beach-depth-shadows-0410') && '1' || '' }}
+          CAPTURE_AB_ONLY: ${{ ((github.event_name == 'push' && github.ref == 'refs/heads/fix/beach-depth-shadows-0410') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'fix/beach-depth-shadows-0410')) && '1' || '0' }}
+          HRAFN_CAPTURE_ISLANDS: ${{ ((github.event_name == 'push' && github.ref == 'refs/heads/fix/beach-depth-shadows-0410') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'fix/beach-depth-shadows-0410')) && '1' || '' }}
           HRAFN_CAPTURE_VISUAL_PROFILE: ${{ (github.event_name == 'workflow_dispatch' && inputs.capture_visual_profile) || 'native' }}
         run: |
           if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && [ -n "$CAPTURE_PLAN_INPUT" ]; then
