@@ -130,6 +130,25 @@ assert.ok(capture.includes('async function enableInspectionVisualQuality(page,la
   capture.includes('captureVisualProfile: inspectionVisualProfile') &&
   capture.includes("appliedTo:'baseline-and-candidate'"),
   'The optional high-depth profile must remain available, while the default A/B preserves each build's native render pipeline.');
+
+assert.ok(capture.includes("captureVisualProfileMode,") &&
+  capture.includes("captureVisualProfileMode==='high-depth'") &&
+  capture.includes("scope:'native-game-renderer'"),
+  'The manifest must record whether the A/B used each build native renderer or the optional high-depth inspection profile.');
+assert.ok(report.includes("pixel_change_threshold = 12") &&
+  report.includes("rawChangedPixelRatio") &&
+  report.includes("pixelChangeThreshold"),
+  'The headline change ratio must ignore tiny per-pixel shifts while retaining the raw ratio for audit.');
+assert.ok(report.includes("Δ ≥ 12/255") &&
+  report.includes("Each build preserves its own native runtime lighting and shadow pipeline"),
+  'The report must explain the visible-change threshold and whether the native or optional high-depth profile was used.');
+assert.ok(workflow.includes("capture_visual_profile:") &&
+  workflow.includes("default: native") &&
+  workflow.includes("HRAFN_CAPTURE_VISUAL_PROFILE:"),
+  'The workflow must default to native renderer captures and allow explicit high-depth diagnostics.');
+assert.ok(inspector.includes("HRAFN_CAPTURE_VISUAL_PROFILE:process.env.HRAFN_CAPTURE_VISUAL_PROFILE||'native'"),
+  'The unified Inspector must pass the selected visual profile to the A/B capture runner.');
+
 assert.ok(report.includes('format="PNG"') && report.includes('compress_level=6') && !report.includes('quality=90'),
   'Per-phase full-resolution captures must be retained as lossless PNG rather than JPEG.');
 assert.ok(publisher.includes("89504e470d0a1a0a") &&
