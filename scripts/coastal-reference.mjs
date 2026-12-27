@@ -805,6 +805,10 @@ async function main() {
       'El cierre polar debe compartir normales idénticas para evitar una raya de iluminación.');
     if (beachRenderingAudit?.shadowReceiver?.available) {
       assert.equal(beachRenderingAudit.shadowReceiver.backFaceCulling, true, 'El receptor de sombras de la arena no debe dibujar caras traseras.');
+      assert.equal(beachRenderingAudit.sandDepthBias?.zOffsetUnits, -1, 'La arena visible debe conservar su sesgo rasterizado propio.');
+      assert.equal(beachRenderingAudit.shadowReceiver.depthBiasUnits, -2, 'El receptor shadow-only debe usar un sesgo distinto al de la arena para evitar z-fighting.');
+      assert.equal(beachRenderingAudit.sandDepthBias?.worldSpaceLiftMeters, 0, 'El sesgo de profundidad de la arena no puede desplazar vértices ni alterar la geometría.');
+      assert.equal(beachRenderingAudit.shadowReceiver.worldSpaceLiftMeters, 0, 'El receptor de sombras no puede separarse físicamente de la arena.');
     }
     for (const [layerName, seam] of Object.entries(beachRenderingAudit?.polarSeams||{})) {
       assert.equal(seam?.available, true, 'Falta la auditoría de costura de la capa ' + layerName + '.');
