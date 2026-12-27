@@ -45,9 +45,9 @@ report_lines = [
     "- Semilla determinista: " + str(manifest.get("captureSeed", "not recorded")),
     "- Zonas revisadas: " + str(len(zones)),
     "- Horas por zona: Amanecer 06:00, mediodía 12:00, atardecer 18:00 y noche 00:00",
-    "- Renderer: " + str(manifest.get("renderer", "not recorded")),
+    "- Renderer: " + str(manifest.get("renderer", "not recorded")),\n    "- Perfil visual de captura: " + json.dumps(manifest.get("builds", {}).get("after", {}).get("captureVisualProfile", {}), ensure_ascii=False),
     "",
-    "ANTES y DESPUÉS usan la misma cámara, zona, semilla y hora en ambos builds. Los originales completos se conservan en before/ y after/.",
+    "ANTES y DESPUÉS usan la misma cámara, zona, semilla, perfil temporal de SSAO y sombras en cascada, y hora en ambos builds. Los originales PNG completos se conservan en before/ y after/.",
     "",
     "| Zona | Isla | Horas comparadas | Diferencia media de píxeles | Vista |",
     "|---|---:|---:|---:|---|"
@@ -113,13 +113,12 @@ for zone in zones:
         # The Inspector gallery consumes these phase-specific assets directly;
         # compact strips remain available for the report overview.
         for kind, image in (("before", before), ("after", after), ("difference", enhanced)):
-            phase_filename = zone_id + "-" + phase_id + "-" + kind + ".jpg"
+            phase_filename = zone_id + "-" + phase_id + "-" + kind + ".png"
             image.convert("RGB").save(
                 preview_dir / phase_filename,
-                format="JPEG",
-                quality=90,
-                optimize=True,
-                progressive=True
+                format="PNG",
+                optimize=False,
+                compress_level=6
             )
             phase_previews[kind][phase_id] = phase_filename
 
@@ -204,7 +203,7 @@ report_lines.extend([
     "- Antes: " + str(manifest.get("beforeUrl")),
     "- Después: " + str(manifest.get("afterUrl")),
     "",
-    "Los PNG originales de cada zona y hora se conservan en las carpetas before/ y after/."
+    "Los PNG originales de cada zona y hora se conservan sin pérdida en before/ y after/. Las imágenes por fase del visor también se exportan como PNG sin compresión JPEG."
 ])
 manifest["zoneSummaries"] = zone_summaries
 manifest["reportGeneratedAt"] = datetime.now(timezone.utc).isoformat()
