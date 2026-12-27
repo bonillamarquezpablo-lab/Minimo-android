@@ -305,7 +305,7 @@ assert.ok(buildSite.includes("const mineableGraniteMaterial=M.stone;") && buildS
 assert.ok(buildSite.includes("const sx=rand(1.0,1.8),sy=rand(1.0,1.6),sz=rand(1.0,1.7),radius=Math.max(sx,sz)*.48;") && buildSite.includes("r.position=v(x,gy+sy*.49,z);") && buildSite.includes("cap.position=v(x-.18,gy+sy*.72,z-.10);cap.scaling=v(sx*.62,sy*.36,sz*.62);"),"Shared rock geometry must preserve the original resource scale, silhouette proportions and vertical placement.");
 assert.ok(validator.includes('adaptive_beach_tessellation = (') &&
   validator.includes('"const targetRadialStepMeters=isPerformanceMode ? .68 : (isTouchDevice ? .42 : .36)"') &&
-  validator.includes('"const rows=Math.min(31,indexSafeRows,Math.max(minimumRadialRows"'),
+  validator.includes('"const rows=Math.min(63,indexSafeRows,Math.max(minimumRadialRows"'),
   'Release validation must require adaptive sub-metre coastal tessellation while respecting the mobile profile and index limit.');
 assert.doesNotMatch(validator,/resourceResults=await Promise\.allSettled\(\[playerHumanLoadPromise,startNpcHumanModels\(\)\]\)/);
 assert.ok(buildSite.includes('scripts/nordic/atmosphere-system.js'),"The release builder must package the unified atmosphere runtime.");
