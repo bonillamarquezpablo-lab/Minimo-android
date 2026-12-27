@@ -258,11 +258,12 @@ async function main() {
         window.__ELSN_TEST__?.render();
         return {
           ...result,
-          sunEnabled: !!a.sunLight.isEnabled(),
-          moonEnabled: !!a.moonLight?.isEnabled(),
+          sharedDirectionalLightEnabled: !!a.sunLight?.isEnabled(),
+          moonDiscVisible: !!a.moonDisc && a.moonDisc.isEnabled() && a.moonDisc.visibility > 0.5,
+          moonDiscVisibility: Number(a.moonDisc?.visibility) || 0,
+          directLightIntensity: Number(a.sunLight?.intensity) || 0,
           shaderReady: a.skyMaterial.isReady(a.skyDome),
-          sunDirection: { x: a.sunLight.direction.x, y: a.sunLight.direction.y, z: a.sunLight.direction.z },
-          moonIntensity: a.moonLight ? a.moonLight.intensity : 0
+          sunDirection: { x: a.sunLight.direction.x, y: a.sunLight.direction.y, z: a.sunLight.direction.z }
         };
       }, phase.hour);
       assert.ok(state.shaderReady, 'Atmosphere shader lost readiness at ' + phase.id);
@@ -270,10 +271,12 @@ async function main() {
       assert.ok(state.twilight >= phase.twilightMin, 'Twilight envelope is missing at ' + phase.id + ': ' + JSON.stringify(state));
       assert.ok(state.night >= phase.nightMin, 'Night factor is missing at ' + phase.id + ': ' + JSON.stringify(state));
       if (phase.id === 'noon') {
-        assert.ok(state.sunEnabled && !state.moonEnabled, 'At noon only the sun light should be active.');
+        assert.ok(state.sharedDirectionalLightEnabled && !state.moonDiscVisible && state.directLightIntensity > 0.6,
+          'At noon the shared directional slot must provide strong sunlight while the moon disc stays hidden: ' + JSON.stringify(state));
       }
       if (phase.id === 'midnight') {
-        assert.ok(!state.sunEnabled && state.moonEnabled, 'At midnight the sun must be off and moonlight must be active.');
+        assert.ok(state.sharedDirectionalLightEnabled && state.moonDiscVisible && state.directLightIntensity > 0.2,
+          'At midnight the shared directional slot must remain enabled for lunar illumination and the moon disc must be visible: ' + JSON.stringify(state));
       }
       await page.waitForTimeout(120);
       const phaseFile = 'atmosphere/atmosphere-' + phase.id + '.png';
@@ -288,8 +291,9 @@ async function main() {
         captureMethod: atmosphereCapture.method,
         captureAttempts: atmosphereCapture.attempts,
         daylight: state.daylight, twilight: state.twilight, night: state.night,
-        sunEnabled: state.sunEnabled, moonEnabled: state.moonEnabled,
-        moonIntensity: state.moonIntensity,
+        sharedDirectionalLightEnabled: state.sharedDirectionalLightEnabled,
+        moonDiscVisible: state.moonDiscVisible, moonDiscVisibility: state.moonDiscVisibility,
+        directLightIntensity: state.directLightIntensity,
         sunDirection: state.sunDirection
       });
     }
