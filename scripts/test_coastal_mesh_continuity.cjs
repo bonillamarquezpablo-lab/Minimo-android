@@ -20,6 +20,14 @@ assert.ok(html.includes('material.backFaceCulling=true;material.alpha=1;material
   html.includes('shadowMaterial.backFaceCulling=true;'),
   'The single-sided beach and its shadow receiver must use front-face rendering with alpha-test-plus-blend.');
 
+assert.ok(release.includes('closePolarMeshSeam') &&
+  release.includes('beach_state_module = DIST / "scripts" / "nordic" / "beach-state.js"'),
+  'Release validation must verify that the reusable seam repair is present in the published coastal runtime.');
+assert.ok(build.includes('"./scripts/nordic/beach-state.js"') &&
+  build.includes('shutil.copy2(beach_state_source, beach_state_target)'),
+  'The project-owned beach-state module and seam repair must be copied into every generated package.');
+assert.ok(build.includes('beach_state_source = ROOT / "scripts" / "nordic" / "beach-state.js"'),
+  'The build must load the single canonical beach-state module rather than a duplicated generated copy.');
 assert.ok(build.includes('const y=shoreHeight;'),
   'NordicSubmergedSand must reuse terrainHeightOnIsland; it must not apply seabedHeight twice.');
 assert.ok(build.includes('const seabedY=analyticalHeight-.003;'),
