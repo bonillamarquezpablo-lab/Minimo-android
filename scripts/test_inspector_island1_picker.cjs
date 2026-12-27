@@ -20,11 +20,11 @@ assert.ok(html.indexOf('id="compareStage"')<html.indexOf('id="captureRecentGrid"
  html.indexOf('id="captureRecentGrid"')<html.indexOf('class="capture-selection-details"'),
  'The mobile reading order must be viewer, island carousel, then folded secondary controls.');
 assert.ok(css.includes('#comparativa .capture-compare-stage') &&
- css.includes('aspect-ratio:16/9') &&
- css.includes('object-fit:contain !important') &&
- css.includes('height:auto') &&
- css.includes('min-height:0'),
- 'The mobile viewer must show the entire landscape capture at its natural 16:9 ratio.');
+ css.includes('aspect-ratio:var(--capture-image-ratio,1.777778)!important') &&
+ css.lastIndexOf('object-fit:contain!important')>css.lastIndexOf('object-fit:cover!important') &&
+ app.includes('function syncCompareStageAspectRatio()') &&
+ app.includes("stage.style.setProperty('width',Math.round(width)+'px','important')"),
+ 'The mobile viewer must show each capture at its native orientation without cropping.');
 
 assert.ok(css.includes('details.capture-selection-details:not([open]) > :not(summary)') &&
  css.includes('details.capture-request-details:not([open]) > :not(summary)') &&
@@ -32,7 +32,7 @@ assert.ok(css.includes('details.capture-selection-details:not([open]) > :not(sum
  css.includes('display:none !important') &&
  css.includes('aspect-ratio:16/9 !important') &&
  css.includes('height:auto !important'),
- 'Closed capture panels must stay folded and the mobile comparison must not expand into a portrait frame.');
+ 'Closed capture panels must stay folded while the viewer preserves the original portrait or landscape frame.');
 assert.ok(css.includes('position:static !important') &&
  css.includes('overflow-x:clip') &&
  css.includes('capture-selection-details'),
