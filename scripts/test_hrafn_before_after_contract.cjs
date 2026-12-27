@@ -69,7 +69,7 @@ assert.ok(capture.includes("typeof api.stop!=='function'||typeof api.render!=='f
 const standardCaptureBody=capture.slice(capture.indexOf('async function captureZoneFrame'),capture.indexOf('async function captureBeachLayerDiagnostics'));
 assert.equal(standardCaptureBody.split('api.render();').length-1,1,'Each standard A/B image must request exactly one explicit scene render.');
 assert.ok(capture.includes("async function captureBeachLayerDiagnostics(page, shot, phase, label)") &&
-  capture.includes("const modes = ['sand-only','no-shadow-receiver','no-terrain','no-submerged-sand','no-water','no-foam','no-footprints','no-trails']") &&
+  capture.includes("const modes = ['sand-only','no-shadow-receiver','no-shore-foundation','no-terrain','no-submerged-sand','no-water','no-foam','no-footprints','no-trails']") &&
   capture.includes("api.setBeachDiagnosticLayers('restore')") &&
   capture.includes("catch(error){auditError=String(error?.message||error);}") &&
   capture.includes("auditError:entry.auditError||null") &&  capture.includes("manifest.beachLayerDiagnostics=await captureBeachLayerDiagnostics"),
@@ -142,7 +142,7 @@ assert.ok(capture.includes('async function enableInspectionVisualQuality(page,la
   "The optional high-depth profile must remain available, while the default A/B preserves each build's native render pipeline.");
 
 assert.ok(capture.includes("async function captureBeachLayerDiagnostics(page, shot, phase, label)") &&
-  capture.includes("const modes = ['sand-only','no-shadow-receiver','no-terrain','no-submerged-sand','no-water','no-foam','no-footprints','no-trails']") &&
+  capture.includes("const modes = ['sand-only','no-shadow-receiver','no-shore-foundation','no-terrain','no-submerged-sand','no-water','no-foam','no-footprints','no-trails']") &&
   capture.includes("api.setBeachDiagnosticLayers('restore')") &&
   capture.includes("manifest.beachLayerDiagnostics=await captureBeachLayerDiagnostics"),
   'The candidate A/B must capture reversible layer-isolation PNGs and restore every mesh after each diagnosis.');
@@ -151,6 +151,10 @@ assert.ok(game.includes("maxRadialRows:63") &&
   game.includes("dynamicNormals:{") &&
   game.includes("depthBiasUnits:Number(shadowMaterial?.zOffsetUnits)||0"),
   'The A/B manifest source must expose the 63-row index-safe mesh budget, actual radial spacing, dynamic-normal cost and shadow receiver depth bias.');
+assert.ok(game.includes("mode==='no-shore-foundation'") &&
+  game.includes("shoreFoundationMeshes[islandIndex]||null") &&
+  game.includes("workBudgetMs:GroundDynamics.counts().beachWorkBudgetMs"),
+  'The visual audit must isolate the buried island foundation and read its performance budget through the owning subsystem.');
 assert.ok(game.includes("material.zOffsetUnits=-1;") &&
   game.includes("coastalSandDepthBiasUnits:-1") &&
   game.includes("sandDepthBias:{") &&
