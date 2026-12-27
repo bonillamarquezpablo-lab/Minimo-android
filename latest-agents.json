@@ -2,33 +2,42 @@
   "schema": 1,
   "project": "EL SIN NOMBRE",
   "kind": "autonomous-specialist-agent-report",
-  "generatedAt": "2026-12-27T08:32:11.621Z",
+  "generatedAt": "2026-12-27T17:22:32.358Z",
   "run": {
-    "id": "52077305384",
-    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/52077305384",
-    "commit": "89c23008a576a243ce9fef97e232b6ff3ead344b",
-    "ref": "refs/heads/main"
+    "id": "52142514641",
+    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/52142514641",
+    "commit": "b0cc0caf6cec76c80a24a3d1bb1b1c9f89be5cdb",
+    "ref": "refs/heads/fix/beach-depth-shadows-0410"
   },
   "summary": {
     "inspectionLevel": "deep",
     "phases": 12,
-    "passed": 5,
-    "failed": 7,
-    "skipped": 0,
+    "passed": 0,
+    "failed": 5,
+    "skipped": 7,
     "unknown": 0,
-    "evidenceMissing": [],
-    "faunaVerdict": "captured",
+    "evidenceMissing": [
+      "artifacts/player-startup/manifest.json",
+      "artifacts/texture-readiness-smoke/manifest.json",
+      "artifacts/structure-grounding/manifest.json",
+      "artifacts/custom-scene-captures/manifest.json"
+    ],
+    "faunaVerdict": null,
     "faunaFailures": 0,
     "invalidFaunaRasters": 0,
-    "warriors": 27,
-    "civilians": 8,
-    "hostileWarriors": 21,
-    "missingNpcRosters": [],
-    "nearbyWarriors": 6,
-    "visibleGlbWarriors": 6,
-    "invisibleWarriors": 0,
-    "nearbyCivilians": 3,
-    "invisibleCivilians": 0
+    "warriors": null,
+    "civilians": null,
+    "hostileWarriors": null,
+    "missingNpcRosters": [
+      "warriors",
+      "civilians",
+      "hostileEntities"
+    ],
+    "nearbyWarriors": null,
+    "visibleGlbWarriors": null,
+    "invisibleWarriors": null,
+    "nearbyCivilians": null,
+    "invisibleCivilians": null
   },
   "agents": [
     {
@@ -42,8 +51,23 @@
         "draw calls",
         "startup"
       ],
-      "status": "insufficient-data",
-      "findings": [],
+      "status": "evidence-found",
+      "findings": [
+        {
+          "status": "measured",
+          "metric": "afterFps",
+          "value": 3,
+          "unit": "fps",
+          "evidence": "Hrafn before/after report"
+        },
+        {
+          "status": "compared",
+          "metric": "fpsDeltaPercent",
+          "value": null,
+          "unit": "%",
+          "evidence": "Same-run before/after comparison"
+        }
+      ],
       "guardrail": "Never recommend lowering visual quality or removing gameplay systems as a first-line fix."
     },
     {
@@ -62,64 +86,13 @@
       "status": "evidence-collected-review-pending",
       "findings": [
         {
-          "metric": "sceneCaptures",
-          "value": 75,
-          "unit": "captures"
-        },
-        {
           "metric": "coastalCaptures",
-          "value": 0,
+          "value": 36,
           "unit": "captures"
         },
         {
-          "metric": "sceneContactSheet",
-          "value": "available",
-          "unit": "artifact"
-        },
-        {
-          "metric": "faunaVerdict",
-          "value": "captured",
-          "unit": "verdict"
-        },
-        {
-          "metric": "faunaActors",
-          "value": 8,
-          "unit": "actors"
-        },
-        {
-          "metric": "faunaViews",
-          "value": 40,
-          "unit": "views"
-        },
-        {
-          "metric": "warriorRoster",
-          "value": 27,
-          "unit": "actors"
-        },
-        {
-          "metric": "nearbyGlbWarriorsVisible",
-          "value": 6,
-          "unit": "warriors"
-        },
-        {
-          "metric": "nearbyWarriorsWithoutBody",
-          "value": 0,
-          "unit": "warriors"
-        },
-        {
-          "metric": "civilianRoster",
-          "value": 8,
-          "unit": "actors"
-        },
-        {
-          "metric": "nearbyCiviliansWithoutBody",
-          "value": 0,
-          "unit": "civilians"
-        },
-        {
-          "metric": "hostileWarriorRoster",
-          "value": 21,
-          "unit": "actors"
+          "status": "visual-evidence-missing",
+          "message": "No se ha conectado al análisis el manifiesto visual de fauna ni el inventario bajo demanda de guerreros."
         },
         {
           "status": "visual-judgement-pending",
@@ -140,18 +113,8 @@
         "floating/intersecting objects",
         "textures readiness"
       ],
-      "status": "evidence-found",
-      "findings": [
-        {
-          "metric": "groundingVerdict",
-          "value": "fail",
-          "unit": "verdict"
-        },
-        {
-          "status": "issue-candidate",
-          "message": "The grounding audit did not return a clean verdict. Inspect the exact objects and coordinates before proposing a repair."
-        }
-      ],
+      "status": "insufficient-data",
+      "findings": [],
       "guardrail": "Do not reposition, delete or rebuild world objects without object-level evidence and a regression capture."
     },
     {
@@ -168,44 +131,30 @@
       "findings": [
         {
           "status": "failed-phase",
-          "phase": "Cimentación, estructuras y simulación de reparación en entorno desechable",
-          "result": "failed",
-          "durationMs": 61388,
-          "error": "exit=2 signal=none"
-        },
-        {
-          "status": "failed-phase",
           "phase": "Referencias costeras, agua, visibilidad y capturas de entorno",
           "result": "failed",
-          "durationMs": 58644,
+          "durationMs": 175005,
           "error": "exit=1 signal=none"
-        },
-        {
-          "status": "failed-phase",
-          "phase": "Inventario completo, identidades y cámaras desde el agua",
-          "result": "timed_out",
-          "durationMs": 1207107,
-          "error": "Exceeded phase timeout of 1200000 ms. The child did not close after SIGKILL."
         },
         {
           "status": "failed-phase",
           "phase": "Lámina de referencias costeras",
           "result": "failed",
-          "durationMs": 34,
+          "durationMs": 44,
           "error": "exit=1 signal=none"
         },
         {
           "status": "failed-phase",
           "phase": "Comparación gráfica móvil S26 Ultra ANTES/DESPUÉS + FPS — cuatro fases horarias",
           "result": "failed",
-          "durationMs": 144106,
+          "durationMs": 645868,
           "error": "exit=1 signal=none"
         },
         {
           "status": "failed-phase",
           "phase": "Informe visual ANTES/DESPUÉS y mapas de diferencias",
           "result": "failed",
-          "durationMs": 34,
+          "durationMs": 45,
           "error": "exit=1 signal=none"
         },
         {
@@ -213,23 +162,7 @@
           "phase": "Guardar capturas en el historial del Inspector",
           "result": "failed",
           "durationMs": 0,
-          "error": "La captura A/B terminó con errores: Error: inspecc-48c0-near-01-s0-natural: falta x. debe ser un número válido.\n    at finite (file:///home/runner/work/Minimo-android/Minimo-android/scripts/scene-capture-inspection.mjs:10:39)\n    at validateCamera (file:///home/runner/work/Minimo-android/Minimo-"
-        },
-        {
-          "status": "npc-visuals-measured",
-          "phase": "complete-warrior-civilian-and-hostile-roster",
-          "missingRosters": [],
-          "warriors": 27,
-          "unrenderableWarriors": 0,
-          "civilians": 8,
-          "unrenderableCivilians": 0,
-          "hostileWarriors": 21,
-          "unrenderableHostileWarriors": 0,
-          "nearbyWarriors": 6,
-          "visibleGlbWarriors": 6,
-          "invisibleWarriors": 0,
-          "nearbyCivilians": 3,
-          "invisibleCivilians": 0
+          "error": "La captura A/B terminó con errores: Error: after aislamiento de capas de arena exceeded 90000 ms\n    at Timeout.<anonymous> (file:///home/runner/work/Minimo-android/Minimo-android/scripts/hrafn-before-after.mjs:32:41)\n    at listOnTimeout (node:internal/timers:585:17)\n    at process.processTimer"
         }
       ],
       "guardrail": "Skipped phases are not passes. Missing test evidence never counts as a successful validation."
@@ -237,27 +170,11 @@
   ],
   "tasks": [
     {
-      "id": "investigate-scripts-coastal-structure-grounding-smoke-mjs",
-      "priority": "P1",
-      "owner": "npc-validation",
-      "title": "Investigar fase fallida: Cimentación, estructuras y simulación de reparación en entorno desechable",
-      "evidence": "exit=2 signal=none",
-      "nextAction": "Reproducir la fase aislada, revisar sus logs y añadir una prueba de regresión antes de modificar el juego."
-    },
-    {
       "id": "investigate-scripts-coastal-reference-mjs",
       "priority": "P1",
       "owner": "npc-validation",
       "title": "Investigar fase fallida: Referencias costeras, agua, visibilidad y capturas de entorno",
       "evidence": "exit=1 signal=none",
-      "nextAction": "Reproducir la fase aislada, revisar sus logs y añadir una prueba de regresión antes de modificar el juego."
-    },
-    {
-      "id": "investigate-scripts-custom-scene-capture-mjs",
-      "priority": "P1",
-      "owner": "npc-validation",
-      "title": "Investigar fase fallida: Inventario completo, identidades y cámaras desde el agua",
-      "evidence": "Exceeded phase timeout of 1200000 ms. The child did not close after SIGKILL.",
       "nextAction": "Reproducir la fase aislada, revisar sus logs y añadir una prueba de regresión antes de modificar el juego."
     },
     {
@@ -289,24 +206,24 @@
       "priority": "P1",
       "owner": "npc-validation",
       "title": "Investigar fase fallida: Guardar capturas en el historial del Inspector",
-      "evidence": "La captura A/B terminó con errores: Error: inspecc-48c0-near-01-s0-natural: falta x. debe ser un número válido.\n    at finite (file:///home/runner/work/Minimo-android/Minimo-android/scripts/scene-capture-inspection.mjs:10:39)\n    at validateCamera (file:///home/runner/work/Minimo-android/Minimo-",
+      "evidence": "La captura A/B terminó con errores: Error: after aislamiento de capas de arena exceeded 90000 ms\n    at Timeout.<anonymous> (file:///home/runner/work/Minimo-android/Minimo-android/scripts/hrafn-before-after.mjs:32:41)\n    at listOnTimeout (node:internal/timers:585:17)\n    at process.processTimer",
       "nextAction": "Reproducir la fase aislada, revisar sus logs y añadir una prueba de regresión antes de modificar el juego."
     },
     {
-      "id": "inspect-world-grounding",
+      "id": "collect-warrior-visual-evidence",
       "priority": "P2",
-      "owner": "npc-world-geometry",
-      "title": "Revisar objetos señalados por la auditoría de cimentación",
-      "evidence": "grounding.verdict=fail",
-      "nextAction": "Obtener IDs, coordenadas y mallas exactas; no aplicar cambios globales."
+      "owner": "npc-validation",
+      "title": "Recoger evidencia visual de todos los guerreros y aldeanos cercanos",
+      "evidence": "El informe de sesión no incluye getGameNpcVisualDiagnostics.",
+      "nextAction": "Ejecutar la inspección bajo demanda y conservar la imagen de la cámara del juego junto al inventario de cuerpos, mallas y animaciones."
     },
     {
-      "id": "collect-performance-evidence",
+      "id": "collect-visual-evidence",
       "priority": "P2",
-      "owner": "npc-performance",
-      "title": "Completar evidencia de rendimiento comparable",
-      "evidence": "No se ha localizado una métrica FPS válida en el manifiesto Hrafn.",
-      "nextAction": "Comprobar el contrato del perfilador y mantener separados los resultados emulados de los obtenidos en Adreno."
+      "owner": "npc-visual-quality",
+      "title": "Completar capturas visuales sincronizadas",
+      "evidence": "No se ha encontrado la lámina de escena esperada.",
+      "nextAction": "Repetir las cámaras y hora de captura; no inferir calidad visual de una ejecución sin imágenes."
     }
   ],
   "autonomy": {
