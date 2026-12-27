@@ -129,7 +129,7 @@ assert.ok(capture.includes('async function enableInspectionVisualQuality(page,la
   capture.includes("scope:'native-game-renderer'") &&
   capture.includes('captureVisualProfile: inspectionVisualProfile') &&
   capture.includes("appliedTo:'baseline-and-candidate'"),
-  'The optional high-depth profile must remain available, while the default A/B preserves each build's native render pipeline.');
+  "The optional high-depth profile must remain available, while the default A/B preserves each build's native render pipeline.");
 
 assert.ok(capture.includes("captureVisualProfileMode,") &&
   capture.includes("captureVisualProfileMode==='high-depth'") &&
