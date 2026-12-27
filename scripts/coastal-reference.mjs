@@ -796,7 +796,10 @@ async function main() {
         const diagnostic = await page.evaluate(({ item }) => {
           const api = window.__ELSN_TEST__;
           const isolation = api.setBeachDiagnosticLayers(item.mode);
-          if (!isolation || isolation.available !== true) {
+          const isolationReady = item.mode === 'restore'
+            ? isolation?.restored === true
+            : isolation?.available === true;
+          if (!isolationReady) {
             throw new Error('No se pudo aislar la capa costera ' + item.id + ': ' + JSON.stringify(isolation));
           }
           api.setWaterState({ time: 37, tide: 'natural' });
