@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updatedAt": "2026-12-28T05:20:00.000Z",
+  "updatedAt": "2026-12-28T04:35:23.801Z",
   "original": {
     "runId": "50818288471",
     "indexPath": "runs/50818288471-comparison.json",
@@ -23,21 +23,6 @@
     ]
   },
   "recent": {
-    "runId": "52049731641",
-    "indexPath": "runs/52049731641-comparison.json",
-    "pairCount": 4,
-    "captureScope": "capture-batch",
-    "matchedCameras": false,
-    "selectedIslands": [
-      1
-    ],
-    "selectedProfiles": [
-      "coastline-light-depth-shadows"
-    ],
-    "review": null,
-    "label": "Última tanda publicada · 4 comparaciones independientes"
-  },
-  "latest": {
     "runId": "52211190241",
     "indexPath": "runs/52211190241-comparison.json",
     "pairCount": 24,
@@ -73,6 +58,22 @@
       "cameraPolicy": "La pareja ANTES/DESPUÉS se acepta solo con las mismas coordenadas de cámara, objetivo, hora, marea, estado del agua y resolución."
     },
     "label": "REV R01 · ARENA V4 + CIELO / ESTRELLAS / CONTRASTE"
+  },
+  "latest": {
+    "runId": "52224450583",
+    "indexPath": "runs/52224450583-comparison.json",
+    "pairCount": 4,
+    "captureScope": "island-coast-smoke-4",
+    "matchedCameras": false,
+    "selectedIslands": [
+      1
+    ],
+    "selectedProfiles": [
+      "surf-foam",
+      "wet-dry-transition"
+    ],
+    "review": null,
+    "label": "Última tanda publicada · 4 comparaciones independientes"
   },
   "history": [
     {
