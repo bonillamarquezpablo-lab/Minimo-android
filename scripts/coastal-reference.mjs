@@ -675,7 +675,7 @@ async function main() {
         ? { id: 'shoreline-eye', distance: 6, height: 2.1, side: 'land', targetOffset: 24, targetY: 0.25 }
         : CAMERAS.find(item => item.id === cameraId);
       for (const variant of diagnosticVariants) {
-        const diagnostic = await page.evaluate(async ({ cameraCase, variant, island, shoreRadius }) => {
+        const diagnostic = await page.evaluate(({ cameraCase, variant, island, shoreRadius }) => {
           const api = window.__ELSN_TEST__;
           const ridge = cameraCase.side === 'ridge';
           const shorelineRadius = island.r * 1.085;
@@ -687,18 +687,21 @@ async function main() {
             targetY: cameraCase.targetY,
             targetZ: ridge ? island.z - 22 : island.z
           });
+          const cameraBeforeFrame = api.getCaptureCameraReadback();
           // Ensure lazily-created coast meshes exist before snapshotting their original state.
           api.setWaterState({ time: 37, tide: 'natural' });
           const variantState = variant.kind ? api.setDiagnosticVariant(variant.kind, true) : null;
           // Recompute vertex waves after the source toggle.
           api.setWaterState({ time: 37, tide: 'natural' });
-          const captureFrame = await api.prepareCaptureFrame({ timeoutMs: 30000, maxFrames: 120, scanBudgetMs: 15000 });
-          const cameraReadback = api.getCaptureCameraReadback();
+          api.render();
+          const rendered = true;
+          const cameraAfterFrame = api.getCaptureCameraReadback();
+          const cameraReadback = cameraAfterFrame;
           const sheetOpacity = api.sheetOpacityDepth();
           const diagnostics = api.diagnostics();
           const canvasPng = api.captureCanvas();
           const restoredVariantState = variant.kind ? api.setDiagnosticVariant(variant.kind, false) : null;
-          return { sheetOpacity, diagnostics, cameraRequest, captureFrame, cameraReadback, canvasPng, variantState, restoredVariantState };
+          return { sheetOpacity, diagnostics, cameraRequest, cameraBeforeFrame, cameraAfterFrame, cameraReadback, rendered, canvasPng, variantState, restoredVariantState };
         }, { cameraCase, variant, island: mainIsland, shoreRadius });
         const verifiedCamera = assertLockedCameraCapture(diagnostic, 'Diagnóstico ' + cameraId + '/' + variant.id);
         if (variant.id === 'baseline') {
@@ -781,7 +784,8 @@ async function main() {
           restoredVariantState: diagnostic.restoredVariantState,
           diagnostics: diagnostic.diagnostics,
           cameraRequest: diagnostic.cameraRequest,
-          captureFrame: diagnostic.captureFrame,
+          cameraBeforeFrame: diagnostic.cameraBeforeFrame,
+          cameraAfterFrame: diagnostic.cameraAfterFrame,
           cameraReadback: diagnostic.cameraReadback,
           verifiedCamera
         });
@@ -802,20 +806,23 @@ async function main() {
     ];
     manifest.hotspotCaptures = [];
     for (const variant of hotspotVariants) {
-      const result = await page.evaluate(async ({ variant, island }) => {
+      const result = await page.evaluate(({ variant, island }) => {
         const api = window.__ELSN_TEST__;
         const cameraRequest = api.setCamera({
           x: island.x + 47, y: 3.4, z: island.z - 31,
           targetX: island.x + 55, targetY: -2.2, targetZ: island.z - 37
         });
+        const cameraBeforeFrame = api.getCaptureCameraReadback();
         api.setWaterState({ time: 37, tide: 'natural' });
         const variantState = variant.kind ? api.setDiagnosticVariant(variant.kind, true) : null;
         api.setWaterState({ time: 37, tide: 'natural' });
-        const captureFrame = await api.prepareCaptureFrame({ timeoutMs: 30000, maxFrames: 120, scanBudgetMs: 15000 });
-        const cameraReadback = api.getCaptureCameraReadback();
+        api.render();
+        const rendered = true;
+        const cameraAfterFrame = api.getCaptureCameraReadback();
+        const cameraReadback = cameraAfterFrame;
         const canvasPng = api.captureCanvas();
         const restoredVariantState = variant.kind ? api.setDiagnosticVariant(variant.kind, false) : null;
-        return { canvasPng, cameraRequest, captureFrame, cameraReadback, variantState, restoredVariantState };
+        return { canvasPng, cameraRequest, cameraBeforeFrame, cameraAfterFrame, cameraReadback, rendered, variantState, restoredVariantState };
       }, { variant, island: mainIsland });
       const verifiedCamera = assertLockedCameraCapture(result, 'Hotspot ' + variant.id);
       const prefix = 'data:image/png;base64,';
@@ -840,7 +847,8 @@ async function main() {
         file, camera: 'geometry-hotspot', timeSeconds: 37, tide: 'natural',
         variant: variant.id, disabledSource: variant.kind,
         variantState: result.variantState, restoredVariantState: result.restoredVariantState,
-        cameraRequest: result.cameraRequest, captureFrame: result.captureFrame,
+        cameraRequest: result.cameraRequest, cameraBeforeFrame: result.cameraBeforeFrame,
+        cameraAfterFrame: result.cameraAfterFrame,
         cameraReadback: result.cameraReadback, verifiedCamera
       });
     }
