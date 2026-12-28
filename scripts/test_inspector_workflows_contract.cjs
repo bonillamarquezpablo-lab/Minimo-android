@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const workflow=fs.readFileSync('.github/workflows/coastal-reference.yml','utf8');
-const rs=fs.readFileSync('scripts/run-unified-inspector.mjs','utf8');
+const rs=fs.readFileSync('utf8');
 const center=fs.readFileSync('.github/workflows/inspector-center-checks.yml','utf8');
 const hrafn=fs.readFileSync('.github/workflows/hrafn-geometry-measurements.yml','utf8');
 const validate=fs.readFileSync('.github/workflows/validate-pr.yml','utf8');
@@ -41,6 +41,10 @@ for(const file of ['scripts/fauna-visual-capture.mjs','scripts/explorer-patrol.m
 for(const file of ['scripts/run-unified-inspector.mjs','scripts/create_hrafn_ab_report.py','scripts/test_inspector_capture_skip_contract.cjs','scripts/test_inspector_workflows_contract.cjs','scripts/test_inspector_capture_gallery_contract.cjs','scripts/test_capture_reliability_contract.cjs','scripts/test_session_report_diagnostics.cjs','scripts/test_inspector_status_publication_contract.cjs','inspector/app.js','inspector/index.html','inspector/style.css','inspector/unified-workbench.css']){
   assert.ok(!scopedPush.includes(file),'Capture UI/orchestration changes must not launch the full-world audit: '+file);
 }
+assert.ok(scopedPush.includes('scripts/run-unified-inspector.mjs') &&
+  workflow.includes("contains(github.event.head_commit.message, '[coast-diagnostic-only]') && 'coast-diagnostic'") &&
+  workflow.includes("INSPECTOR_CAPTURE_ONLY==='coast-diagnostic'"),
+  'The Inspector runner may trigger only its separately gated coast-diagnostic mode, not the general all-island audit.');
 assert.ok(scopedPush.includes('scripts/test_inspector_dashboard_contract.cjs'),
   'Dashboard cache-key validation must run as an Inspector test without triggering broad game audits.');
 assert.ok(scopedPush.includes('scripts/test_hrafn_before_after_contract.cjs'),'The bounded A/B batch contract must trigger the candidate capture workflow.');
