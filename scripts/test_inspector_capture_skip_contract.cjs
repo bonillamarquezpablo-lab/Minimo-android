@@ -91,7 +91,7 @@ assert.ok(deepRoutingLine.includes("github.ref == 'refs/heads/feat/inspector-coa
 assert.ok(workflow.includes("inputs.capture_matched_original_16 == true)) && 'matched-original-16'"));
 assert.ok(workflow.includes("inputs.capture_island_coast_40 == true)) && 'island-coast-40'") && workflow.includes("!contains(github.event.head_commit.message, '[island-40-captures]')"));
 assert.ok(workflow.includes("&& 'capture-only') || ''") &&
-  workflow.includes("&& 'coast-diagnostic') || ''"),
+  workflow.includes("&& 'coast-diagnostic') || (("),
   'The workflow must preserve the existing capture-only route and the new coast-only diagnostic route.');
 assert.ok(
   workflow.includes("inputs.capture_island_coast_closeup_24 != true") &&
