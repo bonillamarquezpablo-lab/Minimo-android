@@ -87,7 +87,7 @@ const manifest = {
   capturedAt: new Date().toISOString(),
   renderer: 'Chromium headless + ANGLE SwiftShader',
   viewport: { width: 960, height: 540, deviceScaleFactor: 1 },
-  testMode: 'coastal-reference-only; paired with pinned 0.6.404 baseline; each time/tide capture prepares and shader-validates the live beach before all four camera views',
+  testMode: 'coastal-reference-only; [coast-diagnostic-only] workflow execution; same-state water/shadow/seabed/terrain isolation for black shoreline wedge; pinned candidate build',
   gamePageLoads: 0,
   cameraCases: CAMERAS,
   timesSeconds: TIMES,
