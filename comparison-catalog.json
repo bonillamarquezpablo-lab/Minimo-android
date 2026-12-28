@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updatedAt": "2026-12-27T03:31:53.927Z",
+  "updatedAt": "2026-12-28T02:54:47.301Z",
   "original": {
     "runId": "50818288471",
     "indexPath": "runs/50818288471-comparison.json",
@@ -23,8 +23,23 @@
     ]
   },
   "recent": {
-    "runId": "51872305889",
-    "indexPath": "runs/51872305889-comparison.json",
+    "runId": "52049731641",
+    "indexPath": "runs/52049731641-comparison.json",
+    "pairCount": 4,
+    "captureScope": "capture-batch",
+    "matchedCameras": false,
+    "selectedIslands": [
+      1
+    ],
+    "selectedProfiles": [
+      "coastline-light-depth-shadows"
+    ],
+    "review": null,
+    "label": "Última tanda publicada · 4 comparaciones independientes"
+  },
+  "latest": {
+    "runId": "52211190241",
+    "indexPath": "runs/52211190241-comparison.json",
     "pairCount": 24,
     "captureScope": "island-coast-closeup-24",
     "matchedCameras": false,
@@ -39,8 +54,8 @@
       "id": "ELSN-ISLA1-06404-06409-R01",
       "title": "Arena V4 + cielo, estrellas y contraste",
       "label": "REV R01 · ARENA V4 + CIELO / ESTRELLAS / CONTRASTE",
-      "runId": "51872305889",
-      "createdAt": "2026-12-26T00:54:16.313Z",
+      "runId": "52211190241",
+      "createdAt": "2026-12-28T02:54:45.599Z",
       "status": "pendiente de revisión visual",
       "scope": "island-coast-closeup-24",
       "island": 1,
@@ -51,27 +66,12 @@
       },
       "candidate": {
         "version": "0.6.409",
-        "revision": "2030a4f7459329360ef3f1fc1a6987b7322ffb3b",
+        "revision": "867789ddf647fca51423336235f6969031100848",
         "branch": "feat/arena-cinematic-06409"
       },
       "cameraMatching": "same-runtime-camera-replay",
       "cameraPolicy": "La pareja ANTES/DESPUÉS se acepta solo con las mismas coordenadas de cámara, objetivo, hora, marea, estado del agua y resolución."
     },
     "label": "REV R01 · ARENA V4 + CIELO / ESTRELLAS / CONTRASTE"
-  },
-  "latest": {
-    "runId": "52049731641",
-    "indexPath": "runs/52049731641-comparison.json",
-    "pairCount": 4,
-    "captureScope": "capture-batch",
-    "matchedCameras": false,
-    "selectedIslands": [
-      1
-    ],
-    "selectedProfiles": [
-      "coastline-light-depth-shadows"
-    ],
-    "review": null,
-    "label": "Última tanda publicada · 4 comparaciones independientes"
   }
 }
