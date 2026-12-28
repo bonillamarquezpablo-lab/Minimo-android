@@ -106,6 +106,7 @@ jobs:
           CANDIDATE_SHA="$(git rev-parse FETCH_HEAD)"
           CANDIDATE_DIR="$RUNNER_TEMP/arena-candidate-06409"
           git worktree add --detach "$CANDIDATE_DIR" "$CANDIDATE_SHA"
+          echo "Isolated coastal candidate commit: $(git -C "$CANDIDATE_DIR" rev-parse HEAD)"
           # Validate the exact candidate source and its camera, atmosphere and coastal contracts before rendering.
           (cd "$CANDIDATE_DIR" && \
             node --check scripts/coastal-reference.mjs && \
