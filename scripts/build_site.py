@@ -6910,7 +6910,7 @@ function getFrameMaintenanceTimingSnapshot(){
    }
    return null;
   }
-  function auditCoastalMeshContinuity(onlyIslandIndex=null){
+  async function auditCoastalMeshContinuity(onlyIslandIndex=null){
    const started=performance.now(),thresholdMeters=.05,results=[];
    const indexes=Number.isInteger(onlyIslandIndex)?[onlyIslandIndex]:Array.from({length:land.length},(_,index)=>index);
    if(indexes.some(index=>index<0||index>=land.length))throw new RangeError('Invalid island index for coastal continuity audit: '+onlyIslandIndex);

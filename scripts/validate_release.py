@@ -411,7 +411,7 @@ def main() -> None:
     if 'font:600 7px/1.2 system-ui,sans-serif' not in index_html or 'color:rgba(226,196,135,.58)' not in index_html:
         fail("La etiqueta de versión no conserva el tamaño mínimo y el acabado dorado discreto.")
     coastal_continuity_markers = (
-        "function auditCoastalMeshContinuity(onlyIslandIndex=null)",
+        "async function auditCoastalMeshContinuity(onlyIslandIndex=null)",
         "function renderedIslandHeightAt(index,x,z){",
         "const direct=renderedIslandHeightAt(index,x,z);",
         "auditCoastalMeshContinuity:(islandIndex=null)=>auditCoastalMeshContinuity(islandIndex)",

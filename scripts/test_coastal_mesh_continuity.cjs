@@ -18,7 +18,7 @@ assert.ok(build.includes('const segments=coastColumns,rows=isPerformanceMode?15:
   'Build patch must not silently change the established low-memory performance beach budget.');
 assert.ok(build.includes('const segments=coastColumns,rows=isPerformanceMode?13:(isTouchDevice?32:48),cols=segments+1;'),
   'Quality beach radial density must match the corresponding 64/96-row submerged seabed and avoid triangulation gaps.');
-assert.ok(build.includes('function auditCoastalMeshContinuity(onlyIslandIndex=null)'),
+assert.ok(build.includes('async function auditCoastalMeshContinuity(onlyIslandIndex=null)'),
   'The runtime must expose the cross-mesh continuity audit.');
 assert.ok(build.includes("probe.position=v(land[0].x,.42,land[0].z+land[0].r*1.40);"),
   'The synthetic offshore-hut probe must remain inside the test camera visibility radius after safe-ground relocation.');
