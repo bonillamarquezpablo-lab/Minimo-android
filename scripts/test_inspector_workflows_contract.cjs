@@ -15,10 +15,11 @@ assert.ok(coastalIsolationStep.includes("contains(github.event.head_commit.messa
   coastalIsolationStep.includes('node scripts/coastal-reference.mjs')&&
   coastalIsolationStep.includes('40m'),
   'The candidate workflow must actually execute the isolated coastal diagnostic capture runner and upload its source-by-source images.');
-assert.ok(coast.includes('manifest.diagnosticCaptures.length, 54')&&
+assert.ok(coast.includes('manifest.diagnosticCaptures.length, 57')&&
   coast.includes('no-shore-foundation')&&coast.includes('no-island-heightfield')&&
-  coast.includes('no-ocean-depth-alpha')&&coast.includes('no-ocean-vertex-alpha'),
-  'The coastal diagnostic runner must preserve 54 same-state captures isolating water, seabed, shore foundation, island heightfield and alpha sources.');
+  coast.includes('no-ocean-depth-alpha')&&coast.includes('no-ocean-vertex-alpha')&&
+  coast.includes('no-ocean-reflection'),
+  'The coastal diagnostic runner must preserve 57 same-state captures isolating water reflection, seabed, shore foundation, island heightfield and alpha sources.');
 const abCaptureStart=rs.indexOf("await runNodePhase('Comparación gráfica móvil S26 Ultra ANTES/DESPUÉS");
 const abReportStart=rs.indexOf("await runPythonPhase('Informe visual ANTES/DESPUÉS");
 const generalInspectionStart=rs.indexOf("await runNodePhase('Arranque del juego y modelo vikingo real");
