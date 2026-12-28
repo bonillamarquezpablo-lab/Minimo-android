@@ -15,6 +15,7 @@ const INSPECTOR_LEVEL=process.env.INSPECTOR_LEVEL||'quick';
 const SKIP_VISUAL_CAPTURES=process.env.INSPECTOR_SKIP_VISUAL_CAPTURES==='1';
 const INSPECTOR_CAPTURE_ONLY=process.env.INSPECTOR_CAPTURE_ONLY||'';
 const ISOLATED_COAST_DIAGNOSTIC=INSPECTOR_CAPTURE_ONLY==='coast-diagnostic';
+// Coast-only diagnostics skip A/B replay and all-island patrol; only coastal source isolation is executed.
 const LEVEL_RANK={quick:1,complete:2,deep:3};
 if(!(INSPECTOR_LEVEL in LEVEL_RANK))throw new Error('INSPECTOR_LEVEL must be quick, complete or deep.');
 function phaseLevel(name){
