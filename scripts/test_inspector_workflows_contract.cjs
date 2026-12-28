@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const workflow=fs.readFileSync('.github/workflows/coastal-reference.yml','utf8');
-const rs=fs.readFileSync('scripts/run-unified-inspector.mjs','utf8');
+const rs=fs.readFileSync('utf8');
 const center=fs.readFileSync('.github/workflows/inspector-center-checks.yml','utf8');
 const hrafn=fs.readFileSync('.github/workflows/hrafn-geometry-measurements.yml','utf8');
 const validate=fs.readFileSync('.github/workflows/validate-pr.yml','utf8');
