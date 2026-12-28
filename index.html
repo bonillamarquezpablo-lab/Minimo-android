@@ -3588,7 +3588,7 @@ const texBark=makePatternTexture('Rough tree bark','#59402d',['#8b6540','#382a22
   samples++;
  }
  return {maxShoreStepMeters:samples?Number(maxShoreStepMeters.toFixed(3)):null,samples,peakSample,
-  method:'maximum absolute vertical difference between rendered terrain and animated water at 36 shoreline samples'};
+  method:'maximum absolute vertical difference between rendered terrain and capped coastal water at 36 shoreline samples',terrainSampler:'rendered-GroundMesh',waterSampler:'coastalWaterHeight'};
 }
 function waterSurfaceNormalAt(x,z,t=oceanTime,step=.25,fadeRadius=WATER_DETAIL_RADIUS){
   const dx=(waterHeight(x+step,z,t,waterDetailFadeAt(x+step,z,fadeRadius))-waterHeight(x-step,z,t,waterDetailFadeAt(x-step,z,fadeRadius)))/(2*step);
