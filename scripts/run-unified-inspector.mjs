@@ -26,6 +26,9 @@ function phaseLevel(name){
   return 2;
 }
 function phaseSkipReason(name){
+  if(INSPECTOR_CAPTURE_ONLY==='coast-diagnostic'&&!/Referencias costeras, agua, visibilidad y capturas de entorno|Lámina de referencias costeras/.test(name)){
+    return 'Diagnóstico costero puntual: se omiten las demás inspecciones y comparaciones para aislar las capas de la orilla.';
+  }
   if(['ab-smoke','capture-only'].includes(INSPECTOR_CAPTURE_ONLY)&&!/Comparación gráfica móvil S26 Ultra ANTES\/DESPUÉS|Informe visual ANTES\/DESPUÉS/.test(name)){
     return 'Captura puntual: se omite la inspección general y el recorrido de islas.';
   }
@@ -313,14 +316,25 @@ async function main(){
   const captureScope=process.env.HRAFN_CAPTURE_SCOPE||'full';
   const capturePhaseTimeoutMs=captureScope==='island-coast-smoke-4'?25*60*1000:
     captureScope==='island-coast-closeup-24'?60*60*1000:90*60*1000;
-  await runNodePhase('Comparación gráfica móvil S26 Ultra ANTES/DESPUÉS + FPS — cuatro fases horarias','scripts/hrafn-before-after.mjs',{
-    HRAFN_BEFORE_URL,HRAFN_AFTER_URL,
-    HRAFN_COMPARE_OUT:'artifacts/hrafn-before-after',
-    HRAFN_CAPTURE_SEED:process.env.CAPTURE_SEED||'20261110',
-    HRAFN_CAPTURE_SCOPE:captureScope,
-    HRAFN_CAPTURE_CAMERA_PLAN_FILE:process.env.HRAFN_CAPTURE_CAMERA_PLAN_FILE||''
-  },capturePhaseTimeoutMs);
-  await runPythonPhase('Informe visual ANTES/DESPUÉS y mapas de diferencias','scripts/create_hrafn_ab_report.py','artifacts/hrafn-before-after');
+  if(INSPECTOR_CAPTURE_ONLY==='coast-diagnostic'){
+    const reason='Se ejecuta únicamente el aislamiento de costa para identificar qué capa dibuja la línea negra.';
+    for(const [name,script] of [
+      ['Comparación gráfica móvil S26 Ultra ANTES/DESPUÉS + FPS — cuatro fases horarias','scripts/hrafn-before-after.mjs'],
+      ['Informe visual ANTES/DESPUÉS y mapas de diferencias','scripts/create_hrafn_ab_report.py']
+    ]){
+      const now=new Date().toISOString();
+      phases.push({name,script,startedAt:now,finishedAt:now,status:'skipped',durationMs:0,exitCode:null,error:reason});
+    }
+  }else{
+    await runNodePhase('Comparación gráfica móvil S26 Ultra ANTES/DESPUÉS + FPS — cuatro fases horarias','scripts/hrafn-before-after.mjs',{
+      HRAFN_BEFORE_URL,HRAFN_AFTER_URL,
+      HRAFN_COMPARE_OUT:'artifacts/hrafn-before-after',
+      HRAFN_CAPTURE_SEED:process.env.CAPTURE_SEED||'20261110',
+      HRAFN_CAPTURE_SCOPE:captureScope,
+      HRAFN_CAPTURE_CAMERA_PLAN_FILE:process.env.HRAFN_CAPTURE_CAMERA_PLAN_FILE||''
+    },capturePhaseTimeoutMs);
+    await runPythonPhase('Informe visual ANTES/DESPUÉS y mapas de diferencias','scripts/create_hrafn_ab_report.py','artifacts/hrafn-before-after');
+  }
 
   await runNodePhase('Arranque del juego y modelo vikingo real','scripts/player-startup-smoke.mjs',common,20*60*1000);
   await runNodePhase('Texturas, carga y preparación de cámara','scripts/texture-readiness-smoke.mjs',{...common,CAPTURE_PLAN_JSON:PLAN,CAPTURE_TEXTURE_TIMEOUT_MS:'30000',CAPTURE_TEXTURE_SCAN_BUDGET_MS:'90000',CAPTURE_CANVAS_TIMEOUT_MS:'15000',CAPTURE_CDP_TIMEOUT_MS:'8000',CAPTURE_SKIP_TEXTURE_SCREENSHOT:'1'},10*60*1000);
