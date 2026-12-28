@@ -481,7 +481,9 @@
       if(catalog?.schema!==1||!/^\d+$/.test(originalId)||!/^\d+$/.test(focusedId)||
          catalog?.focused?.matchedCameras!==true||String(catalog?.focused?.sourceOriginalRunId||'')!==originalId||
          Number(catalog?.original?.pairCount)!==104||Number(catalog?.focused?.pairCount)!==16)return false;
-      if(catalog?.recent&&(!/^\d+$/.test(recentId)||Number(catalog.recent.pairCount)!==24||
+      const allowedRecentScopes=['capture-batch','island-coast-closeup-24','island-coast-40','island-coast-smoke-4','single-view','single-coast-zone','full'];
+      if(catalog?.recent&&(!/^\d+$/.test(recentId)||!Number.isInteger(Number(catalog.recent.pairCount))||
+         Number(catalog.recent.pairCount)<1||!allowedRecentScopes.includes(String(catalog.recent.captureScope||''))||
          catalog.recent.matchedCameras!==false))return false;
       const allowedLatestScopes=['island-coast-smoke-4','island-coast-closeup-24','island-coast-40','full','single-view','single-coast-zone','capture-batch'];
       if(catalog?.latest&&(!/^\d+$/.test(latestId)||!Number.isInteger(Number(catalog.latest.pairCount))||
@@ -500,8 +502,9 @@
         (zone.phases||[]).filter(row=>row?.before?.referenceCameraVerified===true&&row?.after?.referenceCameraVerified===true).length,0);
       if(referencePairs!==16)return false;
       const recentValid=!!(recentId&&hasPublishedComparison(recent)&&String(recent.runId)===recentId&&
-         recent.capturePlan?.scope==='island-coast-closeup-24'&&
-         recent.previewPersistence?.completeness==='complete'&&countVerifiedComparisonPairs(recent)===24);
+         recent.capturePlan?.scope===String(catalog.recent?.captureScope||'')&&
+         recent.previewPersistence?.completeness==='complete'&&
+         countVerifiedComparisonPairs(recent)===Number(catalog.recent?.pairCount));
       const latestValid=!!(latestId&&hasPublishedComparison(latest)&&String(latest.runId)===latestId&&
          latest.capturePlan?.scope===String(catalog.latest?.captureScope||'')&&
          latest.previewPersistence?.completeness==='complete'&&
