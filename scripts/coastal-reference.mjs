@@ -686,6 +686,7 @@ async function main() {
 
     // Same-state A/B isolation: identical camera, t=37 s and natural tide; each coastal source is disabled independently.
     // 19 variants x 3 synchronized cameras = 57 same-state A/B frames, including a clean water-reflection isolation.
+    // The full-world patrol is intentionally excluded by the [coast-diagnostic-only] workflow mode.
     const diagnosticVariants = [
       { id: 'baseline', kind: null },
       { id: 'no-shorebreaker-wash', kind: 'shore-breaker-wash' },
