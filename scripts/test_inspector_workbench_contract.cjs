@@ -73,7 +73,7 @@ assert.ok(css.includes("body.wb-inspector-immersive .app-shell") && css.includes
 assert.ok(!js.includes("wbCaptureGallerySlot") && !js.includes("wbCaptureEvidenceSlot") && !js.includes("data-wb-go-partida"),"Capturas must not contain the manual game gallery, automatic test evidence, or a button to open the game.");
 assert.ok(!js.includes("closest(\".capture-vault\")"),"Manual in-game screenshot storage must not be moved into the Capturas tab.");
 
-assert.ok(html.includes("unified-workbench.css?v=38") && html.includes("unified-workbench.js?v=31"),"The refreshed incident queue and live-report assets must not be hidden behind stale browser cache keys.");
+assert.ok(html.includes("unified-workbench.css?v=39") && html.includes("unified-workbench.js?v=31"),"The refreshed incident queue and live-report assets must not be hidden behind stale browser cache keys.");
 assert.ok(js.includes("wb-live-report-coverage") && js.includes("Muestras descartadas"),"The live Inspector report must expose sample retention coverage and discarded readings.");
 
 
@@ -93,7 +93,7 @@ assert.ok(css.includes(".wb-live-control-stack") && css.includes(".wb-live-secon
 assert.ok(js.includes("for(const group of groups)") && js.includes("wb-single-tool-group"),"Existing world, performance, character and test tools must remain accessible in one expandable tool area.");
 for(const marker of [".wb-five-heading",".wb-primary-nav",".wb-primary-tab",".wb-primary-panel",".wb-game-advanced",".wb-history-entry"])
   assert.ok(css.includes(marker),"The compact single-screen Inspector styling is missing: "+marker);
-assert.ok(html.includes("unified-workbench.css?v=38") && html.includes("unified-workbench.js?v=31"),"The installed-app shortcut and touch controls must use fresh cache keys.");
+assert.ok(html.includes("unified-workbench.css?v=39") && html.includes("unified-workbench.js?v=31"),"The installed-app shortcut and touch controls must use fresh cache keys.");
 
 const pwaManifest=JSON.parse(fs.readFileSync("manifest.webmanifest","utf8"));
 assert.ok(pwaManifest.scope==="https://bonillamarquezpablo-lab.github.io/Minimo-android/" && pwaManifest.start_url==="https://bonillamarquezpablo-lab.github.io/Minimo-android/","The game and Inspector must remain in the same canonical root PWA scope.");
@@ -126,10 +126,15 @@ assert.ok(css.includes(".topbar .guide-fab{display:none!important}"),"The old lo
 
 assert.ok(css.includes("grid-template-columns:minmax(0,1fr) minmax(300px,340px)!important") && css.includes(".capture-side-controls{\n    grid-column:2!important;grid-row:2!important"),"Desktop Inspector must place the complete control rail beside the comparison image.");
 assert.ok(css.includes(".capture-island-gallery{\n    grid-column:1/-1!important;grid-row:3!important") && css.includes("display:block!important;width:100%!important"),"The island photo carousel must remain below the comparison across the full width.");
-assert.ok(css.includes("width:min(100%,117.3333dvh,1200px)!important") && css.includes("max-height:66dvh!important"),"The normal DeX comparison must retain its bounded 16:9 layout.");
+assert.ok(css.includes("width:min(100%,var(--capture-stage-fit-width,100%))!important") && css.includes("aspect-ratio:16/9!important") && !css.includes("max-height:66dvh!important"),"Maximized application comparison must use the live visual-column width and available height, without fixed viewport caps.");
 assert.ok(css.includes("#compareStage.is-zoomed>img") && css.includes("object-fit:contain!important") &&
-  css.includes("transform:none!important") && css.includes("width:100%!important;height:100%!important"),
-  "Full-screen comparison must fill the viewport with the complete original capture, without magnification or crop.");
+  css.includes("transform:none!important") && css.includes("width:100%!important;height:100%!important") &&
+  css.includes("object-position:center center!important"),
+  "The complete capture must retain its frame and center when the viewer or application window is expanded.");
+assert.ok(app.includes("new ResizeObserver(scheduleComparisonWindowFit)") &&
+  app.includes("window.visualViewport?.addEventListener('resize',scheduleComparisonWindowFit") &&
+  app.includes("compareVisualColumn.style.setProperty('--capture-stage-fit-width'"),
+  "The complete application window maximize/restore/resize must recalculate the comparison stage from its actual visual column.");
 assert.ok(html.includes('id="compareZoomExit"') && app.includes("fullscreenExit?.addEventListener('click',toggleCompareFullscreen)") &&
   app.includes("if(!active&&stage.classList.contains('is-zoomed'))setCompareFullscreenState(false)"),
   "The full-screen comparison must offer an on-image exit control and restore correctly on system exit.");
