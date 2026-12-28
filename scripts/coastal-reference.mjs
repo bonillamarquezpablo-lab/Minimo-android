@@ -24,6 +24,33 @@ async function withCaptureTimeout(promise, timeoutMs, label) {
   }
 }
 
+function assertLockedCameraCapture(capture, label) {
+  const frame = capture?.captureFrame;
+  const requested = capture?.cameraRequest;
+  const actual = capture?.cameraReadback;
+  assert.ok(frame?.ready === true && frame.manualFrameRendered === true && frame.frameEndSignalled === true,
+    label + ': no se ha confirmado un fotograma estático completo: ' + JSON.stringify(frame));
+  assert.ok(frame.cameraBeforeFrame?.activeCameraMatchesCapture === true &&
+    frame.cameraAfterFrame?.activeCameraMatchesCapture === true,
+    label + ': la cámara de juego no se mantuvo activa durante el render: ' + JSON.stringify(frame));
+  assert.ok(requested?.captureLocked === true && actual?.captureLocked === true &&
+    actual?.activeCameraMatchesCapture === true && actual?.cameraMode === 'free',
+    label + ': el encuadre no está bloqueado: ' + JSON.stringify({ requested, actual }));
+  for (const axis of ['x', 'y', 'z']) {
+    assert.ok(Math.abs(Number(actual.camera?.[axis]) - Number(requested.camera?.[axis])) <= 0.01,
+      label + ': la cámara se desplazó más de 1 cm en ' + axis + ': ' + JSON.stringify({ requested, actual }));
+    assert.ok(Math.abs(Number(actual.target?.[axis]) - Number(requested.target?.[axis])) <= 0.01,
+      label + ': el punto de mira se desplazó más de 1 cm en ' + axis + ': ' + JSON.stringify({ requested, actual }));
+  }
+  return {
+    activeCamera: actual.activeCameraName,
+    camera: actual.camera,
+    target: actual.target,
+    locked: actual.captureLocked,
+    frameRendered: frame.manualFrameRendered
+  };
+}
+
 async function captureAtmospherePng(page, phaseId) {
   const attempts = [];
   const validPng = bytes => Buffer.isBuffer(bytes) && bytes.length > 1000 &&
@@ -544,6 +571,7 @@ async function main() {
               canvasPng: api.captureCanvas()
             };
           }, { cameraCase, time, tide, island: mainIsland, shoreRadius });
+          const verifiedCamera = assertLockedCameraCapture(result, 'Captura ' + cameraCase.id + ' / t=' + time + ' / ' + tide.id);
           if (result.structureAudit) {
             const audit = result.structureAudit;
             assert.equal(audit.total, 39, 'La vista debe auditar las 39 construcciones registradas.');
@@ -637,7 +665,11 @@ async function main() {
             screenshotMs,
             canvasBytes: pngBuffer.length,
             durationMs: Number((performance.now() - caseStartedAt).toFixed(1)),
-            diagnostics: result.diagnostics
+            diagnostics: result.diagnostics,
+            cameraRequest: result.cameraRequest,
+            captureFrame: result.captureFrame,
+            cameraReadback: result.cameraReadback,
+            verifiedCamera
           });
           if (manifest.captures.length % 3 === 0) {
             console.log('[coastal-reference] captured ' + manifest.captures.length +
@@ -664,6 +696,7 @@ async function main() {
       const restored = api.setIslandShadowReceiving(true);
       return { disabled, restored, cameraRequest, captureFrame, cameraReadback, canvasPng };
     }, { cameraCase: ridgeCase, island: mainIsland });
+    const shadowCamera = assertLockedCameraCapture(shadowIsolation, 'A/B sin sombras');
     const pngPrefix = 'data:image/png;base64,';
     assert.ok(typeof shadowIsolation.canvasPng === 'string' &&
       shadowIsolation.canvasPng.startsWith(pngPrefix),
@@ -682,7 +715,11 @@ async function main() {
       timeSeconds: 37,
       tide: 'natural',
       mainIslandTerrainReceivesShadows: false,
-      receiverRestoredAfterCapture: true
+      receiverRestoredAfterCapture: true,
+      cameraRequest: shadowIsolation.cameraRequest,
+      captureFrame: shadowIsolation.captureFrame,
+      cameraReadback: shadowIsolation.cameraReadback,
+      verifiedCamera: shadowCamera
     };
     // Diagnostic A/B frame: same camera and water state, with packed-earth trail meshes hidden.
     // This isolates the ribbon from terrain/shadow artifacts without changing the island mesh.
@@ -701,6 +738,7 @@ async function main() {
       const restored = api.setPackedTrailVisible(true);
       return { hidden, restored, cameraRequest, captureFrame, cameraReadback, canvasPng };
     }, { cameraCase: ridgeCase, island: mainIsland });
+    const trailCamera = assertLockedCameraCapture(trailIsolation, 'A/B sin senderos');
     manifest.trailIsolationDiagnostic = trailIsolation.hidden;
     assert.ok(trailIsolation.hidden.count >= 1 && trailIsolation.hidden.visible === true,
       'Packed-earth trail meshes must be hideable for a diagnostic A/B frame: ' + JSON.stringify(trailIsolation.hidden));
@@ -712,7 +750,12 @@ async function main() {
     assert.ok(trailPng.length > 1000, 'Trail-isolation PNG was empty');
     const trailFile = 'ridge-occlusion__t037__natural__no-packed-trails.png';
     fs.writeFileSync(path.join(OUT, trailFile), trailPng);
-    manifest.trailIsolationCapture = { file: trailFile, camera: 'ridge-occlusion', timeSeconds: 37, tide: 'natural', trailMeshesHidden: trailIsolation.hidden.count, restoredAfterCapture: true };
+    manifest.trailIsolationCapture = {
+      file: trailFile, camera: 'ridge-occlusion', timeSeconds: 37, tide: 'natural',
+      trailMeshesHidden: trailIsolation.hidden.count, restoredAfterCapture: true,
+      cameraRequest: trailIsolation.cameraRequest, captureFrame: trailIsolation.captureFrame,
+      cameraReadback: trailIsolation.cameraReadback, verifiedCamera: trailCamera
+    };
 
     // Same-state A/B isolation: identical camera, t=37 s and natural tide; each coastal source is disabled independently.
     // 19 variants x 3 synchronized cameras = 57 same-state A/B frames, including a clean water-reflection isolation.
@@ -769,6 +812,7 @@ async function main() {
           const restoredVariantState = variant.kind ? api.setDiagnosticVariant(variant.kind, false) : null;
           return { sheetOpacity, diagnostics, cameraRequest, captureFrame, cameraReadback, canvasPng, variantState, restoredVariantState };
         }, { cameraCase, variant, island: mainIsland, shoreRadius });
+        const verifiedCamera = assertLockedCameraCapture(diagnostic, 'Diagnóstico ' + cameraId + '/' + variant.id);
         if (variant.id === 'baseline') {
           const depth = diagnostic.sheetOpacity;
           assert.equal(depth?.thresholdDepthMeters, 0.03,
@@ -853,7 +897,11 @@ async function main() {
           sheetOpacity: diagnostic.sheetOpacity,
           variantState: diagnostic.variantState,
           restoredVariantState: diagnostic.restoredVariantState,
-          diagnostics: diagnostic.diagnostics
+          diagnostics: diagnostic.diagnostics,
+          cameraRequest: diagnostic.cameraRequest,
+          captureFrame: diagnostic.captureFrame,
+          cameraReadback: diagnostic.cameraReadback,
+          verifiedCamera
         });
         if (variant.id === 'baseline') manifest.sheetOpacityDiagnostics[cameraId] = diagnostic.sheetOpacity;
       }
@@ -887,6 +935,7 @@ async function main() {
         const restoredVariantState = variant.kind ? api.setDiagnosticVariant(variant.kind, false) : null;
         return { canvasPng, cameraRequest, captureFrame, cameraReadback, variantState, restoredVariantState };
       }, { variant, island: mainIsland });
+      const verifiedCamera = assertLockedCameraCapture(result, 'Hotspot ' + variant.id);
       const prefix = 'data:image/png;base64,';
       assert.ok(typeof result.canvasPng === 'string' && result.canvasPng.startsWith(prefix),
         'Geometry hotspot A/B did not return a PNG: ' + variant.id);
@@ -908,7 +957,9 @@ async function main() {
       manifest.hotspotCaptures.push({
         file, camera: 'geometry-hotspot', timeSeconds: 37, tide: 'natural',
         variant: variant.id, disabledSource: variant.kind,
-        variantState: result.variantState, restoredVariantState: result.restoredVariantState
+        variantState: result.variantState, restoredVariantState: result.restoredVariantState,
+        cameraRequest: result.cameraRequest, captureFrame: result.captureFrame,
+        cameraReadback: result.cameraReadback, verifiedCamera
       });
     }
     assert.equal(manifest.hotspotCaptures.length, 5,
