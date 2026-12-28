@@ -207,6 +207,22 @@ assert.match(captureRunner,/setPackedTrailVisible\(false\)/, 'The coast capture 
 assert.match(captureRunner,/no-packed-trails\.png/, 'The no-trail comparison image must be included in the reference artifact.');
 assert.match(captureRunner, /expectedCaptureCount: 36/,
   'The coastal reference must include 27 coast states plus nine mountain-occlusion states.');
+
+assert.match(html,/await scene\.forceCompilationAsync\(layer\.mesh,\{useInstances:false\}\)/,
+  'The live beach material must be compiled on the exact island mesh before a coast inspection is accepted.');
+assert.match(html,/shader:\{ready:beachShaderReady,materialName:layer\.material\?\.name\|\|null,compileMs:beachShaderCompileMs\}/,
+  'The prepared beach report must expose real shader readiness and compile time.');
+assert.match(captureRunner,/manifest\.beachPreparation = \[\]/,
+  'The coastal capture manifest must retain the per-time/tide sand preflight evidence.');
+assert.match(captureRunner,/api\.prepareCoastalBeachState\(\{ islandIndex, timeoutMs: 120000 \}\)/,
+  'The capture runner must explicitly prepare and validate the photographed island beach.');
+assert.match(captureRunner,/assert\.equal\(beachPreparation\.ready, true/,
+  'A coastal screenshot must be rejected when the visible beach, wet/dry state or foam is not ready.');
+assert.match(captureRunner,/assert\.equal\(beachPreparation\.shader\?\.ready, true/,
+  'A coastal screenshot must be rejected when the actual sand shader has not compiled.');
+assert.match(captureRunner,/for \(const time of TIMES\)[\s\S]*?for \(const tide of TIDES\)[\s\S]*?for \(const cameraCase of CAMERAS\)/,
+  'Four synchronized camera views must reuse one fully prepared beach state per unique time and tide.');
+
 assert.match(captureRunner, /id: 'surf-20m', distance: 20, height: 5\.5, side: 'sea', targetOffset: -2\.5, targetY: 0\.1/,
   'The 20 m surf view must aim just landward of the true 1.085R waterline.');
 assert.match(captureRunner, /const shorelineRadius = island\.r \* 1\.085/);
