@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
-const runner=fs.readFileSync('scripts/run-unified-inspector.mjs','utf8');
+const runner=fs.readFileSync('scripts/create_hrafn_ab_report.py','utf8');
 const workflow=fs.readFileSync('.github/workflows/coastal-reference.yml','utf8');
 const inspectorApp=fs.readFileSync('inspector/app.js','utf8');
 
@@ -104,6 +104,12 @@ assert.match(
   /id: physical_patrol[\s\S]*?if: always\(\) && inputs\.capture_only != true && inputs\.capture_matched_original_16 != true && inputs\.capture_island_coast_40 != true && inputs\.capture_island_coast_closeup_24 != true && !contains\(github\.event\.head_commit\.message, '\[quick-16-captures\]'\) && !contains\(github\.event\.head_commit\.message, '\[matched-original-16\]'\) && !contains\(github\.event\.head_commit\.message, '\[island-40-captures\]'\) && !contains\(github\.event\.head_commit\.message, '\[island-closeup-24-captures\]'\) && !contains\(github\.event\.head_commit\.message, '\[coastal-smoke-4\]'\) && steps\.physical_patrol\.outcome == 'success'/,
   'Patrol validation must remain success-gated and skipped for a manual single-view capture.'
 );
+assert.ok(workflow.includes("contains(github.event.head_commit.message, '[coast-diagnostic-only]') && 'coast-diagnostic'") &&
+  runner.includes("INSPECTOR_CAPTURE_ONLY==='coast-diagnostic'") &&
+  runner.includes("Referencias costeras, agua, visibilidad y capturas de entorno|Lámina de referencias costeras"),
+  'The black-shoreline diagnostic mode must run only the coastal isolation captures and their contact sheet.');
+assert.ok(pushBlock.includes('scripts/run-unified-inspector.mjs'),
+  'The focused coast-diagnostic mode must be triggerable by changing its dedicated phase router.');
 assert.match(workflow,/Run the single unified inspector/);
 assert.match(runner,/function phaseDiagnostic\(script\)/);
 
