@@ -136,7 +136,7 @@ assert.ok(css.includes("var(--capture-stage-fit-width,100%)") &&
   "Maximized app layout must size the stage from the real visual column and preserve the entire landscape capture without cover-cropping.");
 assert.ok(app.includes("new ResizeObserver(scheduleCompareStageFit)") &&
   app.includes("window.visualViewport?.addEventListener('resize',scheduleCompareStageFit") &&
-  app.includes("compareStage.style.setProperty('--capture-stage-fit-width'"),
+  app.includes("compareVisualColumn.style.setProperty('--capture-stage-fit-width'"),
   "The comparison must recalculate its fitted width when the application window is maximized, restored, rotated or resized.");
 assert.ok(html.includes('id="compareZoomExit"') && app.includes("fullscreenExit?.addEventListener('click',toggleCompareFullscreen)") &&
   app.includes("if(!active&&stage.classList.contains('is-zoomed'))setCompareFullscreenState(false)"),
