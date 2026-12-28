@@ -130,6 +130,12 @@ assert.ok(css.includes("width:min(100%,117.3333dvh,1200px)!important") && css.in
 assert.ok(css.includes("#compareStage.is-zoomed>img") && css.includes("object-fit:contain!important") &&
   css.includes("transform:none!important") && css.includes("width:100%!important;height:100%!important"),
   "Full-screen comparison must fill the viewport with the complete original capture, without magnification or crop.");
+assert.ok(css.includes("width:min(100%,var(--capture-stage-fit-width,100%))!important") &&
+  css.includes("aspect-ratio:16/9!important") && !css.includes("max-height:66dvh!important") &&
+  app.includes("new ResizeObserver(scheduleComparisonWindowFit)") &&
+  app.includes("window.visualViewport?.addEventListener('resize',scheduleComparisonWindowFit") &&
+  app.includes("compareVisualColumn.style.setProperty('--capture-stage-fit-width'"),
+  "The maximized application must recalculate a centered full 16:9 capture from the actual visual column without fixed crop caps.");
 assert.ok(html.includes('id="compareZoomExit"') && app.includes("fullscreenExit?.addEventListener('click',toggleCompareFullscreen)") &&
   app.includes("if(!active&&stage.classList.contains('is-zoomed'))setCompareFullscreenState(false)"),
   "The full-screen comparison must offer an on-image exit control and restore correctly on system exit.");
