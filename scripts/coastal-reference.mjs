@@ -87,7 +87,7 @@ const manifest = {
   capturedAt: new Date().toISOString(),
   renderer: 'Chromium headless + ANGLE SwiftShader',
   viewport: { width: 960, height: 540, deviceScaleFactor: 1 },
-  testMode: 'coastal-reference-only; [coast-diagnostic-only] workflow execution; same-state 54-frame water/shadow/seabed/terrain isolation for black shoreline wedge; runner contract source binding, path gate and mode assertion corrected; pinned candidate build',
+  testMode: 'coastal-reference-only; [coast-diagnostic-only] workflow execution; same-state 54-frame water/shadow/seabed/terrain isolation for black shoreline wedge; runner contract source binding, path gate and capture mode assertions corrected; pinned candidate build',
   gamePageLoads: 0,
   cameraCases: CAMERAS,
   timesSeconds: TIMES,
