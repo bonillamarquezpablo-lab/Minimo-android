@@ -3911,6 +3911,7 @@ M.water.diffuseTexture.uOffset=(oceanTime*.010)%1;M.water.diffuseTexture.vOffset
   const coastalState=window.NorseBeachState.createCoastalGrid({radius:island.r,columns:coastColumns,rows:coastRows,innerRatio:.755,outerRatio:1.085});
   const coastalGround=new Float32Array(coastalState.size);
   const coastalStateTexture=B.RawTexture.CreateRGBATexture(coastalState.rgba,coastColumns,coastRows,scene,false,false,B.Texture.BILINEAR_SAMPLINGMODE);
+  // U circles the 360° shoreline and must wrap; V runs land-to-water radially and must clamp.
   coastalStateTexture.wrapU=B.Texture.WRAP_ADDRESSMODE;coastalStateTexture.wrapV=B.Texture.CLAMP_ADDRESSMODE;
   coastalStateTexture.name='BeachStateRGBA_'+index;
   for(let i=0;i<=segments;i++){
