@@ -65,7 +65,7 @@ for (const variant of ['no-island-heightfield','no-submerged-sand','no-living-be
 }
 assert.match(runner,/auditIslandGeometry/);
 assert.match(runner,/seamAndSolverAudit/);
-assert.match(runner,/primaryIslandAudit\.islandIndex, 0/,
+assert.match(runner,/geometryAudit\.islands\.find\(island => island\.islandIndex === 0\)/,
   'La isla que se fotografía debe tener sus cuatro mallas físicas disponibles.');
 assert.match(runner,/if \(heightfield\.available !== true\)[\s\S]*?assert\.notEqual\(island\.islandIndex, 0/,
   'Solo se permite diferir el heightfield de islas secundarias; la isla principal nunca se omite.');
