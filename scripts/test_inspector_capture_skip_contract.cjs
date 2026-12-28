@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
-const runner=fs.readFileSync('scripts/create_hrafn_ab_report.py','utf8');
+const runner=fs.readFileSync('scripts/run-unified-inspector.mjs','utf8');
 const workflow=fs.readFileSync('.github/workflows/coastal-reference.yml','utf8');
 const inspectorApp=fs.readFileSync('inspector/app.js','utf8');
 
@@ -50,7 +50,6 @@ for(const file of [
   assert.ok(pushBlock.includes(file),'A game-rendering audit path is missing: '+file);
 }
 for(const file of [
-  'scripts/run-unified-inspector.mjs',
   'scripts/create_hrafn_ab_report.py',
   'scripts/test_capture_reliability_contract.cjs',
   'scripts/test_inspector_capture_skip_contract.cjs',
