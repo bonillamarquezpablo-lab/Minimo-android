@@ -6917,7 +6917,8 @@ function getFrameMaintenanceTimingSnapshot(){
    const makePair=name=>({name,sampleCount:0,missingSamples:0,missingHeightA:0,missingHeightB:0,maxAbsoluteGapMeters:0,outlierCount:0,worstSample:null,thresholdMeters});
    const addPairSample=(pair,x,z,heightA,heightB)=>{
     if(!Number.isFinite(heightA))pair.missingHeightA++;
-    if(!Number.isFinite(heightB))pair.missingHeightB++;\n    if(!Number.isFinite(heightA)||!Number.isFinite(heightB)){pair.missingSamples++;return;}
+    if(!Number.isFinite(heightB))pair.missingHeightB++;
+    if(!Number.isFinite(heightA)||!Number.isFinite(heightB)){pair.missingSamples++;return;}
     const gap=Math.abs(heightA-heightB);pair.sampleCount++;
     if(gap>pair.maxAbsoluteGapMeters){
      pair.maxAbsoluteGapMeters=gap;
