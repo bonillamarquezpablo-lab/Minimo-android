@@ -108,9 +108,9 @@ assert.match(captureRunner, /api\.render\(\);\s*return api\.captureCanvas\(\);/,
   'Atmosphere captures must render and read the animated WebGL canvas directly.');
 assert.match(captureRunner,/function assertLockedCameraCapture\(capture, label\)/,
   'Every diagnostic PNG must have an independently checked camera readback.');
-assert.match(captureRunner,/api\.prepareCaptureFrame\(\{ timeoutMs: 30000, maxFrames: 120, scanBudgetMs: 15000 \}\)/,
-  'A/B images must use the static render path which validates the requested game camera.');
-assert.match(captureRunner,/captureFrame\.cameraBeforeFrame[\s\S]*?captureFrame\.cameraAfterFrame/,
+assert.match(captureRunner,/api\\.getCaptureCameraReadback\\\(\\\)/,
+  'A/B images must read the real camera state before and after rendering.');
+assert.match(captureRunner,/cameraBeforeFrame[\s\S]*?cameraAfterFrame/,
   'The A/B runner must inspect the camera both before and after the rendered frame.');
 assert.match(captureRunner,/assertLockedCameraCapture\(trailIsolation, 'A\/B sin senderos'\)/,
   'The no-trail image must be rejected unless it uses the same verified ridge camera.');
