@@ -299,6 +299,9 @@ assert.ok(workbenchCss.includes('min-height:24px!important') &&
 
 
 assert.ok(app.includes("const zones=[...latestSet.zones,...recentSet.zones,...historySets.flatMap(set=>set.zones),...detail.zones,...archive.zones]") &&
- app.includes("Number(catalog.recent.pairCount)<1") &&
+ app.includes("const historyEntries=Array.isArray(catalog?.history)?catalog.history.filter(isValidCatalogEntry):[]") &&
+ app.includes("const uniqueHistoryEntries=historyEntries.filter") &&
+ app.includes("historyComparisonData=validHistory") &&
+ app.includes("historyPairCount:") &&
  app.includes("countVerifiedComparisonPairs(recent)===Number(catalog.recent?.pairCount)"),
- "The gallery must merge the original 104-pair archive, 16 linked close-ups, the four-pair independent run and latest 24-pair batch.");
+ "The gallery must merge the original archive, linked close-ups, recent/latest captures and every validated historical batch.");
