@@ -87,7 +87,7 @@ const manifest = {
   capturedAt: new Date().toISOString(),
   renderer: 'Chromium headless + ANGLE SwiftShader',
   viewport: { width: 960, height: 540, deviceScaleFactor: 1 },
-  testMode: 'coastal-reference-only; character startup is validated in a separate job',
+  testMode: 'coastal-reference-only; each time/tide capture explicitly prepares and shader-validates the live beach before all four camera views',
   gamePageLoads: 0,
   cameraCases: CAMERAS,
   timesSeconds: TIMES,
@@ -465,9 +465,41 @@ async function main() {
     const mainIsland = boot.islands[0];
     const shoreRadius = mainIsland.r * 0.92;
     stepStartedAt = performance.now();
-    for (const cameraCase of CAMERAS) {
-      for (const time of TIMES) {
-        for (const tide of TIDES) {
+    manifest.beachPreparation = [];
+    // Prepare the actual visible sand shader/state once per unique time+tide pair,
+    // then use that same verified state for all four synchronized camera views.
+    // The coastal water warm-up above does not prove that LivingCoastalSand exists or is compiled.
+    for (const time of TIMES) {
+      for (const tide of TIDES) {
+        const beachPreparation = await page.evaluate(async ({ islandIndex, time, tide }) => {
+          const api = window.__ELSN_TEST__;
+          api.setWaterState({ time, tide: tide.value });
+          const prepared = await api.prepareCoastalBeachState({ islandIndex, timeoutMs: 120000 });
+          api.render();
+          return prepared;
+        }, { islandIndex: 0, time, tide });
+        assert.equal(beachPreparation.ready, true,
+          'La arena de la isla 1 debe estar integrada, compilada, texturizada y preparada antes de capturar: ' +
+          JSON.stringify(beachPreparation));
+        assert.equal(beachPreparation.shader?.ready, true,
+          'El shader real de la arena no está listo para ' + time + '/' + tide.id + ': ' +
+          JSON.stringify(beachPreparation.shader));
+        manifest.beachPreparation.push({
+          islandIndex: beachPreparation.islandIndex,
+          timeSeconds: time,
+          tide: tide.id,
+          meshAndMaterialReady: beachPreparation.meshAndMaterialReady,
+          shader: beachPreparation.shader,
+          textureMaps: beachPreparation.textureMaps,
+          state: beachPreparation.state,
+          wetDry: beachPreparation.wetDry,
+          foam: beachPreparation.foam,
+          ready: beachPreparation.ready
+        });
+        console.log('[coastal-reference] beach ready for t=' + time + 's / ' + tide.id +
+          ' · shader=' + beachPreparation.shader.materialName +
+          ' · ' + beachPreparation.shader.compileMs + ' ms');
+        for (const cameraCase of CAMERAS) {
           const caseStartedAt = performance.now();
           const file = cameraCase.id + '__t' + String(time).padStart(3, '0') + '__' + tide.id + '.png';
           const renderStartedAt = performance.now();
