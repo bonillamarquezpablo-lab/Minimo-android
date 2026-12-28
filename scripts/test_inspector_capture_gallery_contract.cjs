@@ -141,13 +141,14 @@ assert.ok(app.includes("RAW+'/comparison-catalog.json?cache='+Date.now()") &&
  app.includes("countVerifiedComparisonPairs(original)!==104") &&
  app.includes("countVerifiedComparisonPairs(focused)!==16"),
  "The public Inspector must preserve the complete 104-pair original archive and the 16-pair matched close-up catalog.");
-assert.ok(app.includes("Number(catalog.recent.pairCount)!==24") &&
+assert.ok(app.includes("const allowedRecentScopes=['capture-batch','island-coast-closeup-24','island-coast-40','island-coast-smoke-4','single-view','single-coast-zone','full']") &&
+ app.includes("Number(catalog.recent.pairCount)<1") &&
  app.includes("catalog.recent.matchedCameras!==false") &&
- app.includes("recent.capturePlan?.scope==='island-coast-closeup-24'") &&
+ app.includes("recent.capturePlan?.scope===String(catalog.recent?.captureScope||'')") &&
  app.includes("const recentValid=!!(") &&
  app.includes("const availableRecent=recentValid?recent:null") &&
- app.includes("countVerifiedComparisonPairs(recent)===24"),
- "The Inspector must validate the 24 recent independent close-ups without claiming they reuse the old reference cameras, while allowing the archive to load if a new index is temporarily unavailable.");
+ app.includes("countVerifiedComparisonPairs(recent)===Number(catalog.recent?.pairCount)"),
+ "The Inspector must validate any complete independent recent batch against its own scope and pair count, without rejecting the four-pair capture batch or hiding the preserved archive.");
 assert.ok(app.includes("PRIMEROS PLANOS RECIENTES · INDEPENDIENTES") &&
  app.includes("recentIndependent:!!recent") &&
  app.includes("encuadre independiente; no emparejado con las cámaras antiguas"),
@@ -285,3 +286,8 @@ assert.ok(workbenchCss.includes('min-height:24px!important') &&
   workbenchCss.includes('.capture-island-gallery-hint{'),
   "The back action, tabs and capture labels must be visually compact without removing accessible names or controls.");
 
+
+assert.ok(app.includes("const zones=[...latestSet.zones,...recentSet.zones,...detail.zones,...archive.zones]") &&
+ app.includes("Number(catalog.recent.pairCount)<1") &&
+ app.includes("countVerifiedComparisonPairs(recent)===Number(catalog.recent?.pairCount)"),
+ "The gallery must merge the original 104-pair archive, 16 linked close-ups, the four-pair independent run and latest 24-pair batch.");
