@@ -208,8 +208,10 @@ assert.match(captureRunner,/no-packed-trails\.png/, 'The no-trail comparison ima
 assert.match(captureRunner, /expectedCaptureCount: 36/,
   'The coastal reference must include 27 coast states plus nine mountain-occlusion states.');
 
-assert.match(html,/await scene\.forceCompilationAsync\(layer\.mesh,\{useInstances:false\}\)/,
-  'The live beach material must be compiled on the exact island mesh before a coast inspection is accepted.');
+assert.match(html,/await layer\.material\.forceCompilationAsync\(layer\.mesh,\{useInstances:false\}\)/,
+  'The exact live beach material must compile on its island mesh before inspection.');
+assert.doesNotMatch(html,/scene\.forceCompilationAsync\(layer\.mesh/,
+  'The beach shader compile operation belongs to the material, not the scene.');
 assert.match(html,/shader:\{ready:beachShaderReady,materialName:layer\.material\?\.name\|\|null,compileMs:beachShaderCompileMs\}/,
   'The prepared beach report must expose real shader readiness and compile time.');
 assert.match(captureRunner,/manifest\.beachPreparation = \[\]/,
