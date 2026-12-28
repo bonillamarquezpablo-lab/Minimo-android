@@ -5124,9 +5124,9 @@ void main(void){
   // A capture is not accepted merely because the beach mesh and texture bindings exist:
   // compile the exact live material on the exact photographed mesh before measuring wetness.
   const beachShaderStartedAt=performance.now();
-  if(typeof scene.forceCompilationAsync!=='function')throw new Error('La escena no admite compilación explícita del shader de arena.');
-  await scene.forceCompilationAsync(layer.mesh,{useInstances:false});
-  const beachShaderReady=!!layer.material&&typeof layer.material.isReady==='function'&&layer.material.isReady(layer.mesh);
+  if(typeof layer.material?.forceCompilationAsync!=='function')throw new Error('El material de arena no admite compilación explícita del shader.');
+  await layer.material.forceCompilationAsync(layer.mesh,{useInstances:false});
+  const beachShaderReady=typeof layer.material?.isReady==='function'&&layer.material.isReady(layer.mesh);
   if(!beachShaderReady)throw new Error('El shader de arena no está compilado y listo en la isla '+(islandIndex+1)+'.');
   const beachShaderCompileMs=Number((performance.now()-beachShaderStartedAt).toFixed(1));
   const budget=Math.max(5000,Math.min(240000,Number(timeoutMs)||120000));
