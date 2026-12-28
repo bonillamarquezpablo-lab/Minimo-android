@@ -3806,11 +3806,11 @@ html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativ
   }
   html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-empty-state{
     order:initial!important;align-self:center!important;
-    width:min(100%,117.3333dvh,1200px)!important;min-height:0!important;
+    width:min(100%,var(--capture-stage-fit-width,100%))!important;max-width:none!important;min-height:0!important;
     aspect-ratio:16/9!important;margin:0 auto!important;
   }
   html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-asset-status{
-    order:initial!important;width:min(100%,117.3333dvh,1200px)!important;margin:0 auto!important;
+    order:initial!important;width:min(100%,var(--capture-stage-fit-width,100%))!important;max-width:none!important;margin:0 auto!important;
   }
   /* The photo strip is never hidden or moved into the controls rail. */
   html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-island-gallery{
