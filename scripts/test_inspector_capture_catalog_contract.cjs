@@ -43,7 +43,7 @@ assert.ok(app.includes("const newestAvailable=availableLatest||availableRecent")
           app.includes("newestAvailable.zones.find(zone=>/wet-dry-transition/.test(String(zone.id||'')))")&&
           app.includes('activeCompareZone=prefix+defaultLatestZone.id;'),
   'A new capture batch must open directly on the wet/dry sand transition view when available.');
-assert.ok(html.includes('app.js?v=20261226.4'),
+assert.ok(html.includes('app.js?v=20261228.1'),
   'The deployed page must request a fresh app.js URL so browsers do not keep the previous gallery code.');
 
 assert.ok(app.includes("captureReview:data.review||null") &&
@@ -63,9 +63,15 @@ assert.ok(publisher.includes("const preservedRecent=previousLatest") &&
           publisher.includes("if(preservedRecent)catalog.recent=preservedRecent") &&
           !publisher.includes("catalog.recent={runId:RUN_ID,indexPath:indexPath"),
   'Publishing a new review must keep the previously accepted batch as RECENT instead of replacing it with the new batch.');
-assert.ok(html.includes('app.js?v=20261226.4') &&
+assert.ok(html.includes('app.js?v=20261228.1') &&
           html.includes('REV R01 · COMPARACIÓN VISUAL') &&
           html.includes('pendiente de tu revisión visual'),
   'The deployed Inspector must expose the R01 review label and refresh its cached application script.');
 
+assert.ok(app.includes("historyComparisonData")&&app.includes("catalog?.history")&&
+          app.includes("historyPairCount")&&app.includes("'history-'+String(data.runId)"),
+  'The Inspector must load, validate and display older verified batches without overwriting the original archive.');
+assert.ok(publisher.includes("historyByRun")&&publisher.includes("Array.isArray(existingCatalog?.history)")&&
+          publisher.includes("historyCount:history.length"),
+  'Publishing a new batch must append the previous latest/recent batches to a cumulative, deduplicated history list.');
 console.log('Inspector automatic latest-capture catalogue and sand-first gallery contract: PASS');
