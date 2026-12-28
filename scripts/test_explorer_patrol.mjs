@@ -19,7 +19,7 @@ assert.ok(publisher.includes('const maxAttempts = 5') &&
   publisher.includes("Concurrent update for ' + relativePath") &&
   publisher.includes("{ latestRunId: candidateRunId }") &&
   publisher.includes("existingRunId > options.latestRunId") &&
-  publisher.includes("Refusing to overwrite " + " + relativePath"),
+  publisher.includes("Refusing to overwrite ' + relativePath"),
   'Concurrent patrol publishers must retry optimistic-lock conflicts and never let an older run replace newer latest evidence.');
 
 
