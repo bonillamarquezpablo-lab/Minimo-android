@@ -380,12 +380,12 @@ async function main(){
       const previousLatest=existingCatalog?.latest;
       const historyByRun=new Map();
       for(const entry of (Array.isArray(existingCatalog?.history)?existingCatalog.history:[])){
-        if(entry&&/^\\d+$/.test(String(entry.runId||''))&&String(entry.runId)!==RUN_ID){
+        if(entry&&/^\d+$/.test(String(entry.runId||''))&&String(entry.runId)!==RUN_ID){
           historyByRun.set(String(entry.runId),entry);
         }
       }
       for(const entry of [existingCatalog?.recent,existingCatalog?.latest]){
-        if(entry&&/^\\d+$/.test(String(entry.runId||''))&&String(entry.runId)!==RUN_ID){
+        if(entry&&/^\d+$/.test(String(entry.runId||''))&&String(entry.runId)!==RUN_ID){
           historyByRun.set(String(entry.runId),entry);
         }
       }
@@ -398,7 +398,7 @@ async function main(){
         ?previousLatest:existingCatalog?.recent;
       const catalog={...existingCatalog,schema:1,updatedAt:new Date().toISOString(),history,latest};
       if(preservedRecent)catalog.recent=preservedRecent;
-      await putFile('comparison-catalog.json',Buffer.from(JSON.stringify(catalog,null,2)+'\\n'),
+      await putFile('comparison-catalog.json',Buffer.from(JSON.stringify(catalog,null,2)+'\n'),
         'Append verified capture batch without replacing the historical archive');
       comparisonCatalogStatus={status:'published',path:'comparison-catalog.json',
         originalRunId:catalog.original.runId,focusedRunId:catalog.focused.runId,
