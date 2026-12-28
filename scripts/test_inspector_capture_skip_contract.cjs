@@ -110,7 +110,11 @@ assert.ok(workflow.includes("contains(github.event.head_commit.message, '[coast-
   'The black-shoreline diagnostic mode must run only the coastal isolation captures and their contact sheet.');
 assert.ok(pushBlock.includes('scripts/run-unified-inspector.mjs'),
   'The focused coast-diagnostic mode must be triggerable by changing its dedicated phase router.');
-assert.match(workflow,/Publish the physical patrol report to Inspector Center[\\s\\S]*?!contains\\(github\\.event\\.head_commit\\.message, '\\[coast-diagnostic-only\\]'\\)/,
+const patrolPublishStart=workflow.indexOf("name: Publish the physical patrol report to Inspector Center");
+const patrolPublishEnd=workflow.indexOf("name: Run autonomous specialist NPCs",patrolPublishStart);
+const patrolPublishBlock=workflow.slice(patrolPublishStart,patrolPublishEnd);
+assert.ok(patrolPublishStart>=0&&patrolPublishEnd>patrolPublishStart&&
+  patrolPublishBlock.includes("!contains(github.event.head_commit.message, '[coast-diagnostic-only]')"),
   'The coast-only diagnostic must not publish a missing 13-island patrol report.');
 assert.match(workflow,/Run the single unified inspector/);
 assert.match(runner,/function phaseDiagnostic\(script\)/);
