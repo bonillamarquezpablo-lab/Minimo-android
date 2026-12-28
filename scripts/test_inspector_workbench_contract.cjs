@@ -3,6 +3,7 @@ const fs=require("node:fs");
 const assert=require("node:assert/strict");
 const html=fs.readFileSync("inspector/index.html","utf8");
 const js=fs.readFileSync("inspector/unified-workbench.js","utf8");
+const app=fs.readFileSync("inspector/app.js","utf8");
 const css=fs.readFileSync("inspector/unified-workbench.css","utf8");
 const live=fs.readFileSync("inspector/phase1-live.js","utf8");
 new Function(js);
@@ -129,8 +130,8 @@ assert.ok(css.includes("width:min(100%,117.3333dvh,1200px)!important") && css.in
 assert.ok(css.includes("#compareStage.is-zoomed>img") && css.includes("object-fit:contain!important") &&
   css.includes("transform:none!important") && css.includes("width:100%!important;height:100%!important"),
   "Full-screen comparison must fill the viewport with the complete original capture, without magnification or crop.");
-assert.ok(html.includes('id="compareZoomExit"') && js.includes("fullscreenExit?.addEventListener('click',toggleCompareFullscreen)") &&
-  js.includes("if(!active&&stage.classList.contains('is-zoomed'))setCompareFullscreenState(false)"),
+assert.ok(html.includes('id="compareZoomExit"') && app.includes("fullscreenExit?.addEventListener('click',toggleCompareFullscreen)") &&
+  app.includes("if(!active&&stage.classList.contains('is-zoomed'))setCompareFullscreenState(false)"),
   "The full-screen comparison must offer an on-image exit control and restore correctly on system exit.");
 const sideRailStart=html.indexOf('<aside class="capture-side-controls"');
 const sideRailEnd=html.indexOf("</aside>",sideRailStart);
