@@ -501,6 +501,7 @@ async function main() {
         });
         console.log('[coastal-reference] beach ready for t=' + time + 's / ' + tide.id +
           ' · shader=' + beachPreparation.shader.materialName +
+          ' · maps=' + Object.values(beachPreparation.textureMaps||{}).filter(Boolean).length +
           ' · ' + beachPreparation.shader.compileMs + ' ms');
         for (const cameraCase of CAMERAS) {
           const caseStartedAt = performance.now();
