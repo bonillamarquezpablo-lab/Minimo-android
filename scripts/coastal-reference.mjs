@@ -732,7 +732,7 @@ async function main() {
       const restored = api.setPackedTrailVisible(true);
       return { rendered: true, cameraRequest, cameraBeforeFrame, cameraAfterFrame, hidden, restored, canvasPng };
     }, { cameraCase: ridgeCase, island: mainIsland });
-    trailIsolation.cameraReadback = assertLockedCameraCapture(trailIsolation, 'trail-isolation');
+    trailIsolation.cameraReadback = assertLockedCameraCapture(trailIsolation, 'A/B sin senderos');
     manifest.trailIsolationDiagnostic = trailIsolation.hidden;
     assert.ok(trailIsolation.hidden.count >= 1 && trailIsolation.hidden.visible === true,
       'Packed-earth trail meshes must be hideable for a diagnostic A/B frame: ' + JSON.stringify(trailIsolation.hidden));
