@@ -24,7 +24,7 @@
   const formatElapsed=ms=>{if(!Number.isFinite(ms)||ms<0)return '—';const s=Math.round(ms/1000);if(s<60)return s+' s';const m=Math.floor(s/60),r=s%60;return m+' min '+String(r).padStart(2,'0')+' s';};
   let chosenLevel='quick',activeRun=null,progressData=null,jobsData=null,activePhase='dawn',activeCompareZone='',comparePosition=50,differenceVisible=false,comparisonMode='wipe',radarData=null,selectedIsland=null,selectedStructure=null;
   let publishedComparisonData=null,publishedComparisonRun=null,lastPublishedComparisonLookupAt=0;
-  let originalComparisonData=null,focusedComparisonData=null,recentComparisonData=null,latestComparisonData=null,historyComparisonData=[],comparisonCatalog=null,lastCatalogLookupAt=0,comparisonCatalogWarning='';
+  let originalComparisonData=null,focusedComparisonData=null,recentComparisonData=null,latestComparisonData=null,historyComparisonData=[],historyCatalogLoaded=false,comparisonCatalog=null,lastCatalogLookupAt=0,comparisonCatalogWarning='';
   let importedComparison=null;
   const importedComparisonObjectUrls=new Set();
   let currentToken='',refreshTimer=null,fetchBusy=false,refreshQueued=false,launching=false,latestRuns=[],activeRuns=[],selectedRunId=null,lastError=null,lastRunsFetchAt=0,lastJobsFetchAt=0,jobsRunId=null,lastProgressFetchAt=0,progressRunId=null,progressRunStatus=null,usedCachedApiResponse=false;
@@ -480,7 +480,7 @@
   async function loadComparisonCatalog(force=false){
     if(!force&&originalComparisonData&&focusedComparisonData&&
        (!comparisonCatalog?.recent||recentComparisonData)&&(!comparisonCatalog?.latest||latestComparisonData)&&
-       (!Array.isArray(comparisonCatalog?.history)||historyComparisonData.length>=comparisonCatalog.history.length)&&
+       historyCatalogLoaded&&
        Date.now()-lastCatalogLookupAt<120000)return true;
     lastCatalogLookupAt=Date.now();
     try{
@@ -493,13 +493,13 @@
       const focusedId=String(catalog?.focused?.runId||'');
       const recentId=String(catalog?.recent?.runId||'');
       const latestId=String(catalog?.latest?.runId||'');
-      if(catalog?.schema!==1||!/^\\d+$/.test(originalId)||!/^\\d+$/.test(focusedId)||
+      if(catalog?.schema!==1||!/^\d+$/.test(originalId)||!/^\d+$/.test(focusedId)||
          catalog?.focused?.matchedCameras!==true||String(catalog?.focused?.sourceOriginalRunId||'')!==originalId||
          Number(catalog?.original?.pairCount)!==104||Number(catalog?.focused?.pairCount)!==16)return false;
       const allowedScopes=['capture-batch','island-coast-closeup-24','island-coast-40','island-coast-smoke-4','single-view','single-coast-zone','full','matched-original-16'];
       const isValidCatalogEntry=(entry)=>{
         const id=String(entry?.runId||'');
-        return /^\\d+$/.test(id)&&Number.isInteger(Number(entry?.pairCount))&&Number(entry.pairCount)>0&&
+        return /^\d+$/.test(id)&&Number.isInteger(Number(entry?.pairCount))&&Number(entry.pairCount)>0&&
           allowedScopes.includes(String(entry?.captureScope||''))&&
           (!entry.indexPath||entry.indexPath==='runs/'+id+'-comparison.json');
       };
@@ -510,7 +510,7 @@
         all.findIndex(other=>String(other.runId)===String(entry.runId))===index&&
         String(entry.runId)!==originalId&&String(entry.runId)!==focusedId&&
         String(entry.runId)!==recentId&&String(entry.runId)!==latestId
-      ).slice(0,100);
+      ).slice(0,40);
       const [original,focused,recent,latest]=await Promise.all([
         fetchComparisonIndex(originalId),fetchComparisonIndex(focusedId),
         recentId?fetchComparisonIndex(recentId):Promise.resolve(null),
@@ -560,6 +560,7 @@
       recentComparisonData=availableRecent;
       latestComparisonData=availableLatest;
       historyComparisonData=validHistory;
+      historyCatalogLoaded=true;
       publishedComparisonData=mergePublishedComparisonSets(original,focused,catalog,availableRecent,availableLatest,validHistory);
       const newestAvailable=availableLatest||availableRecent;
       if(newestAvailable?.zones?.length&&String(newestAvailable.runId)!==previousLatestId){
