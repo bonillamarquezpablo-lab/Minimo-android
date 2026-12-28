@@ -2300,6 +2300,40 @@
     document.querySelectorAll('[data-compare-preset]').forEach(item=>item.setAttribute('aria-pressed',String(item.dataset.comparePreset==='50')));
     updateCompareOverlay();
   });
+  // The target is the installed app window, not only the viewer's manual fullscreen button.
+  // Recalculate from the real comparison column whenever Android/DeX maximizes or restores the app.
+  const compareStage=$('compareStage');
+  const compareVisualColumn=compareStage?.closest('.capture-visual-column');
+  let compareFitFrame=0;
+  const fitComparisonToApplicationWindow=()=>{
+    compareFitFrame=0;
+    if(!compareStage||!compareVisualColumn)return;
+    const viewportWidth=Math.max(document.documentElement.clientWidth,window.innerWidth||0);
+    const viewportHeight=window.visualViewport?.height||window.innerHeight||document.documentElement.clientHeight;
+    const columnWidth=compareVisualColumn.clientWidth;
+    if(viewportWidth<900||columnWidth<320){
+      compareVisualColumn.style.removeProperty('--capture-stage-fit-width');
+      return;
+    }
+    const availableHeight=Math.max(200,Math.min(viewportHeight*.76,viewportHeight-180));
+    const fitWidth=Math.max(320,Math.min(columnWidth,availableHeight*(16/9),1600));
+    compareVisualColumn.style.setProperty('--capture-stage-fit-width',Math.round(fitWidth)+'px');
+  };
+  const scheduleComparisonWindowFit=()=>{
+    if(compareFitFrame)return;
+    compareFitFrame=requestAnimationFrame(fitComparisonToApplicationWindow);
+  };
+  if(compareVisualColumn&&typeof ResizeObserver==='function'){
+    const compareResizeObserver=new ResizeObserver(scheduleComparisonWindowFit);
+    compareResizeObserver.observe(compareVisualColumn);
+    const compareLab=compareVisualColumn.closest('.capture-lab');
+    if(compareLab)compareResizeObserver.observe(compareLab);
+  }
+  window.addEventListener('resize',scheduleComparisonWindowFit,{passive:true});
+  window.addEventListener('orientationchange',scheduleComparisonWindowFit,{passive:true});
+  window.visualViewport?.addEventListener('resize',scheduleComparisonWindowFit,{passive:true});
+  scheduleComparisonWindowFit();
+
   const fullscreenButton=$('compareFullscreen');
   const fullscreenExit=$('compareZoomExit');
   function setCompareFullscreenState(enabled){
@@ -2333,6 +2367,7 @@
   fullscreenButton?.addEventListener('click',toggleCompareFullscreen);
   fullscreenExit?.addEventListener('click',toggleCompareFullscreen);
   document.addEventListener('fullscreenchange',()=>{
+    scheduleComparisonWindowFit();
     const stage=$('compareStage');
     if(!stage)return;
     const active=document.fullscreenElement===stage;
