@@ -1,9 +1,9 @@
 {
   "schema": 1,
-  "runId": "52210116429",
-  "status": "failed",
-  "startedAt": "2026-12-28T02:32:39.933Z",
-  "updatedAt": "2026-12-28T02:38:27.646Z",
+  "runId": "52211190241",
+  "status": "running",
+  "startedAt": "2026-12-28T02:41:15.699Z",
+  "updatedAt": "2026-12-28T02:43:00.181Z",
   "capturePlan": {
     "scope": "island-coast-closeup-24",
     "framesPerBuild": 24,
@@ -16,9 +16,9 @@
     ]
   },
   "progress": {
-    "updatedAt": "2026-12-28T02:38:27.553Z",
-    "stage": "after",
-    "beforeVerified": 24,
+    "updatedAt": "2026-12-28T02:43:00.180Z",
+    "stage": "before",
+    "beforeVerified": 0,
     "afterVerified": 0,
     "expected": 24,
     "verifiedPairs": 0,
@@ -48,30 +48,24 @@
       "coast-island-01-wet-dry-transition-view-03/dusk",
       "coast-island-01-wet-dry-transition-view-03/midnight"
     ],
-    "percent": 50,
-    "elapsedMs": 347620,
-    "averageCaptureMs": 5658,
-    "remainingFrames": 24,
-    "estimatedRemainingMs": 135792,
-    "lastCapture": {
-      "build": "before",
-      "zoneId": "coast-island-01-wet-dry-transition-view-03",
-      "phase": "midnight",
-      "file": "before/coast-island-01-wet-dry-transition-view-03/midnight.png",
-      "captureMs": 4837
-    },
+    "percent": 0,
+    "elapsedMs": 104481,
+    "averageCaptureMs": null,
+    "remainingFrames": 48,
+    "estimatedRemainingMs": null,
+    "lastCapture": null,
     "focusReviewCount": 0
   },
   "livePairs": [],
   "builds": {
     "before": {
       "build": "0.6.404",
-      "verified": 24
+      "verified": 0
     },
     "after": {
-      "build": "0.6.409",
+      "build": null,
       "verified": 0
     }
   },
-  "failure": "page.evaluate: Error: La escena no admite compilación explícita del shader de arena.\n    at prepareCoastalBeachStateForInspection (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.409.js:4772:60)\n    at async eval (eval at evaluate (:377:30), <anonymous>:49:30)\n    at async <anonymous>:388:23\n    at captureZoneFrame (/home/runner/work/Minimo-android/Minimo-android/scripts/hrafn-before-after.mjs:195:43)\n    at captureZoneFrameWithRetry (/home/runner/work/Minimo-android/Minimo-android/scripts/hrafn-before-after.mjs:487:22)\n    at /home/runner/work/Minimo-android/Minimo-android/scripts/hrafn-before-after.mjs:1243:24"
+  "failure": null
 }
