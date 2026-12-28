@@ -4210,3 +4210,27 @@ html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativ
   font-size:.78rem!important;font-weight:800!important;backdrop-filter:blur(8px);
 }
 #compareStage.is-zoomed .compare-zoom-exit[hidden]{display:none!important}
+
+/* Desktop / DeX window maximization: size the capture from the comparison column,
+   not from a fixed fraction of viewport height. CSS recomputes this on every resize. */
+@media(min-width:900px){
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-compare-stage{
+    width:100%!important;
+    max-width:1400px!important;
+    height:auto!important;
+    min-height:0!important;
+    max-height:none!important;
+    aspect-ratio:16/9!important;
+    align-self:stretch!important;
+    margin:0!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-compare-stage>img{
+    width:100%!important;
+    height:100%!important;
+    max-width:none!important;
+    max-height:none!important;
+    object-fit:contain!important;
+    object-position:center center!important;
+    transform:none!important;
+  }
+}
