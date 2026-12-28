@@ -5,6 +5,7 @@ import { performance } from 'node:perf_hooks';
 import { chromium } from 'playwright';
 
 const BASE_URL = process.env.COASTAL_TEST_URL || 'http://127.0.0.1:4173/';
+// [coast-diagnostic-only] Preserve the full same-state visual isolation run in CI.
 const OUT = path.resolve('artifacts/coastal-reference');
 const EXPECTED_BUILD = process.env.EXPECTED_GAME_VERSION || fs.readFileSync('VERSION', 'utf8').trim();
 if (!/^\d+\.\d+\.\d+$/.test(EXPECTED_BUILD)) throw new Error('VERSION must contain the canonical X.Y.Z game version; refusing a stale coastal baseline.');
