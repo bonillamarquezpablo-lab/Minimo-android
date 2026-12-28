@@ -118,7 +118,7 @@ assert.match(specialistStep,/inputs\.run_specialist_agents == true \|\| github\.
 assert.match(specialistTestStep,/inputs\.run_specialist_agents == true \|\| github\.event_name != 'workflow_dispatch'/,'Agent contract tests must run whenever the candidate/scheduled specialist analysis runs.');
 assert.match(workflow,/Run physical specialist patrol across all 13 islands/);
 const captureModeStart=workflow.indexOf('          INSPECTOR_CAPTURE_ONLY:');
-const captureModeEnd=workflow.indexOf('\\n          CAPTURE_PLAN_INPUT:',captureModeStart);
+const captureModeEnd=workflow.indexOf('\n          CAPTURE_PLAN_INPUT:',captureModeStart);
 const captureMode=captureModeStart>=0&&captureModeEnd>captureModeStart?workflow.slice(captureModeStart,captureModeEnd):'';
 assert.ok(workflow.includes("inputs.capture_only == true && 'single-view' || 'full'") &&
   captureMode.includes("contains(github.event.head_commit.message, '[coast-diagnostic-only]')") &&
