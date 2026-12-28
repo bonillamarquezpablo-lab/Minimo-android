@@ -174,6 +174,16 @@ assert.match(captureRunner, /const dataUrl = await withCaptureTimeout\(page\.eva
   'Atmosphere phase captures must use a bounded WebGL canvas readback.');
 assert.match(captureRunner, /api\.render\(\);\s*return api\.captureCanvas\(\);/,
   'Atmosphere captures must render and read the animated WebGL canvas directly.');
+assert.match(captureRunner,/function assertLockedCameraCapture\(capture, label\)/,
+  'Every diagnostic PNG must have an independently checked camera readback.');
+assert.match(captureRunner,/api\.prepareCaptureFrame\(\{ timeoutMs: 30000, maxFrames: 120, scanBudgetMs: 15000 \}\)/,
+  'A/B images must use the static render path which validates the requested game camera.');
+assert.match(captureRunner,/captureFrame\.cameraBeforeFrame[\s\S]*?captureFrame\.cameraAfterFrame/,
+  'The A/B runner must inspect the camera both before and after the rendered frame.');
+assert.match(captureRunner,/assertLockedCameraCapture\(trailIsolation, 'A\/B sin senderos'\)/,
+  'The no-trail image must be rejected unless it uses the same verified ridge camera.');
+assert.match(captureRunner,/cameraReadback: diagnostic\.cameraReadback/,
+  'The Inspector manifest must preserve the camera evidence for every material isolation frame.');
 assert.match(captureRunner, /session\.send\('Page\.captureScreenshot'/,
   'A compositor PNG fallback must remain available when WebGL readback is unavailable.');
 assert.ok(!captureRunner.includes("page.locator('#renderCanvas').screenshot"),
