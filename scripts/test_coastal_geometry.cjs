@@ -65,6 +65,17 @@ for (const variant of ['no-island-heightfield','no-submerged-sand','no-living-be
 }
 assert.match(runner,/auditIslandGeometry/);
 assert.match(runner,/seamAndSolverAudit/);
+assert.match(runner,/primaryIslandAudit\.islandIndex, 0/,
+  'La isla que se fotografía debe tener sus cuatro mallas físicas disponibles.');
+assert.match(runner,/if \(heightfield\.available !== true\)[\s\S]*?assert\.notEqual\(island\.islandIndex, 0/,
+  'Solo se permite diferir el heightfield de islas secundarias; la isla principal nunca se omite.');
+assert.match(runner,/mesh\.heightJump\?\.samples \|\| \[\]/,
+  'Las mallas diferidas no deben romper la exportación de muestras geométricas.');
+assert.match(runner,/mesh\.triangleEdgeLength\?\.samples \|\| \[\]/);
+assert.match(runner,/assertLockedCameraCapture/);
+assert.match(runner,/api\.prepareCaptureFrame\(/,
+  'Cada captura visual debe renderizar y comprobar la cámara bloqueada antes de leer el PNG.');
+assert.match(runner,/cameraReadback/);
 assert.match(runner,/geometry-outliers\.json/);
 assert.match(runner,/neighbor-height-jump/);
 assert.match(runner,/slope-over-45-deg/);
