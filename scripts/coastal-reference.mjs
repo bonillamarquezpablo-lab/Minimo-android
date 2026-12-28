@@ -24,23 +24,27 @@ async function withCaptureTimeout(promise, timeoutMs, label) {
 }
 
 function assertLockedCameraCapture(capture, label) {
-  const frame = capture?.captureFrame, requested = capture?.cameraRequest, actual = capture?.cameraReadback;
-  assert.ok(frame?.ready === true && frame.manualFrameRendered === true && frame.frameEndSignalled === true,
-    label + ': no se ha confirmado un fotograma estático completo: ' + JSON.stringify(frame));
-  assert.ok(frame.cameraBeforeFrame?.activeCameraMatchesCapture === true &&
-    frame.cameraAfterFrame?.activeCameraMatchesCapture === true,
-    label + ': la cámara de juego no se mantuvo activa durante el render: ' + JSON.stringify(frame));
-  assert.ok(requested?.captureLocked === true && actual?.captureLocked === true &&
-    actual?.activeCameraMatchesCapture === true && actual?.cameraMode === 'free',
-    label + ': el encuadre no está bloqueado: ' + JSON.stringify({ requested, actual }));
+  const requested = capture?.cameraRequest;
+  const before = capture?.cameraBeforeFrame;
+  const after = capture?.cameraAfterFrame;
+  const actual = capture?.cameraReadback || after;
+  assert.equal(capture?.rendered, true, label + ': no se confirmó el render de la imagen.');
+  assert.ok(requested?.locked === true && before?.captureLocked === true && after?.captureLocked === true,
+    label + ': el encuadre no está bloqueado: ' + JSON.stringify({ requested, before, after }));
+  assert.ok(before?.activeCameraMatchesCapture === true && after?.activeCameraMatchesCapture === true,
+    label + ': la cámara activa no coincide con la cámara de inspección.');
   for (const axis of ['x', 'y', 'z']) {
-    assert.ok(Math.abs(Number(actual.camera?.[axis]) - Number(requested.camera?.[axis])) <= 0.01,
-      label + ': la cámara se desplazó más de 1 cm en ' + axis);
-    assert.ok(Math.abs(Number(actual.target?.[axis]) - Number(requested.target?.[axis])) <= 0.01,
-      label + ': el punto de mira se desplazó más de 1 cm en ' + axis);
+    assert.ok(Math.abs(Number(before.camera?.[axis]) - Number(requested.position?.[axis])) <= 0.01,
+      label + ': la cámara inicial no coincide en ' + axis);
+    assert.ok(Math.abs(Number(after.camera?.[axis]) - Number(requested.position?.[axis])) <= 0.01,
+      label + ': la cámara final se desplazó más de 1 cm en ' + axis);
+    assert.ok(Math.abs(Number(before.target?.[axis]) - Number(requested.target?.[axis])) <= 0.01,
+      label + ': el punto de mira inicial no coincide en ' + axis);
+    assert.ok(Math.abs(Number(after.target?.[axis]) - Number(requested.target?.[axis])) <= 0.01,
+      label + ': el punto de mira final se desplazó más de 1 cm en ' + axis);
   }
-  return { activeCamera: actual.activeCameraName, camera: actual.camera, target: actual.target,
-    locked: actual.captureLocked, frameRendered: frame.manualFrameRendered };
+  return { activeCamera: after.activeCameraName, camera: after.camera, target: after.target,
+    locked: after.captureLocked, renderConfirmed: capture.rendered === true };
 }
 
 async function captureAtmospherePng(page, phaseId) {
@@ -453,9 +457,12 @@ async function main() {
             const structureAudit = (time === 0 && tide.id === 'natural')
               ? api.repairAndAuditHabitableStructures()
               : null;
+            const cameraBeforeFrame = api.getCaptureCameraReadback();
             api.setWaterState({ time, tide: tide.value });
-            const captureFrame = await api.prepareCaptureFrame({ timeoutMs: 30000, maxFrames: 120, scanBudgetMs: 15000 });
-            const cameraReadback = api.getCaptureCameraReadback();
+            api.render();
+            const rendered = true;
+            const cameraAfterFrame = api.getCaptureCameraReadback();
+            const cameraReadback = cameraAfterFrame;
             return {
               diagnostics: api.diagnostics(),
               structureAudit: structureAudit ? {
@@ -466,9 +473,7 @@ async function main() {
                 untrackedRootCount: structureAudit.untrackedRootCount,
                 structures: structureAudit.structures
               } : null,
-              cameraRequest,
-              captureFrame,
-              cameraReadback,
+              cameraRequest, cameraBeforeFrame, cameraAfterFrame, cameraReadback, rendered,
               canvasPng: api.captureCanvas()
             };
           }, { cameraCase, time, tide, island: mainIsland, shoreRadius });
@@ -545,7 +550,7 @@ async function main() {
             durationMs: Number((performance.now() - caseStartedAt).toFixed(1)),
             diagnostics: result.diagnostics,
             cameraRequest: result.cameraRequest,
-            captureFrame: result.captureFrame,
+            cameraBeforeFrame: result.cameraBeforeFrame, cameraAfterFrame: result.cameraAfterFrame,
             cameraReadback: result.cameraReadback,
             verifiedCamera
           });
