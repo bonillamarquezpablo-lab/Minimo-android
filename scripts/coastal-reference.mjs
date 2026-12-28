@@ -944,22 +944,53 @@ async function main() {
     // IslandHeightfield is Cartesian, so it is explicitly reported as non-polar.
     const seamAndSolverAudit = geometryAudit.islands.map(island => ({
       island: island.island,
+      islandIndex: island.islandIndex,
       meshes: island.meshes.map(mesh => ({
         mesh: mesh.name,
-        seam: mesh.seam,
-        heightfieldSeamNotApplicable: mesh.name === 'IslandHeightfield' && !mesh.seam.applicable
+        available: mesh.available === true,
+        seam: mesh.seam || null,
+        measurementDeferred: mesh.available !== true,
+        heightfieldSeamNotApplicable: mesh.name === 'IslandHeightfield' &&
+          mesh.available === true && mesh.seam?.applicable === false
       })),
       shorelineSolver: island.shorelineSolver
     }));
     manifest.seamAndSolverAudit = seamAndSolverAudit;
+    const primaryIslandAudit = geometryAudit.islands.find(island => island.islandIndex === 0);
+    assert.ok(primaryIslandAudit, 'La auditoría debe contener la Isla del Cuervo, índice 0.');
+    assert.equal(primaryIslandAudit.meshes.length, 4, 'La isla fotografiada debe incluir las cuatro mallas costeras.');
+    for (const meshName of ['IslandHeightfield', 'NordicSubmergedSand', 'LivingCoastalSand', 'ShoreBreakerWash']) {
+      const primaryMesh = primaryIslandAudit.meshes.find(mesh => mesh.name === meshName);
+      assert.ok(primaryMesh, 'Falta ' + meshName + ' en la isla fotografiada.');
+      assert.equal(primaryMesh.available, true,
+        'La malla principal ' + meshName + ' debe estar cargada y medirse, no saltarse.');
+    }
     for (const island of geometryAudit.islands) {
-      assert.equal(island.meshes.length, 4, 'Cada isla debe incluir las cuatro mallas: ' + island.island);
-      for (const mesh of island.meshes) assert.equal(mesh.available, true, 'Falta ' + mesh.name + ' en ' + island.island);
-      for (const mesh of island.meshes) if (mesh.seam.applicable) {
-        assert.ok(mesh.seam.maxPositionGapMeters <= .002,
-          'Costura polar abierta: ' + island.island + '/' + mesh.name + ' ' + JSON.stringify(mesh.seam));
+      assert.equal(island.meshes.length, 4, 'Cada isla debe declarar las cuatro mallas: ' + island.island);
+      for (const meshName of ['NordicSubmergedSand', 'LivingCoastalSand', 'ShoreBreakerWash']) {
+        const coastalMesh = island.meshes.find(mesh => mesh.name === meshName);
+        assert.ok(coastalMesh, 'Falta el descriptor ' + meshName + ' en ' + island.island);
+        assert.equal(coastalMesh.available, true,
+          'La superficie costera ' + meshName + ' no está disponible en ' + island.island);
       }
-      assert.ok(island.meshes.find(mesh => mesh.name === 'IslandHeightfield')?.seam?.applicable === false,
+      const heightfield = island.meshes.find(mesh => mesh.name === 'IslandHeightfield');
+      assert.ok(heightfield, 'Falta el descriptor IslandHeightfield en ' + island.island);
+      if (heightfield.available !== true) {
+        assert.notEqual(island.islandIndex, 0,
+          'El heightfield de la isla fotografiada no puede quedar sin medir.');
+        // Secondary island heightfields are deferred in this coast-only snapshot.
+        // Their shoreline surfaces remain covered by the independent 13-island continuity audit.
+        continue;
+      }
+      for (const mesh of island.meshes) {
+        assert.ok(mesh.seam && typeof mesh.seam.applicable === 'boolean',
+          'Falta el resultado de continuidad de costura para ' + island.island + '/' + mesh.name);
+        if (mesh.seam.applicable) {
+          assert.ok(Number.isFinite(mesh.seam.maxPositionGapMeters) && mesh.seam.maxPositionGapMeters <= .002,
+            'Costura polar abierta: ' + island.island + '/' + mesh.name + ' ' + JSON.stringify(mesh.seam));
+        }
+      }
+      assert.equal(heightfield.seam.applicable, false,
         'La malla cartesiana debe declarar explícitamente que no tiene costura polar: ' + island.island);
     }
 
@@ -967,13 +998,13 @@ async function main() {
     const geometryOutliers = [];
     for (const island of geometryAudit.islands) {
       for (const mesh of island.meshes) {
-        for (const sample of mesh.heightJump.samples || []) geometryOutliers.push({
+        for (const sample of mesh.heightJump?.samples || []) geometryOutliers.push({
           type: 'neighbor-height-jump', island: island.island, mesh: mesh.name, ...sample
         });
-        for (const sample of mesh.slope.samples || []) geometryOutliers.push({
+        for (const sample of mesh.slope?.samples || []) geometryOutliers.push({
           type: 'slope-over-45-deg', island: island.island, mesh: mesh.name, ...sample
         });
-        for (const sample of mesh.triangleEdgeLength.samples || []) geometryOutliers.push({
+        for (const sample of mesh.triangleEdgeLength?.samples || []) geometryOutliers.push({
           type: 'long-triangle-edge', island: island.island, mesh: mesh.name, ...sample
         });
       }
@@ -985,6 +1016,10 @@ async function main() {
       schema: 1, islandCount: 13, outlierCount: geometryOutliers.length, outliers: geometryOutliers
     }, null, 2) + '\n');
     for (const island of geometryAudit.islands) for (const mesh of island.meshes) {
+      if (mesh.available !== true) continue;
+      assert.ok(mesh.heightJump && Number.isFinite(mesh.heightJump.maxMeters) &&
+        Number.isFinite(mesh.heightJump.thresholdMeters),
+        'Falta la medición de saltos de altura: ' + island.island + '/' + mesh.name);
       assert.ok(mesh.heightJump.maxMeters <= mesh.heightJump.thresholdMeters + 1e-6,
         'Salto de altura fuera de umbral: ' + island.island + '/' + mesh.name + ' ' + JSON.stringify(mesh.heightJump));
     }
