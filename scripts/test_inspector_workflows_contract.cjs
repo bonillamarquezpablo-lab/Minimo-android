@@ -54,7 +54,7 @@ for(const file of ['scripts/create_hrafn_ab_report.py','scripts/test_inspector_c
 }
 assert.ok(scopedPush.includes('scripts/run-unified-inspector.mjs') &&
   workflow.includes("contains(github.event.head_commit.message, '[coast-diagnostic-only]') && 'coast-diagnostic'") &&
-  workflow.includes("INSPECTOR_CAPTURE_ONLY==='coast-diagnostic'"),
+  rs.includes("INSPECTOR_CAPTURE_ONLY==='coast-diagnostic'"),
   'The Inspector runner may trigger only its separately gated coast-diagnostic mode, not the general all-island audit.');
 assert.ok(scopedPush.includes('scripts/test_inspector_dashboard_contract.cjs'),
   'Dashboard cache-key validation must run as an Inspector test without triggering broad game audits.');
