@@ -1,4 +1,6 @@
 'use strict';
+assert.match(html,/getCaptureCameraReadback:\(\)=>/,
+  'The game test API must expose a read-only active-camera position and target for visual evidence.');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const html = fs.readFileSync('index.html', 'utf8');
@@ -108,7 +110,7 @@ assert.match(captureRunner, /api\.render\(\);\s*return api\.captureCanvas\(\);/,
   'Atmosphere captures must render and read the animated WebGL canvas directly.');
 assert.match(captureRunner,/function assertLockedCameraCapture\(capture, label\)/,
   'Every diagnostic PNG must have an independently checked camera readback.');
-assert.match(captureRunner,/api\\.getCaptureCameraReadback\\\(\\\)/,
+assert.match(captureRunner,/api\.getCaptureCameraReadback\(/,
   'A/B images must read the real camera state before and after rendering.');
 assert.match(captureRunner,/cameraBeforeFrame[\s\S]*?cameraAfterFrame/,
   'The A/B runner must inspect the camera both before and after the rendered frame.');
