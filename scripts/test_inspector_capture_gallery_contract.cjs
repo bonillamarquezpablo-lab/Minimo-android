@@ -141,26 +141,29 @@ assert.ok(app.includes("RAW+'/comparison-catalog.json?cache='+Date.now()") &&
  app.includes("countVerifiedComparisonPairs(original)!==104") &&
  app.includes("countVerifiedComparisonPairs(focused)!==16"),
  "The public Inspector must preserve the complete 104-pair original archive and the 16-pair matched close-up catalog.");
-assert.ok(app.includes("const allowedRecentScopes=['capture-batch','island-coast-closeup-24','island-coast-40','island-coast-smoke-4','single-view','single-coast-zone','full']") &&
- app.includes("Number(catalog.recent.pairCount)<1") &&
- app.includes("catalog.recent.matchedCameras!==false") &&
+assert.ok(app.includes("const allowedScopes=['capture-batch','island-coast-closeup-24','island-coast-40','island-coast-smoke-4','single-view','single-coast-zone','full','matched-original-16']") &&
+ app.includes("if(catalog?.recent&&!isValidCatalogEntry(catalog.recent))return false") &&
  app.includes("recent.capturePlan?.scope===String(catalog.recent?.captureScope||'')") &&
  app.includes("const recentValid=!!(") &&
  app.includes("const availableRecent=recentValid?recent:null") &&
- app.includes("countVerifiedComparisonPairs(recent)===Number(catalog.recent?.pairCount)"),
- "The Inspector must validate any complete independent recent batch against its own scope and pair count, without rejecting the four-pair capture batch or hiding the preserved archive.");
-assert.ok(app.includes("PRIMEROS PLANOS RECIENTES · INDEPENDIENTES") &&
+ app.includes("countVerifiedComparisonPairs(recent)===Number(catalog.recent?.pairCount)") &&
+ app.includes("const historyEntries=Array.isArray(catalog?.history)?catalog.history.filter(isValidCatalogEntry):[]") &&
+ app.includes("historyComparisonData=validHistory") &&
+ app.includes("historyPairCount"),
+ "The Inspector must validate independent recent batches and append the previously hidden complete history without hiding the original archive.");
+assert.ok(app.includes("label:'TANDA RECIENTE'") &&
  app.includes("recentIndependent:!!recent") &&
- app.includes("encuadre independiente; no emparejado con las cámaras antiguas"),
- "Recent close-ups must appear as a distinct, clearly-labelled catalogue group.");
+ app.includes("id.startsWith('history-')") &&
+ app.includes("HISTORIAL DE TANDAS ANTERIORES"),
+ "Recent and older independent batches must appear as distinct catalogue groups.");
 assert.ok(app.includes("const latestId=String(catalog?.latest?.runId||'')") &&
- app.includes("allowedLatestScopes=['island-coast-smoke-4','island-coast-closeup-24','island-coast-40','full','single-view','single-coast-zone','capture-batch']") &&
+ app.includes("if(catalog?.latest&&!isValidCatalogEntry(catalog.latest))return false") &&
  app.includes("countVerifiedComparisonPairs(latest)===Number(catalog.latest?.pairCount)") &&
  app.includes("latest.capturePlan?.scope===String(catalog.latest?.captureScope||'')") &&
  app.includes("const latestValid=!!(") &&
  app.includes("const availableLatest=latestValid?latest:null") &&
  app.includes("ÚLTIMA TANDA PUBLICADA"),
- "The Inspector must load any latest complete verified coastal batch without replacing the 24-pair archive.");
+ "The Inspector must load the latest complete batch without replacing the original or earlier verified history.");
 assert.ok(app.includes("if(newestAvailable?.zones?.length&&String(newestAvailable.runId)!==previousLatestId)") &&
  app.includes("const defaultLatestZone=newestAvailable.zones.find(zone=>/wet-dry-transition/.test(String(zone.id||'')))||newestAvailable.zones[0]") && app.includes("activeCompareZone=prefix+defaultLatestZone.id;"),
  "A newly published capture batch must become the selected gallery view automatically.");
