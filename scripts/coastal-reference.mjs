@@ -282,11 +282,14 @@ async function main() {
         window.__ELSN_TEST__?.render();
         return {
           ...result,
-          sunEnabled: !!a.sunLight.isEnabled(),
-          moonEnabled: !!a.moonLight?.isEnabled(),
+          // Sun and moon share one permanent directional light slot; visibility belongs to their separate sky discs.
+          sunEnabled: Number(a.sunDisc?.visibility || 0) > 0.001,
+          moonEnabled: Number(a.moonDisc?.visibility || 0) > 0.001,
+          directionalLightEnabled: !!a.sunLight.isEnabled(),
+          directLightIntensity: Number(a.sunLight.intensity || 0),
           shaderReady: a.skyMaterial.isReady(a.skyDome),
           sunDirection: { x: a.sunLight.direction.x, y: a.sunLight.direction.y, z: a.sunLight.direction.z },
-          moonIntensity: a.moonLight ? a.moonLight.intensity : 0
+          moonIntensity: Number(result.night) > 0.18 ? Number(a.sunLight.intensity || 0) : 0
         };
       }, phase.hour);
       assert.ok(state.shaderReady, 'Atmosphere shader lost readiness at ' + phase.id);
