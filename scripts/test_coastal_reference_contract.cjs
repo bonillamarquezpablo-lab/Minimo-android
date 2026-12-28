@@ -222,6 +222,9 @@ assert.match(captureRunner,/assert\.equal\(beachPreparation\.ready, true/,
   'A coastal screenshot must be rejected when the visible beach, wet/dry state or foam is not ready.');
 assert.match(captureRunner,/assert\.equal\(beachPreparation\.shader\?\.ready, true/,
   'A coastal screenshot must be rejected when the actual sand shader has not compiled.');
+assert.match(captureRunner,/requestAnimationFrame\(\(\) => requestAnimationFrame\(resolve\)\)/,
+  'The candidate beach must render two real frames after shader and PBR readiness before any screenshot is accepted.');
+
 assert.match(captureRunner,/for \(const time of TIMES\)[\s\S]*?for \(const tide of TIDES\)[\s\S]*?for \(const cameraCase of CAMERAS\)/,
   'Four synchronized camera views must reuse one fully prepared beach state per unique time and tide.');
 
