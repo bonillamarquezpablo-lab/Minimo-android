@@ -477,6 +477,8 @@ async function main() {
           api.setWaterState({ time, tide: tide.value });
           const prepared = await api.prepareCoastalBeachState({ islandIndex, timeoutMs: 120000 });
           api.render();
+          // Let Babylon submit two real frames after PBR textures and the beach shader become ready.
+          await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
           return prepared;
         }, { islandIndex: 0, time, tide });
         assert.equal(beachPreparation.ready, true,
