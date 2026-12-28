@@ -71,7 +71,7 @@ assert.match(runner,/mesh\.heightJump\?\.samples \|\| \[\]/,
   'Las mallas diferidas no deben romper la exportación de muestras geométricas.');
 assert.match(runner,/mesh\.triangleEdgeLength\?\.samples \|\| \[\]/);
 assert.match(runner,/assertLockedCameraCapture/);
-assert.match(runner,/api\\.getCaptureCameraReadback\\\(\\\)/,
+assert.match(runner,/api\.getCaptureCameraReadback\(/,
   'Cada captura visual debe leer la cámara real del juego antes y después del render.');
 assert.match(runner,/cameraReadback/);
 assert.match(runner,/geometry-outliers\.json/);
