@@ -23,6 +23,26 @@ async function withCaptureTimeout(promise, timeoutMs, label) {
   }
 }
 
+function assertLockedCameraCapture(capture, label) {
+  const frame = capture?.captureFrame, requested = capture?.cameraRequest, actual = capture?.cameraReadback;
+  assert.ok(frame?.ready === true && frame.manualFrameRendered === true && frame.frameEndSignalled === true,
+    label + ': no se ha confirmado un fotograma estático completo: ' + JSON.stringify(frame));
+  assert.ok(frame.cameraBeforeFrame?.activeCameraMatchesCapture === true &&
+    frame.cameraAfterFrame?.activeCameraMatchesCapture === true,
+    label + ': la cámara de juego no se mantuvo activa durante el render: ' + JSON.stringify(frame));
+  assert.ok(requested?.captureLocked === true && actual?.captureLocked === true &&
+    actual?.activeCameraMatchesCapture === true && actual?.cameraMode === 'free',
+    label + ': el encuadre no está bloqueado: ' + JSON.stringify({ requested, actual }));
+  for (const axis of ['x', 'y', 'z']) {
+    assert.ok(Math.abs(Number(actual.camera?.[axis]) - Number(requested.camera?.[axis])) <= 0.01,
+      label + ': la cámara se desplazó más de 1 cm en ' + axis);
+    assert.ok(Math.abs(Number(actual.target?.[axis]) - Number(requested.target?.[axis])) <= 0.01,
+      label + ': el punto de mira se desplazó más de 1 cm en ' + axis);
+  }
+  return { activeCamera: actual.activeCameraName, camera: actual.camera, target: actual.target,
+    locked: actual.captureLocked, frameRendered: frame.manualFrameRendered };
+}
+
 async function captureAtmospherePng(page, phaseId) {
   const attempts = [];
   const validPng = bytes => Buffer.isBuffer(bytes) && bytes.length > 1000 &&
@@ -416,13 +436,13 @@ async function main() {
           const caseStartedAt = performance.now();
           const file = cameraCase.id + '__t' + String(time).padStart(3, '0') + '__' + tide.id + '.png';
           const renderStartedAt = performance.now();
-          const result = await page.evaluate(({ cameraCase, time, tide, island, shoreRadius }) => {
+          const result = await page.evaluate(async ({ cameraCase, time, tide, island, shoreRadius }) => {
             const api = window.__ELSN_TEST__;
             const ridge = cameraCase.side === 'ridge';
             const shorelineRadius = island.r * 1.085;
             const targetX = ridge ? island.x - 25 : island.x + (cameraCase.side === 'sea' ? shorelineRadius + cameraCase.targetOffset : shoreRadius + cameraCase.targetOffset);
             const targetZ = ridge ? island.z - 22 : island.z;
-            api.setCamera({
+            const cameraRequest = api.setCamera({
               x: ridge ? island.x + 75 : island.x + (cameraCase.side === 'sea' ? shorelineRadius + cameraCase.distance : shoreRadius - cameraCase.distance),
               y: cameraCase.height,
               z: ridge ? island.z - 22 : island.z,
@@ -434,7 +454,8 @@ async function main() {
               ? api.repairAndAuditHabitableStructures()
               : null;
             api.setWaterState({ time, tide: tide.value });
-            api.render();
+            const captureFrame = await api.prepareCaptureFrame({ timeoutMs: 30000, maxFrames: 120, scanBudgetMs: 15000 });
+            const cameraReadback = api.getCaptureCameraReadback();
             return {
               diagnostics: api.diagnostics(),
               structureAudit: structureAudit ? {
@@ -445,9 +466,13 @@ async function main() {
                 untrackedRootCount: structureAudit.untrackedRootCount,
                 structures: structureAudit.structures
               } : null,
+              cameraRequest,
+              captureFrame,
+              cameraReadback,
               canvasPng: api.captureCanvas()
             };
           }, { cameraCase, time, tide, island: mainIsland, shoreRadius });
+          const verifiedCamera = assertLockedCameraCapture(result, 'Captura ' + cameraCase.id + ' / t=' + time + ' / ' + tide.id);
           if (result.structureAudit) {
             const audit = result.structureAudit;
             assert.equal(audit.total, 39, 'La vista debe auditar las 39 construcciones registradas.');
@@ -518,7 +543,11 @@ async function main() {
             screenshotMs,
             canvasBytes: pngBuffer.length,
             durationMs: Number((performance.now() - caseStartedAt).toFixed(1)),
-            diagnostics: result.diagnostics
+            diagnostics: result.diagnostics,
+            cameraRequest: result.cameraRequest,
+            captureFrame: result.captureFrame,
+            cameraReadback: result.cameraReadback,
+            verifiedCamera
           });
           if (manifest.captures.length % 3 === 0) {
             console.log('[coastal-reference] captured ' + manifest.captures.length +
