@@ -4,6 +4,21 @@ const assert=require('node:assert/strict');
 const html=fs.readFileSync('index.html','utf8');
 const buildSite=fs.readFileSync('scripts/build_site.py','utf8');
 
+const beachShaderStart=html.indexOf("B.Effect.ShadersStore.norseLivingBeachPixelShader=`");
+const beachMaterialStart=html.indexOf("const material=new B.ShaderMaterial('LivingBeachSandMaterial_'",beachShaderStart);
+assert.ok(beachShaderStart>=0&&beachMaterialStart>beachShaderStart,
+  "The living beach fragment shader must remain a bounded, auditable source block.");
+const beachShaderSource=html.slice(beachShaderStart,beachMaterialStart);
+assert.doesNotMatch(beachShaderSource,/\\\\n/,
+  "The GLSL beach shader must not contain literal escaped newline sequences; they break shader compilation.");
+assert.ok(beachShaderSource.includes("separation.\\n vec3 dryColor")===false &&
+  beachShaderSource.includes("separation.\\\\n vec3 dryColor")===false,
+  "The V5 dry sand declaration must start on its own actual GLSL line.");
+assert.ok(beachShaderSource.includes("dryDetailFade;\\n  color*=")===false &&
+  beachShaderSource.includes("dryDetailFade;\\\\n  color*=")===false,
+  "The final sand lighting expression must start on its own actual GLSL line.");
+
+
 // Coastal reference acceptance: dark wind-driven Atlantic water and natural sand relief.
 // These are material-only changes; geometry, foam simulation and quality tiers stay intact.
 // The V2 sand albedo uses deterministic wrapped multiscale noise, fine grain and scattered micro-pebbles.
@@ -183,8 +198,8 @@ assert.ok(html.includes("const crossBreakerPhase=(foamWaveX*.31-foamWaveZ)*.041+
 assert.ok(html.includes("const foamWaveCrest=smooth01(primaryBreakerCrest*.78+crossBreakerCrest*.22);"),"The breaker must blend two travelling wave directions.");
 assert.ok(html.includes("const whitewater=breakStrength*leadingCellular*.64*shallowWashContact;"),"Whitewater must retain a clear, broken white crest.");
 assert.ok(html.includes("const alpha=Math.min(.80,filmAlpha+whitewater*.76+trailingFoam*.70);"),"Foam must remain readable over the water film.");
-assert.ok(html.includes("vec3 wetColor=dryColor*vec3(.80,.77,.71)+vec3(.008,.009,.010);"),"Wet sand must darken naturally when saturated.");
-assert.ok(html.includes("roughness=mix(max(.70,sandRoughness),.31,humidity);"),"Wet sand must retain broad, soft highlights instead of plastic gloss.");
+assert.ok(html.includes("vec3 wetColor=dryColor*vec3(.76,.78,.79)+vec3(.006,.010,.013);"),"Wet sand must darken naturally when saturated.");
+assert.ok(html.includes("roughness=mix(max(.72,sandRoughness),.25,humidity);"),"Wet sand must retain broad, soft highlights instead of plastic gloss.");
 assert.match(html,/mesh\.receiveShadows=false;mesh\.castShadows=false;mesh\.hasVertexAlpha=true/,"The auxiliary wet-sand layer must not introduce hard shadow bands.");
 assert.match(html,/washMaterial\.bumpTexture=M\.water\.bumpTexture\|\|albedoNormalWater/,"The moving sheet must use animated ocean normals.");
 assert.match(html,/washMaterial\.diffuseFresnelParameters/,"The water film must have a grazing-angle Fresnel response.");
