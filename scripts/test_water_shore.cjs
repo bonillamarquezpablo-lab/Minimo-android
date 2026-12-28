@@ -121,6 +121,14 @@ assert.match(buildSite,/await runCoastStage\('syncActiveTidalFoamIsland'/,"Start
 assert.match(html,/FOAM_TERRAIN_PROFILE_ROWS=41/,"The active coast must precompute a sub-metre terrain profile without reducing geometry density.");
 assert.match(html,/function sampleTidalFoamTerrainProfile\(foam,col,radius\)/,"Animated coast layers must interpolate cached terrain heights.");
 assert.match(html,/function cachedShorelineFoamRadius\(foam,col,t=oceanTime\)/,"The moving shoreline solver must reuse cached terrain heights.");
+assert.match(html,/const terrainY=renderedTerrainSurfaceAt\(x,z\);\s*return terrainY-coastalWaterHeight\(x,z,t\);/,
+  "The initial foam shoreline must intersect the actual rendered GroundMesh with the coastal water surface.");
+assert.match(html,/terrainProfile\[col\*FOAM_TERRAIN_PROFILE_ROWS\+profileRow\]=renderedTerrainSurfaceAt\(profileX,profileZ\)-terrainDeformationAt\(index,profileX,profileZ\)/,
+  "Cached animated shoreline heights must be sampled from the rendered terrain, excluding transient deformation.");
+assert.match(html,/return renderedTerrainSurfaceAt\(x,z\)-terrainDeformationAt\(foam\.index,x,z\)/,
+  "Out-of-cache shoreline samples must fall back to the same rendered terrain profile.");
+assert.match(html,/const waterY=coastalWaterHeight\(x,z,oceanTime\)/,
+  "The seam diagnostic must compare against the same capped coastal water surface used by the shoreline solver.");
 assert.match(html,/const waveBodyOffsets=\[-2\.65,-2\.05,-1\.48,-1\.02,-\.66,-\.34,-\.08,\.18,\.48,\.86,1\.34,1\.92,2\.55\]/,"The shoreline wave must have a multi-row 3D cross-section, not a single animated line.");
 assert.match(html,/VolumetricShoreBreaker_/,"The coast must create a separate volumetric wave body.");
 assert.match(html,/const lift=\(\.025\+\.22\*crest\+\.065\*rearShoulder\)/,"The wave body must retain a natural raised crest and rear shoulder with reduced artificial bulging.");
