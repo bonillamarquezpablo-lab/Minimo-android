@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updatedAt": "2026-12-28T02:54:47.301Z",
+  "updatedAt": "2026-12-28T05:20:00.000Z",
   "original": {
     "runId": "50818288471",
     "indexPath": "runs/50818288471-comparison.json",
@@ -73,5 +73,365 @@
       "cameraPolicy": "La pareja ANTES/DESPUÉS se acepta solo con las mismas coordenadas de cámara, objetivo, hora, marea, estado del agua y resolución."
     },
     "label": "REV R01 · ARENA V4 + CIELO / ESTRELLAS / CONTRASTE"
-  }
+  },
+  "history": [
+    {
+      "runId": "50876618030",
+      "indexPath": "runs/50876618030-comparison.json",
+      "pairCount": 40,
+      "captureScope": "island-coast-40",
+      "matchedCameras": false,
+      "selectedIslands": [
+        1
+      ],
+      "generatedAt": "2026-12-21T19:38:55.397Z",
+      "label": "Tanda histórica · 40 parejas · 21 dic 2026"
+    },
+    {
+      "runId": "50888788311",
+      "indexPath": "runs/50888788311-comparison.json",
+      "pairCount": 24,
+      "captureScope": "island-coast-closeup-24",
+      "matchedCameras": false,
+      "selectedIslands": [
+        1
+      ],
+      "generatedAt": "2026-12-21T20:30:02.818Z",
+      "label": "Tanda histórica · 24 parejas · 21 dic 2026"
+    },
+    {
+      "runId": "50899290152",
+      "indexPath": "runs/50899290152-comparison.json",
+      "pairCount": 24,
+      "captureScope": "island-coast-closeup-24",
+      "matchedCameras": false,
+      "selectedIslands": [
+        1
+      ],
+      "generatedAt": "2026-12-21T21:17:24.086Z",
+      "label": "Tanda histórica · 24 parejas · 21 dic 2026"
+    },
+    {
+      "runId": "50925180725",
+      "indexPath": "runs/50925180725-comparison.json",
+      "pairCount": 24,
+      "captureScope": "island-coast-closeup-24",
+      "matchedCameras": false,
+      "selectedIslands": [
+        1
+      ],
+      "generatedAt": "2026-12-21T23:37:49.456Z",
+      "label": "Tanda histórica · 24 parejas · 21 dic 2026"
+    },
+    {
+      "runId": "50941573631",
+      "indexPath": "runs/50941573631-comparison.json",
+      "pairCount": 24,
+      "captureScope": "island-coast-closeup-24",
+      "matchedCameras": false,
+      "selectedIslands": [
+        1
+      ],
+      "generatedAt": "2026-12-22T01:15:42.502Z",
+      "label": "Tanda histórica · 24 parejas · 22 dic 2026"
+    },
+    {
+      "runId": "50945759074",
+      "indexPath": "runs/50945759074-comparison.json",
+      "pairCount": 104,
+      "captureScope": "full",
+      "matchedCameras": false,
+      "selectedIslands": null,
+      "generatedAt": "2026-12-22T02:26:34.046Z",
+      "label": "Tanda histórica completa · 104 parejas · 22 dic 2026"
+    },
+    {
+      "runId": "51093051502",
+      "indexPath": "runs/51093051502-comparison.json",
+      "pairCount": 4,
+      "captureScope": "island-coast-smoke-4",
+      "matchedCameras": false,
+      "selectedIslands": [
+        1
+      ],
+      "generatedAt": "2026-12-22T15:22:08.068Z",
+      "label": "Tanda histórica rápida · 4 parejas · 22 dic 2026"
+    },
+    {
+      "runId": "51104242306",
+      "indexPath": "runs/51104242306-comparison.json",
+      "pairCount": 24,
+      "captureScope": "island-coast-closeup-24",
+      "matchedCameras": false,
+      "selectedIslands": [
+        1
+      ],
+      "generatedAt": "2026-12-22T16:18:37.824Z",
+      "label": "Tanda histórica · 24 parejas · 22 dic 2026"
+    },
+    {
+      "runId": "51124257772",
+      "indexPath": "runs/51124257772-comparison.json",
+      "pairCount": 24,
+      "captureScope": "island-coast-closeup-24",
+      "matchedCameras": false,
+      "selectedIslands": [
+        1
+      ],
+      "generatedAt": "2026-12-22T17:44:52.872Z",
+      "label": "Tanda histórica · 24 parejas · 22 dic 2026"
+    },
+    {
+      "runId": "51256103569",
+      "indexPath": "runs/51256103569-comparison.json",
+      "pairCount": 4,
+      "captureScope": "island-coast-smoke-4",
+      "matchedCameras": false,
+      "selectedIslands": [
+        1
+      ],
+      "generatedAt": "2026-12-23T05:32:29.801Z",
+      "label": "Tanda histórica rápida · 4 parejas · 23 dic 2026"
+    },
+    {
+      "runId": "51396452357",
+      "indexPath": "runs/51396452357-comparison.json",
+      "pairCount": 4,
+      "captureScope": "island-coast-smoke-4",
+      "matchedCameras": false,
+      "selectedIslands": [
+        1
+      ],
+      "generatedAt": "2026-12-23T17:45:30.339Z",
+      "label": "Tanda histórica rápida · 4 parejas · 23 dic 2026"
+    },
+    {
+      "runId": "51400587736",
+      "indexPath": "runs/51400587736-comparison.json",
+      "pairCount": 4,
+      "captureScope": "island-coast-smoke-4",
+      "matchedCameras": false,
+      "selectedIslands": [
+        1
+      ],
+      "generatedAt": "2026-12-23T18:05:31.137Z",
+      "label": "Tanda histórica rápida · 4 parejas · 23 dic 2026"
+    },
+    {
+      "runId": "51509333388",
+      "indexPath": "runs/51509333388-comparison.json",
+      "pairCount": 24,
+      "captureScope": "island-coast-closeup-24",
+      "matchedCameras": false,
+      "selectedIslands": [
+        1
+      ],
+      "generatedAt": "2026-12-24T04:44:53.186Z",
+      "label": "Tanda histórica · 24 parejas · 24 dic 2026"
+    },
+    {
+      "runId": "51515841193",
+      "indexPath": "runs/51515841193-comparison.json",
+      "pairCount": 24,
+      "captureScope": "island-coast-closeup-24",
+      "matchedCameras": false,
+      "selectedIslands": [
+        1
+      ],
+      "generatedAt": "2026-12-24T05:31:37.892Z",
+      "label": "Tanda histórica · 24 parejas · 24 dic 2026"
+    },
+    {
+      "runId": "51593642500",
+      "indexPath": "runs/51593642500-comparison.json",
+      "pairCount": 4,
+      "captureScope": "island-coast-smoke-4",
+      "matchedCameras": false,
+      "selectedIslands": [
+        1
+      ],
+      "generatedAt": "2026-12-24T13:26:38.185Z",
+      "label": "Tanda histórica rápida · 4 parejas · 24 dic 2026"
+    },
+    {
+      "runId": "51599357754",
+      "indexPath": "runs/51599357754-comparison.json",
+      "pairCount": 24,
+      "captureScope": "island-coast-closeup-24",
+      "matchedCameras": false,
+      "selectedIslands": [
+        1
+      ],
+      "generatedAt": "2026-12-24T14:11:26.876Z",
+      "label": "Tanda histórica · 24 parejas · 24 dic 2026"
+    },
+    {
+      "runId": "51638400128",
+      "indexPath": "runs/51638400128-comparison.json",
+      "pairCount": 24,
+      "captureScope": "island-coast-closeup-24",
+      "matchedCameras": false,
+      "selectedIslands": [
+        1
+      ],
+      "generatedAt": "2026-12-24T18:09:02.064Z",
+      "label": "Tanda histórica · 24 parejas · 24 dic 2026"
+    },
+    {
+      "runId": "51652710639",
+      "indexPath": "runs/51652710639-comparison.json",
+      "pairCount": 24,
+      "captureScope": "island-coast-closeup-24",
+      "matchedCameras": false,
+      "selectedIslands": [
+        1
+      ],
+      "generatedAt": "2026-12-24T19:41:31.373Z",
+      "label": "Comparación anterior · 0.6.404 → 0.6.409 · 24 parejas"
+    },
+    {
+      "runId": "51709387338",
+      "indexPath": "runs/51709387338-comparison.json",
+      "pairCount": 24,
+      "captureScope": "island-coast-closeup-24",
+      "matchedCameras": false,
+      "selectedIslands": [
+        1
+      ],
+      "generatedAt": "2026-12-25T02:41:54.276Z",
+      "label": "Tanda histórica · 24 parejas · 25 dic 2026"
+    },
+    {
+      "runId": "51720304307",
+      "indexPath": "runs/51720304307-comparison.json",
+      "pairCount": 24,
+      "captureScope": "island-coast-closeup-24",
+      "matchedCameras": false,
+      "selectedIslands": [
+        1
+      ],
+      "generatedAt": "2026-12-25T04:07:24.177Z",
+      "label": "Tanda histórica · 24 parejas · 25 dic 2026"
+    },
+    {
+      "runId": "51872305889",
+      "indexPath": "runs/51872305889-comparison.json",
+      "pairCount": 24,
+      "captureScope": "island-coast-closeup-24",
+      "matchedCameras": false,
+      "selectedIslands": [
+        1
+      ],
+      "generatedAt": "2026-12-26T00:54:16.313Z",
+      "label": "Revisión visual anterior · 24 parejas · 26 dic 2026"
+    },
+    {
+      "runId": "52008118964",
+      "indexPath": "runs/52008118964-comparison.json",
+      "pairCount": 4,
+      "captureScope": "capture-batch",
+      "matchedCameras": false,
+      "selectedIslands": [
+        1
+      ],
+      "generatedAt": "2026-12-26T21:23:58.065Z",
+      "label": "Tanda guardada · 4 parejas · 26 dic 2026"
+    },
+    {
+      "runId": "52011118475",
+      "indexPath": "runs/52011118475-comparison.json",
+      "pairCount": 4,
+      "captureScope": "capture-batch",
+      "matchedCameras": false,
+      "selectedIslands": [
+        1
+      ],
+      "generatedAt": "2026-12-26T21:38:31.399Z",
+      "label": "Tanda guardada · 4 parejas · 26 dic 2026"
+    },
+    {
+      "runId": "52011233135",
+      "indexPath": "runs/52011233135-comparison.json",
+      "pairCount": 4,
+      "captureScope": "capture-batch",
+      "matchedCameras": false,
+      "selectedIslands": [
+        1
+      ],
+      "generatedAt": "2026-12-26T21:48:10.111Z",
+      "label": "Tanda guardada · 4 parejas · 26 dic 2026"
+    },
+    {
+      "runId": "52013819218",
+      "indexPath": "runs/52013819218-comparison.json",
+      "pairCount": 4,
+      "captureScope": "capture-batch",
+      "matchedCameras": false,
+      "selectedIslands": [
+        1
+      ],
+      "generatedAt": "2026-12-26T22:07:38.606Z",
+      "label": "Tanda guardada · 4 parejas · 26 dic 2026"
+    },
+    {
+      "runId": "52018047366",
+      "indexPath": "runs/52018047366-comparison.json",
+      "pairCount": 4,
+      "captureScope": "capture-batch",
+      "matchedCameras": false,
+      "selectedIslands": [
+        1
+      ],
+      "generatedAt": "2026-12-26T22:35:41.122Z",
+      "label": "Tanda guardada · 4 parejas · 26 dic 2026"
+    },
+    {
+      "runId": "52020682207",
+      "indexPath": "runs/52020682207-comparison.json",
+      "pairCount": 4,
+      "captureScope": "capture-batch",
+      "matchedCameras": false,
+      "selectedIslands": [
+        1
+      ],
+      "generatedAt": "2026-12-26T22:59:38.422Z",
+      "label": "Tanda guardada · 4 parejas · 26 dic 2026"
+    },
+    {
+      "runId": "52021403161",
+      "indexPath": "runs/52021403161-comparison.json",
+      "pairCount": 4,
+      "captureScope": "capture-batch",
+      "matchedCameras": false,
+      "selectedIslands": [
+        1
+      ],
+      "generatedAt": "2026-12-26T23:11:07.051Z",
+      "label": "Tanda guardada · 4 parejas · 26 dic 2026"
+    },
+    {
+      "runId": "52022810227",
+      "indexPath": "runs/52022810227-comparison.json",
+      "pairCount": 4,
+      "captureScope": "capture-batch",
+      "matchedCameras": false,
+      "selectedIslands": [
+        1
+      ],
+      "generatedAt": "2026-12-26T23:19:23.327Z",
+      "label": "Tanda guardada · 4 parejas · 26 dic 2026"
+    },
+    {
+      "runId": "52037095859",
+      "indexPath": "runs/52037095859-comparison.json",
+      "pairCount": 4,
+      "captureScope": "capture-batch",
+      "matchedCameras": false,
+      "selectedIslands": [
+        1
+      ],
+      "generatedAt": "2026-12-27T01:32:18.536Z",
+      "label": "Tanda guardada · 4 parejas · 27 dic 2026"
+    }
+  ]
 }
