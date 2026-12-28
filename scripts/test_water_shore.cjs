@@ -9,15 +9,12 @@ const beachMaterialStart=html.indexOf("const material=new B.ShaderMaterial('Livi
 assert.ok(beachShaderStart>=0&&beachMaterialStart>beachShaderStart,
   "The living beach fragment shader must remain a bounded, auditable source block.");
 const beachShaderSource=html.slice(beachShaderStart,beachMaterialStart);
-assert.doesNotMatch(beachShaderSource,/\\\\n/,
+assert.doesNotMatch(beachShaderSource,/\\n/,
   "The GLSL beach shader must not contain literal escaped newline sequences; they break shader compilation.");
-assert.ok(beachShaderSource.includes("separation.\\n vec3 dryColor")===false &&
-  beachShaderSource.includes("separation.\\\\n vec3 dryColor")===false,
+assert.ok(beachShaderSource.includes("separation.\n vec3 dryColor"),
   "The V5 dry sand declaration must start on its own actual GLSL line.");
-assert.ok(beachShaderSource.includes("dryDetailFade;\\n  color*=")===false &&
-  beachShaderSource.includes("dryDetailFade;\\\\n  color*=")===false,
+assert.ok(beachShaderSource.includes("dryDetailFade;\n  color*="),
   "The final sand lighting expression must start on its own actual GLSL line.");
-
 
 // Coastal reference acceptance: dark wind-driven Atlantic water and natural sand relief.
 // These are material-only changes; geometry, foam simulation and quality tiers stay intact.
@@ -64,7 +61,7 @@ assert.match(html,/windRillCrest=smoothstep\(\.57,\.91,windRill\)/,
   'Dry beach relief must preserve broken wind-ripple crests.');
 assert.match(html,/windRillTrough=1\.0-smoothstep\(\.08,\.43,windRill\)/,
   'Dry beach relief must preserve soft ripple troughs.');
-assert.match(html,/vec3 wetColor=dryColor\*vec3\(\.80,\.77,\.71\)/,
+assert.match(html,/vec3 wetColor=dryColor\*vec3\(\.76,\.78,\.79\)/,
   'The wet sand must remain naturally darker than dry sand.');
 assert.match(html,/function makeCoastalSandNormalMap\(source\)/,
   'V2 sand must generate a matching normal map from its own albedo.');
