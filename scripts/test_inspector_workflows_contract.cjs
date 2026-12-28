@@ -2,12 +2,22 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const workflow=fs.readFileSync('.github/workflows/coastal-reference.yml','utf8');
-const rs=fs.readFileSync('utf8');
+const rs=fs.readFileSync('scripts/run-unified-inspector.mjs','utf8');
 const center=fs.readFileSync('.github/workflows/inspector-center-checks.yml','utf8');
 const hrafn=fs.readFileSync('.github/workflows/hrafn-geometry-measurements.yml','utf8');
 const validate=fs.readFileSync('.github/workflows/validate-pr.yml','utf8');
 const deploy=fs.readFileSync('.github/workflows/deploy-pages.yml','utf8');
 const unifiedJob=workflow.split('  unified-inspector:')[1].split('\n  publish-inspector-status:')[0];
+const coastalIsolationStep=workflow.split('      - name: Run same-state coastal mesh and water-source isolation captures')[1]?.split('\\n\\n      - name: ')[0]||'';
+assert.ok(coastalIsolationStep.includes("contains(github.event.head_commit.message, '[coast-diagnostic-only]')")&&
+  coastalIsolationStep.includes('COASTAL_TEST_URL: http://127.0.0.1:4175/')&&
+  coastalIsolationStep.includes('node scripts/coastal-reference.mjs')&&
+  coastalIsolationStep.includes('40m'),
+  'The candidate workflow must actually execute the isolated coastal diagnostic capture runner and upload its source-by-source images.');
+assert.ok(rs.includes('manifest.diagnosticCaptures.length, 54')&&
+  rs.includes('no-shore-foundation')&&rs.includes('no-island-heightfield')&&
+  rs.includes('no-ocean-depth-alpha')&&rs.includes('no-ocean-vertex-alpha'),
+  'The coastal diagnostic runner must preserve 54 same-state captures isolating water, seabed, shore foundation, island heightfield and alpha sources.');
 const abCaptureStart=rs.indexOf("await runNodePhase('Comparación gráfica móvil S26 Ultra ANTES/DESPUÉS");
 const abReportStart=rs.indexOf("await runPythonPhase('Informe visual ANTES/DESPUÉS");
 const generalInspectionStart=rs.indexOf("await runNodePhase('Arranque del juego y modelo vikingo real");
