@@ -151,7 +151,7 @@ assert.ok(app.includes("const allowedScopes=['capture-batch','island-coast-close
  app.includes("historyComparisonData=validHistory") &&
  app.includes("historyPairCount"),
  "The Inspector must validate independent recent batches and append the previously hidden complete history without hiding the original archive.");
-assert.ok(app.includes("label:'TANDA RECIENTE'") &&
+assert.ok(app.includes("namespace(recent,'recent','TANDA RECIENTE')") &&
  app.includes("recentIndependent:!!recent") &&
  app.includes("id.startsWith('history-')") &&
  app.includes("HISTORIAL DE TANDAS ANTERIORES"),
