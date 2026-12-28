@@ -1,0 +1,171 @@
+{
+  "schema": 1,
+  "mode": "tiered-single-entrypoint-inspection",
+  "level": "complete",
+  "readOnlyForMainCapture": true,
+  "visualCapturesSkipped": false,
+  "note": "Las comprobaciones de reparación se ejecutan en navegadores de prueba desechables; no modifican la partida ni los archivos publicados.",
+  "startedAt": "2026-12-28T04:14:57.835Z",
+  "finishedAt": "2026-12-28T04:14:57.841Z",
+  "durationMs": 6,
+  "baseUrl": "http://127.0.0.1:4175/",
+  "phases": [
+    {
+      "name": "Comparación gráfica móvil S26 Ultra ANTES/DESPUÉS + FPS — cuatro fases horarias",
+      "script": "scripts/hrafn-before-after.mjs",
+      "startedAt": "2026-12-28T04:14:57.836Z",
+      "status": "skipped",
+      "durationMs": 0,
+      "exitCode": null,
+      "error": "Not required by complete inspection level.",
+      "finishedAt": "2026-12-28T04:14:57.836Z"
+    },
+    {
+      "name": "Informe visual ANTES/DESPUÉS y mapas de diferencias",
+      "script": "scripts/create_hrafn_ab_report.py",
+      "startedAt": "2026-12-28T04:14:57.837Z",
+      "status": "skipped",
+      "durationMs": 0,
+      "exitCode": null,
+      "error": "Not required by complete inspection level.",
+      "finishedAt": "2026-12-28T04:14:57.837Z"
+    },
+    {
+      "name": "Arranque del juego y modelo vikingo real",
+      "script": "scripts/player-startup-smoke.mjs",
+      "startedAt": "2026-12-28T04:14:57.837Z",
+      "status": "skipped",
+      "durationMs": 0,
+      "exitCode": null,
+      "error": "Captura puntual: se omite la inspección general y el recorrido de islas.",
+      "finishedAt": "2026-12-28T04:14:57.837Z"
+    },
+    {
+      "name": "Texturas, carga y preparación de cámara",
+      "script": "scripts/texture-readiness-smoke.mjs",
+      "startedAt": "2026-12-28T04:14:57.838Z",
+      "status": "skipped",
+      "durationMs": 0,
+      "exitCode": null,
+      "error": "Captura puntual: se omite la inspección general y el recorrido de islas.",
+      "finishedAt": "2026-12-28T04:14:57.838Z"
+    },
+    {
+      "name": "Cimentación, estructuras y simulación de reparación en entorno desechable",
+      "script": "scripts/coastal-structure-grounding-smoke.mjs",
+      "startedAt": "2026-12-28T04:14:57.838Z",
+      "status": "skipped",
+      "durationMs": 0,
+      "exitCode": null,
+      "error": "Captura puntual: se omite la inspección general y el recorrido de islas.",
+      "finishedAt": "2026-12-28T04:14:57.838Z"
+    },
+    {
+      "name": "Referencias costeras, agua, visibilidad y capturas de entorno",
+      "script": "scripts/coastal-reference.mjs",
+      "startedAt": "2026-12-28T04:14:57.838Z",
+      "status": "skipped",
+      "durationMs": 0,
+      "exitCode": null,
+      "error": "Captura puntual: se omite la inspección general y el recorrido de islas.",
+      "finishedAt": "2026-12-28T04:14:57.838Z"
+    },
+    {
+      "name": "Inventario completo, identidades y cámaras desde el agua",
+      "script": "scripts/custom-scene-capture.mjs",
+      "startedAt": "2026-12-28T04:14:57.838Z",
+      "status": "skipped",
+      "durationMs": 0,
+      "exitCode": null,
+      "error": "Captura puntual: se omite la inspección general y el recorrido de islas.",
+      "finishedAt": "2026-12-28T04:14:57.838Z"
+    },
+    {
+      "name": "Capturas visuales y diagnóstico de fauna terrestre",
+      "script": "scripts/fauna-visual-capture.mjs",
+      "startedAt": "2026-12-28T04:14:57.839Z",
+      "status": "skipped",
+      "durationMs": 0,
+      "exitCode": null,
+      "error": "Captura puntual: se omite la inspección general y el recorrido de islas.",
+      "finishedAt": "2026-12-28T04:14:57.839Z"
+    },
+    {
+      "name": "Lámina e informe visual de fauna",
+      "script": "scripts/create_fauna_contact_sheet.py",
+      "startedAt": "2026-12-28T04:14:57.839Z",
+      "status": "skipped",
+      "durationMs": 0,
+      "exitCode": null,
+      "error": "Captura puntual: se omite la inspección general y el recorrido de islas.",
+      "finishedAt": "2026-12-28T04:14:57.839Z"
+    },
+    {
+      "name": "Informe visual unificado de estructuras",
+      "script": "scripts/create_scene_capture_contact_sheet.py",
+      "startedAt": "2026-12-28T04:14:57.839Z",
+      "status": "skipped",
+      "durationMs": 0,
+      "exitCode": null,
+      "error": "Captura puntual: se omite la inspección general y el recorrido de islas.",
+      "finishedAt": "2026-12-28T04:14:57.840Z"
+    },
+    {
+      "name": "Lámina de referencias costeras",
+      "script": "scripts/create_coastal_contact_sheet.py",
+      "startedAt": "2026-12-28T04:14:57.840Z",
+      "status": "skipped",
+      "durationMs": 0,
+      "exitCode": null,
+      "error": "Captura puntual: se omite la inspección general y el recorrido de islas.",
+      "finishedAt": "2026-12-28T04:14:57.840Z"
+    }
+  ],
+  "capturePersistence": {
+    "status": "not-required",
+    "runId": "52222623434",
+    "branch": "inspector-status",
+    "historyPath": "runs/52222623434/previews/",
+    "historyUrl": "https://github.com/bonillamarquezpablo-lab/Minimo-android/tree/inspector-status/runs/52222623434/previews",
+    "zones": 0,
+    "assets": 0,
+    "previews": {},
+    "error": null,
+    "complete": true,
+    "completeness": "complete"
+  },
+  "results": {
+    "player": null,
+    "texture": null,
+    "grounding": null,
+    "coastal": null,
+    "custom": null,
+    "fauna": null,
+    "beforeAfter": null
+  },
+  "files": [
+    "player-startup/manifest.json",
+    "texture-readiness-smoke/manifest.json",
+    "structure-grounding/manifest.json",
+    "fauna-visual-captures/manifest.json",
+    "fauna-visual-captures/fauna-visual-summary.json",
+    "fauna-visual-captures/fauna-inspection-report.md",
+    "fauna-visual-captures/fauna-contact-sheet.jpg",
+    "coastal-reference/manifest.json",
+    "custom-scene-captures/manifest.json",
+    "custom-scene-captures/inspection-report.md",
+    "custom-scene-captures/contact-sheet.png",
+    "custom-scene-captures/vision-review-index.json"
+  ],
+  "reportUrl": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52222623434/inspection-report.md",
+  "statusPublication": {
+    "status": "published",
+    "runId": "52222623434",
+    "branch": "inspector-status",
+    "publishedAt": "2026-12-28T04:15:15.844Z",
+    "comparisonCatalog": {
+      "status": "not-required",
+      "path": null
+    }
+  }
+}
