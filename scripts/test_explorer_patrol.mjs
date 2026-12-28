@@ -14,6 +14,23 @@ const gameHtml = fs.readFileSync('index.html', 'utf8');
 const buildSite = fs.readFileSync('scripts/build_site.py', 'utf8');
 const startupGuard = fs.readFileSync('scripts/test_startup_guard.cjs', 'utf8');
 const faunaCapture = fs.readFileSync('scripts/fauna-visual-capture.mjs', 'utf8');
+assert.ok(publisher.includes('const maxAttempts = 5') &&
+  publisher.includes("response.status === 409") &&
+  publisher.includes("Concurrent update for ' + relativePath") &&
+  publisher.includes("{ latestRunId: candidateRunId }") &&
+  publisher.includes("existingRunId > options.latestRunId") &&
+  publisher.includes("Refusing to overwrite ' + relativePath"),
+  'Concurrent patrol publishers must retry optimistic-lock conflicts and never let an older run replace newer latest evidence.');
+assert.ok(workflow.includes('Diagnose 0.6.409 coastal seam with same-camera mesh isolation') &&
+  workflow.includes('git fetch --no-tags origin feat/arena-cinematic-06409') &&
+  workflow.includes('EXPECTED_GAME_VERSION=0.6.409') &&
+  workflow.includes('coastal-reference-candidate') &&
+  workflow.includes("hashFiles('artifacts/coastal-reference-candidate/runner-status.json') != ''") &&
+  workflow.includes('git worktree add --detach') &&
+  workflow.includes('no release or deployment was performed'),
+  'The black shoreline regression must be isolated against the exact unreleased 0.6.409 candidate in a disposable build, with evidence kept separate from production.');
+
+
 
 assert.match(patrol, /\?test=1/);
 assert.match(patrol, /window\.__ELSN_TEST__/);
