@@ -1653,8 +1653,8 @@ def main() -> None:
     shoreline_start = index_html.find("function shorelineFoamRadius(island,angle,t=oceanTime,islandIndex=land.indexOf(island),dirX=Math.cos(angle),dirZ=Math.sin(angle))")
     shoreline_end = index_html.find("const GROUND_PHASE_A_DEFAULTS", shoreline_start)
     shoreline_body = index_html[shoreline_start:shoreline_end]
-    if shoreline_start < 0 or shoreline_end <= shoreline_start or "terrainHeightOnIsland(island,x,z)+terrainDeformationAt(islandIndex,x,z)" not in shoreline_body or "return terrainY-coastalWaterHeight(x,z,t);" not in shoreline_body or "surfaceLimitSq=(island.r*1.09)**2" in shoreline_body or ".42;" in shoreline_body:
-        fail("La espuma de orilla debe cruzar el heightfield deformable y mantener el límite de tierra firme.")
+    if shoreline_start < 0 or shoreline_end <= shoreline_start or "const terrainY=renderedTerrainSurfaceAt(x,z);" not in shoreline_body or "return terrainY-coastalWaterHeight(x,z,t);" not in shoreline_body or "surfaceLimitSq=(island.r*1.09)**2" in shoreline_body or ".42;" in shoreline_body:
+        fail("La espuma de orilla debe cruzar el heightfield renderizado y mantener el límite de tierra firme.")
     if "class NordicWaterGpuPlugin extends B.MaterialPluginBase" not in index_html or "CUSTOM_VERTEX_UPDATE_POSITION" not in index_html or "CUSTOM_VERTEX_UPDATE_NORMAL" not in index_html or "analyticGameplaySampler:'waterHeight'" not in index_html or "cpuMeshVertexEvaluations:0" not in index_html:
         fail("El oleaje debe conservar las mismas ondas en GPU y mantener waterHeight como referencia analítica de costa y flotación.")
     if "const FOOTPRINT_ATLAS_SIZE=512,FOOTPRINT_WORLD_SIZE=16;" not in index_html or "createFootprintAtlas({size:FOOTPRINT_ATLAS_SIZE,worldSize:FOOTPRINT_WORLD_SIZE})" not in index_html or "NorseMovingFootprints" not in index_html:
