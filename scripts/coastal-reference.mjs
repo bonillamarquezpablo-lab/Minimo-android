@@ -919,11 +919,11 @@ async function main() {
       if (heightfield.available !== true) {
         assert.notEqual(island.islandIndex, 0,
           'El heightfield de la isla fotografiada no puede quedar sin medir.');
-        // Secondary island heightfields are deferred in this coast-only snapshot.
-        // Their shoreline surfaces remain covered by the independent 13-island continuity audit.
-        continue;
+        // A secondary island heightfield may be deferred in this coast-only snapshot.
+        // Do not skip the three coastal meshes: their polar seams remain mandatory on all 13 islands.
       }
       for (const mesh of island.meshes) {
+        if (mesh.name === 'IslandHeightfield' && mesh.available !== true) continue;
         assert.ok(mesh.seam && typeof mesh.seam.applicable === 'boolean',
           'Falta el resultado de continuidad de costura para ' + island.island + '/' + mesh.name);
         if (mesh.seam.applicable) {
@@ -931,8 +931,10 @@ async function main() {
             'Costura polar abierta: ' + island.island + '/' + mesh.name + ' ' + JSON.stringify(mesh.seam));
         }
       }
-      assert.equal(heightfield.seam.applicable, false,
-        'La malla cartesiana debe declarar explícitamente que no tiene costura polar: ' + island.island);
+      if (heightfield.available === true) {
+        assert.equal(heightfield.seam.applicable, false,
+          'La malla cartesiana debe declarar explícitamente que no tiene costura polar: ' + island.island);
+      }
     }
 
     // Then list every measured geometric outlier with island, mesh and world coordinates.
