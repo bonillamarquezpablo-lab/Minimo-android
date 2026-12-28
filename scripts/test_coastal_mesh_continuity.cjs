@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const build=fs.readFileSync('scripts/build_site.py','utf8');
 const release=fs.readFileSync('scripts/validate_release.py','utf8');
-const runner=fs.readFileSync('scripts/coastal-reference.mjs','utf8');
+const runner=fs.readFileSync('scripts/coastal-reference.mjs','utf8');\nconst runtime=fs.readFileSync('index.html','utf8');
 const deploy=fs.readFileSync('.github/workflows/deploy-pages.yml','utf8');
 const validate=fs.readFileSync('.github/workflows/validate-pr.yml','utf8');
 
@@ -48,4 +48,15 @@ assert.ok(build.includes('class NordicWaterGpuPlugin extends B.MaterialPluginBas
 assert.ok(build.includes('function waterHeight(x,z,t=oceanTime,detailFade)') &&
   build.includes("analyticGameplaySampler:'waterHeight'"),
   'The coast and vessel simulation must retain its canonical analytical wave sampler.');
-console.log('COASTAL MESH CONTINUITY CONTRACT OK: single seabed profile, 5 cm seam audit, GPU ocean and centralized release version.');
+
+assert.ok(runtime.includes('function renderedIslandHeightAt(index,x,z){') &&
+  runtime.includes('triangleHeight(bottomRight,topRight,topLeft)') &&
+  runtime.includes('triangleHeight(bottomLeft,bottomRight,topLeft)'),
+  'The runtime must sample the exact two triangles of its live, deformable GroundMesh.');
+assert.ok(runtime.includes('const exactHeight=renderedIslandHeightAt(index,x,z);'),
+  'The living beach and shoreline must prefer the actual heightfield triangle buffer.');
+assert.ok(build.includes('const direct=renderedIslandHeightAt(index,x,z);') &&
+  build.includes('missingHeightA:0,missingHeightB:0') &&
+  build.includes('pair.missingHeightA++') && build.includes('pair.missingHeightB++'),
+  'The coastal audit must use the exact heightfield and report which side of a sample is missing.');
+\nconsole.log('COASTAL MESH CONTINUITY CONTRACT OK: single seabed profile, 5 cm seam audit, GPU ocean and centralized release version.');

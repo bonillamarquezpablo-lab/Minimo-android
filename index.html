@@ -3919,6 +3919,43 @@ M.water.diffuseTexture.uOffset=(oceanTime*.010)%1;M.water.diffuseTexture.vOffset
   const b=offsets[z1*gridSize+x0]*(1-tx)+offsets[z1*gridSize+x1]*tx;
   return a*(1-tz)+b*tz;
  }
+
+ function renderedIslandHeightAt(index,x,z){
+  const field=terrainDeformationFields[index];
+  if(!field||!field.positions||!field.island||!field.mesh)return null;
+  const island=field.island,positions=field.positions,gridSize=Number(field.gridSize),subdivisions=Number(field.subdivisions),step=Number(field.step);
+  if(!Number.isInteger(gridSize)||!Number.isInteger(subdivisions)||subdivisions<1||gridSize!==subdivisions+1||
+   !Number.isFinite(step)||step<=0||positions.length<gridSize*gridSize*3)return null;
+  const localX=x-island.x,localZ=z-island.z,edgeEpsilon=1e-5;
+  if(!Number.isFinite(localX)||!Number.isFinite(localZ)||
+   localX< -island.r-edgeEpsilon||localX>island.r+edgeEpsilon||
+   localZ< -island.r-edgeEpsilon||localZ>island.r+edgeEpsilon)return null;
+  const columnFloat=(localX+island.r)/step,rowFloat=(island.r-localZ)/step;
+  const column=Math.max(0,Math.min(subdivisions-1,Math.floor(Math.min(subdivisions-1e-8,columnFloat))));
+  const row=Math.max(0,Math.min(subdivisions-1,Math.floor(Math.min(subdivisions-1e-8,rowFloat))));
+  const topLeft=row*gridSize+column,topRight=topLeft+1,bottomLeft=topLeft+gridSize,bottomRight=bottomLeft+1;
+  const meshY=Number(field.mesh.position?.y)||0;
+  const triangleHeight=(ia,ib,ic)=>{
+   const a=ia*3,b=ib*3,c=ic*3;
+   const ax=positions[a],ay=positions[a+1],az=positions[a+2];
+   const bx=positions[b],by=positions[b+1],bz=positions[b+2];
+   const cx=positions[c],cy=positions[c+1],cz=positions[c+2];
+   if(!Number.isFinite(ax+ay+az+bx+by+bz+cx+cy+cz))return null;
+   const denominator=(bz-cz)*(ax-cx)+(cx-bx)*(az-cz);
+   if(Math.abs(denominator)<1e-10)return null;
+   const wa=((bz-cz)*(localX-cx)+(cx-bx)*(localZ-cz))/denominator;
+   const wb=((cz-az)*(localX-cx)+(ax-cx)*(localZ-cz))/denominator;
+   const wc=1-wa-wb,epsilon=1e-5;
+   if(wa< -epsilon||wb< -epsilon||wc< -epsilon||wa>1+epsilon||wb>1+epsilon||wc>1+epsilon)return null;
+   return wa*ay+wb*by+wc*cy+meshY;
+  };
+  // Match CreateGround's actual index order and diagonal.
+  const first=triangleHeight(bottomRight,topRight,topLeft);
+  if(Number.isFinite(first))return first;
+  const second=triangleHeight(bottomLeft,bottomRight,topLeft);
+  return Number.isFinite(second)?second:null;
+ }
+
  function terrainSurfaceAt(x,z){
   for(let index=0;index<land.length;index++){
    const island=land[index],dx=x-island.x,dz=z-island.z,limit=island.r*1.09;
@@ -4250,9 +4287,13 @@ function applyCoastalPbrTexturesToScene(){
  // never fall back to terrainSurfaceAt's generic offshore sentinel.
  function livingBeachSurfaceAt(island,index,x,z){
   const dx=x-island.x,dz=z-island.z,terrain=islandTerrainMeshes[index];
-  if(dx*dx+dz*dz<island.r*island.r&&terrain&&typeof terrain.getHeightAtCoordinates==='function'){
-   const renderedHeight=terrain.getHeightAtCoordinates(x,z);
-   if(Number.isFinite(renderedHeight))return renderedHeight+terrainDeformationAt(index,x,z)+.018;
+  if(dx*dx+dz*dz<island.r*island.r){
+   const exactHeight=renderedIslandHeightAt(index,x,z);
+   if(Number.isFinite(exactHeight))return exactHeight+.018;
+   if(terrain&&typeof terrain.getHeightAtCoordinates==='function'){
+    const renderedHeight=terrain.getHeightAtCoordinates(x,z);
+    if(Number.isFinite(renderedHeight))return renderedHeight+terrainDeformationAt(index,x,z)+.018;
+   }
   }
   return terrainHeightOnIsland(island,x,z)+terrainDeformationAt(index,x,z)+.018;
  }
@@ -5235,9 +5276,11 @@ void main(void){
    // GroundMesh.getHeightAtCoordinates accepts WORLD X/Z and already returns WORLD Y.
    // Its height quads describe the rendered triangulated base mesh; add the live
    // footprint deformation field separately because deformation updates the GPU buffer.
+   const exactHeight=renderedIslandHeightAt(index,x,z);
+   if(Number.isFinite(exactHeight))return exactHeight;
    if(terrain&&typeof terrain.getHeightAtCoordinates==='function'){
-    // Babylon GroundMesh expects WORLD X/Z here and transforms them internally
-    // through the inverse world matrix before sampling its local height quads.
+    // GroundMesh remains a guarded fallback; the primary path samples the exact
+    // CPU triangle buffer that is uploaded to the rendered, deformable heightfield.
     const renderedHeight=terrain.getHeightAtCoordinates(x,z);
     if(Number.isFinite(renderedHeight))return renderedHeight+terrainDeformationAt(index,x,z);
    }

@@ -6914,9 +6914,9 @@ function getFrameMaintenanceTimingSnapshot(){
    const started=performance.now(),thresholdMeters=.05,results=[];
    const indexes=Number.isInteger(onlyIslandIndex)?[onlyIslandIndex]:Array.from({length:land.length},(_,index)=>index);
    if(indexes.some(index=>index<0||index>=land.length))throw new RangeError('Invalid island index for coastal continuity audit: '+onlyIslandIndex);
-   const makePair=name=>({name,sampleCount:0,missingSamples:0,maxAbsoluteGapMeters:0,outlierCount:0,worstSample:null,thresholdMeters});
+   const makePair=name=>({name,sampleCount:0,missingSamples:0,missingHeightA:0,missingHeightB:0,maxAbsoluteGapMeters:0,outlierCount:0,worstSample:null,thresholdMeters});
    const addPairSample=(pair,x,z,heightA,heightB)=>{
-    if(!Number.isFinite(heightA)||!Number.isFinite(heightB)){pair.missingSamples++;return;}
+    if(!Number.isFinite(heightA))pair.missingHeightA++;\n    if(!Number.isFinite(heightB))pair.missingHeightB++;\n    if(!Number.isFinite(heightA)||!Number.isFinite(heightB)){pair.missingSamples++;return;}
     const gap=Math.abs(heightA-heightB);pair.sampleCount++;
     if(gap>pair.maxAbsoluteGapMeters){
      pair.maxAbsoluteGapMeters=gap;
@@ -6938,6 +6938,10 @@ function getFrameMaintenanceTimingSnapshot(){
      const seabedPositions=seabed?.getVerticesData(B.VertexBuffer.PositionKind)||null;
      const beachPositions=beach?.positions||null;
      const terrainHeight=(x,z)=>{
+      // Prefer the exact triangle buffer currently uploaded for this heightfield;
+      // getHeightAtCoordinates remains a guarded fallback for older runtime meshes.
+      const direct=renderedIslandHeightAt(index,x,z);
+      if(Number.isFinite(direct))return direct;
       if(!terrain||typeof terrain.getHeightAtCoordinates!=='function')return null;
       const value=terrain.getHeightAtCoordinates(x,z);
       return Number.isFinite(value)?value+terrainDeformationAt(index,x,z):null;
