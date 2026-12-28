@@ -662,11 +662,11 @@ async function main() {
         ? { id: 'shoreline-eye', distance: 6, height: 2.1, side: 'land', targetOffset: 24, targetY: 0.25 }
         : CAMERAS.find(item => item.id === cameraId);
       for (const variant of diagnosticVariants) {
-        const diagnostic = await page.evaluate(({ cameraCase, variant, island, shoreRadius }) => {
+        const diagnostic = await page.evaluate(async ({ cameraCase, variant, island, shoreRadius }) => {
           const api = window.__ELSN_TEST__;
           const ridge = cameraCase.side === 'ridge';
           const shorelineRadius = island.r * 1.085;
-          api.setCamera({
+          const cameraRequest = api.setCamera({
             x: ridge ? island.x + 75 : island.x + (cameraCase.side === 'sea' ? shorelineRadius + cameraCase.distance : shoreRadius - cameraCase.distance),
             y: cameraCase.height,
             z: ridge ? island.z - 22 : island.z,
@@ -679,15 +679,15 @@ async function main() {
           const variantState = variant.kind ? api.setDiagnosticVariant(variant.kind, true) : null;
           // Recompute vertex waves after the source toggle.
           api.setWaterState({ time: 37, tide: 'natural' });
-          api.render();
+          const captureFrame = await api.prepareCaptureFrame({ timeoutMs: 30000, maxFrames: 120, scanBudgetMs: 15000 });
+          const cameraReadback = api.getCaptureCameraReadback();
           const sheetOpacity = api.sheetOpacityDepth();
           const diagnostics = api.diagnostics();
           const canvasPng = api.captureCanvas();
           const restoredVariantState = variant.kind ? api.setDiagnosticVariant(variant.kind, false) : null;
-          api.setWaterState({ time: 37, tide: 'natural' });
-          api.render();
-          return { sheetOpacity, diagnostics, canvasPng, variantState, restoredVariantState };
+          return { sheetOpacity, diagnostics, cameraRequest, captureFrame, cameraReadback, canvasPng, variantState, restoredVariantState };
         }, { cameraCase, variant, island: mainIsland, shoreRadius });
+        const verifiedCamera = assertLockedCameraCapture(diagnostic, 'Diagnóstico ' + cameraId + '/' + variant.id);
         if (variant.id === 'baseline') {
           const depth = diagnostic.sheetOpacity;
           assert.equal(depth?.thresholdDepthMeters, 0.03,
@@ -766,7 +766,11 @@ async function main() {
           sheetOpacity: diagnostic.sheetOpacity,
           variantState: diagnostic.variantState,
           restoredVariantState: diagnostic.restoredVariantState,
-          diagnostics: diagnostic.diagnostics
+          diagnostics: diagnostic.diagnostics,
+          cameraRequest: diagnostic.cameraRequest,
+          captureFrame: diagnostic.captureFrame,
+          cameraReadback: diagnostic.cameraReadback,
+          verifiedCamera
         });
         if (variant.id === 'baseline') manifest.sheetOpacityDiagnostics[cameraId] = diagnostic.sheetOpacity;
       }
@@ -785,22 +789,22 @@ async function main() {
     ];
     manifest.hotspotCaptures = [];
     for (const variant of hotspotVariants) {
-      const result = await page.evaluate(({ variant, island }) => {
+      const result = await page.evaluate(async ({ variant, island }) => {
         const api = window.__ELSN_TEST__;
-        api.setCamera({
+        const cameraRequest = api.setCamera({
           x: island.x + 47, y: 3.4, z: island.z - 31,
           targetX: island.x + 55, targetY: -2.2, targetZ: island.z - 37
         });
         api.setWaterState({ time: 37, tide: 'natural' });
         const variantState = variant.kind ? api.setDiagnosticVariant(variant.kind, true) : null;
         api.setWaterState({ time: 37, tide: 'natural' });
-        api.render();
+        const captureFrame = await api.prepareCaptureFrame({ timeoutMs: 30000, maxFrames: 120, scanBudgetMs: 15000 });
+        const cameraReadback = api.getCaptureCameraReadback();
         const canvasPng = api.captureCanvas();
         const restoredVariantState = variant.kind ? api.setDiagnosticVariant(variant.kind, false) : null;
-        api.setWaterState({ time: 37, tide: 'natural' });
-        api.render();
-        return { canvasPng, variantState, restoredVariantState };
+        return { canvasPng, cameraRequest, captureFrame, cameraReadback, variantState, restoredVariantState };
       }, { variant, island: mainIsland });
+      const verifiedCamera = assertLockedCameraCapture(result, 'Hotspot ' + variant.id);
       const prefix = 'data:image/png;base64,';
       assert.ok(typeof result.canvasPng === 'string' && result.canvasPng.startsWith(prefix),
         'Geometry hotspot A/B did not return a PNG: ' + variant.id);
@@ -822,7 +826,9 @@ async function main() {
       manifest.hotspotCaptures.push({
         file, camera: 'geometry-hotspot', timeSeconds: 37, tide: 'natural',
         variant: variant.id, disabledSource: variant.kind,
-        variantState: result.variantState, restoredVariantState: result.restoredVariantState
+        variantState: result.variantState, restoredVariantState: result.restoredVariantState,
+        cameraRequest: result.cameraRequest, captureFrame: result.captureFrame,
+        cameraReadback: result.cameraReadback, verifiedCamera
       });
     }
     assert.equal(manifest.hotspotCaptures.length, 5,
