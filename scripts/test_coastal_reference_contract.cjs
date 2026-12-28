@@ -301,6 +301,14 @@ assert.match(workflow,/name: Protect focused Island 1 capture from superseded ge
 assert.ok(builder.includes('water_gpu_required_markers') && builder.includes('class NordicWaterGpuPlugin'),
   'The release build must install and validate the GPU ocean path.');
 assert.match(captureRunner, /waterGpu\?\.materialReady/);
+assert.match(captureRunner,/agreement\?\.mode,'gpu-vertex-displacement'/,
+  'Coastal visual tests must validate the production GPU vertex-displacement renderer.');
+assert.match(captureRunner,/agreement\?\.gpuReadback,false[\s\S]*?agreement\?\.requested,0[\s\S]*?agreement\?\.sampled,0/,
+  'GPU-only validation must explicitly avoid synchronous CPU readback instead of expecting CPU vertex samples.');
+assert.match(captureRunner,/agreement\?\.meshVertexCount[\s\S]*?agreement\?\.dynamicPositionUploads,0[\s\S]*?agreement\?\.dynamicNormalUploads,0/,
+  'GPU ocean checks must preserve the complete mesh while requiring zero CPU position/normal uploads.');
+assert.doesNotMatch(captureRunner,/assert\.equal\(agreement\?\.requested,\s*100/,
+  'Do not reintroduce a CPU readback assertion after moving ocean displacement to the GPU vertex shader.');
 assert.match(html,/workComplete:!!activeFoam&&!tidalFoamWorkPending&&activeFoam\._norseUpdateColumn===0/,
   'The sheet alpha probe must expose when every progressive angular slice has finished.');
 assert.match(captureRunner,/diagnostics\.workComplete !== true[\s\S]*?requestAnimationFrame/,
