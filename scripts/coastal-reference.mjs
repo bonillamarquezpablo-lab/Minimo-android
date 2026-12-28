@@ -889,7 +889,8 @@ async function main() {
           sheetOpacity: diagnostic.sheetOpacity,
           variantState: diagnostic.variantState,
           restoredVariantState: diagnostic.restoredVariantState,
-          diagnostics: diagnostic.diagnostics
+          diagnostics: diagnostic.diagnostics,
+          cameraReadback: diagnostic.cameraReadback
         });
         if (variant.id === 'baseline') manifest.sheetOpacityDiagnostics[cameraId] = diagnostic.sheetOpacity;
       }
