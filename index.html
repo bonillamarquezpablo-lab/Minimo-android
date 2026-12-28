@@ -3581,7 +3581,7 @@ const texBark=makePatternTexture('Rough tree bark','#59402d',['#8b6540','#382a22
   if(!Number.isFinite(radius))continue;
   const x=active.island.x+Math.cos(angle)*radius,z=active.island.z+Math.sin(angle)*radius;
   const terrainY=renderedTerrainSurfaceAt(x,z);
-  const waterY=(Number(ground.position.y)||0)+waterHeight(x,z,oceanTime);
+  const waterY=coastalWaterHeight(x,z,oceanTime);
   if(!Number.isFinite(terrainY)||!Number.isFinite(waterY))continue;
   const step=Math.abs(terrainY-waterY);
   if(step>maxShoreStepMeters){maxShoreStepMeters=step;peakSample={angleRadians:Number(angle.toFixed(3)),x:Number(x.toFixed(2)),z:Number(z.toFixed(2)),terrainY:Number(terrainY.toFixed(3)),waterY:Number(waterY.toFixed(3))};}
@@ -3944,7 +3944,10 @@ M.water.diffuseTexture.uOffset=(oceanTime*.010)%1;M.water.diffuseTexture.vOffset
   // with far fewer expensive heightfield and wave evaluations than ten bisections.
   const sample=radius=>{
    const x=island.x+dirX*radius,z=island.z+dirZ*radius;
-   const terrainY=terrainHeightOnIsland(island,x,z)+terrainDeformationAt(islandIndex,x,z);
+   // Solve against the same triangulated GroundMesh surface that the camera renders.
+   // The old analytic-only profile could diverge from its interpolated mesh by 0.5 m,
+   // leaving a visible dark gap even though the foam solver itself reported convergence.
+   const terrainY=renderedTerrainSurfaceAt(x,z);
    return terrainY-coastalWaterHeight(x,z,t);
   };
   let lo=island.r*.70,hi=island.r*1.09,loDelta=sample(lo),hiDelta=sample(hi);
@@ -3972,7 +3975,8 @@ M.water.diffuseTexture.uOffset=(oceanTime*.010)%1;M.water.diffuseTexture.vOffset
   const center=foam.terrainProfileCenters[col],coordinate=(radius-center-FOAM_TERRAIN_PROFILE_MIN_OFFSET)/FOAM_TERRAIN_PROFILE_STEP,last=FOAM_TERRAIN_PROFILE_ROWS-1;
   if(!Number.isFinite(coordinate)||coordinate<0||coordinate>last){
    const angle=foam.angleValues[col];
-   return terrainHeightOnIsland(foam.island,foam.island.x+Math.cos(angle)*radius,foam.island.z+Math.sin(angle)*radius);
+   const x=foam.island.x+Math.cos(angle)*radius,z=foam.island.z+Math.sin(angle)*radius;
+   return renderedTerrainSurfaceAt(x,z)-terrainDeformationAt(foam.index,x,z);
   }
   const low=Math.min(last-1,Math.floor(coordinate)),high=low+1,t=coordinate-low,base=col*FOAM_TERRAIN_PROFILE_ROWS;
   const a=foam.terrainProfile[base+low],b=foam.terrainProfile[base+high];
@@ -4613,7 +4617,7 @@ void main(void){
    const islandIndex=land.indexOf(island),surfaceLimitSq=(island.r*1.09)**2,dirX=Math.cos(angle),dirZ=Math.sin(angle);
    const sample=radius=>{
     const x=island.x+dirX*radius,z=island.z+dirZ*radius,dx=x-island.x,dz=z-island.z;
-    const ground=dx*dx+dz*dz<surfaceLimitSq?terrainHeightOnIsland(island,x,z)+terrainDeformationAt(islandIndex,x,z):.42;
+    const ground=dx*dx+dz*dz<surfaceLimitSq?renderedTerrainSurfaceAt(x,z):.42;
     return ground-waterHeight(x,z,t);
    };
    let lo=island.r*.70,hi=island.r*1.09,loDelta=sample(lo),hiDelta=sample(hi);
@@ -4846,7 +4850,9 @@ void main(void){
    for(let profileRow=0;profileRow<FOAM_TERRAIN_PROFILE_ROWS;profileRow++){
     const profileRadius=profileCenter+FOAM_TERRAIN_PROFILE_MIN_OFFSET+profileRow*FOAM_TERRAIN_PROFILE_STEP;
     const profileX=island.x+cs*profileRadius,profileZ=island.z+sn*profileRadius;
-    terrainProfile[col*FOAM_TERRAIN_PROFILE_ROWS+profileRow]=terrainHeightOnIsland(island,profileX,profileZ);
+    // Cache the rendered GroundMesh interpolation (without transient foot deformation),
+    // not the analytic height approximation used to build its vertices.
+    terrainProfile[col*FOAM_TERRAIN_PROFILE_ROWS+profileRow]=renderedTerrainSurfaceAt(profileX,profileZ)-terrainDeformationAt(index,profileX,profileZ);
    }
    for(let row=0;row<rows;row++){
     const vertex=row*cols+col,offset=vertex*3,color=vertex*4;
