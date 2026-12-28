@@ -5279,6 +5279,7 @@ void main(void){
    const exactHeight=renderedIslandHeightAt(index,x,z);
    if(Number.isFinite(exactHeight))return exactHeight;
    if(terrain&&typeof terrain.getHeightAtCoordinates==='function'){
+    // GroundMesh.getHeightAtCoordinates expects WORLD X/Z here and transforms them internally.
     // GroundMesh remains a guarded fallback; the primary path samples the exact
     // CPU triangle buffer that is uploaded to the rendered, deformable heightfield.
     const renderedHeight=terrain.getHeightAtCoordinates(x,z);
