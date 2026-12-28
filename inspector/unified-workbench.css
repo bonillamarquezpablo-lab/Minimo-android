@@ -4210,3 +4210,28 @@ html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativ
   font-size:.78rem!important;font-weight:800!important;backdrop-filter:blur(8px);
 }
 #compareStage.is-zoomed .compare-zoom-exit[hidden]{display:none!important}
+
+/* Window resize: fit the capture to the available comparison column, not the screen. */
+html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-compare-stage:not(:fullscreen):not(.is-zoomed){
+  width:100%!important;
+  max-width:none!important;
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  aspect-ratio:16/9!important;
+  align-self:start!important;
+  margin:0!important;
+}
+html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-compare-stage:not(:fullscreen):not(.is-zoomed)>img{
+  width:100%!important;
+  height:100%!important;
+  max-width:none!important;
+  max-height:none!important;
+  object-fit:contain!important;
+  object-position:center!important;
+  transform:none!important;
+}
+html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-compare-stage.is-zoomed>img{
+  object-fit:contain!important;
+  transform:none!important;
+}
