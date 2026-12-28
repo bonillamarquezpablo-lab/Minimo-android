@@ -6928,6 +6928,10 @@ function getFrameMaintenanceTimingSnapshot(){
     const island=land[index],madeSeabed=!coastalSeabedMeshes[index],madeBeach=!livingBeachLayers[index];
     let islandResult=null;
     try{
+     // Terrain is streamed on demand. A missing full-resolution heightfield is not
+     // a zero-height seam: load the exact rendered mesh before sampling any pair.
+     await ensureIslandTerrain(index);
+     if(!islandTerrainMeshes[index])throw new Error('Full rendered IslandHeightfield unavailable for continuity audit: '+index);
      if(madeSeabed)buildCoastalSeabed(island,index);
      if(madeBeach)buildLivingBeachLayer(island,index);
      const terrain=islandTerrainMeshes[index],seabed=coastalSeabedMeshes[index],beach=livingBeachLayers[index];
