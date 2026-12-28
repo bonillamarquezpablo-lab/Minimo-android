@@ -2310,14 +2310,14 @@
     const viewportHeight=window.visualViewport?.height||window.innerHeight||document.documentElement.clientHeight;
     const columnWidth=compareVisualColumn.clientWidth;
     if(viewportWidth<900||columnWidth<900){
-      compareStage.style.removeProperty('--capture-stage-fit-width');
+      compareVisualColumn.style.removeProperty('--capture-stage-fit-width');
       return;
     }
     // Reserve room for the tool rail, application chrome, tabs and island carousel.
     // 16:9 width is derived from the available height and clamped to the actual visual column.
     const availableStageHeight=Math.max(220,Math.min(viewportHeight*.76,viewportHeight-220));
     const fitWidth=Math.max(320,Math.min(columnWidth,availableStageHeight*(16/9),1600));
-    compareStage.style.setProperty('--capture-stage-fit-width',Math.round(fitWidth)+'px');
+    compareVisualColumn.style.setProperty('--capture-stage-fit-width',Math.round(fitWidth)+'px');
   };
   const scheduleCompareStageFit=()=>{
     if(compareStageFitFrame)return;
