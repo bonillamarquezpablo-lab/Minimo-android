@@ -4194,3 +4194,19 @@ html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativ
   }
 }
 
+
+/* Full-screen comparison: show the complete synchronized capture, never a zoomed crop. */
+#compareStage.is-zoomed>img{
+  width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;
+  object-fit:contain!important;object-position:center center!important;
+  transform:none!important;transform-origin:center center!important;
+}
+#compareStage.is-zoomed .compare-zoom-exit{
+  position:absolute!important;z-index:20!important;top:max(12px,env(safe-area-inset-top))!important;
+  right:max(12px,env(safe-area-inset-right))!important;display:flex!important;align-items:center!important;
+  justify-content:center!important;min-width:42px!important;min-height:42px!important;
+  padding:0 12px!important;border:1px solid rgba(226,196,126,.75)!important;border-radius:8px!important;
+  background:rgba(5,9,12,.88)!important;color:#f0dfb8!important;font:inherit!important;
+  font-size:.78rem!important;font-weight:800!important;backdrop-filter:blur(8px);
+}
+#compareStage.is-zoomed .compare-zoom-exit[hidden]{display:none!important}
