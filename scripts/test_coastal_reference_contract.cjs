@@ -1,9 +1,9 @@
 'use strict';
-assert.match(html,/getCaptureCameraReadback:\(\)=>/,
-  'The game test API must expose a read-only active-camera position and target for visual evidence.');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const html = fs.readFileSync('index.html', 'utf8');
+assert.match(html,/getCaptureCameraReadback:\(\)=>/,
+  'The game test API must expose a read-only active-camera position and target for visual evidence.');
 const builder = fs.readFileSync('scripts/build_site.py', 'utf8');
 const captureRunner = fs.readFileSync('scripts/coastal-reference.mjs', 'utf8');
 const contactSheet = fs.readFileSync('scripts/create_coastal_contact_sheet.py', 'utf8');
