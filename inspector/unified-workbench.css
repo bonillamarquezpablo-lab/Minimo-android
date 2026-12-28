@@ -3794,20 +3794,23 @@ html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativ
   }
   html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-compare-stage{
     order:initial!important;align-self:center!important;
-    width:min(100%,117.3333dvh,1200px)!important;
-    height:auto!important;min-height:0!important;max-height:66dvh!important;
+    width:min(100%,var(--capture-stage-fit-width,100%))!important;max-width:none!important;
+    height:auto!important;min-height:0!important;max-height:none!important;
     aspect-ratio:16/9!important;margin:0 auto!important;border-radius:12px!important;
   }
   html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-compare-stage img{
-    width:100%!important;height:100%!important;object-fit:cover!important;
+    width:100%!important;height:100%!important;object-fit:contain!important;object-position:center center!important;
+  }
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-empty-state{
+    width:min(100%,var(--capture-stage-fit-width,100%))!important;max-width:none!important;
   }
   html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-empty-state{
     order:initial!important;align-self:center!important;
-    width:min(100%,117.3333dvh,1200px)!important;min-height:0!important;
+    width:min(100%,var(--capture-stage-fit-width,100%))!important;max-width:none!important;min-height:0!important;
     aspect-ratio:16/9!important;margin:0 auto!important;
   }
   html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-asset-status{
-    order:initial!important;width:min(100%,117.3333dvh,1200px)!important;margin:0 auto!important;
+    order:initial!important;width:min(100%,var(--capture-stage-fit-width,100%))!important;max-width:none!important;margin:0 auto!important;
   }
   /* The photo strip is never hidden or moved into the controls rail. */
   html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-island-gallery{
@@ -4210,3 +4213,23 @@ html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativ
   font-size:.78rem!important;font-weight:800!important;backdrop-filter:blur(8px);
 }
 #compareStage.is-zoomed .compare-zoom-exit[hidden]{display:none!important}
+
+/* Maximized application-window fit:
+   use the real visual column, not a viewport-height multiplier or cover-crop.
+   The JS ResizeObserver updates --capture-stage-fit-width when the app is resized/maximized. */
+html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-compare-stage{
+  box-sizing:border-box!important;
+}
+html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-compare-stage img{
+  object-fit:contain!important;object-position:center center!important;
+}
+html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-compare-stage .after-layer,
+html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-compare-stage .difference-layer{
+  object-fit:contain!important;object-position:center center!important;
+}
+@media(min-width:900px){
+  html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativa #captureComparisonSlot .capture-compare-stage{
+    width:min(100%,var(--capture-stage-fit-width,100%))!important;
+    max-width:none!important;max-height:none!important;
+  }
+}
