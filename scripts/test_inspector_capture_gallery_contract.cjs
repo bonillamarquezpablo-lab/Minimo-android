@@ -83,7 +83,7 @@ assert.ok(workbenchCss.includes(".capture-lab-hero") &&
  "The comparison workspace must have a distinct responsive visual-lab layout.");
 
 assert.ok(/phase1-live\.js\?v=12/.test(html) &&
- /app\.js\?v=20261226\.4/.test(html),
+ /app\.js\?v=20261228\.1/.test(html),
  "The live report and zone comparison scripts must use fresh cache keys.");
 assert.ok(app.includes("function getPhaseCaptureUrl") && app.includes("evidence-zone-grid") && app.includes("evidence-card-state"),"The gallery must group full-resolution pairs by island and hour.");
 
@@ -141,26 +141,29 @@ assert.ok(app.includes("RAW+'/comparison-catalog.json?cache='+Date.now()") &&
  app.includes("countVerifiedComparisonPairs(original)!==104") &&
  app.includes("countVerifiedComparisonPairs(focused)!==16"),
  "The public Inspector must preserve the complete 104-pair original archive and the 16-pair matched close-up catalog.");
-assert.ok(app.includes("const allowedRecentScopes=['capture-batch','island-coast-closeup-24','island-coast-40','island-coast-smoke-4','single-view','single-coast-zone','full']") &&
- app.includes("Number(catalog.recent.pairCount)<1") &&
- app.includes("catalog.recent.matchedCameras!==false") &&
+assert.ok(app.includes("const allowedScopes=['capture-batch','island-coast-closeup-24','island-coast-40','island-coast-smoke-4','single-view','single-coast-zone','full','matched-original-16']") &&
+ app.includes("if(catalog?.recent&&!isValidCatalogEntry(catalog.recent))return false") &&
  app.includes("recent.capturePlan?.scope===String(catalog.recent?.captureScope||'')") &&
  app.includes("const recentValid=!!(") &&
  app.includes("const availableRecent=recentValid?recent:null") &&
- app.includes("countVerifiedComparisonPairs(recent)===Number(catalog.recent?.pairCount)"),
- "The Inspector must validate any complete independent recent batch against its own scope and pair count, without rejecting the four-pair capture batch or hiding the preserved archive.");
-assert.ok(app.includes("PRIMEROS PLANOS RECIENTES · INDEPENDIENTES") &&
+ app.includes("countVerifiedComparisonPairs(recent)===Number(catalog.recent?.pairCount)") &&
+ app.includes("const historyEntries=Array.isArray(catalog?.history)?catalog.history.filter(isValidCatalogEntry):[]") &&
+ app.includes("historyComparisonData=validHistory") &&
+ app.includes("historyPairCount"),
+ "The Inspector must validate independent recent batches and append the previously hidden complete history without hiding the original archive.");
+assert.ok(app.includes("namespace(recent,'recent','TANDA RECIENTE')") &&
  app.includes("recentIndependent:!!recent") &&
- app.includes("encuadre independiente; no emparejado con las cámaras antiguas"),
- "Recent close-ups must appear as a distinct, clearly-labelled catalogue group.");
+ app.includes("id.startsWith('history-')") &&
+ app.includes("HISTORIAL DE TANDAS ANTERIORES"),
+ "Recent and older independent batches must appear as distinct catalogue groups.");
 assert.ok(app.includes("const latestId=String(catalog?.latest?.runId||'')") &&
- app.includes("allowedLatestScopes=['island-coast-smoke-4','island-coast-closeup-24','island-coast-40','full','single-view','single-coast-zone','capture-batch']") &&
+ app.includes("if(catalog?.latest&&!isValidCatalogEntry(catalog.latest))return false") &&
  app.includes("countVerifiedComparisonPairs(latest)===Number(catalog.latest?.pairCount)") &&
  app.includes("latest.capturePlan?.scope===String(catalog.latest?.captureScope||'')") &&
  app.includes("const latestValid=!!(") &&
  app.includes("const availableLatest=latestValid?latest:null") &&
  app.includes("ÚLTIMA TANDA PUBLICADA"),
- "The Inspector must load any latest complete verified coastal batch without replacing the 24-pair archive.");
+ "The Inspector must load the latest complete batch without replacing the original or earlier verified history.");
 assert.ok(app.includes("if(newestAvailable?.zones?.length&&String(newestAvailable.runId)!==previousLatestId)") &&
  app.includes("const defaultLatestZone=newestAvailable.zones.find(zone=>/wet-dry-transition/.test(String(zone.id||'')))||newestAvailable.zones[0]") && app.includes("activeCompareZone=prefix+defaultLatestZone.id;"),
  "A newly published capture batch must become the selected gallery view automatically.");
@@ -223,7 +226,7 @@ assert.ok(app.includes("function renderIslandGallery(data)") &&
  app.includes("capture-island-version") &&
  app.includes("DESPUÉS · v"),
  "The island gallery must group the verified archive into per-island cards with their own thumbnail and exact build pair.");
-assert.ok(app.includes("sourceRank=id=>id.startsWith('latest:')?5:id.startsWith('recent:')?4:id.startsWith('focus:')?3:1") &&
+assert.ok(app.includes("sourceRank=id=>id.startsWith('latest:')?5:id.startsWith('recent:')?4:id.startsWith('focus:')?3:id.startsWith('history-')?2:1") &&
  app.includes("renderIslandGallery(data)") &&
  app.includes("data-recent-zone"),
  "The carousel must prefer the latest Island 1 images, keep linked close-ups ahead of the old archive where available, and change the viewer when a card is tapped.");
@@ -295,7 +298,10 @@ assert.ok(workbenchCss.includes('min-height:24px!important') &&
   "The back action, tabs and capture labels must be visually compact without removing accessible names or controls.");
 
 
-assert.ok(app.includes("const zones=[...latestSet.zones,...recentSet.zones,...detail.zones,...archive.zones]") &&
- app.includes("Number(catalog.recent.pairCount)<1") &&
+assert.ok(app.includes("const zones=[...latestSet.zones,...recentSet.zones,...historySets.flatMap(set=>set.zones),...detail.zones,...archive.zones]") &&
+ app.includes("const historyEntries=Array.isArray(catalog?.history)?catalog.history.filter(isValidCatalogEntry):[]") &&
+ app.includes("const uniqueHistoryEntries=historyEntries.filter") &&
+ app.includes("historyComparisonData=validHistory") &&
+ app.includes("historyPairCount:") &&
  app.includes("countVerifiedComparisonPairs(recent)===Number(catalog.recent?.pairCount)"),
- "The gallery must merge the original 104-pair archive, 16 linked close-ups, the four-pair independent run and latest 24-pair batch.");
+ "The gallery must merge the original archive, linked close-ups, recent/latest captures and every validated historical batch.");

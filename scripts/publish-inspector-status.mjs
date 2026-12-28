@@ -378,15 +378,32 @@ async function main(){
       // Keep the previously accepted batch as RECENT. Never overwrite the original
       // 104-pair archive or the separately linked 16-pair camera reference.
       const previousLatest=existingCatalog?.latest;
+      const historyByRun=new Map();
+      for(const entry of (Array.isArray(existingCatalog?.history)?existingCatalog.history:[])){
+        if(entry&&/^\d+$/.test(String(entry.runId||''))&&String(entry.runId)!==RUN_ID){
+          historyByRun.set(String(entry.runId),entry);
+        }
+      }
+      for(const entry of [existingCatalog?.recent,existingCatalog?.latest]){
+        if(entry&&/^\d+$/.test(String(entry.runId||''))&&String(entry.runId)!==RUN_ID){
+          historyByRun.set(String(entry.runId),entry);
+        }
+      }
+      const history=[...historyByRun.values()]
+        .filter(entry=>String(entry.runId)!==String(existingCatalog.original.runId)&&
+          String(entry.runId)!==String(existingCatalog.focused.runId))
+        .sort((a,b)=>Date.parse(b.generatedAt||b.createdAt||'')-Date.parse(a.generatedAt||a.createdAt||''))
+        .slice(0,100);
       const preservedRecent=previousLatest&&String(previousLatest.runId)!==RUN_ID
         ?previousLatest:existingCatalog?.recent;
-      const catalog={...existingCatalog,schema:1,updatedAt:new Date().toISOString(),latest};
+      const catalog={...existingCatalog,schema:1,updatedAt:new Date().toISOString(),history,latest};
       if(preservedRecent)catalog.recent=preservedRecent;
       await putFile('comparison-catalog.json',Buffer.from(JSON.stringify(catalog,null,2)+'\n'),
-        'Preserve 104 original pairs, 16 matched close-ups and publish latest verified coastal batch');
+        'Append verified capture batch without replacing the historical archive');
       comparisonCatalogStatus={status:'published',path:'comparison-catalog.json',
         originalRunId:catalog.original.runId,focusedRunId:catalog.focused.runId,
-        recentRunId:catalog.recent?.runId||null,latestRunId:catalog.latest.runId,latestPairCount:catalog.latest.pairCount};
+        recentRunId:catalog.recent?.runId||null,latestRunId:catalog.latest.runId,
+        latestPairCount:catalog.latest.pairCount,historyCount:history.length};
       console.log('[INSPECTOR_COMPARISON_CATALOG_PUBLISHED] '+JSON.stringify(comparisonCatalogStatus));
     }
   }

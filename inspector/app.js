@@ -24,7 +24,7 @@
   const formatElapsed=ms=>{if(!Number.isFinite(ms)||ms<0)return '—';const s=Math.round(ms/1000);if(s<60)return s+' s';const m=Math.floor(s/60),r=s%60;return m+' min '+String(r).padStart(2,'0')+' s';};
   let chosenLevel='quick',activeRun=null,progressData=null,jobsData=null,activePhase='dawn',activeCompareZone='',comparePosition=50,differenceVisible=false,comparisonMode='wipe',radarData=null,selectedIsland=null,selectedStructure=null;
   let publishedComparisonData=null,publishedComparisonRun=null,lastPublishedComparisonLookupAt=0;
-  let originalComparisonData=null,focusedComparisonData=null,recentComparisonData=null,latestComparisonData=null,comparisonCatalog=null,lastCatalogLookupAt=0,comparisonCatalogWarning='';
+  let originalComparisonData=null,focusedComparisonData=null,recentComparisonData=null,latestComparisonData=null,historyComparisonData=[],historyCatalogLoaded=false,comparisonCatalog=null,lastCatalogLookupAt=0,comparisonCatalogWarning='';
   let importedComparison=null;
   const importedComparisonObjectUrls=new Set();
   let currentToken='',refreshTimer=null,fetchBusy=false,refreshQueued=false,launching=false,latestRuns=[],activeRuns=[],selectedRunId=null,lastError=null,lastRunsFetchAt=0,lastJobsFetchAt=0,jobsRunId=null,lastProgressFetchAt=0,progressRunId=null,progressRunStatus=null,usedCachedApiResponse=false;
@@ -422,7 +422,7 @@
     return (data?.zones||[]).reduce((total,zone)=>total+
       (Array.isArray(zone.phases)?zone.phases.filter(row=>row?.before?.cameraVerified===true&&row?.after?.cameraVerified===true).length:0),0);
   }
-  function mergePublishedComparisonSets(original,focused,catalog,recent=null,latest=null){
+  function mergePublishedComparisonSets(original,focused,catalog,recent=null,latest=null,history=[]){
     const namespace=(data,prefix,label)=>{
       const previews={};
       const zones=(data.zones||[]).map(zone=>{
@@ -436,36 +436,51 @@
     };
     const latestIsSeparate=!!(latest&&String(latest.runId)!==String(recent?.runId||''));
     const latestSet=latestIsSeparate?namespace(latest,'latest','ÚLTIMA TANDA PUBLICADA'):{zones:[],previews:{}};
-    const recentSet=recent?namespace(recent,'recent','PRIMEROS PLANOS RECIENTES · INDEPENDIENTES'):{zones:[],previews:{}};
+    const recentSet=recent?namespace(recent,'recent','TANDA RECIENTE'):{zones:[],previews:{}};
+    const historySets=(history||[]).map(item=>{
+      const data=item?.data;
+      if(!data)return {zones:[],previews:{}};
+      const label=String(item.entry?.label||('HISTORIAL · LOTE #'+data.runId));
+      return namespace(data,'history-'+String(data.runId),label);
+    });
     const detail=namespace(focused,'focus','PRIMEROS PLANOS ENLAZADOS');
     const archive=namespace(original,'original','ARCHIVO ORIGINAL');
-    const zones=[...latestSet.zones,...recentSet.zones,...detail.zones,...archive.zones];
+    const zones=[...latestSet.zones,...recentSet.zones,...historySets.flatMap(set=>set.zones),...detail.zones,...archive.zones];
+    const historyAssetCount=(history||[]).reduce((sum,item)=>sum+Number(item.data?.previewPersistence?.assets||0),0);
     return {
-      schema:1,runId:latest?.runId||recent?.runId||focused.runId,builds:latest?.builds||recent?.builds||focused.builds||original.builds,
+      schema:1,runId:latest?.runId||recent?.runId||history?.[0]?.data?.runId||focused.runId,
+      builds:latest?.builds||recent?.builds||history?.[0]?.data?.builds||focused.builds||original.builds,
       captureReview:latestIsSeparate?latest?.review||null:(recent?.review||null),
       captureRunId:String(latestIsSeparate?latest?.runId||'':recent?.runId||''),
       captureGeneratedAt:latestIsSeparate?latest?.generatedAt||null:(recent?.generatedAt||null),
-      zones,previews:{...latestSet.previews,...recentSet.previews,...detail.previews,...archive.previews},
+      zones,previews:{...latestSet.previews,...recentSet.previews,...Object.assign({},...historySets.map(set=>set.previews)),...detail.previews,...archive.previews},
       sourceSets:{
         originalRunId:String(original.runId),originalPairCount:countVerifiedComparisonPairs(original),
         focusedRunId:String(focused.runId),focusedPairCount:countVerifiedComparisonPairs(focused),
         recentRunId:String(recent?.runId||''),recentPairCount:recent?countVerifiedComparisonPairs(recent):0,
         latestRunId:String(latestIsSeparate?latest?.runId||'':''),latestPairCount:latestIsSeparate?countVerifiedComparisonPairs(latest):0,
-        latestIncluded:latestIsSeparate,recentIndependent:!!recent,matchedCameras:focused.matchedCameras===true,recentMatchedToOriginalArchive:recent?recent.matchedCameras===true:null,latestMatchedToOriginalArchive:latestIsSeparate?latest?.matchedCameras===true:(latest?latest.matchedCameras===true:null),recentUsesSameRuntimeCameraReplay:recent?.capturePlan?.cameraMatching==='same-runtime-camera-replay',latestUsesSameRuntimeCameraReplay:latestIsSeparate?latest?.capturePlan?.cameraMatching==='same-runtime-camera-replay':(latest?latest.capturePlan?.cameraMatching==='same-runtime-camera-replay':false)
+        historyRuns:(history||[]).map(item=>({runId:String(item.data?.runId||''),pairCount:countVerifiedComparisonPairs(item.data),label:String(item.entry?.label||''),generatedAt:item.data?.generatedAt||null})),
+        historyPairCount:(history||[]).reduce((sum,item)=>sum+countVerifiedComparisonPairs(item.data),0),
+        latestIncluded:latestIsSeparate,recentIndependent:!!recent,matchedCameras:focused.matchedCameras===true,
+        recentMatchedToOriginalArchive:recent?recent.matchedCameras===true:null,
+        latestMatchedToOriginalArchive:latestIsSeparate?latest?.matchedCameras===true:(latest?latest.matchedCameras===true:null),
+        recentUsesSameRuntimeCameraReplay:recent?.capturePlan?.cameraMatching==='same-runtime-camera-replay',
+        latestUsesSameRuntimeCameraReplay:latestIsSeparate?latest?.capturePlan?.cameraMatching==='same-runtime-camera-replay':(latest?latest.capturePlan?.cameraMatching==='same-runtime-camera-replay':false)
       },
       previewPersistence:{
         status:'published',completeness:'complete',complete:true,zones:zones.length,
-        assets:Number(latestIsSeparate?(latest?.previewPersistence?.assets||0):0)+Number(recent?.previewPersistence?.assets||0)+Number(focused.previewPersistence?.assets||0)+Number(original.previewPersistence?.assets||0),
-        historyUrl:(latestIsSeparate?latest?.previewPersistence?.historyUrl:null)||recent?.previewPersistence?.historyUrl||focused.previewPersistence?.historyUrl||original.previewPersistence?.historyUrl||null,
-        publishedAt:(latestIsSeparate?latest?.previewPersistence?.publishedAt:null)||recent?.previewPersistence?.publishedAt||focused.previewPersistence?.publishedAt||original.previewPersistence?.publishedAt||null,
-        assetMode:latestIsSeparate?'latest-run-plus-original-archive-and-closeups':recent?'original-archive-plus-matched-and-independent-closeups':'linked-original-archive-and-matched-closeups'
+        assets:Number(latestIsSeparate?(latest?.previewPersistence?.assets||0):0)+Number(recent?.previewPersistence?.assets||0)+historyAssetCount+Number(focused.previewPersistence?.assets||0)+Number(original.previewPersistence?.assets||0),
+        historyUrl:(latestIsSeparate?latest?.previewPersistence?.historyUrl:null)||recent?.previewPersistence?.historyUrl||history?.[0]?.data?.previewPersistence?.historyUrl||focused.previewPersistence?.historyUrl||original.previewPersistence?.historyUrl||null,
+        publishedAt:(latestIsSeparate?latest?.previewPersistence?.publishedAt:null)||recent?.previewPersistence?.publishedAt||history?.[0]?.data?.previewPersistence?.publishedAt||focused.previewPersistence?.publishedAt||original.previewPersistence?.publishedAt||null,
+        assetMode:'cumulative-archive-plus-all-verified-capture-batches'
       },
-      capturePlan:latestIsSeparate?latest.capturePlan:recent?.capturePlan||focused.capturePlan||null
+      capturePlan:latestIsSeparate?latest.capturePlan:recent?.capturePlan||history?.[0]?.data?.capturePlan||focused.capturePlan||null
     };
   }
   async function loadComparisonCatalog(force=false){
     if(!force&&originalComparisonData&&focusedComparisonData&&
        (!comparisonCatalog?.recent||recentComparisonData)&&(!comparisonCatalog?.latest||latestComparisonData)&&
+       historyCatalogLoaded&&
        Date.now()-lastCatalogLookupAt<120000)return true;
     lastCatalogLookupAt=Date.now();
     try{
@@ -481,14 +496,21 @@
       if(catalog?.schema!==1||!/^\d+$/.test(originalId)||!/^\d+$/.test(focusedId)||
          catalog?.focused?.matchedCameras!==true||String(catalog?.focused?.sourceOriginalRunId||'')!==originalId||
          Number(catalog?.original?.pairCount)!==104||Number(catalog?.focused?.pairCount)!==16)return false;
-      const allowedRecentScopes=['capture-batch','island-coast-closeup-24','island-coast-40','island-coast-smoke-4','single-view','single-coast-zone','full'];
-      if(catalog?.recent&&(!/^\d+$/.test(recentId)||!Number.isInteger(Number(catalog.recent.pairCount))||
-         Number(catalog.recent.pairCount)<1||!allowedRecentScopes.includes(String(catalog.recent.captureScope||''))||
-         catalog.recent.matchedCameras!==false))return false;
-      const allowedLatestScopes=['island-coast-smoke-4','island-coast-closeup-24','island-coast-40','full','single-view','single-coast-zone','capture-batch'];
-      if(catalog?.latest&&(!/^\d+$/.test(latestId)||!Number.isInteger(Number(catalog.latest.pairCount))||
-         Number(catalog.latest.pairCount)<1||!allowedLatestScopes.includes(String(catalog.latest.captureScope||''))||
-         catalog.latest.matchedCameras!==false))return false;
+      const allowedScopes=['capture-batch','island-coast-closeup-24','island-coast-40','island-coast-smoke-4','single-view','single-coast-zone','full','matched-original-16'];
+      const isValidCatalogEntry=(entry)=>{
+        const id=String(entry?.runId||'');
+        return /^\d+$/.test(id)&&Number.isInteger(Number(entry?.pairCount))&&Number(entry.pairCount)>0&&
+          allowedScopes.includes(String(entry?.captureScope||''))&&
+          (!entry.indexPath||entry.indexPath==='runs/'+id+'-comparison.json');
+      };
+      if(catalog?.recent&&!isValidCatalogEntry(catalog.recent))return false;
+      if(catalog?.latest&&!isValidCatalogEntry(catalog.latest))return false;
+      const historyEntries=Array.isArray(catalog?.history)?catalog.history.filter(isValidCatalogEntry):[];
+      const uniqueHistoryEntries=historyEntries.filter((entry,index,all)=>
+        all.findIndex(other=>String(other.runId)===String(entry.runId))===index&&
+        String(entry.runId)!==originalId&&String(entry.runId)!==focusedId&&
+        String(entry.runId)!==recentId&&String(entry.runId)!==latestId
+      ).sort((a,b)=>(Date.parse(b.generatedAt||'')||0)-(Date.parse(a.generatedAt||'')||0)).slice(0,40);
       const [original,focused,recent,latest]=await Promise.all([
         fetchComparisonIndex(originalId),fetchComparisonIndex(focusedId),
         recentId?fetchComparisonIndex(recentId):Promise.resolve(null),
@@ -509,9 +531,25 @@
          latest.capturePlan?.scope===String(catalog.latest?.captureScope||'')&&
          latest.previewPersistence?.completeness==='complete'&&
          countVerifiedComparisonPairs(latest)===Number(catalog.latest?.pairCount));
-      // A stale or briefly unavailable new index must not hide the original archive.
-      comparisonCatalogWarning=(recentId&&!recentValid)||(latestId&&!latestValid)
-        ?'La última tanda no se ha podido cargar por completo. El archivo y las comparaciones enlazadas siguen disponibles.'
+      const validHistory=[];
+      let invalidHistoryCount=0;
+      for(let offset=0;offset<uniqueHistoryEntries.length;offset+=6){
+        const chunk=uniqueHistoryEntries.slice(offset,offset+6);
+        const records=await Promise.all(chunk.map(async entry=>({
+          entry,data:await fetchComparisonIndex(entry.runId)
+        })));
+        for(const record of records){
+          const data=record.data,entry=record.entry;
+          const valid=!!(hasPublishedComparison(data)&&String(data.runId)===String(entry.runId)&&
+            data.capturePlan?.scope===String(entry.captureScope||'')&&
+            data.previewPersistence?.completeness==='complete'&&
+            countVerifiedComparisonPairs(data)===Number(entry.pairCount));
+          if(valid)validHistory.push(record);
+          else invalidHistoryCount++;
+        }
+      }
+      comparisonCatalogWarning=(recentId&&!recentValid)||(latestId&&!latestValid)||invalidHistoryCount>0
+        ?'Algunas tandas no se han podido validar ahora mismo. El resto del archivo histórico sigue disponible.'
         :'';
       const previousLatestId=String(comparisonCatalog?.latest?.runId||'');
       const availableRecent=recentValid?recent:null;
@@ -521,15 +559,17 @@
       focusedComparisonData=focused;
       recentComparisonData=availableRecent;
       latestComparisonData=availableLatest;
-      publishedComparisonData=mergePublishedComparisonSets(original,focused,catalog,availableRecent,availableLatest);
+      historyComparisonData=validHistory;
+      historyCatalogLoaded=true;
+      publishedComparisonData=mergePublishedComparisonSets(original,focused,catalog,availableRecent,availableLatest,validHistory);
       const newestAvailable=availableLatest||availableRecent;
       if(newestAvailable?.zones?.length&&String(newestAvailable.runId)!==previousLatestId){
         const prefix=availableLatest&&String(availableLatest.runId)!==String(availableRecent?.runId||'')?'latest:':'recent:';
         const defaultLatestZone=newestAvailable.zones.find(zone=>/wet-dry-transition/.test(String(zone.id||'')))||newestAvailable.zones[0];
         activeCompareZone=prefix+defaultLatestZone.id;
       }
-      publishedComparisonRun={id:newestAvailable?.runId||focusedId,status:'completed',
-        name:newestAvailable?'Últimas capturas y archivo de comparaciones':'Archivo original y primeros planos enlazados'};
+      publishedComparisonRun={id:newestAvailable?.runId||historyComparisonData[0]?.data?.runId||focusedId,status:'completed',
+        name:'Últimas capturas, historial acumulado y archivo original'};
       lastPublishedComparisonLookupAt=Date.now();
       return true;
     }catch(_){return false;}
@@ -1160,13 +1200,14 @@
     const beforeBuild=String(data?.builds?.before?.build||'ANTES');
     const afterBuild=String(data?.builds?.after?.build||'DESPUÉS');
     const groups=new Map();
-    const sourceRank=id=>id.startsWith('latest:')?5:id.startsWith('recent:')?4:id.startsWith('focus:')?3:1;
+    const sourceRank=id=>id.startsWith('latest:')?5:id.startsWith('recent:')?4:id.startsWith('focus:')?3:id.startsWith('history-')?2:1;
     const sourceLabel=id=>{
       if(id.startsWith('latest:'))return 'NUEVA';
       if(id.startsWith('recent:')){
         return String(comparisonCatalog?.latest?.runId||'')===String(comparisonCatalog?.recent?.runId||'')
           ?'NUEVA':'RECIENTE';
       }
+      if(id.startsWith('history-'))return 'HISTORIAL';
       return id.startsWith('focus:')?'ENLAZADA':'ARCHIVO';
     };
     const viewLabel=zone=>{
@@ -1176,7 +1217,8 @@
       let label=String(zone.label||zone.id||'Vista de costa');
       const prefixes=[
         'NUEVAS · ISLA 01 · ','NUEVAS · ISLA 1 · ','RECIENTES · ENCUADRES INDEPENDIENTES · ',
-        'ÚLTIMA TANDA PUBLICADA · ','PRIMEROS PLANOS RECIENTES · INDEPENDIENTES · ',
+        'ÚLTIMA TANDA PUBLICADA · ','TANDA HISTÓRICA · ','TANDA HISTÓRICA RÁPIDA · ','TANDA GUARDADA · ',
+        'COMPARACIÓN ANTERIOR · ','REVISIÓN VISUAL ANTERIOR · ','PRIMEROS PLANOS RECIENTES · INDEPENDIENTES · ',
         'PRIMEROS PLANOS ENLAZADOS · ','COMPARACIONES ENLAZADAS · ','ARCHIVO HISTÓRICO · ','ARCHIVO ORIGINAL · '
       ];
       for(const prefix of prefixes){if(label.startsWith(prefix)){label=label.slice(prefix.length);break;}}
@@ -1223,12 +1265,14 @@
       const counts={
         fresh:group.views.filter(view=>view.source==='NUEVA').length,
         recent:group.views.filter(view=>view.source==='RECIENTE').length,
+        history:group.views.filter(view=>view.source==='HISTORIAL').length,
         linked:group.views.filter(view=>view.source==='ENLAZADA').length,
         archive:group.views.filter(view=>view.source==='ARCHIVO').length
       };
       const summary=[
         counts.fresh?counts.fresh+' nuevas':null,
         counts.recent?counts.recent+' recientes':null,
+        counts.history?counts.history+' históricas':null,
         counts.linked?counts.linked+' enlazadas':null,
         counts.archive?counts.archive+' archivo':null
       ].filter(Boolean).join(' · ');
@@ -1827,12 +1871,13 @@
   function zonePickerGroup(zone){
     const id=String(zone?.id||'');
     if(id.startsWith('latest:')||id.startsWith('recent:'))return {key:'new',label:'NUEVAS CAPTURAS',badge:'NUEVA'};
+    if(id.startsWith('history-'))return {key:'history',label:'HISTORIAL DE TANDAS ANTERIORES',badge:'HISTORIAL'};
     if(id.startsWith('focus:'))return {key:'linked',label:'PRIMEROS PLANOS ENLAZADOS',badge:'ENLAZADA'};
     return {key:'archive',label:'ARCHIVO ORIGINAL',badge:'ARCHIVO'};
   }
   function zonePickerTitle(zone){
     return String(zone?.label||zone?.id||'Comparación')
-      .replace(/^(?:ÚLTIMA TANDA PUBLICADA|PRIMEROS PLANOS RECIENTES · INDEPENDIENTES|PRIMEROS PLANOS ENLAZADOS|ARCHIVO ORIGINAL)\s*[·:]\s*/i,'')
+      .replace(/^(?:ÚLTIMA TANDA PUBLICADA|TANDA RECIENTE|HISTORIAL · LOTE #\\d+|PRIMEROS PLANOS ENLAZADOS|ARCHIVO ORIGINAL)\s*[·:]\s*/i,'')
       .replace(/^PRIMER PLANO\s*[·:]\s*/i,'');
   }
   function zonePickerProfile(zone){
