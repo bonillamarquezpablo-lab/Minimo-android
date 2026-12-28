@@ -386,3 +386,5 @@ for (const marker of [
 assert.ok(!html.includes('perfGpuFrameCounter'),'GPU timer sampling must use the initialized performance audit frame counter.');
 assert.match(html,/max-height:min\(34dvh,360px\)/,'Performance controls must stay inside the existing compact diagnostic drawer.');
 assert.match(html,/No modifica calidad ni sistemas del juego/,'Phase 1 instrumentation must remain observational.');
+
+// Targeted smoke captures must be run at deep inspection level on the arena candidate branch.
