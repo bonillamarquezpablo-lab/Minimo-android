@@ -11,6 +11,8 @@ on:
     paths:
       - 'index.html'
       - 'scripts/build_site.py'
+      - 'scripts/coastal-reference.mjs'
+      - 'scripts/test_coastal_geometry.cjs'
       - 'scripts/explorer-patrol.mjs'
       - 'scripts/test_explorer_patrol.mjs'
       - '.github/workflows/explorer-patrol.yml'
