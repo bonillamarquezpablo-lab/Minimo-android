@@ -16,7 +16,7 @@ const inspectorShortcut=(manifest.shortcuts||[]).find(item=>item.url===pwaScope+
 assert.ok(inspectorShortcut && manifest.id===pwaScope && manifest.start_url===pwaScope &&
   manifest.scope===pwaScope && manifest.display==='fullscreen',
   'The installed EL SIN NOMBRE PWA must expose an explicit canonical in-scope full-screen Inspector shortcut.');
-const scopeMatch=app.match(/const allowedLatestScopes=\[([^\]]+)\]/);
+const scopeMatch=app.match(/const allowedScopes=\[([^\]]+)\]/);
 assert.ok(scopeMatch,'The Inspector must explicitly validate supported latest-capture scopes.');
 const uiScopes=[...scopeMatch[1].matchAll(/'([^']+)'/g)].map(match=>match[1]);
 const requiredScopes=[
