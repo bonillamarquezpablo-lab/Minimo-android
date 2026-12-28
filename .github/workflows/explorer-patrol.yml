@@ -106,6 +106,12 @@ jobs:
           CANDIDATE_SHA="$(git rev-parse FETCH_HEAD)"
           CANDIDATE_DIR="$RUNNER_TEMP/arena-candidate-06409"
           git worktree add --detach "$CANDIDATE_DIR" "$CANDIDATE_SHA"
+          # Validate the exact candidate source and its camera, atmosphere and coastal contracts before rendering.
+          (cd "$CANDIDATE_DIR" && \
+            node --check scripts/coastal-reference.mjs && \
+            node scripts/test_atmosphere_system.cjs && \
+            node scripts/test_coastal_geometry.cjs && \
+            node scripts/test_coastal_mesh_continuity.cjs)
           ROOT_ASSET_FP="$(python scripts/asset_cache_fingerprint.py)"
           CANDIDATE_ASSET_FP="$(cd "$CANDIDATE_DIR" && python scripts/asset_cache_fingerprint.py)"
           if [ "$ROOT_ASSET_FP" = "$CANDIDATE_ASSET_FP" ] && [ -d "$GITHUB_WORKSPACE/.asset-cache" ]; then
