@@ -160,7 +160,12 @@ assert.ok(rs.includes("return 3;")&&rs.includes("Informe visual ANTES"),'Deep mu
 assert.ok(rs.includes("['ab-smoke','capture-only'].includes(INSPECTOR_CAPTURE_ONLY)")&&rs.includes('Captura puntual'),'Capture-only requests must bypass unrelated serial world inspections.');
 assert.ok(rs.includes("const captureScope=process.env.HRAFN_CAPTURE_SCOPE||'full'")&&rs.includes("HRAFN_CAPTURE_SCOPE:captureScope"),'The unified inspector must resolve and pass bounded/full capture scope to the A/B worker.');
 assert.ok(workflow.includes("(inputs.capture_only == true || inputs.capture_matched_original_16 == true || inputs.capture_island_coast_40 == true || inputs.capture_island_coast_closeup_24 == true) && 'deep'")&&workflow.includes('el-sin-nombre-baseline-dist-')&&workflow.includes('el-sin-nombre-candidate-dist-'),'Capture-only runs must restore cached exact baseline and candidate builds when available.');
-assert.ok(workflow.includes("inputs.capture_only == true && 'single-view' || 'full'") && workflow.includes("&& 'capture-only' || ''"),'Manual single-view and marked quick batches must use capture-only orchestration.');
+const captureOnlyBinding=workflow.split('\\n').find(line=>line.includes('INSPECTOR_CAPTURE_ONLY:'))||'';
+assert.ok(workflow.includes("inputs.capture_only == true && 'single-view' || 'full'") &&
+  captureOnlyBinding.includes("&& 'capture-only') || ''") &&
+  captureOnlyBinding.includes("[coast-diagnostic-only]") &&
+  captureOnlyBinding.includes("[island-closeup-24-captures]"),
+  'Manual single-view, focused close-up and coast-diagnostic runs must use the dedicated capture-only orchestration.');
 assert.ok(workflow.includes("inputs.capture_only == true && 'single-view' || 'full'") && workflow.includes("inputs.capture_phase || 'dawn'"),'The visual A/B scope remains full by default, while the manual capture input defaults to a single dawn view.');
 assert.ok(rs.includes("captureScope==='island-coast-smoke-4'?25*60*1000")&&rs.includes("captureScope==='island-coast-closeup-24'?60*60*1000")&&rs.includes(":90*60*1000"),
   'The four-pair smoke, 24-pair close-up and full 13-island capture must retain separate, bounded phase deadlines.');
