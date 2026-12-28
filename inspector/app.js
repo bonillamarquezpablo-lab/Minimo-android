@@ -1867,12 +1867,13 @@
   function zonePickerGroup(zone){
     const id=String(zone?.id||'');
     if(id.startsWith('latest:')||id.startsWith('recent:'))return {key:'new',label:'NUEVAS CAPTURAS',badge:'NUEVA'};
+    if(id.startsWith('history-'))return {key:'history',label:'HISTORIAL DE TANDAS ANTERIORES',badge:'HISTORIAL'};
     if(id.startsWith('focus:'))return {key:'linked',label:'PRIMEROS PLANOS ENLAZADOS',badge:'ENLAZADA'};
     return {key:'archive',label:'ARCHIVO ORIGINAL',badge:'ARCHIVO'};
   }
   function zonePickerTitle(zone){
     return String(zone?.label||zone?.id||'Comparación')
-      .replace(/^(?:ÚLTIMA TANDA PUBLICADA|PRIMEROS PLANOS RECIENTES · INDEPENDIENTES|PRIMEROS PLANOS ENLAZADOS|ARCHIVO ORIGINAL)\s*[·:]\s*/i,'')
+      .replace(/^(?:ÚLTIMA TANDA PUBLICADA|TANDA RECIENTE|HISTORIAL · LOTE #\\d+|PRIMEROS PLANOS ENLAZADOS|ARCHIVO ORIGINAL)\s*[·:]\s*/i,'')
       .replace(/^PRIMER PLANO\s*[·:]\s*/i,'');
   }
   function zonePickerProfile(zone){
