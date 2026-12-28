@@ -2297,6 +2297,43 @@
     document.querySelectorAll('[data-compare-preset]').forEach(item=>item.setAttribute('aria-pressed',String(item.dataset.comparePreset==='50')));
     updateCompareOverlay();
   });
+
+  // Reflow the comparison when the installed app window is maximized, restored or resized.
+  // The old layout used a 117.3dvh width cap and cover-cropped the landscape capture.
+  const compareStage=$('compareStage');
+  const compareVisualColumn=compareStage?.closest('.capture-visual-column');
+  let compareStageFitFrame=0;
+  const fitCompareStageToWindow=()=>{
+    compareStageFitFrame=0;
+    if(!compareStage||!compareVisualColumn)return;
+    const viewportWidth=Math.max(document.documentElement.clientWidth,window.innerWidth||0);
+    const viewportHeight=window.visualViewport?.height||window.innerHeight||document.documentElement.clientHeight;
+    const columnWidth=compareVisualColumn.clientWidth;
+    if(viewportWidth<900||columnWidth<900){
+      compareStage.style.removeProperty('--capture-stage-fit-width');
+      return;
+    }
+    // Reserve room for the tool rail, application chrome, tabs and island carousel.
+    // 16:9 width is derived from the available height and clamped to the actual visual column.
+    const availableStageHeight=Math.max(220,Math.min(viewportHeight*.76,viewportHeight-220));
+    const fitWidth=Math.max(320,Math.min(columnWidth,availableStageHeight*(16/9),1600));
+    compareStage.style.setProperty('--capture-stage-fit-width',Math.round(fitWidth)+'px');
+  };
+  const scheduleCompareStageFit=()=>{
+    if(compareStageFitFrame)return;
+    compareStageFitFrame=requestAnimationFrame(fitCompareStageToWindow);
+  };
+  if(compareVisualColumn&&typeof ResizeObserver==='function'){
+    const compareStageResizeObserver=new ResizeObserver(scheduleCompareStageFit);
+    compareStageResizeObserver.observe(compareVisualColumn);
+    const compareLab=compareVisualColumn.closest('.capture-lab');
+    if(compareLab)compareStageResizeObserver.observe(compareLab);
+  }
+  window.addEventListener('resize',scheduleCompareStageFit,{passive:true});
+  window.addEventListener('orientationchange',scheduleCompareStageFit,{passive:true});
+  window.visualViewport?.addEventListener('resize',scheduleCompareStageFit,{passive:true});
+  scheduleCompareStageFit();
+
   const fullscreenButton=$('compareFullscreen');
   const fullscreenExit=$('compareZoomExit');
   function setCompareFullscreenState(enabled){
@@ -2329,6 +2366,7 @@
   }
   fullscreenButton?.addEventListener('click',toggleCompareFullscreen);
   fullscreenExit?.addEventListener('click',toggleCompareFullscreen);
+  document.addEventListener('fullscreenchange',scheduleCompareStageFit);
   document.addEventListener('fullscreenchange',()=>{
     const stage=$('compareStage');
     if(!stage)return;
