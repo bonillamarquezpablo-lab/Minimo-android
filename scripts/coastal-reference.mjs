@@ -698,6 +698,7 @@ async function main() {
       { id: 'no-ground-vertex-alpha', kind: 'ground-vertex-alpha' },
       { id: 'no-ocean-normal-map', kind: 'ocean-normal-map' },
       { id: 'no-ocean-specular', kind: 'ocean-specular' },
+      { id: 'no-ocean-reflection', kind: 'ocean-reflection' },
       { id: 'no-short-vertex-waves', kind: 'short-vertex-waves' },
       { id: 'no-ocean-depth-tint', kind: 'ocean-depth-tint' },
       { id: 'no-near-water-detail', kind: 'near-water-detail' },
@@ -756,6 +757,12 @@ async function main() {
           assert.ok(Number(coast?.foamMaxOffshoreDistanceMeters) <= 0.80, 'Visible foam may not extend more than 0.8 m offshore: ' + JSON.stringify(coast));
           assert.equal(coast?.physicalBackwashVelocity?.implemented, true, 'The coast must report measured backwash speed: ' + JSON.stringify(coast?.physicalBackwashVelocity));
           assert.ok(Number.isFinite(coast?.physicalBackwashVelocity?.peakMetersPerSecond), 'Backwash speed must be finite: ' + JSON.stringify(coast?.physicalBackwashVelocity));
+        }
+        if (variant.id === 'no-ocean-reflection') {
+          assert.equal(diagnostic.variantState?.oceanReflectionEnabled, false,
+            'Ocean reflection must be disabled only for its isolated frame');
+          assert.equal(diagnostic.restoredVariantState?.oceanReflectionEnabled, true,
+            'Ocean reflection must be restored immediately after its isolated frame');
         }
         if (variant.id === 'no-ocean-depth-tint') {
           assert.equal(diagnostic.variantState?.oceanDepthTintEnabled, false,
@@ -820,9 +827,9 @@ async function main() {
         if (variant.id === 'baseline') manifest.sheetOpacityDiagnostics[cameraId] = diagnostic.sheetOpacity;
       }
     }
-    assert.equal(manifest.diagnosticCaptures.length, 54,
-      'The three diagnostic cameras must each contain a baseline and seventeen isolated variants');
-    console.log('[coastal-reference] 54 same-state A/B captures complete; four coastal meshes, shoreline, vertex-alpha and sheet-depth metrics recorded');
+    assert.equal(manifest.diagnosticCaptures.length, 57,
+      'The three diagnostic cameras must each contain a baseline and eighteen isolated variants');
+    console.log('[coastal-reference] 57 same-state A/B captures complete; four coastal meshes, water reflection, shoreline, vertex-alpha and sheet-depth metrics recorded');
 
     // Focused same-state A/B at the measured outlier sector on Isla del Cuervo.
     const hotspotVariants = [
