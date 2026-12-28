@@ -14,6 +14,7 @@ const phases=[];
 const INSPECTOR_LEVEL=process.env.INSPECTOR_LEVEL||'quick';
 const SKIP_VISUAL_CAPTURES=process.env.INSPECTOR_SKIP_VISUAL_CAPTURES==='1';
 const INSPECTOR_CAPTURE_ONLY=process.env.INSPECTOR_CAPTURE_ONLY||'';
+const ISOLATED_COAST_DIAGNOSTIC=INSPECTOR_CAPTURE_ONLY==='coast-diagnostic';
 const LEVEL_RANK={quick:1,complete:2,deep:3};
 if(!(INSPECTOR_LEVEL in LEVEL_RANK))throw new Error('INSPECTOR_LEVEL must be quick, complete or deep.');
 function phaseLevel(name){
@@ -26,7 +27,7 @@ function phaseLevel(name){
   return 2;
 }
 function phaseSkipReason(name){
-  if(INSPECTOR_CAPTURE_ONLY==='coast-diagnostic'&&!/Referencias costeras, agua, visibilidad y capturas de entorno|Lámina de referencias costeras/.test(name)){
+  if(ISOLATED_COAST_DIAGNOSTIC&&!/Referencias costeras, agua, visibilidad y capturas de entorno|Lámina de referencias costeras/.test(name)){
     return 'Diagnóstico costero puntual: se omiten las demás inspecciones y comparaciones para aislar las capas de la orilla.';
   }
   if(['ab-smoke','capture-only'].includes(INSPECTOR_CAPTURE_ONLY)&&!/Comparación gráfica móvil S26 Ultra ANTES\/DESPUÉS|Informe visual ANTES\/DESPUÉS/.test(name)){
@@ -316,7 +317,7 @@ async function main(){
   const captureScope=process.env.HRAFN_CAPTURE_SCOPE||'full';
   const capturePhaseTimeoutMs=captureScope==='island-coast-smoke-4'?25*60*1000:
     captureScope==='island-coast-closeup-24'?60*60*1000:90*60*1000;
-  if(INSPECTOR_CAPTURE_ONLY==='coast-diagnostic'){
+  if(ISOLATED_COAST_DIAGNOSTIC){
     const reason='Se ejecuta únicamente el aislamiento de costa para identificar qué capa dibuja la línea negra.';
     for(const [name,script] of [
       ['Comparación gráfica móvil S26 Ultra ANTES/DESPUÉS + FPS — cuatro fases horarias','scripts/hrafn-before-after.mjs'],
