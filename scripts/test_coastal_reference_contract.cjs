@@ -253,6 +253,9 @@ assert.match(captureRunner, /assert.equal\(diagnostic.variantState\?\.\[field\],
 assert.match(captureRunner, /assert.ok\(diagnostic.restoredVariantState\?\.\[field\] >= 1/);
 assert.match(captureRunner, /oceanVertexAlphaEnabled/);
 assert.match(captureRunner, /no-ocean-specular/);
+assert.match(captureRunner, /no-ocean-reflection/);
+assert.match(captureRunner, /oceanReflectionEnabled/);
+assert.match(html, /kind==='ocean-reflection'/);
 assert.match(captureRunner, /no-short-vertex-waves/);
 assert.match(captureRunner, /no-ocean-depth-tint/);
 assert.match(captureRunner, /no-near-water-detail/);
@@ -268,15 +271,16 @@ assert.match(captureRunner, /api\.setWaterState\(\{ time: 37, tide: 'natural' \}
 assert.match(captureRunner, /const restoredVariantState = variant\.kind \? api\.setDiagnosticVariant\(variant\.kind, false\) : null;/,
   'Diagnostic variants must be restored after the isolated frame.');
 assert.match(captureRunner, /diagnosticCaptures\.length, 54/,
-  'Three cameras must capture the baseline and seventeen independent A/B variants.');
+  'Three cameras must capture the baseline and eighteen independent A/B variants, including water reflection.');
 assert.match(captureRunner, /no-island-heightfield/);
 assert.match(captureRunner, /auditIslandGeometry/);
 assert.match(captureRunner, /geometry-audit\.json/);
 assert.match(contactSheet, /DIAGNOSTIC_VARIANTS/);
-assert.ok(contactSheet.includes('36 CAPTURES + 54 DIAGNOSTIC A/B'),
-  'The contact sheet must label all 36 baseline frames and 54 diagnostic A/B captures.');
+assert.ok(contactSheet.includes('36 CAPTURES + 57 DIAGNOSTIC A/B'),
+  'The contact sheet must label all 36 baseline frames and 57 diagnostic A/B captures.');
 assert.match(contactSheet, /ridge-occlusion/, 'The contact sheet must include the direct mountain-occlusion views.');
 assert.match(contactSheet, /36 CAPTURES/, 'The contact sheet must label all 36 frames.');
+assert.match(contactSheet, /no-ocean-reflection/, 'The contact sheet must include water reflection isolation.');
 assert.match(contactSheet, /no-volumetric-shore-breaker/,
   'The contact sheet must include the isolated translucent breaker sheet.');
 assert.match(contactSheet, /no-living-beach-layer/);
