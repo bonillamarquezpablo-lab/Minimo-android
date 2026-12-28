@@ -510,7 +510,7 @@
         all.findIndex(other=>String(other.runId)===String(entry.runId))===index&&
         String(entry.runId)!==originalId&&String(entry.runId)!==focusedId&&
         String(entry.runId)!==recentId&&String(entry.runId)!==latestId
-      ).slice(0,40);
+      ).sort((a,b)=>(Date.parse(b.generatedAt||'')||0)-(Date.parse(a.generatedAt||'')||0)).slice(0,40);
       const [original,focused,recent,latest]=await Promise.all([
         fetchComparisonIndex(originalId),fetchComparisonIndex(focusedId),
         recentId?fetchComparisonIndex(recentId):Promise.resolve(null),
@@ -1200,13 +1200,14 @@
     const beforeBuild=String(data?.builds?.before?.build||'ANTES');
     const afterBuild=String(data?.builds?.after?.build||'DESPUÉS');
     const groups=new Map();
-    const sourceRank=id=>id.startsWith('latest:')?5:id.startsWith('recent:')?4:id.startsWith('focus:')?3:1;
+    const sourceRank=id=>id.startsWith('latest:')?5:id.startsWith('recent:')?4:id.startsWith('focus:')?3:id.startsWith('history-')?2:1;
     const sourceLabel=id=>{
       if(id.startsWith('latest:'))return 'NUEVA';
       if(id.startsWith('recent:')){
         return String(comparisonCatalog?.latest?.runId||'')===String(comparisonCatalog?.recent?.runId||'')
           ?'NUEVA':'RECIENTE';
       }
+      if(id.startsWith('history-'))return 'HISTORIAL';
       return id.startsWith('focus:')?'ENLAZADA':'ARCHIVO';
     };
     const viewLabel=zone=>{
@@ -1216,7 +1217,8 @@
       let label=String(zone.label||zone.id||'Vista de costa');
       const prefixes=[
         'NUEVAS · ISLA 01 · ','NUEVAS · ISLA 1 · ','RECIENTES · ENCUADRES INDEPENDIENTES · ',
-        'ÚLTIMA TANDA PUBLICADA · ','PRIMEROS PLANOS RECIENTES · INDEPENDIENTES · ',
+        'ÚLTIMA TANDA PUBLICADA · ','TANDA HISTÓRICA · ','TANDA HISTÓRICA RÁPIDA · ','TANDA GUARDADA · ',
+        'COMPARACIÓN ANTERIOR · ','REVISIÓN VISUAL ANTERIOR · ','PRIMEROS PLANOS RECIENTES · INDEPENDIENTES · ',
         'PRIMEROS PLANOS ENLAZADOS · ','COMPARACIONES ENLAZADAS · ','ARCHIVO HISTÓRICO · ','ARCHIVO ORIGINAL · '
       ];
       for(const prefix of prefixes){if(label.startsWith(prefix)){label=label.slice(prefix.length);break;}}
@@ -1263,12 +1265,14 @@
       const counts={
         fresh:group.views.filter(view=>view.source==='NUEVA').length,
         recent:group.views.filter(view=>view.source==='RECIENTE').length,
+        history:group.views.filter(view=>view.source==='HISTORIAL').length,
         linked:group.views.filter(view=>view.source==='ENLAZADA').length,
         archive:group.views.filter(view=>view.source==='ARCHIVO').length
       };
       const summary=[
         counts.fresh?counts.fresh+' nuevas':null,
         counts.recent?counts.recent+' recientes':null,
+        counts.history?counts.history+' históricas':null,
         counts.linked?counts.linked+' enlazadas':null,
         counts.archive?counts.archive+' archivo':null
       ].filter(Boolean).join(' · ');
