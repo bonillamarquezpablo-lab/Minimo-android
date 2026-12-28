@@ -21,6 +21,14 @@ assert.ok(publisher.includes('const maxAttempts = 5') &&
   publisher.includes("existingRunId > options.latestRunId") &&
   publisher.includes("Refusing to overwrite ' + relativePath"),
   'Concurrent patrol publishers must retry optimistic-lock conflicts and never let an older run replace newer latest evidence.');
+assert.ok(workflow.includes('Diagnose 0.6.409 coastal seam with same-camera mesh isolation') &&
+  workflow.includes('git fetch --no-tags origin feat/arena-cinematic-06409') &&
+  workflow.includes('EXPECTED_GAME_VERSION=0.6.409') &&
+  workflow.includes('coastal-reference-candidate') &&
+  workflow.includes('git worktree add --detach') &&
+  workflow.includes('no deployment was performed'),
+  'The black shoreline regression must be isolated against the exact unreleased 0.6.409 candidate in a disposable build, with evidence kept separate from production.');
+
 
 
 assert.match(patrol, /\?test=1/);
