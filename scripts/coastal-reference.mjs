@@ -299,10 +299,15 @@ async function main() {
       assert.ok(state.twilight >= phase.twilightMin, 'Twilight envelope is missing at ' + phase.id + ': ' + JSON.stringify(state));
       assert.ok(state.night >= phase.nightMin, 'Night factor is missing at ' + phase.id + ': ' + JSON.stringify(state));
       if (phase.id === 'noon') {
-        assert.ok(state.sunEnabled && !state.moonEnabled, 'At noon only the sun light should be active.');
+        assert.ok(state.sunEnabled && !state.moonEnabled && state.directionalLightEnabled, 'At noon the solar disc must be visible and the shared directional light must remain active.');
       }
       if (phase.id === 'midnight') {
-        assert.ok(!state.sunEnabled && state.moonEnabled, 'At midnight the sun must be off and moonlight must be active.');
+        assert.ok(!state.sunEnabled && state.moonEnabled,
+          'At midnight the solar disc must be hidden and the lunar disc must be visible: ' + JSON.stringify(state));
+        assert.equal(state.directionalLightEnabled, true,
+          'The shared directional light slot must remain enabled for moonlight at midnight.');
+        assert.ok(state.directLightIntensity > 0.05,
+          'The shared directional slot must carry measurable lunar direct illumination: ' + JSON.stringify(state));
       }
       await page.waitForTimeout(120);
       const phaseFile = 'atmosphere/atmosphere-' + phase.id + '.png';
