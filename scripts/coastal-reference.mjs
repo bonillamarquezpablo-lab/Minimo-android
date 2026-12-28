@@ -942,6 +942,15 @@ async function main() {
 
     // First isolate the polar seam and null coast-solver hypothesis on all four meshes.
     // IslandHeightfield is Cartesian, so it is explicitly reported as non-polar.
+    // Validate the diagnostic contract before reading seam fields. Missing data is
+    // inconclusive, never a successful geometry check or an incidental TypeError.
+    for (const island of geometryAudit.islands) {
+      for (const mesh of island.meshes) {
+        assert.ok(mesh.seam && typeof mesh.seam.applicable === 'boolean',
+          'Auditoría inconclusa: falta seam.applicable en ' + island.island + '/' + mesh.name +
+          '; claves disponibles=' + Object.keys(mesh).join(','));
+      }
+    }
     const seamAndSolverAudit = geometryAudit.islands.map(island => ({
       island: island.island,
       meshes: island.meshes.map(mesh => ({
