@@ -25,6 +25,7 @@ assert.ok(workflow.includes('Diagnose 0.6.409 coastal seam with same-camera mesh
   workflow.includes('git fetch --no-tags origin feat/arena-cinematic-06409') &&
   workflow.includes('EXPECTED_GAME_VERSION=0.6.409') &&
   workflow.includes('coastal-reference-candidate') &&
+  workflow.includes("hashFiles('artifacts/coastal-reference-candidate/runner-status.json') != ''") &&
   workflow.includes('git worktree add --detach') &&
   workflow.includes('no release or deployment was performed'),
   'The black shoreline regression must be isolated against the exact unreleased 0.6.409 candidate in a disposable build, with evidence kept separate from production.');

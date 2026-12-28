@@ -164,7 +164,7 @@ jobs:
         run: node scripts/publish-explorer-patrol.mjs
 
       - name: Upload 0.6.409 coastal seam isolation evidence
-        if: always() && github.event_name == 'pull_request' && github.event.pull_request.number == 486 && hashFiles('artifacts/coastal-reference-candidate/manifest.json') != ''
+        if: always() && github.event_name == 'pull_request' && github.event.pull_request.number == 486 && hashFiles('artifacts/coastal-reference-candidate/runner-status.json') != ''
         uses: actions/upload-artifact@v4
         with:
           name: coastal-seam-isolation-06409-${{ github.run_id }}
