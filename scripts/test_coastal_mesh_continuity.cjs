@@ -5,6 +5,9 @@ const build=fs.readFileSync('scripts/build_site.py','utf8');
 const release=fs.readFileSync('scripts/validate_release.py','utf8');
 const runner=fs.readFileSync('scripts/coastal-reference.mjs','utf8');
 const runtime=fs.readFileSync('index.html','utf8');
+assert.ok(runtime.includes('coastalStateTexture.wrapU=B.Texture.WRAP_ADDRESSMODE;') &&
+  runtime.includes('coastalStateTexture.wrapV=B.Texture.CLAMP_ADDRESSMODE;'),
+  'The circular beach-state texture must wrap angular U and clamp radial V; CLAMP/CLAMP can expose a dark shoreline seam.');
 const deploy=fs.readFileSync('.github/workflows/deploy-pages.yml','utf8');
 const validate=fs.readFileSync('.github/workflows/validate-pr.yml','utf8');
 
