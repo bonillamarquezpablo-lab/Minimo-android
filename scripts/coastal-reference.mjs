@@ -565,19 +565,22 @@ async function main() {
     // Diagnostic A/B frame: same ridge camera, wave time and tide, but with main-island
     // terrain shadow receiving disabled temporarily. This isolates shadow-map streaks from water.
     const ridgeCase = CAMERAS.find(cameraCase => cameraCase.id === 'ridge-occlusion');
-    const shadowIsolation = await page.evaluate(async ({ cameraCase, island }) => {
+    const shadowIsolation = await page.evaluate(({ cameraCase, island }) => {
       const api = window.__ELSN_TEST__;
       const disabled = api.setIslandShadowReceiving(false);
       const cameraRequest = api.setCamera({
         x: island.x + 75, y: cameraCase.height, z: island.z - 22,
         targetX: island.x - 25, targetY: cameraCase.targetY, targetZ: island.z - 22
       });
+      const cameraBeforeFrame = api.getCaptureCameraReadback();
       api.setWaterState({ time: 37, tide: 'natural' });
-      const captureFrame = await api.prepareCaptureFrame({ timeoutMs: 30000, maxFrames: 120, scanBudgetMs: 15000 });
-      const cameraReadback = api.getCaptureCameraReadback();
+      api.render();
+      const rendered = true;
+      const cameraAfterFrame = api.getCaptureCameraReadback();
+      const cameraReadback = cameraAfterFrame;
       const canvasPng = api.captureCanvas();
       const restored = api.setIslandShadowReceiving(true);
-      return { disabled, restored, cameraRequest, captureFrame, cameraReadback, canvasPng };
+      return { disabled, restored, cameraRequest, cameraBeforeFrame, cameraAfterFrame, cameraReadback, rendered, canvasPng };
     }, { cameraCase: ridgeCase, island: mainIsland });
     const shadowCamera = assertLockedCameraCapture(shadowIsolation, 'A/B sin sombras');
     const pngPrefix = 'data:image/png;base64,';
@@ -600,13 +603,14 @@ async function main() {
       mainIslandTerrainReceivesShadows: false,
       receiverRestoredAfterCapture: true,
       cameraRequest: shadowIsolation.cameraRequest,
-      captureFrame: shadowIsolation.captureFrame,
+      cameraBeforeFrame: shadowIsolation.cameraBeforeFrame,
+      cameraAfterFrame: shadowIsolation.cameraAfterFrame,
       cameraReadback: shadowIsolation.cameraReadback,
       verifiedCamera: shadowCamera
     };
     // Diagnostic A/B frame: same camera and water state, with packed-earth trail meshes hidden.
     // This isolates the ribbon from terrain/shadow artifacts without changing the island mesh.
-    const trailIsolation = await page.evaluate(async ({ cameraCase, island }) => {
+    const trailIsolation = await page.evaluate(({ cameraCase, island }) => {
       const api = window.__ELSN_TEST__;
       const hidden = api.setPackedTrailVisible(false);
       console.log('[coastal-reference] trail isolation state:', JSON.stringify(hidden));
@@ -614,12 +618,15 @@ async function main() {
         x: island.x + 75, y: cameraCase.height, z: island.z - 22,
         targetX: island.x - 25, targetY: cameraCase.targetY, targetZ: island.z - 22
       });
+      const cameraBeforeFrame = api.getCaptureCameraReadback();
       api.setWaterState({ time: 37, tide: 'natural' });
-      const captureFrame = await api.prepareCaptureFrame({ timeoutMs: 30000, maxFrames: 120, scanBudgetMs: 15000 });
-      const cameraReadback = api.getCaptureCameraReadback();
+      api.render();
+      const rendered = true;
+      const cameraAfterFrame = api.getCaptureCameraReadback();
+      const cameraReadback = cameraAfterFrame;
       const canvasPng = api.captureCanvas();
       const restored = api.setPackedTrailVisible(true);
-      return { hidden, restored, cameraRequest, captureFrame, cameraReadback, canvasPng };
+      return { hidden, restored, cameraRequest, cameraBeforeFrame, cameraAfterFrame, cameraReadback, rendered, canvasPng };
     }, { cameraCase: ridgeCase, island: mainIsland });
     const trailCamera = assertLockedCameraCapture(trailIsolation, 'A/B sin senderos');
     manifest.trailIsolationDiagnostic = trailIsolation.hidden;
@@ -636,7 +643,8 @@ async function main() {
     manifest.trailIsolationCapture = {
       file: trailFile, camera: 'ridge-occlusion', timeSeconds: 37, tide: 'natural',
       trailMeshesHidden: trailIsolation.hidden.count, restoredAfterCapture: true,
-      cameraRequest: trailIsolation.cameraRequest, captureFrame: trailIsolation.captureFrame,
+      cameraRequest: trailIsolation.cameraRequest, cameraBeforeFrame: trailIsolation.cameraBeforeFrame,
+      cameraAfterFrame: trailIsolation.cameraAfterFrame,
       cameraReadback: trailIsolation.cameraReadback, verifiedCamera: trailCamera
     };
 
