@@ -2298,35 +2298,48 @@
     updateCompareOverlay();
   });
   const fullscreenButton=$('compareFullscreen');
+  const fullscreenExit=$('compareZoomExit');
+  function setCompareFullscreenState(enabled){
+    const stage=$('compareStage');
+    if(stage)stage.classList.toggle('is-zoomed',!!enabled);
+    document.body.classList.toggle('capture-zoom-open',!!enabled);
+    if(fullscreenExit)fullscreenExit.hidden=!enabled;
+    if(fullscreenButton){
+      fullscreenButton.innerHTML=enabled?'↙ <span>Salir</span>':'⛶ <span>Ampliar</span>';
+      fullscreenButton.setAttribute('aria-label',enabled?'Salir de la ampliación':'Ampliar comparación');
+      fullscreenButton.setAttribute('aria-pressed',String(!!enabled));
+    }
+    updateCompareOverlay();
+  }
   async function toggleCompareFullscreen(){
     const stage=$('compareStage');
     if(!stage||stage.hidden)return;
     if(stage.classList.contains('is-zoomed')||document.fullscreenElement===stage){
       if(document.fullscreenElement===stage){try{await document.exitFullscreen();}catch(_){}}
-      stage.classList.remove('is-zoomed');
-      document.body.classList.remove('capture-zoom-open');
-      if(fullscreenButton){fullscreenButton.innerHTML='⛶ <span>Ampliar</span>';fullscreenButton.setAttribute('aria-label','Ampliar comparación');fullscreenButton.setAttribute('aria-pressed','false');}
-      updateCompareOverlay();
+      setCompareFullscreenState(false);
       return;
     }
-    try{if(stage.requestFullscreen)await stage.requestFullscreen();}catch(_){}
-    // Keep a zoomed, full-screen crop even when the browser accepts Fullscreen API.
-    stage.classList.add('is-zoomed');
-    document.body.classList.add('capture-zoom-open');
-    if(fullscreenButton){fullscreenButton.innerHTML='↙ <span>Salir</span>';fullscreenButton.setAttribute('aria-label','Salir de la ampliación');fullscreenButton.setAttribute('aria-pressed','true');}
-    updateCompareOverlay();
+    // Fullscreen is used as a viewport, not as a magnifier: the entire original 16:9
+    // capture remains visible with contain-fit and no fixed scale multiplier.
+    let nativeFullscreen=false;
+    try{if(stage.requestFullscreen){await stage.requestFullscreen();nativeFullscreen=document.fullscreenElement===stage;}}catch(_){}
+    setCompareFullscreenState(true);
+    if(nativeFullscreen)stage.dataset.nativeFullscreen='true';
+    else delete stage.dataset.nativeFullscreen;
   }
   fullscreenButton?.addEventListener('click',toggleCompareFullscreen);
+  fullscreenExit?.addEventListener('click',toggleCompareFullscreen);
   document.addEventListener('fullscreenchange',()=>{
-    if(!fullscreenButton)return;
-    const active=document.fullscreenElement===$('compareStage');
     const stage=$('compareStage');
-    if(!active&&stage&&!stage.classList.contains('is-zoomed')){
-      document.body.classList.remove('capture-zoom-open');
+    if(!stage)return;
+    const active=document.fullscreenElement===stage;
+    // Escape, Android Back or the system fullscreen exit must always restore the normal layout.
+    if(!active&&stage.classList.contains('is-zoomed'))setCompareFullscreenState(false);
+    else if(fullscreenButton){
+      fullscreenButton.innerHTML=active?'↙ <span>Salir</span>':'⛶ <span>Ampliar</span>';
+      fullscreenButton.setAttribute('aria-label',active?'Salir de la ampliación':'Ampliar comparación');
+      fullscreenButton.setAttribute('aria-pressed',String(active));
     }
-    fullscreenButton.innerHTML=(active||stage?.classList.contains('is-zoomed'))?'↙ <span>Salir</span>':'⛶ <span>Ampliar</span>';
-    fullscreenButton.setAttribute('aria-label',(active||stage?.classList.contains('is-zoomed'))?'Salir de la ampliación':'Ampliar comparación');
-    fullscreenButton.setAttribute('aria-pressed',String(active||!!stage?.classList.contains('is-zoomed')));
   });
 
   function coordinate(item){const x=Number(item?.position?.x??item?.x),z=Number(item?.position?.z??item?.z);return Number.isFinite(x)&&Number.isFinite(z)?{x,z}:null;}
