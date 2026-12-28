@@ -1,0 +1,145 @@
+# EL SIN NOMBRE — Inspector único
+
+- Una sola entrada ejecuta todas las comprobaciones y capturas.
+- La inspección principal del mundo es de solo lectura: no mueve, oculta ni elimina construcciones.
+- Las pruebas de reparación se ejecutan en un navegador de prueba independiente y desechable.
+- Build: **0.6.409**
+- Duración: **5485388 ms**
+
+## Resultado de cada fase
+
+| Fase | Estado | Duración | Código |
+|---|---|---:|---:|
+| Comparación gráfica móvil S26 Ultra ANTES/DESPUÉS + FPS — cuatro fases horarias | skipped | 0 ms | — |
+| Informe visual ANTES/DESPUÉS y mapas de diferencias | skipped | 0 ms | — |
+| Arranque del juego y modelo vikingo real | failed | 943619 ms | 1 |
+| Texturas, carga y preparación de cámara | passed | 67658 ms | 0 |
+| Cimentación, estructuras y simulación de reparación en entorno desechable | passed | 79665 ms | 0 |
+| Referencias costeras, agua, visibilidad y capturas de entorno | failed | 156457 ms | 1 |
+| Inventario completo, identidades y cámaras desde el agua | passed | 3989602 ms | 0 |
+| Capturas visuales y diagnóstico de fauna terrestre | passed | 237792 ms | 0 |
+| Lámina e informe visual de fauna | passed | 829 ms | 0 |
+| Informe visual unificado de estructuras | passed | 9542 ms | 0 |
+| Lámina de referencias costeras | failed | 52 ms | 1 |
+
+## Fauna 3D — capturas e informe
+
+- Animales y aves detectados: **8**
+- Vistas verificadas: **40**
+- Avisos de geometría, rig, textura o animación: **0**
+- Lámina: **artifacts/fauna-visual-captures/fauna-contact-sheet.jpg**
+- Informe: **artifacts/fauna-visual-captures/fauna-inspection-report.md**
+
+| Actor | Especie | Rig | Mallas visibles/total | Vértices skin | Huesos | Texturas | Clips | Dimensiones (m) |
+|---|---|---|---:|---:|---:|---:|---:|---|
+| RealSeagullActor_0 | gull | Vuelo 9/9 · activo | 1/1 | 8982 | 80 | 0 | 4 | 0.6025 × 0.2064 × 0.6666 |
+| RealSeagullActor_1 | gull | Vuelo 9/9 · activo | 1/1 | 8982 | 80 | 0 | 4 | 0.5643 × 0.474 × 0.2697 |
+| RealSeagullActor_2 | gull | Vuelo 9/9 · activo | 1/1 | 8982 | 80 | 0 | 4 | 0.5834 × 0.5002 × 0.2767 |
+| RealSeagullActor_3 | gull | Vuelo 9/9 · activo | 1/1 | 8982 | 80 | 0 | 4 | 0.6348 × 0.5095 × 0.4445 |
+| RealSeagullActor_4 | gull | Vuelo 9/9 · activo | 1/1 | 8982 | 80 | 0 | 4 | 0.6339 × 0.5121 × 0.4334 |
+| WildlifeActor_deer_0 | deer | Óseo | 7/7 | 4276 | 48 | 0 | 13 | 1.02 × 1.3368 × 1.1992 |
+| WildlifeActor_stag_1 | stag | Óseo | 6/6 | 4203 | 40 | 0 | 13 | 0.9741 × 1.7993 × 1.6482 |
+| WildlifeActor_wolf_2 | wolf | Óseo | 4/4 | 3994 | 53 | 0 | 12 | 0.3337 × 0.7795 × 1.5687 |
+
+## Inventario de estructuras
+
+- Islas: **13**
+- Objetos estructurales candidatos: **66**
+- Cabañas registradas: **12**
+- Campamentos: **8**
+- Guarniciones: **9**
+- Texturas pendientes detectadas: **1**
+- Cámaras: **98 / 98**
+- Fallos de cámara: **0**
+
+## Lista de estructuras detectadas
+
+| Código | ID interno | Nombre | Tipo | Isla | X | Y | Z | Mallas |
+|---|---:|---|---|---|---:|---:|---:|---:|
+| OBJ-244AAE95BB7F | 11793 | ForgeHammerStand_3 | blacksmith-forge | Bahía de Hrafn | 19.95 | 0.92 | 141.35 | 5 |
+| OBJ-1CA5E2BE5B8C | 11775 | NorseBlacksmithForge_3 | NorseBlacksmithForge | Bahía de Hrafn | 21.2 | 0.92 | 141.1 | 5 |
+| OBJ-D15CE8EA3AAC | 12413 | IslandOutpost_3 | IslandOutpostCamp | Bahía de Hrafn | 16.32 | 0.97 | 146.32 | 12 |
+| OBJ-2DE5BBFB3138 | 11804 | NorseWatchTower_3 | NorseWatchTower | Bahía de Hrafn | 38.5 | 1.11 | 135.4 | 16 |
+| OBJ-3889F066EAC1 | 8050 | WeatheredNorseHut | NorseHut | Bahía de Hrafn | 35 | 0.91 | 138.5 | 10 |
+| OBJ-56F9E392E168 | 7476 | WeatheredNorseHut | NorseHut | Bahía de Hrafn | 28 | 0.9 | 143 | 10 |
+| OBJ-A1DB96AB90CE | 7763 | WeatheredNorseHut | NorseHut | Bahía de Hrafn | 22 | 0.91 | 148.5 | 10 |
+| OBJ-349668787596 | 12203 | DetailedNorseHearth | unidentified-geometry-cluster | Bahía de Hrafn | 25 | 0.92 | 148 | 21 |
+| OBJ-8004FE19EE52 | 11743 | FirewoodRack_3 | unidentified-geometry-cluster | Bahía de Hrafn | 23.3 | 0.92 | 149.2 | 9 |
+| OBJ-EBFBDE67773C | 12438 | IslandScoutCamp_3 | IslandScoutCamp | Bahía de Hrafn | 19.67 | 1.42 | 162.42 | 2 |
+| OBJ-781C57BB9A3D | 9561 | IslandGarrisonOutpost_6 | IslandGarrisonOutpost | Cabo de Bruma | 285.32 | 4.2 | 154.82 | 11 |
+| OBJ-BE5FDDEBB694 | — | NorseCoastalBeacon_12 | unregistered-structural-root | Cabo del Vigía | -45 | 4.86 | -465 | 5 |
+| OBJ-275470D958CB | 11069 | IslandGarrisonOutpost_12 | IslandGarrisonOutpost | Cabo del Vigía | -41.92 | 5.56 | -466.42 | 11 |
+| OBJ-494D66A75370 | 10067 | IslandGarrisonOutpost_8 | IslandGarrisonOutpost | Costa de las Tormentas | 292.04 | 5.91 | -264.71 | 11 |
+| OBJ-A48CF3458AB6 | 11533 | ForgeHammerStand_1 | blacksmith-forge | Costa de Skall | 126.95 | 0.92 | 12.35 | 5 |
+| OBJ-E56E80DD6198 | 11515 | NorseBlacksmithForge_1 | NorseBlacksmithForge | Costa de Skall | 128.2 | 0.92 | 12.1 | 5 |
+| OBJ-844DDCE110FF | 12378 | IslandScoutCamp_1 | IslandScoutCamp | Costa de Skall | 126.69 | 0.81 | 31.94 | 2 |
+| OBJ-13787384491E | 4583 | WeatheredNorseHut | NorseHut | Costa de Skall | 129 | 0.91 | 19.5 | 10 |
+| OBJ-4809869EBD36 | 11483 | FirewoodRack_1 | unidentified-geometry-cluster | Costa de Skall | 130.3 | 0.92 | 20.2 | 9 |
+| OBJ-62CF08FB5D46 | 11963 | DetailedNorseHearth | unidentified-geometry-cluster | Costa de Skall | 132 | 0.92 | 19 | 21 |
+| OBJ-F2A0EEC54DAA | 4296 | WeatheredNorseHut | NorseHut | Costa de Skall | 135 | 0.9 | 14 | 10 |
+| OBJ-43C6BFA6D187 | 12353 | IslandOutpost_1 | IslandOutpostCamp | Costa de Skall | 134.59 | 0.93 | 29.34 | 12 |
+| OBJ-A6F7C5565A54 | 11544 | NorseWatchTower_1 | NorseWatchTower | Costa de Skall | 141.04 | 0.92 | 5.79 | 16 |
+| OBJ-81CA7EB39E16 | 4870 | WeatheredNorseHut | NorseHut | Costa de Skall | 142 | 0.91 | 9.5 | 10 |
+| OBJ-9D548675107F | 9311 | IslandGarrisonOutpost_5 | IslandGarrisonOutpost | Isla de las Cenizas | -141.87 | 5.15 | -125.12 | 11 |
+| OBJ-10FC7EBBBDDF | 10563 | IslandGarrisonOutpost_10 | IslandGarrisonOutpost | Isla de los Juramentos | -470 | 5.66 | -310 | 11 |
+| OBJ-262E033EA641 | 12622 | NorseThingstead_10 | unregistered-structural-root | Isla de los Juramentos | -470 | 5.66 | -310 | 5 |
+| OBJ-152434AA3BE5 | 11674 | NorseWatchTower_2 | NorseWatchTower | Isla de los Pinos | -121.5 | 0.98 | 37.4 | 16 |
+| OBJ-E34F4C1AA267 | 6456 | WeatheredNorseHut | NorseHut | Isla de los Pinos | -125 | 0.91 | 40.5 | 10 |
+| OBJ-2AC77F90B942 | 5882 | WeatheredNorseHut | NorseHut | Isla de los Pinos | -132 | 0.9 | 45 | 10 |
+| OBJ-198A810DA3DC | 12383 | IslandOutpost_2 | IslandOutpostCamp | Isla de los Pinos | -129.43 | 0.92 | 51.32 | 12 |
+| OBJ-FDCA8AA90DF0 | 12083 | DetailedNorseHearth | unidentified-geometry-cluster | Isla de los Pinos | -135 | 0.92 | 50 | 21 |
+| OBJ-14DAE82D8DD5 | 11645 | NorseBlacksmithForge_2 | NorseBlacksmithForge | Isla de los Pinos | -138.8 | 0.92 | 43.1 | 5 |
+| OBJ-50602C3DD6B4 | 11663 | ForgeHammerStand_2 | blacksmith-forge | Isla de los Pinos | -140.05 | 0.92 | 43.35 | 5 |
+| OBJ-5BE04B678BC4 | 11613 | FirewoodRack_2 | unidentified-geometry-cluster | Isla de los Pinos | -136.7 | 0.92 | 51.2 | 9 |
+| OBJ-84C528423DB2 | 6169 | WeatheredNorseHut | NorseHut | Isla de los Pinos | -138 | 0.91 | 50.5 | 10 |
+| OBJ-20E0194195CD | 12408 | IslandScoutCamp_2 | IslandScoutCamp | Isla de los Pinos | -132.83 | 2.34 | 66.67 | 2 |
+| OBJ-5248638F0F37 | 10815 | IslandGarrisonOutpost_11 | IslandGarrisonOutpost | Isla del Altar | 60 | 5.79 | 465 | 11 |
+| OBJ-64FDE66B6AB2 | 9813 | IslandGarrisonOutpost_7 | IslandGarrisonOutpost | Isla del Cuerno | -288.16 | 5.26 | 230.59 | 11 |
+| OBJ-41D303D3729A | 2468 | PabloTheNamelessBody | unidentified-geometry-cluster | Isla del Cuervo | -47 | 2.05 | 8 | 104 |
+| OBJ-8832A1EA4B76 | 2467 | PabloTheNameless | unidentified-geometry-cluster | Isla del Cuervo | -47 | 2.05 | 8 | 105 |
+| OBJ-9321B1A48D26 | 12813 | PoorNorseCastawayCamp | StarterCastawayCamp | Isla del Cuervo | -40 | 2.32 | 15.5 | 10 |
+| OBJ-24E579125230 | 12842 | DetailedNorseHearth | unidentified-geometry-cluster | Isla del Cuervo | -38.6 | 2.38 | 16.45 | 21 |
+| OBJ-7FD5B2263966 | 14438 | NaturalBroadleafShrub | unidentified-geometry-cluster | Isla del Cuervo | -30.689 | 3.153 | 17.583 | 5 |
+| OBJ-4C048E4F574F | 14131 | NaturalBroadleafShrub | unidentified-geometry-cluster | Isla del Cuervo | -12.917 | 3.847 | 17.947 | 5 |
+| OBJ-61A2F1869B66 | 14311 | NaturalBroadleafShrub | unidentified-geometry-cluster | Isla del Cuervo | -4.351 | 2.311 | 27.383 | 5 |
+| OBJ-6E7A22EC8AAE | 14009 | NaturalBroadleafShrub | unidentified-geometry-cluster | Isla del Cuervo | -9.776 | 2.019 | 35.395 | 5 |
+| OBJ-9F60B0133339 | 14248 | NaturalBroadleafShrub | unidentified-geometry-cluster | Isla del Cuervo | -5.049 | 2.227 | 33.862 | 5 |
+| OBJ-2EE26CF93979 | 12348 | IslandScoutCamp_0 | IslandScoutCamp | Isla del Cuervo | 10.15 | 3.63 | 7.9 | 2 |
+| OBJ-F88B6114CE0F | 11385 | NorseBlacksmithForge_0 | NorseBlacksmithForge | Isla del Cuervo | 11.65 | 3.57 | -14.6 | 5 |
+| OBJ-60BB3B12C73B | 11403 | ForgeHammerStand_0 | blacksmith-forge | Isla del Cuervo | 12.643 | 3.339 | -12.998 | 5 |
+| OBJ-12A1B2CF288B | 13750 | NaturalBroadleafShrub | unidentified-geometry-cluster | Isla del Cuervo | 14.581 | 3.062 | 9.092 | 5 |
+| OBJ-6BAFECFB050B | 11353 | FirewoodRack_0 | unidentified-geometry-cluster | Isla del Cuervo | 15.99 | 1.05 | -5.15 | 9 |
+| OBJ-3AFF78A7E83A | 13948 | NaturalBroadleafShrub | unidentified-geometry-cluster | Isla del Cuervo | 16.601 | 2.825 | -1.417 | 5 |
+| OBJ-24900A5CDAA0 | 11843 | DetailedNorseHearth | unidentified-geometry-cluster | Isla del Cuervo | 17.69 | 2.58 | -6.35 | 21 |
+| OBJ-7602ED029BD1 | 13819 | NaturalBroadleafShrub | unidentified-geometry-cluster | Isla del Cuervo | 16.847 | 1.72 | -18.299 | 5 |
+| OBJ-29774D6BB271 | 13879 | NaturalBroadleafShrub | unidentified-geometry-cluster | Isla del Cuervo | 14.96 | 1.23 | 30.568 | 5 |
+| OBJ-68078CDE960A | 2995 | WeatheredNorseHut | NorseHut | Isla del Cuervo | 21.59 | 0.91 | -17.41 | 10 |
+| OBJ-CBF4522CA94C | 14374 | NaturalBroadleafShrub | unidentified-geometry-cluster | Isla del Cuervo | 23.845 | 1.962 | 10.728 | 5 |
+| OBJ-86868ABFCB48 | 2708 | WeatheredNorseHut | NorseHut | Isla del Cuervo | 24.69 | 0.9 | -13.35 | 10 |
+| OBJ-113588CFE04B | 3282 | WeatheredNorseHut | NorseHut | Isla del Cuervo | 28.69 | 0.91 | -16.35 | 10 |
+| OBJ-5DDDE511A0E6 | 11414 | NorseWatchTower_0 | NorseWatchTower | Isla del Cuervo | 31.19 | 0.92 | -18.95 | 16 |
+| OBJ-E8F345844610 | 12323 | IslandOutpost_0 | IslandOutpostCamp | Isla del Cuervo | 33.05 | 1.01 | 6.05 | 12 |
+| OBJ-25C83AEEBB56 | 9064 | IslandGarrisonOutpost_4 | IslandGarrisonOutpost | Islote del Hielo | 144.65 | 4.99 | -134.1 | 11 |
+| OBJ-E9CED7AFB0D0 | 12443 | NorseGreatMeadHall_9 | NorseGreatHall | Skjoldheim | 468.2 | 4.46 | 98.6 | 17 |
+| OBJ-29A6D99CF04A | 10313 | IslandGarrisonOutpost_9 | IslandGarrisonOutpost | Skjoldheim | 470 | 4.56 | 100 | 11 |
+
+## Archivos de salida
+
+- artifacts/player-startup/manifest.json
+- artifacts/texture-readiness-smoke/manifest.json
+- artifacts/structure-grounding/manifest.json
+- artifacts/fauna-visual-captures/manifest.json
+- artifacts/fauna-visual-captures/fauna-visual-summary.json
+- artifacts/fauna-visual-captures/fauna-inspection-report.md
+- artifacts/fauna-visual-captures/fauna-contact-sheet.jpg
+- artifacts/coastal-reference/manifest.json
+- artifacts/custom-scene-captures/manifest.json
+- artifacts/custom-scene-captures/inspection-report.md
+- artifacts/custom-scene-captures/contact-sheet.png
+- artifacts/custom-scene-captures/vision-review-index.json
+
+## Observaciones
+
+- Cada estructura conserva su código, nombre, ID interno si está disponible, isla, coordenadas y geometría.
+- Las estructuras que no se puedan clasificar quedan como candidatas pendientes; no se descartan silenciosamente.
+- Un resultado fallido o incompleto se conserva en el informe y en el manifiesto.
