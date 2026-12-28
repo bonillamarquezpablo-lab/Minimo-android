@@ -14,6 +14,14 @@ const gameHtml = fs.readFileSync('index.html', 'utf8');
 const buildSite = fs.readFileSync('scripts/build_site.py', 'utf8');
 const startupGuard = fs.readFileSync('scripts/test_startup_guard.cjs', 'utf8');
 const faunaCapture = fs.readFileSync('scripts/fauna-visual-capture.mjs', 'utf8');
+assert.ok(publisher.includes('const maxAttempts = 5') &&
+  publisher.includes("response.status === 409") &&
+  publisher.includes("Concurrent update for ' + relativePath") &&
+  publisher.includes("{ latestRunId: candidateRunId }") &&
+  publisher.includes("existingRunId > options.latestRunId") &&
+  publisher.includes("Refusing to overwrite " + " + relativePath"),
+  'Concurrent patrol publishers must retry optimistic-lock conflicts and never let an older run replace newer latest evidence.');
+
 
 assert.match(patrol, /\?test=1/);
 assert.match(patrol, /window\.__ELSN_TEST__/);
