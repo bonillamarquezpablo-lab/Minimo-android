@@ -469,6 +469,7 @@ async function main() {
     // Prepare the actual visible sand shader/state once per unique time+tide pair,
     // then use that same verified state for all four synchronized camera views.
     // The coastal water warm-up above does not prove that LivingCoastalSand exists or is compiled.
+    // The game-side preflight compiles LivingCoastalSandMaterial on the photographed island mesh before any candidate PNG is accepted.
     for (const time of TIMES) {
       for (const tide of TIDES) {
         const beachPreparation = await page.evaluate(async ({ islandIndex, time, tide }) => {
