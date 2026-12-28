@@ -125,11 +125,22 @@ jobs:
             sleep 1
           done
           curl --fail --silent http://127.0.0.1:4176/ > /dev/null
+          # Preserve the diagnostic exit code, but never lose completed captures when an
+          # assertion fails. A failed geometry gate must still leave reviewable evidence.
+          set +e
           (cd "$CANDIDATE_DIR" && EXPECTED_GAME_VERSION=0.6.409 COASTAL_TEST_URL=http://127.0.0.1:4176/ timeout --signal=TERM --kill-after=20s 45m node scripts/coastal-reference.mjs)
+          DIAGNOSTIC_EXIT=$?
           (cd "$CANDIDATE_DIR" && python scripts/create_coastal_contact_sheet.py)
+          SHEET_EXIT=$?
+          set -e
           mkdir -p "$GITHUB_WORKSPACE/artifacts/coastal-reference-candidate"
-          cp -a "$CANDIDATE_DIR/artifacts/coastal-reference/." "$GITHUB_WORKSPACE/artifacts/coastal-reference-candidate/"
-          echo "Captured isolated 0.6.409 evidence from $CANDIDATE_SHA; no release or deployment was performed."
+          if [ -d "$CANDIDATE_DIR/artifacts/coastal-reference" ]; then
+            cp -a "$CANDIDATE_DIR/artifacts/coastal-reference/." "$GITHUB_WORKSPACE/artifacts/coastal-reference-candidate/"
+          fi
+          printf '{"candidateSha":"%s","gameVersion":"0.6.409","diagnosticExit":%s,"contactSheetExit":%s,"published":false}\n' "$CANDIDATE_SHA" "$DIAGNOSTIC_EXIT" "$SHEET_EXIT" > "$GITHUB_WORKSPACE/artifacts/coastal-reference-candidate/runner-status.json"
+          echo "Preserved isolated 0.6.409 evidence from $CANDIDATE_SHA (diagnostic=$DIAGNOSTIC_EXIT, sheet=$SHEET_EXIT); no release or deployment was performed."
+          if [ "$DIAGNOSTIC_EXIT" -ne 0 ]; then exit "$DIAGNOSTIC_EXIT"; fi
+          if [ "$SHEET_EXIT" -ne 0 ]; then exit "$SHEET_EXIT"; fi
 
       - name: Run Level 1 observer patrol in ?test=1
         env:
