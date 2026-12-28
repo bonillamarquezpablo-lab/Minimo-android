@@ -293,6 +293,23 @@ function buildPublishedComparisonIndex(comparison,persistence){
   };
 }
 
+// Keep every known capture run addressable across repeated publication.
+function preserveCaptureHistory(catalog, ...entries) {
+  const history = new Map();
+  for (const entry of [...(Array.isArray(catalog.history) ? catalog.history : []), ...entries]) {
+    if (!entry?.runId || !entry?.indexPath) continue;
+    const id = String(entry.runId);
+    if (!/^\d+$/.test(id)) throw new Error('Invalid capture history run ID: ' + id);
+    if (history.has(id)) {
+      const previous = history.get(id);
+      if (previous.indexPath !== entry.indexPath || Number(previous.pairCount) !== Number(entry.pairCount))
+        throw new Error('Conflicting capture history for run ' + id);
+      history.set(id, {...entry, ...previous});
+    } else history.set(id, entry);
+  }
+  return [...history.values()];
+}
+
 async function main(){
   if(!RUN_ID||!REPOSITORY||!TOKEN)throw new Error('Faltan GITHUB_RUN_ID, GITHUB_REPOSITORY o el token de GitHub con permiso de escritura.');
   const manifestPath=path.resolve('artifacts/unified-inspector/manifest.json');
@@ -340,6 +357,7 @@ async function main(){
       };
       if(existingCatalog?.recent)catalog.recent=existingCatalog.recent;
       if(existingCatalog?.latest)catalog.latest=existingCatalog.latest;
+      catalog.history=preserveCaptureHistory(existingCatalog||{},existingCatalog?.original,existingCatalog?.focused,existingCatalog?.recent,existingCatalog?.latest,catalog.original,catalog.focused);
       await putFile('comparison-catalog.json',Buffer.from(JSON.stringify(catalog,null,2)+'\n'),
         'Preserve the previous archive and latest verified coastal capture batch');
       comparisonCatalogStatus={status:'published',path:'comparison-catalog.json',
@@ -382,6 +400,7 @@ async function main(){
         ?previousLatest:existingCatalog?.recent;
       const catalog={...existingCatalog,schema:1,updatedAt:new Date().toISOString(),latest};
       if(preservedRecent)catalog.recent=preservedRecent;
+      catalog.history=preserveCaptureHistory(existingCatalog,existingCatalog.original,existingCatalog.focused,existingCatalog.recent,existingCatalog.latest,latest);
       await putFile('comparison-catalog.json',Buffer.from(JSON.stringify(catalog,null,2)+'\n'),
         'Preserve 104 original pairs, 16 matched close-ups and publish latest verified coastal batch');
       comparisonCatalogStatus={status:'published',path:'comparison-catalog.json',
