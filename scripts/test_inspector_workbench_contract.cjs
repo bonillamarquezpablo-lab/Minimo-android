@@ -126,7 +126,9 @@ assert.ok(css.includes(".topbar .guide-fab{display:none!important}"),"The old lo
 
 assert.ok(css.includes("grid-template-columns:minmax(0,1fr) minmax(300px,340px)!important") && css.includes(".capture-side-controls{\n    grid-column:2!important;grid-row:2!important"),"Desktop Inspector must place the complete control rail beside the comparison image.");
 assert.ok(css.includes(".capture-island-gallery{\n    grid-column:1/-1!important;grid-row:3!important") && css.includes("display:block!important;width:100%!important"),"The island photo carousel must remain below the comparison across the full width.");
-assert.ok(css.includes("width:min(100%,117.3333dvh,1200px)!important") && css.includes("max-height:66dvh!important"),"The normal DeX comparison must retain its bounded 16:9 layout.");
+assert.ok(css.includes("width:min(100%,var(--capture-stage-fit-width,100%))!important") &&
+  css.includes("aspect-ratio:16/9!important") && !css.includes("max-height:66dvh!important"),
+  "The maximized application comparison must use the live visual-column width and available height without fixed crop caps.");
 assert.ok(css.includes("#compareStage.is-zoomed>img") && css.includes("object-fit:contain!important") &&
   css.includes("transform:none!important") && css.includes("width:100%!important;height:100%!important"),
   "Full-screen comparison must fill the viewport with the complete original capture, without magnification or crop.");
