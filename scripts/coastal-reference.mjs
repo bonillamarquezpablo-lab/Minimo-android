@@ -923,16 +923,20 @@ async function main() {
     fs.writeFileSync(path.join(OUT, 'coastal-mesh-continuity.json'), JSON.stringify(meshContinuityAudit, null, 2) + '\n');
     assert.equal(meshContinuityAudit?.islandCount, 13, 'La continuidad debe comprobar las trece islas.');
     assert.equal(meshContinuityAudit?.thresholdMeters, .05, 'El límite entre mallas contiguas debe ser 5 cm.');
-    assert.equal(meshContinuityAudit?.passed, true,
-      'Hay una discontinuidad mayor de 5 cm entre mallas costeras contiguas: ' + JSON.stringify(meshContinuityAudit.islands.filter(island => !island.passed)));
+    // Distinguish an unavailable/unsampled mesh from a measured physical gap.
+    // Missing samples are an invalid audit, never evidence of a >5 cm discontinuity.
     for (const island of meshContinuityAudit.islands) {
       assert.equal(island.pairs.length, 3, 'Falta una unión costera en ' + island.island);
       for (const pair of island.pairs) {
-        assert.ok(pair.sampleCount >= 12, 'No hay suficientes muestras para ' + island.island + '/' + pair.name);
+        assert.ok(pair.sampleCount >= 12,
+          'Auditoría inconclusa: no hay suficientes muestras válidas para ' + island.island + '/' + pair.name +
+          ' (válidas=' + pair.sampleCount + ', ausentes=' + pair.missingSamples + ').');
         assert.ok(pair.maxAbsoluteGapMeters <= .05 + 1e-6,
-          'Unión costera separada más de 5 cm: ' + island.island + '/' + pair.name + ' ' + JSON.stringify(pair.worstSample));
+          'Separación física medida superior a 5 cm: ' + island.island + '/' + pair.name + ' ' + JSON.stringify(pair.worstSample));
       }
     }
+    assert.equal(meshContinuityAudit?.passed, true,
+      'La auditoría costera no ha superado todos los pares con muestras válidas.');
 
 
     // First isolate the polar seam and null coast-solver hypothesis on all four meshes.
