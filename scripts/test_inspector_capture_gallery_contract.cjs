@@ -226,7 +226,7 @@ assert.ok(app.includes("function renderIslandGallery(data)") &&
  app.includes("capture-island-version") &&
  app.includes("DESPUÉS · v"),
  "The island gallery must group the verified archive into per-island cards with their own thumbnail and exact build pair.");
-assert.ok(app.includes("sourceRank=id=>id.startsWith('latest:')?5:id.startsWith('recent:')?4:id.startsWith('focus:')?3:1") &&
+assert.ok(app.includes("sourceRank=id=>id.startsWith('latest:')?5:id.startsWith('recent:')?4:id.startsWith('focus:')?3:id.startsWith('history-')?2:1") &&
  app.includes("renderIslandGallery(data)") &&
  app.includes("data-recent-zone"),
  "The carousel must prefer the latest Island 1 images, keep linked close-ups ahead of the old archive where available, and change the viewer when a card is tapped.");
