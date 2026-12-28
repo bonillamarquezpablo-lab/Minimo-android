@@ -20,6 +20,7 @@ const ISOLATED_COAST_DIAGNOSTIC=INSPECTOR_CAPTURE_ONLY==='coast-diagnostic';
 // The result is a focused coastal isolation artifact; it does not replace the 0.6.404 baseline or change release state.
 // Diagnostic variants are captured from one locked Island 1 camera before they are compared.
 // The specialist patrol is intentionally bypassed in this single-island diagnostic mode.
+// This dedicated route is bounded to the single coastal diagnostic phase and its image sheet.
 const LEVEL_RANK={quick:1,complete:2,deep:3};
 if(!(INSPECTOR_LEVEL in LEVEL_RANK))throw new Error('INSPECTOR_LEVEL must be quick, complete or deep.');
 function phaseLevel(name){
