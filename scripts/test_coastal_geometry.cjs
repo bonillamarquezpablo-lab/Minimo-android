@@ -71,8 +71,8 @@ assert.match(runner,/mesh\.heightJump\?\.samples \|\| \[\]/,
   'Las mallas diferidas no deben romper la exportación de muestras geométricas.');
 assert.match(runner,/mesh\.triangleEdgeLength\?\.samples \|\| \[\]/);
 assert.match(runner,/assertLockedCameraCapture/);
-assert.match(runner,/api\.prepareCaptureFrame\(/,
-  'Cada captura visual debe renderizar y comprobar la cámara bloqueada antes de leer el PNG.');
+assert.match(runner,/api\\.getCaptureCameraReadback\\\(\\\)/,
+  'Cada captura visual debe leer la cámara real del juego antes y después del render.');
 assert.match(runner,/cameraReadback/);
 assert.match(runner,/geometry-outliers\.json/);
 assert.match(runner,/neighbor-height-jump/);
