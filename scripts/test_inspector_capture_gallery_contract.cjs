@@ -298,7 +298,7 @@ assert.ok(workbenchCss.includes('min-height:24px!important') &&
   "The back action, tabs and capture labels must be visually compact without removing accessible names or controls.");
 
 
-assert.ok(app.includes("const zones=[...latestSet.zones,...recentSet.zones,...detail.zones,...archive.zones]") &&
+assert.ok(app.includes("const zones=[...latestSet.zones,...recentSet.zones,...historySets.flatMap(set=>set.zones),...detail.zones,...archive.zones]") &&
  app.includes("Number(catalog.recent.pairCount)<1") &&
  app.includes("countVerifiedComparisonPairs(recent)===Number(catalog.recent?.pairCount)"),
  "The gallery must merge the original 104-pair archive, 16 linked close-ups, the four-pair independent run and latest 24-pair batch.");
