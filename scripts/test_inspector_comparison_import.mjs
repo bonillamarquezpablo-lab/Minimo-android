@@ -189,7 +189,7 @@ try{
     'The full island photo carousel must remain below the comparison and span the complete work area: '+JSON.stringify(desktopLayout));
   assert.ok(desktopLayout.stage.bottom<=864+2,
     'The large 16:9 capture must fit in the visible 1536x864 DeX viewport instead of continuing below the fold: '+JSON.stringify(desktopLayout));
-  assert.equal(desktopLayout.objectFit,'cover','The 16:9 captures must fill the large desktop frame without letterboxing.');
+  assert.equal(desktopLayout.objectFit,'contain','The full 16:9 capture must remain visible in the expanded desktop frame without crop or distortion.');
   assert.equal(await page.locator('#compareZone option').count(),4,'Four coastal zones must be selectable.');
   assert.equal(await page.locator('[data-phase]:not([disabled])').count(),4,'All four hour tabs must be available.');
   assert.equal(await page.locator('#differenceToggle').isEnabled(),true,'Difference map control must be available.');

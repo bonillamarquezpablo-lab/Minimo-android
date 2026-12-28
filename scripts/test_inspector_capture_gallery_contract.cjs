@@ -189,7 +189,7 @@ assert.ok(compactCss.includes(".capture-precision-body") && compactCss.includes(
 assert.ok(html.indexOf('<article class="panel compare-panel capture-lab">')>=0 &&
   html.indexOf('<article class="panel compare-panel capture-lab">')<html.indexOf('<article class="panel capture-request-panel"'),
   "The verified before/after comparator must be the first workspace panel; quick capture follows it.");
-assert.ok(html.includes('unified-workbench.css?v=37') &&
+assert.ok(html.includes('unified-workbench.css?v=38') &&
   workbenchCss.includes('#comparativa .capture-compact-selectors') &&
   workbenchCss.includes('@media(max-width:760px)') &&
   workbenchCss.includes('#comparativa .capture-phase-tabs'),
@@ -269,7 +269,15 @@ assert.ok(workbenchCss.includes("height:auto !important") &&
 
 assert.ok(app.includes("stage.dataset.ready!=='true'") && app.includes("comparisonMode!=='wipe'") && app.includes("grid.addEventListener('pointerleave'"),"El deslizador solo debe arrastrarse con imágenes verificadas y el carrusel debe recuperarse al soltar el ratón fuera.");
 assert.ok(workbenchCss.includes("scroll-snap-type:none;scroll-behavior:auto") && workbenchCss.includes("touch-action:pan-x pan-y") && workbenchCss.includes("cursor:ew-resize"),"El carrusel y el comparador deben conservar el gesto de arrastre sin bloquear el desplazamiento vertical táctil.");
-assert.ok(html.includes("unified-workbench.css?v=37&drag=2&touch=2"),"La hoja de estilos corregida debe cargar con una clave de caché nueva.");
+assert.ok(html.includes("unified-workbench.css?v=38&drag=2&touch=2&header=clean-v2&quiet=v4&windowfit=2"),"La hoja de estilos responsive debe cargarse con una clave de caché nueva.");
+assert.ok(workbenchCss.includes("width:100%!important;") && workbenchCss.includes("max-height:none!important;") &&
+ workbenchCss.includes("aspect-ratio:16/9!important;") && workbenchCss.includes("object-fit:contain!important;") &&
+ workbenchCss.includes("object-position:center center!important;") &&
+ workbenchCss.includes("max-width:1400px!important"),
+ "Desktop and DeX window resizing must use the full comparison-column width, preserve 16:9, and show the whole capture without crop.");
+assert.ok(workbenchCss.includes("@media(min-width:900px)") &&
+ workbenchCss.includes("not(:fullscreen):not(.is-zoomed)")===false,
+ "The fit must apply to the normal maximized application window, not only to the viewer's own fullscreen button.");
 
 const comparisonHeadingStart=html.indexOf('<div class="capture-lab-heading">');
 const comparisonHeadingEnd=html.indexOf('</div>',comparisonHeadingStart);
