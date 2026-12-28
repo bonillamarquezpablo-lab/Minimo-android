@@ -70,6 +70,16 @@ assert.match(runner,/if \(heightfield\.available !== true\)[\s\S]*?assert\.notEq
 assert.match(runner,/mesh\.heightJump\?\.samples \|\| \[\]/,
   'Las mallas diferidas no deben romper la exportación de muestras geométricas.');
 assert.match(runner,/mesh\.triangleEdgeLength\?\.samples \|\| \[\]/);
+const deferredHeightfieldGateStart=runner.indexOf('if (heightfield.available !== true)');
+const coastalSeamLoopStart=runner.indexOf('for (const mesh of island.meshes)',deferredHeightfieldGateStart);
+assert.ok(deferredHeightfieldGateStart>=0 && coastalSeamLoopStart>deferredHeightfieldGateStart,
+  'The audit must continue from deferred secondary heightfields into the coastal seam checks.');
+assert.doesNotMatch(runner.slice(deferredHeightfieldGateStart,coastalSeamLoopStart),/continue;/,
+  'A deferred secondary heightfield must not skip the three required coastal seam checks.');
+assert.match(runner,/if \(mesh\.name === 'IslandHeightfield' && mesh\.available !== true\) continue;/,
+  'Only the unavailable secondary heightfield itself may be skipped; coastal meshes remain audited.');
+assert.match(runner,/if \(heightfield\.available === true\) \{\s*assert\.equal\(heightfield\.seam\.applicable, false/s,
+  'The Cartesian heightfield seam is checked only when that heightfield was actually measured.');
 assert.match(runner,/assertLockedCameraCapture/);
 assert.match(runner,/api\.getCaptureCameraReadback\(/,
   'Cada captura visual debe leer la cámara real del juego antes y después del render.');
