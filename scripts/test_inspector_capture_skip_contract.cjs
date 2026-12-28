@@ -90,7 +90,9 @@ assert.ok(deepRoutingLine.includes("github.ref == 'refs/heads/feat/inspector-coa
   'The original texture branch and explicitly marked V3 smoke/24-pair pushes must use the deep A/B capture path.');
 assert.ok(workflow.includes("inputs.capture_matched_original_16 == true)) && 'matched-original-16'"));
 assert.ok(workflow.includes("inputs.capture_island_coast_40 == true)) && 'island-coast-40'") && workflow.includes("!contains(github.event.head_commit.message, '[island-40-captures]')"));
-assert.ok(workflow.includes("&& 'capture-only' || ''"));
+assert.ok(workflow.includes("&& 'capture-only') || ''") &&
+  workflow.includes("&& 'coast-diagnostic') || ''"),
+  'The workflow must preserve the existing capture-only route and the new coast-only diagnostic route.');
 assert.ok(
   workflow.includes("inputs.capture_island_coast_closeup_24 != true") &&
   workflow.includes("if: always() && inputs.capture_only != true && inputs.capture_matched_original_16 != true && inputs.capture_island_coast_40 != true && inputs.capture_island_coast_closeup_24 != true && !contains(github.event.head_commit.message, '[quick-16-captures]')") &&
