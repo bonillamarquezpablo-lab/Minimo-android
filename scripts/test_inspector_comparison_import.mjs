@@ -361,8 +361,12 @@ try{
     const box=grid?.getBoundingClientRect();
     const x=box?box.left+box.width*.82:0,y=box?box.top+box.height*.5:0;
     const target=box?document.elementFromPoint(x,y):null;
+    const details=document.getElementById('captureAutoDetails');
+    const summary=details?.querySelector('summary');
+    const brief=el=>{if(!el)return null;const r=el.getBoundingClientRect(),c=getComputedStyle(el);return {x:r.x,y:r.y,width:r.width,height:r.height,position:c.position,zIndex:c.zIndex,display:c.display,pointerEvents:c.pointerEvents,transform:c.transform};};
     return {hitTarget:target?target.tagName.toLowerCase()+(target.id?'#'+target.id:'')+'.'+String(target.className?.baseVal||target.className||'').toString().replace(/\\s+/g,'.'):'none',
-      hitInsideGrid:!!target?.closest('#captureRecentGrid'),trace:window.__galleryDragTrace||[]};
+      hitInsideGrid:!!target?.closest('#captureRecentGrid'),detailsOpen:details?.open,details:brief(details),summary:brief(summary),grid:brief(grid),
+      trace:window.__galleryDragTrace||[]};
   });
   assert.ok(galleryAfterDrag.left>galleryGeometry.left+40,
     'Dragging the island photo strip must scroll it continuously with the mouse: '+JSON.stringify({galleryGeometry,galleryAfterDrag,galleryDragDiagnostics}));
