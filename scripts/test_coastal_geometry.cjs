@@ -141,6 +141,8 @@ assert.match(html,/if\(c\.active===false\)continue/,'Inactive hidden-structure c
 
 assert.equal(html.split('worldColliders.push({').length-1, 0, 'No structure collider may bypass registerWorldCollider.');
 assert.ok(html.includes('habitableColliderBackfillCount'), 'Habitable roots missing explicit colliders must receive a spatial footprint.');
-assert.ok(html.includes('return fallbackShorelineRadius(island);'), 'A failed shoreline solver must preserve a visible coast anchor.');
+assert.ok(html.includes('initialShorelines.fill(fallbackShorelineRadius(island));'), 'Only a fully unsolved shoreline may use one deterministic coast anchor; isolated failed rays must be interpolated.');
+assert.ok(html.includes('allowFallback?fallbackShorelineRadius(island):NaN'), 'The shoreline solver must allow diagnostics to distinguish a measured intersection from a fallback.');
+assert.ok(html.includes('return Number.isFinite(recovered)?recovered:center;'), 'An animated solver failure must hold the previous measured shoreline instead of injecting a fixed-radius jump.');
 assert.ok(html.includes('foamVisibility=Math.max(Math.min(.94,foamStrength/.16),.22,foamBreakStrength*.82)'), 'Foam must remain readable during weak crest/backwash phases.');
 assert.ok(html.includes('emissiveColor=new B.Color3(.12,.15,.16)'), 'White foam must remain legible at night.');
