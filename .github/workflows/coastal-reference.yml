@@ -22,6 +22,16 @@ on:
       - 'scripts/test_texture_readiness_contract.cjs'
       - 'scripts/texture-readiness-smoke.mjs'
       - '.github/workflows/coastal-reference.yml'
+  # Every coastal/runtime repair PR receives the complete live coastal isolation audit.
+  pull_request:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'scripts/coastal-reference.mjs'
+      - 'scripts/create_coastal_contact_sheet.py'
+      - 'scripts/test_coastal_geometry.cjs'
+      - 'scripts/test_coastal_reference_contract.cjs'
+      - '.github/workflows/coastal-reference.yml'
   # Runs the complete cloud lab nightly and a deep A/B pass every Sunday.
   schedule:
     - cron: '17 2 * * *'
@@ -210,7 +220,7 @@ jobs:
 
       - name: Start candidate game server (and baseline only for Deep)
         env:
-          INSPECTOR_LEVEL: ${{ inputs.inspection_level || ((github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') && 'deep') || (github.event_name == 'schedule' && 'complete') || (github.event_name == 'push' && 'complete') || 'quick' }}
+          INSPECTOR_LEVEL: ${{ inputs.inspection_level || (github.event_name == 'pull_request' && 'complete') || ((github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') && 'deep') || (github.event_name == 'schedule' && 'complete') || (github.event_name == 'push' && 'complete') || 'quick' }}
         run: |
           if [ "$INSPECTOR_LEVEL" = "deep" ]; then
             python3 -m http.server 4176 --directory "$RUNNER_TEMP/hrafn-before-dist" > /tmp/elsn-hrafn-before-http.log 2>&1 &
