@@ -4234,3 +4234,9 @@ html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativ
     transform:none!important;
   }
 }
+
+
+/* The compact audit status must never intercept taps on the comparison picker beneath it. */
+#comparativa #captureViewCompare>details.capture-auto-details #compareImportStatus{
+  pointer-events:none!important;
+}
