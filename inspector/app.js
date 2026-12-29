@@ -1988,9 +1988,10 @@
       panel=document.createElement('section');
       panel.id='captureGenerationIdentity';
       panel.setAttribute('aria-live','polite');
-      panel.style.cssText='padding:14px;margin:0 0 12px;border:1px solid #bca56a;border-radius:12px;background:#111b20;color:#f4e8c9;display:grid;gap:8px';
       host.before(panel);
     }
+    panel.hidden=false;
+    panel.style.cssText='padding:14px;margin:0 0 12px;border:1px solid #bca56a;border-radius:12px;background:#111b20;color:#f4e8c9;display:grid;gap:8px';
     const entry=comparisonCatalog?.latest;
     panel.replaceChildren();
     const heading=document.createElement('strong');
