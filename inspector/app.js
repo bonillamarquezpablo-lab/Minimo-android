@@ -1163,36 +1163,37 @@
   function enableGalleryDrag(grid){
     if(!grid)return;
     let drag=null,suppress=false;
-    const finish=()=>{
-      if(!drag)return;
-      drag=null;
+    const finish=e=>{
+      if(!drag|| (e&&drag.id!==e.pointerId))return;
+      const active=drag;drag=null;
       grid.classList.remove('is-mouse-dragging');
-      document.removeEventListener('mousemove',moveMouse);
-      document.removeEventListener('mouseup',finish);
+      try{if(grid.hasPointerCapture(active.id))grid.releasePointerCapture(active.id);}catch(_){}
     };
-    const moveMouse=e=>{
-      if(!drag)return;
+    grid.addEventListener('pointerdown',e=>{
+      if(!e.isPrimary||e.button!==0||e.pointerType!=='mouse')return;
+      suppress=false;
+      drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:grid.scrollLeft,moved:false};
+      try{grid.setPointerCapture(e.pointerId);}catch(_){}
+    });
+    grid.addEventListener('pointermove',e=>{
+      if(!drag||drag.id!==e.pointerId)return;
       const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
       if(!drag.moved){
         if(Math.hypot(dx,dy)<6)return;
-        drag.moved=true;
-        suppress=true;
+        drag.moved=true;suppress=true;
         grid.classList.add('is-mouse-dragging');
       }
       e.preventDefault();
       grid.scrollLeft=Math.max(0,Math.min(grid.scrollWidth-grid.clientWidth,drag.left-dx));
-    };
-    grid.addEventListener('mousedown',e=>{
-      if(e.button!==0)return;
-      suppress=false;
-      drag={x:e.clientX,y:e.clientY,left:grid.scrollLeft,moved:false};
-      document.addEventListener('mousemove',moveMouse,{passive:false});
-      document.addEventListener('mouseup',finish,{once:true});
-    },true);
+    });
+    grid.addEventListener('pointerup',finish);
+    grid.addEventListener('pointercancel',e=>{finish(e);suppress=false;});
+    grid.addEventListener('lostpointercapture',finish);
+    grid.addEventListener('pointerleave',e=>{if(drag&&drag.id===e.pointerId&&e.buttons===0)finish(e);});
     grid.addEventListener('click',e=>{
       if(suppress){e.preventDefault();e.stopImmediatePropagation();suppress=false;}
     },true);
-    grid.addEventListener('pointerleave',e=>{if(drag&&e.buttons===0)finish();});
+    grid.addEventListener('pointerdown',()=>{if(!drag)suppress=false;},true);
     grid.addEventListener('dragstart',e=>e.preventDefault());
   }
   enableGalleryDrag($('captureRecentGrid'));
