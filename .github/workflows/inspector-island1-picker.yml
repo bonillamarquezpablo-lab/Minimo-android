@@ -2,12 +2,13 @@ name: Inspector Island 1 picker
 
 on:
   push:
-    branches: [fix/inspector-island1-picker]
+    branches: [fix/inspector-latest-generation-visible]
     paths:
       - '.github/workflows/inspector-island1-picker.yml'
       - 'inspector/app.js'
       - 'inspector/index.html'
       - 'inspector/unified-workbench.css'
+      - 'inspector/unified-workbench.js'
       - 'scripts/test_inspector_island1_picker.cjs'
       - 'scripts/test_inspector_comparison_import.mjs'
       - 'scripts/test_inspector_dashboard_contract.cjs'
@@ -21,6 +22,7 @@ on:
       - 'inspector/app.js'
       - 'inspector/index.html'
       - 'inspector/unified-workbench.css'
+      - 'inspector/unified-workbench.js'
       - 'scripts/test_inspector_island1_picker.cjs'
       - 'scripts/test_inspector_comparison_import.mjs'
       - 'scripts/test_inspector_dashboard_contract.cjs'
