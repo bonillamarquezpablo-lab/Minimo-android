@@ -31,6 +31,7 @@ on:
       - 'scripts/create_coastal_contact_sheet.py'
       - 'scripts/test_coastal_geometry.cjs'
       - 'scripts/test_coastal_reference_contract.cjs'
+      - 'scripts/test_capture_reliability_contract.cjs'
       - 'scripts/test_inspector_workflows_contract.cjs'
       - 'scripts/test_inspector_capture_skip_contract.cjs'
       - '.github/workflows/coastal-reference.yml'
