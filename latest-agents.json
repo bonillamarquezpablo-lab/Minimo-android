@@ -2,11 +2,11 @@
   "schema": 1,
   "project": "EL SIN NOMBRE",
   "kind": "autonomous-specialist-agent-report",
-  "generatedAt": "2026-12-28T08:49:05.377Z",
+  "generatedAt": "2026-12-29T09:02:41.861Z",
   "run": {
-    "id": "52254933487",
-    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/52254933487",
-    "commit": "c375cdf3970a8b5dcdbdf333e1be0eec0608f853",
+    "id": "52481186357",
+    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/52481186357",
+    "commit": "52ae6f2658a6bfc34227ee5128abb6961675e074",
     "ref": "refs/heads/main"
   },
   "summary": {
@@ -65,7 +65,7 @@
       "findings": [
         {
           "metric": "sceneCaptures",
-          "value": 58,
+          "value": 39,
           "unit": "captures"
         },
         {
@@ -172,35 +172,35 @@
           "status": "failed-phase",
           "phase": "Texturas, carga y preparación de cámara",
           "result": "failed",
-          "durationMs": 126928,
+          "durationMs": 154349,
           "error": "exit=2 signal=none"
         },
         {
           "status": "failed-phase",
           "phase": "Cimentación, estructuras y simulación de reparación en entorno desechable",
           "result": "failed",
-          "durationMs": 70710,
+          "durationMs": 96469,
           "error": "exit=2 signal=none"
         },
         {
           "status": "failed-phase",
           "phase": "Referencias costeras, agua, visibilidad y capturas de entorno",
           "result": "failed",
-          "durationMs": 65777,
+          "durationMs": 100573,
           "error": "exit=1 signal=none"
         },
         {
           "status": "failed-phase",
           "phase": "Inventario completo, identidades y cámaras desde el agua",
           "result": "timed_out",
-          "durationMs": 1207104,
+          "durationMs": 1207114,
           "error": "Exceeded phase timeout of 1200000 ms. The child did not close after SIGKILL."
         },
         {
           "status": "failed-phase",
           "phase": "Lámina de referencias costeras",
           "result": "failed",
-          "durationMs": 34,
+          "durationMs": 51,
           "error": "exit=1 signal=none"
         },
         {
