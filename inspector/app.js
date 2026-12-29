@@ -1991,11 +1991,11 @@
       host.before(panel);
     }
     panel.hidden=false;
-    panel.style.cssText='padding:14px;margin:0 0 12px;border:1px solid #bca56a;border-radius:12px;background:#111b20;color:#f4e8c9;display:grid;gap:8px';
+    panel.style.cssText='display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;padding:7px 10px;margin:0 0 7px;border:1px solid #bca56a;border-radius:12px;background:#111b20;color:#f4e8c9;font-size:.76rem;line-height:1.25;min-width:0';
     const entry=comparisonCatalog?.latest;
     panel.replaceChildren();
     const heading=document.createElement('strong');
-    heading.style.cssText='font-size:1.05rem;color:#a8e6bd';
+    heading.style.cssText='font-size:.72rem;color:#a8e6bd;white-space:nowrap'
     heading.textContent=entry?'ÚLTIMA GENERACIÓN DEL CATÁLOGO':'IDENTIFICACIÓN DE CAPTURAS';
     panel.append(heading);
     if(!entry){
@@ -2004,21 +2004,24 @@
       panel.append(p);
     }else{
       const id=document.createElement('strong');
-      id.style.fontSize='1.25rem';
+      id.style.cssText='font-size:1rem;line-height:1;white-space:nowrap'
       id.textContent='#'+String(entry.runId);
       panel.append(id);
       const date=entry.review?.createdAt;
       const p=document.createElement('span');
       const formatted=date?new Intl.DateTimeFormat('es-ES',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Madrid'}).format(new Date(date)):'Fecha no disponible';
-      p.textContent=formatted+' (hora peninsular) · '+(entry.pairCount||0)+' parejas / '+((entry.pairCount||0)*2)+' fotos · '+(entry.review?.baseline?.version||'—')+' → '+(entry.review?.candidate?.version||'—');
+      p.style.cssText='margin:0;overflow-wrap:anywhere';
+      p.textContent=formatted+' · '+(entry.pairCount||0)+' parejas / '+((entry.pairCount||0)*2)+' fotos · '+(entry.review?.baseline?.version||'—')+' → '+(entry.review?.candidate?.version||'—');
       panel.append(p);
       const note=document.createElement('small');
-      note.textContent='Identificador de la tanda más reciente del catálogo, no necesariamente la imagen seleccionada. Cámara sincronizada: '+(entry.matchedCameras===true?'verificada':'pendiente de verificar')+'.';
+      note.textContent='Cámara: '+(entry.matchedCameras===true?'verificada':'pendiente de verificar');
+      note.style.cssText='font-size:.68rem;color:#c6b98f'
       panel.append(note);
     }
     const button=document.createElement('button');
     button.type='button';
-    button.textContent='Actualizar catálogo';
+    button.textContent='Actualizar';
+    button.style.cssText='min-height:28px;padding:3px 8px;font-size:.72rem;line-height:1.1';
     button.addEventListener('click',()=>window.location.reload());
     panel.append(button);
   }
