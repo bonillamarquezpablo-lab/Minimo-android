@@ -2,23 +2,21 @@
   "schema": 1,
   "project": "EL SIN NOMBRE",
   "kind": "autonomous-specialist-agent-report",
-  "generatedAt": "2026-12-29T23:25:46.794Z",
+  "generatedAt": "2026-12-29T23:30:53.950Z",
   "run": {
-    "id": "52636502689",
-    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/52636502689",
-    "commit": "8efae87126330ffd32d46a9def4b601b2225b13d",
+    "id": "52636663828",
+    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/52636663828",
+    "commit": "b0327998ec3f50cd749a3a895e74c2d66c399f92",
     "ref": "refs/pull/491/merge"
   },
   "summary": {
-    "inspectionLevel": null,
-    "phases": 0,
-    "passed": 0,
+    "inspectionLevel": "quick",
+    "phases": 11,
+    "passed": 1,
     "failed": 0,
-    "skipped": 0,
+    "skipped": 10,
     "unknown": 0,
     "evidenceMissing": [
-      "artifacts/unified-inspector/manifest.json",
-      "artifacts/player-startup/manifest.json",
       "artifacts/texture-readiness-smoke/manifest.json",
       "artifacts/structure-grounding/manifest.json",
       "artifacts/custom-scene-captures/manifest.json",
@@ -27,19 +25,15 @@
     "faunaVerdict": null,
     "faunaFailures": 0,
     "invalidFaunaRasters": 0,
-    "warriors": null,
-    "civilians": null,
-    "hostileWarriors": null,
-    "missingNpcRosters": [
-      "warriors",
-      "civilians",
-      "hostileEntities"
-    ],
-    "nearbyWarriors": null,
-    "visibleGlbWarriors": null,
-    "invisibleWarriors": null,
-    "nearbyCivilians": null,
-    "invisibleCivilians": null
+    "warriors": 27,
+    "civilians": 8,
+    "hostileWarriors": 21,
+    "missingNpcRosters": [],
+    "nearbyWarriors": 6,
+    "visibleGlbWarriors": 6,
+    "invisibleWarriors": 0,
+    "nearbyCivilians": 3,
+    "invisibleCivilians": 0
   },
   "agents": [
     {
@@ -70,11 +64,37 @@
         "composition",
         "visual regressions"
       ],
-      "status": "insufficient-data",
+      "status": "evidence-collected-review-pending",
       "findings": [
         {
-          "status": "visual-evidence-missing",
-          "message": "No se ha conectado al análisis el manifiesto visual de fauna ni el inventario bajo demanda de guerreros."
+          "metric": "warriorRoster",
+          "value": 27,
+          "unit": "actors"
+        },
+        {
+          "metric": "nearbyGlbWarriorsVisible",
+          "value": 6,
+          "unit": "warriors"
+        },
+        {
+          "metric": "nearbyWarriorsWithoutBody",
+          "value": 0,
+          "unit": "warriors"
+        },
+        {
+          "metric": "civilianRoster",
+          "value": 8,
+          "unit": "actors"
+        },
+        {
+          "metric": "nearbyCiviliansWithoutBody",
+          "value": 0,
+          "unit": "civilians"
+        },
+        {
+          "metric": "hostileWarriorRoster",
+          "value": 21,
+          "unit": "actors"
         },
         {
           "status": "visual-judgement-pending",
@@ -109,20 +129,29 @@
         "artifacts",
         "regression gates"
       ],
-      "status": "no-run-data",
-      "findings": [],
+      "status": "passed-or-skipped",
+      "findings": [
+        {
+          "status": "npc-visuals-measured",
+          "phase": "complete-warrior-civilian-and-hostile-roster",
+          "missingRosters": [],
+          "warriors": 27,
+          "unrenderableWarriors": 0,
+          "civilians": 8,
+          "unrenderableCivilians": 0,
+          "hostileWarriors": 21,
+          "unrenderableHostileWarriors": 0,
+          "nearbyWarriors": 6,
+          "visibleGlbWarriors": 6,
+          "invisibleWarriors": 0,
+          "nearbyCivilians": 3,
+          "invisibleCivilians": 0
+        }
+      ],
       "guardrail": "Skipped phases are not passes. Missing test evidence never counts as a successful validation."
     }
   ],
   "tasks": [
-    {
-      "id": "collect-warrior-visual-evidence",
-      "priority": "P2",
-      "owner": "npc-validation",
-      "title": "Recoger evidencia visual de todos los guerreros y aldeanos cercanos",
-      "evidence": "El informe de sesión no incluye getGameNpcVisualDiagnostics.",
-      "nextAction": "Ejecutar la inspección bajo demanda y conservar la imagen de la cámara del juego junto al inventario de cuerpos, mallas y animaciones."
-    },
     {
       "id": "collect-performance-evidence",
       "priority": "P2",
