@@ -328,6 +328,27 @@ try{
   assert.match(await remotePage.locator('#compareImportDetails').textContent(),/Archivo original: 104 parejas/);
   assert.match(await remotePage.locator('#compareImportDetails').textContent(),/Primeros planos enlazados: 16 parejas/);
 
+  // The generation identity and audit disclosure must live inside the same scrolling slot as the gallery.
+  const auditPlacement=await remotePage.evaluate(()=>{
+    const slot=document.getElementById('captureComparisonSlot');
+    const lab=slot?.querySelector('.capture-lab');
+    const audit=document.getElementById('captureAutoDetails');
+    const identity=document.getElementById('captureGenerationIdentity');
+    return {
+      auditParent:audit?.parentElement?.id||'',
+      identityParent:identity?.parentElement?.id||'',
+      labIndex:lab?[...slot.children].indexOf(lab):-1,
+      auditIndex:audit?[...slot.children].indexOf(audit):-1,
+      identityIndex:identity?[...slot.children].indexOf(identity):-1
+    };
+  });
+  assert.equal(auditPlacement.auditParent,'captureComparisonSlot',
+    'The technical audit must be in the comparison content flow, not overlaying the gallery.');
+  assert.equal(auditPlacement.identityParent,'captureComparisonSlot',
+    'The latest-generation identity must be in the same comparison content flow.');
+  assert.ok(auditPlacement.labIndex>=0&&auditPlacement.auditIndex>auditPlacement.labIndex,
+    'The audit disclosure must follow the comparison gallery in normal document order.');
+
   // Mouse drag must scroll the photo carousel continuously without selecting a card.
   const mouseGallery=remotePage.locator('#captureRecentGrid');
   await mouseGallery.scrollIntoViewIfNeeded();
