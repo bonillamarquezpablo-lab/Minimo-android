@@ -12,7 +12,13 @@ async function main() {
   const unifiedRunner = fs.readFileSync('scripts/run-unified-inspector.mjs', 'utf8');
   const planner = await import('./scene-capture-inspection.mjs');
 
-  assert.doesNotMatch(workflow,/^  pull_request:/m,'The full Inspector must not run on pull requests.');
+  const prStart = workflow.indexOf('  pull_request:');
+  assert.ok(prStart >= 0, 'Coastal repair pull requests must launch a full coast inspection.');
+  const prEnd = workflow.indexOf('  # Runs the complete cloud lab', prStart);
+  const prBlock = workflow.slice(prStart, prEnd);
+  assert.ok(prBlock.includes('branches: [main]') && prBlock.includes('paths:'), 'The coastal PR audit must be restricted to main-bound pull requests with relevant file changes.');
+  for (const file of ['index.html','scripts/coastal-reference.mjs','scripts/create_coastal_contact_sheet.py','scripts/test_coastal_geometry.cjs','scripts/test_coastal_reference_contract.cjs','scripts/test_capture_reliability_contract.cjs','.github/workflows/coastal-reference.yml']) assert.ok(prBlock.includes(file),'Missing scoped coastal PR path: '+file);
+  assert.ok(!['scripts/build_site.py','scripts/test_mobile_startup_loading.cjs','scripts/test_wildlife_runtime_contract.cjs'].some(file=>prBlock.includes(file)), 'Unrelated runtime edits must not launch the full coastal audit.');
   assert.match(workflow,/^  workflow_dispatch:/m);
   assert.match(workflow,/^  unified-inspector:/m);
   assert.doesNotMatch(workflow,/^  (texture-smoke|character-startup|custom-capture):/m,
