@@ -1601,7 +1601,7 @@ def main() -> None:
         fail("La normal geométrica de la rompiente debe actualizarse de forma periódica y acotada.")
     if "state.stepCell(cell,coverage,elapsed,BEACH_STATE_DEFAULTS)" not in index_html or "foamValue = Math.max(foamValue, leadingLace)" not in read_text("scripts/nordic/beach-state.js"):
         fail("La espuma de avance y retirada debe pertenecer al mismo estado RGBA costero.")
-    shoreline_body = index_html[index_html.find("function shorelineFoamRadius(island,angle,t=oceanTime,islandIndex=land.indexOf(island),dirX=Math.cos(angle),dirZ=Math.sin(angle))"):index_html.find("const GROUND_PHASE_A_DEFAULTS",index_html.find("function shorelineFoamRadius(island,angle,t=oceanTime,islandIndex=land.indexOf(island),dirX=Math.cos(angle),dirZ=Math.sin(angle))"))]
+    shoreline_body = index_html[index_html.find("function shorelineFoamRadius("):index_html.find("const GROUND_PHASE_A_DEFAULTS",index_html.find("function shorelineFoamRadius("))]
     if "const terrainY=renderedTerrainSurfaceAt(x,z);" not in shoreline_body or "return terrainY-coastalWaterHeight(x,z,t);" not in shoreline_body or "for(let step=0;step<5;step++)" not in shoreline_body or "const span=hi-lo,secant=" not in shoreline_body or ".42;" in shoreline_body:
         fail("El cruce agua/arena debe usar el terreno renderizado y un solver secante acotado.")
     if "terrainProfile[col*FOAM_TERRAIN_PROFILE_ROWS+profileRow]=renderedTerrainSurfaceAt(profileX,profileZ)-terrainDeformationAt(index,profileX,profileZ);" not in index_html or "return renderedTerrainSurfaceAt(x,z)-terrainDeformationAt(foam.index,x,z);" not in index_html:
@@ -1652,7 +1652,7 @@ def main() -> None:
         fail("La dinámica del suelo no recibe los pasos reales del jugador.")
     if "norseDeformableGround:true" not in index_html or "updateDeformedNormals(field,changed)" not in index_html:
         fail("El heightfield no actualiza los normales al deformarse.")
-    shoreline_start = index_html.find("function shorelineFoamRadius(island,angle,t=oceanTime,islandIndex=land.indexOf(island),dirX=Math.cos(angle),dirZ=Math.sin(angle))")
+    shoreline_start = index_html.find("function shorelineFoamRadius(")
     shoreline_end = index_html.find("const GROUND_PHASE_A_DEFAULTS", shoreline_start)
     shoreline_body = index_html[shoreline_start:shoreline_end]
     if shoreline_start < 0 or shoreline_end <= shoreline_start or "const terrainY=renderedTerrainSurfaceAt(x,z);" not in shoreline_body or "return terrainY-coastalWaterHeight(x,z,t);" not in shoreline_body or "surfaceLimitSq=(island.r*1.09)**2" in shoreline_body or ".42;" in shoreline_body:
