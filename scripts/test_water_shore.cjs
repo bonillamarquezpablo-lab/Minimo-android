@@ -111,8 +111,23 @@ assert.ok(html.includes("const crossBreakerPhase=(foamWaveX*.31-foamWaveZ)*.041+
 assert.ok(html.includes("const foamWaveCrest=smooth01(primaryBreakerCrest*.78+crossBreakerCrest*.22);"),"The breaker must blend two travelling wave directions.");
 assert.ok(html.includes("const whitewater=breakStrength*leadingCellular*.64*shallowWashContact;"),"Whitewater must retain a clear, broken white crest.");
 assert.ok(html.includes("const alpha=Math.min(.80,filmAlpha+whitewater*.76+trailingFoam*.70);"),"Foam must remain readable over the water film.");
-assert.ok(html.includes("vec3 wetColor=dryColor*vec3(.84,.82,.76)+vec3(.010,.009,.006);"),"Wet sand must darken naturally when saturated.");
-assert.ok(html.includes("roughness=mix(max(.70,sandRoughness),.31,humidity);"),"Wet sand must retain broad, soft highlights instead of plastic gloss.");
+assert.ok(html.includes("vec3 wetColor=dryColor*vec3(.76,.81,.86)+vec3(.004,.012,.020);"),"Wet sand must darken naturally when saturated.");
+
+assert.ok(html.includes("const size=isPerformanceMode?(isConstrainedMobile?512:768):1024;") &&
+  buildSite.includes("const size=isPerformanceMode?(isConstrainedMobile?512:768):(highHeadroomQualityMobile?2048:1024);"),
+  "High-quality coastal sand must use full 2K detail while performance profiles retain their smaller budgets.");
+assert.ok(html.includes("gradient.addColorStop(0,'#ddc18d')") &&
+  html.includes("Math.round(size*size/78)") &&
+  html.includes("Fine shell/quartz flecks") &&
+  html.includes("mineralGrain=noise21(worldXZ*39.0"),
+  "Sand must retain its warm mineral base, fine grains, shell flecks and multi-scale micro detail.");
+assert.ok(html.includes("ctx.globalCompositeOperation='soft-light';ctx.globalAlpha=.76;") &&
+  html.includes("sandUvC=rotateUv(warpedXZ*1.05"),
+  "The scanned CC0 albedo and fine-scale surface detail must stay visible without obvious texture tiling.");
+assert.ok(html.includes("tangentNormal.xy*=1.14;") &&
+  html.includes("mix(baseNormal,mappedNormal,mix(.75,.48,humidity))"),
+  "Sand relief must read clearly and soften naturally as the sand becomes wet.");
+assert.ok(html.includes("roughness=mix(max(.74,sandRoughness),.40,humidity);"),"Wet sand must retain broad, soft highlights instead of plastic gloss.");
 assert.match(html,/mesh\.receiveShadows=false;mesh\.castShadows=false;mesh\.hasVertexAlpha=true/,"The auxiliary wet-sand layer must not introduce hard shadow bands.");
 assert.match(html,/washMaterial\.bumpTexture=M\.water\.bumpTexture\|\|albedoNormalWater/,"The moving sheet must use animated ocean normals.");
 assert.match(html,/washMaterial\.diffuseFresnelParameters/,"The water film must have a grazing-angle Fresnel response.");

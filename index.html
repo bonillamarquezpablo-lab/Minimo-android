@@ -2548,10 +2548,10 @@ async function removeStrayDebugGeometry(targetScene){
  }
  const mat=(name,color,rough=.9)=>{let m=new B.StandardMaterial(name,scene);m.diffuseColor=B.Color3.FromHexString(color);m.specularColor=new B.Color3(.08,.08,.08);m.roughness=rough;m.specularPower=Math.round(8+Math.pow(1-rough,2)*92);return m};
  const M={
-  water:mat('Deep Nordic water','#286b78'),sand:mat('Pale shore','#c7ad7d'),grass:mat('Island grass','#667b4e'),
-  grass2:mat('Moss','#7d8956'),darkGrass:mat('Forest floor','#526846'),wood:mat('Oak wood','#62432e'),
-  woodLight:mat('Sunlit wood','#a57849'),woodDark:mat('Dark timber','#382a25'),leaf:mat('Pine green','#28533d'),
-  leaf2:mat('Leaf light','#47704b'),stone:mat('Granite','#777f7b'),stoneLight:mat('Granite light','#aeb2a5'),
+  water:mat('Deep Nordic water','#205f73'),sand:mat('Pale shore','#cfb17d'),grass:mat('Island grass','#6b854c'),
+  grass2:mat('Moss','#8b9b59'),darkGrass:mat('Forest floor','#435d40'),wood:mat('Oak wood','#62432e'),
+  woodLight:mat('Sunlit wood','#a57849'),woodDark:mat('Dark timber','#382a25'),leaf:mat('Pine green','#285b40'),
+  leaf2:mat('Leaf light','#54814c'),stone:mat('Granite','#737e80'),stoneLight:mat('Granite light','#b7b9a7'),
   tunic:mat('Wool tunic','#7a4b32'),leather:mat('Leather','#4b3027'),skin:mat('Skin','#d2a078'),
   hair:mat('Hair','#3a2923'),eyeWhite:mat('Eye ivory','#e6d6b7'),eyeDark:mat('Pupil','#201b18'),metal:mat('Iron','#87918d',.55),gold:mat('Bronze','#c08b45',.55),
   playerBanner:mat('Clan banner','#d4b16e'),friendlyWood:mat('Allied timber','#826548'),friendlyRoof:mat('Allied roof turf','#58694a'),territoryFill:mat('Claimed territory','#d1ae67'),
@@ -2679,34 +2679,46 @@ async function removeStrayDebugGeometry(targetScene){
   const tex=new B.DynamicTexture('LivingCoastalSandAlbedo',{width:size,height:size},scene,true),ctx=tex.getContext();
   let seed=42671;const random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
   const gradient=ctx.createLinearGradient(0,0,size,size);
-  gradient.addColorStop(0,'#c4aa7d');gradient.addColorStop(.48,'#b69a6b');gradient.addColorStop(1,'#a98e64');
+  gradient.addColorStop(0,'#ddc18d');gradient.addColorStop(.48,'#d0b27e');gradient.addColorStop(1,'#c2a371');
   ctx.fillStyle=gradient;ctx.fillRect(0,0,size,size);
   const repeatMark=(draw,x,y,pad=48)=>{for(const ox of [-size,0,size])for(const oy of [-size,0,size])if(x+ox>-pad&&x+ox<size+pad&&y+oy>-pad&&y+oy<size+pad)draw(x+ox,y+oy);};
   // Fine mineral grain, shell fragments and tiny darker basalt flecks at several scales.
-  for(let i=0;i<Math.round(size*size/105);i++){
-   const x=random()*size,y=random()*size,r=.25+random()*1.25,light=random()>.53;
-   const fill=light?(random()>.5?'#ead7b0':'#d8c39a'):(random()>.5?'#786b53':'#927c5a');
-   const alpha=.10+random()*.20,rx=r*(.7+random()*1.8),ry=r*(.45+random()),rotation=random()*Math.PI;
+  for(let i=0;i<Math.round(size*size/78);i++){
+   const x=random()*size,y=random()*size,r=.18+random()*1.08,light=random()>.52;
+   const fill=light?(random()>.5?'#f5e5c4':'#e6d3ab'):(random()>.5?'#655b4a':'#887451');
+   const alpha=.11+random()*.22,rx=r*(.65+random()*1.9),ry=r*(.42+random()),rotation=random()*Math.PI;
    repeatMark((px,py)=>{
     ctx.fillStyle=fill;ctx.globalAlpha=alpha;ctx.beginPath();ctx.ellipse(px,py,rx,ry,rotation,0,Math.PI*2);ctx.fill();
    },x,y,4);
   }
   // Low wind-built ripples: shallow, broken curves rather than a repeated striped pattern.
-  for(let i=0;i<Math.round(size*.78);i++){
-   const x=random()*size,y=random()*size,len=8+random()*70,amp=.6+random()*2.7;
-   const stroke=i%3===0?'#e4d0a5':'#806e4d',alpha=.055+random()*.10,width=.35+random()*.75;
+  for(let i=0;i<Math.round(size*1.04);i++){
+   const x=random()*size,y=random()*size,len=10+random()*78,amp=.45+random()*2.1,angle=(random()-.5)*.62;
+   const dx=Math.cos(angle),dy=Math.sin(angle),nx=-dy,ny=dx;
+   const stroke=i%4===0?'#f0dfb8':'#766849',alpha=.055+random()*.105,width=.35+random()*.72;
    repeatMark((px,py)=>{
     ctx.strokeStyle=stroke;ctx.globalAlpha=alpha;ctx.lineWidth=width;
-    ctx.beginPath();ctx.moveTo(px,py);ctx.bezierCurveTo(px+len*.28,py-amp,px+len*.68,py+amp,px+len,py+amp*.15);ctx.stroke();
-   },x,y,76);
+    ctx.beginPath();ctx.moveTo(px,py);ctx.bezierCurveTo(px+dx*len*.28+nx*amp,py+dy*len*.28+ny*amp,px+dx*len*.68-nx*amp*.72,py+dy*len*.68-ny*amp*.72,px+dx*len,py+dy*len);ctx.stroke();
+   },x,y,84);
   }
-  for(let i=0;i<Math.round(size*.20);i++){
+  for(let i=0;i<Math.round(size*.26);i++){
    const x=random()*size,y=random()*size,len=2+random()*8;
    const stroke=i%2?'#efe0bd':'#675a45',alpha=.12+random()*.16,width=.45+random()*.8,slope=(random()-.5)*1.8;
    repeatMark((px,py)=>{
     ctx.strokeStyle=stroke;ctx.globalAlpha=alpha;ctx.lineWidth=width;
     ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px+len,py+slope);ctx.stroke();
    },x,y,12);
+  }
+  // Fine shell/quartz flecks add natural mineral variation without turning sand into gravel.
+  for(let i=0;i<Math.round(size*size/5200);i++){
+   const x=random()*size,y=random()*size,len=1.2+random()*3.6,angle=random()*Math.PI*2;
+   const pale=random()>.42,fill=pale?'#f2e3c5':'#74684f',alpha=.12+random()*.18,chipDepth=.35+random()*.55;
+   repeatMark((px,py)=>{
+    ctx.save();ctx.translate(px,py);ctx.rotate(angle);ctx.globalAlpha=alpha;ctx.fillStyle=fill;
+    ctx.beginPath();ctx.ellipse(0,0,len,chipDepth,.08,0,Math.PI*2);ctx.fill();
+    if(pale){ctx.strokeStyle='#fff0d4';ctx.lineWidth=.28;ctx.beginPath();ctx.moveTo(-len*.55,-.25);ctx.quadraticCurveTo(0,-.8,len*.6,.08);ctx.stroke();}
+    ctx.restore();
+   },x,y,6);
   }
   ctx.globalAlpha=1;tex.update(false);tex.updateSamplingMode(B.Texture.TRILINEAR_SAMPLINGMODE);
   tex.anisotropicFilteringLevel=maxAnisotropy;tex.wrapU=B.Texture.WRAP_ADDRESSMODE;tex.wrapV=B.Texture.WRAP_ADDRESSMODE;return tex;
@@ -2719,7 +2731,7 @@ async function removeStrayDebugGeometry(targetScene){
   image.onload=()=>{
    try{
     const size=target.getSize().width,ctx=target.getContext();
-    ctx.save();ctx.globalCompositeOperation='soft-light';ctx.globalAlpha=.66;
+    ctx.save();ctx.globalCompositeOperation='soft-light';ctx.globalAlpha=.76;
     ctx.drawImage(image,0,0,size,size);ctx.restore();target.update(false);
     console.info('CC0 coastal sand albedo blended',{source:'ambientCG Ground 060',license:'CC0 1.0',width:size,height:size});
    }catch(error){console.warn('No se pudo mezclar la textura fotogramétrica; se mantiene la arena procedural.',error);}
@@ -3957,21 +3969,21 @@ void main(void){
  float warpX=texture2D(sandSampler,worldXZ*.115+vec2(.17,.31)).r-.5;
  float warpZ=texture2D(sandSampler,worldXZ*.115+vec2(.63,.79)).g-.5;
  vec2 warpedXZ=worldXZ+vec2(warpX,warpZ)*1.35;
- vec2 sandUvA=rotateUv(warpedXZ*.52,.31),sandUvB=rotateUv(warpedXZ*.37,-.57)+vec2(.43,.29),sandUvC=rotateUv(warpedXZ*.91,.83)+vec2(.19,.67);
+ vec2 sandUvA=rotateUv(warpedXZ*.56,.31),sandUvB=rotateUv(warpedXZ*.41,-.57)+vec2(.43,.29),sandUvC=rotateUv(warpedXZ*1.05,.83)+vec2(.19,.67);
  float antiRepeatA=texture2D(sandSampler,worldXZ*.091+vec2(.23,.41)).g,antiRepeatB=noise21(worldXZ*.24+vec2(4.7,9.1));
  float blendAB=smoothstep(.22,.78,mix(antiRepeatA,antiRepeatB,.38));
  vec4 sandA=texture2D(sandSampler,sandUvA),sandB=texture2D(sandSampler,sandUvB),sandC=texture2D(sandSampler,sandUvC);
  vec4 sand=mix(sandA,sandB,.24+.36*blendAB);
- sand=mix(sand,sandC,.10+.18*smoothstep(.24,.80,texture2D(sandSampler,worldXZ*.137+vec2(.71,.17)).r));
+ sand=mix(sand,sandC,.14+.20*smoothstep(.24,.80,texture2D(sandSampler,worldXZ*.137+vec2(.71,.17)).r));
  vec4 state=texture2D(beachStateSampler,vUV);
  float wet=clamp(state.r,0.0,1.0),foam=clamp(state.g,0.0,1.0),water=clamp(state.b,0.0,1.0);
  float shoreNoise=(noise21(worldXZ*.46+vec2(3.1,7.7))-.5)*.14+(noise21(worldXZ*1.7)-.5)*.035;
  float wetEdge=smoothstep(.14+shoreNoise*shorelineSmoothness,.70+shoreNoise*shorelineSmoothness,wet);
  float humidity=clamp(max(wet*.58,wetEdge*.56)*wetSandStrength,0.0,.78);
- vec3 dryColor=sand.rgb*vec3(1.12,1.06,.96);
- float broadVariation=noise21(worldXZ*.23+vec2(8.2,2.6)),mediumGrain=noise21(worldXZ*2.15+vec2(5.3,11.2)),grainVariation=noise21(worldXZ*6.3+vec2(1.7,5.4)),microGrain=noise21(worldXZ*17.5+vec2(13.1,2.8));
-  dryColor*=1.0+(broadVariation-.5)*.13*drySandStrength+(mediumGrain-.5)*.065*drySandStrength+(grainVariation-.5)*.052*drySandStrength+(microGrain-.5)*.022*drySandStrength;
- vec3 wetColor=dryColor*vec3(.84,.82,.76)+vec3(.010,.009,.006);
+ vec3 dryColor=sand.rgb*vec3(1.14,1.08,.95)+vec3(.010,.006,.001);
+ float broadVariation=noise21(worldXZ*.23+vec2(8.2,2.6)),mediumGrain=noise21(worldXZ*2.45+vec2(5.3,11.2)),grainVariation=noise21(worldXZ*7.1+vec2(1.7,5.4)),microGrain=noise21(worldXZ*22.0+vec2(13.1,2.8)),mineralGrain=noise21(worldXZ*39.0+vec2(7.4,18.3));
+  dryColor*=1.0+(broadVariation-.5)*.16*drySandStrength+(mediumGrain-.5)*.085*drySandStrength+(grainVariation-.5)*.071*drySandStrength+(microGrain-.5)*.038*drySandStrength+(mineralGrain-.5)*.026*drySandStrength;
+ vec3 wetColor=dryColor*vec3(.76,.81,.86)+vec3(.004,.012,.020);
  vec3 color=mix(dryColor,wetColor,humidity);
  // Wind ripples follow one world-space wind axis, not the island radius.
  float windWarp=noise21(rotateUv(worldXZ*.31,-.39)+vec2(2.4,7.1));
@@ -3999,17 +4011,17 @@ void main(void){
  color=mix(color,mix(vec3(.82,.91,.92),vec3(.99,1.0,.99),smoothstep(.38,.82,laceNoise)),foamMask*.70);
  vec4 roughA=texture2D(sandRoughSampler,sandUvA),roughB=texture2D(sandRoughSampler,sandUvB);
  vec4 roughC=texture2D(sandRoughSampler,sandUvC);
-  float sandRoughness=clamp(mix(mix(roughA.r,roughB.r,.34),roughC.r,.22),.16,1.0);
+  float sandRoughness=clamp(mix(mix(roughA.r,roughB.r,.34),roughC.r,.22),.24,1.0);
  vec3 normalA=texture2D(sandNormalSampler,sandUvA).xyz*2.0-1.0,normalB=texture2D(sandNormalSampler,sandUvB).xyz*2.0-1.0,normalC=texture2D(sandNormalSampler,sandUvC).xyz*2.0-1.0;
  vec3 tangentNormal=normalize(normalA*.48+normalB*.34+normalC*.18),baseNormal=normalize(vNormalW);
  vec3 referenceTangent=abs(baseNormal.x)<.88?vec3(1.0,0.0,0.0):vec3(0.0,0.0,1.0);
  vec3 tangent=normalize(referenceTangent-baseNormal*dot(referenceTangent,baseNormal)),bitangent=normalize(cross(baseNormal,tangent));
- tangentNormal.xy*=1.08;
+ tangentNormal.xy*=1.14;
  vec3 mappedNormal=normalize(tangent*tangentNormal.x+bitangent*tangentNormal.y+baseNormal*tangentNormal.z);
- vec3 n=normalize(mix(baseNormal,mappedNormal,mix(.68,.40,humidity)));
+ vec3 n=normalize(mix(baseNormal,mappedNormal,mix(.75,.48,humidity)));
  vec3 lightDir=normalize(vec3(-.36,.90,.25)),viewDir=normalize(cameraPos-vWorldPos),halfDir=normalize(lightDir+viewDir);
- float ndl=max(0.0,dot(n,lightDir)),roughness=mix(max(.70,sandRoughness),.31,humidity);
- float specular=pow(max(0.0,dot(n,halfDir)),mix(18.0,112.0,1.0-roughness))*mix(.012,.20,humidity);
+ float ndl=max(0.0,dot(n,lightDir)),roughness=mix(max(.74,sandRoughness),.40,humidity);
+ float specular=pow(max(0.0,dot(n,halfDir)),mix(18.0,88.0,1.0-roughness))*mix(.012,.15,humidity);
  float fresnel=pow(1.0-max(0.0,dot(n,viewDir)),5.0);
  color*=.76+.24*ndl;color+=vec3(.48,.62,.64)*specular+vec3(.18,.29,.31)*fresnel*humidity*.075;
  gl_FragColor=vec4(color,clamp(vColor.a,0.0,1.0));

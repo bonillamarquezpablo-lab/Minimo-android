@@ -41,8 +41,8 @@
     profile.hemisphereIntensity = 0.22 + 0.72 * state.daylight + 0.17 * state.twilight + 0.06 * state.night;
     profile.moonIntensity = 0.34 * state.night;
     profile.environmentIntensity = 0.20 + 0.44 * state.daylight + 0.10 * state.twilight + 0.08 * state.night;
-    profile.exposure = 1.035;
-    profile.contrast = 1.10;
+    profile.exposure = 1.055;
+    profile.contrast = 1.14;
     return profile;
   }
 
@@ -232,20 +232,20 @@
       this._directColor = new this.B.Color3(1, 1, 1);
       this._directSpecularColor = new this.B.Color3(1, 1, 1);
       this._coolNightColor = new this.B.Color3(0.31, 0.39, 0.55);
-      this._dayAmbientColor = new this.B.Color3(0.72, 0.82, 0.92);
+      this._dayAmbientColor = new this.B.Color3(0.76, 0.86, 0.97);
       this._nightGroundColor = new this.B.Color3(0.145, 0.165, 0.205);
-      this._dayGroundColor = new this.B.Color3(0.15, 0.19, 0.13);
-      this._horizonDayColor = new this.B.Color3(0.40, 0.59, 0.66);
-      this._horizonDuskColor = new this.B.Color3(0.40, 0.19, 0.20);
+      this._dayGroundColor = new this.B.Color3(0.17, 0.21, 0.14);
+      this._horizonDayColor = new this.B.Color3(0.35, 0.56, 0.67);
+      this._horizonDuskColor = new this.B.Color3(0.49, 0.24, 0.20);
       this._horizonNightColor = new this.B.Color3(0.020, 0.034, 0.068);
       this._stormFogColor = new this.B.Color3(0.18, 0.22, 0.27);
       this._fogColor = new this.B.Color3(0, 0, 0);
       this._clearColor = new this.B.Color4(0, 0, 0, 1);
-      this._waterDayColor = new this.B.Color3(0.70, 0.82, 0.88);
+      this._waterDayColor = new this.B.Color3(0.59, 0.78, 0.86);
       this._waterDuskColor = new this.B.Color3(0.62, 0.39, 0.31);
       this._waterNightColor = new this.B.Color3(0.18, 0.27, 0.43);
       this._waterColor = new this.B.Color3(0, 0, 0);
-      this._waterDiffuseDayColor = new this.B.Color3(0.66, 0.82, 0.87);
+      this._waterDiffuseDayColor = new this.B.Color3(0.52, 0.76, 0.84);
       this._waterDiffuseNightColor = new this.B.Color3(0.10, 0.17, 0.28);
       this._waterDiffuseColor = new this.B.Color3(0, 0, 0);
       this._windowGlowColor = new this.B.Color3(0, 0, 0);
@@ -596,9 +596,9 @@
           const mobileHigh = this.quality === 'mobile-high';
           const enabled = this.quality !== 'low';
           pipeline.bloomEnabled = enabled;
-          pipeline.bloomThreshold = this.quality === 'low' ? 0.98 : 0.94;
-          pipeline.bloomWeight = this.quality === 'high' ? 0.18 : (mobileHigh ? 0.09 : (this.quality === 'medium' ? 0.13 : 0.075));
-          pipeline.bloomKernel = this.quality === 'high' ? 56 : (mobileHigh ? 24 : (this.quality === 'medium' ? 36 : 20));
+          pipeline.bloomThreshold = this.quality === 'low' ? 0.98 : 0.90;
+          pipeline.bloomWeight = this.quality === 'high' ? 0.20 : (mobileHigh ? 0.12 : (this.quality === 'medium' ? 0.15 : 0.075));
+          pipeline.bloomKernel = this.quality === 'high' ? 64 : (mobileHigh ? 28 : (this.quality === 'medium' ? 40 : 20));
           pipeline.bloomScale = this.quality === 'high' ? 0.45 : (mobileHigh ? 0.24 : (this.quality === 'medium' ? 0.32 : 0.20));
           pipeline.imageProcessingEnabled = true;
           // Native mobile MSAA is already active; avoid a second FXAA softening pass.
@@ -622,8 +622,8 @@
         this.renderPipeline && this.renderPipeline.imageProcessing]);
       for (const imageConfig of imageConfigs) {
         if (!imageConfig) continue;
-        imageConfig.exposure = 1.035;
-        imageConfig.contrast = 1.10;
+        imageConfig.exposure = 1.055;
+        imageConfig.contrast = 1.14;
         imageConfig.toneMappingEnabled = true;
         if (Number.isFinite(acesToneMapping)) imageConfig.toneMappingType = acesToneMapping;
       }
