@@ -1164,31 +1164,32 @@
     if(!grid)return;
     let drag=null,suppress=false;
     const finish=e=>{
-      if(!drag|| (e&&drag.id!==e.pointerId))return;
+      if(!drag||(e&&drag.id!==e.pointerId))return;
       const active=drag;drag=null;
-      grid.classList.remove('is-mouse-dragging');
-      try{if(grid.hasPointerCapture(active.id))grid.releasePointerCapture(active.id);}catch(_){}
+      active.grid.classList.remove('is-mouse-dragging');
+      try{if(active.grid.hasPointerCapture(active.id))active.grid.releasePointerCapture(active.id);}catch(_){}
     };
-    grid.addEventListener('pointerdown',e=>{
-      if(!e.isPrimary||e.button!==0||e.pointerType!=='mouse')return;
+    document.addEventListener('pointerdown',e=>{
+      const target=e.target instanceof Element?e.target:null;
+      const activeGrid=target?.closest('#captureRecentGrid');
+      if(!activeGrid||!e.isPrimary||e.button!==0||e.pointerType!=='mouse')return;
       suppress=false;
-      drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:grid.scrollLeft,moved:false};
-      try{grid.setPointerCapture(e.pointerId);}catch(_){}
-    });
-    grid.addEventListener('pointermove',e=>{
+      drag={grid:activeGrid,id:e.pointerId,x:e.clientX,y:e.clientY,left:activeGrid.scrollLeft,moved:false};
+      try{activeGrid.setPointerCapture(e.pointerId);}catch(_){}
+    },true);
+    document.addEventListener('pointermove',e=>{
       if(!drag||drag.id!==e.pointerId)return;
       const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
       if(!drag.moved){
         if(Math.hypot(dx,dy)<6)return;
         drag.moved=true;suppress=true;
-        grid.classList.add('is-mouse-dragging');
+        drag.grid.classList.add('is-mouse-dragging');
       }
       e.preventDefault();
-      grid.scrollLeft=drag.left-dx;
-    });
-    grid.addEventListener('pointerup',finish);
-    grid.addEventListener('pointercancel',e=>{finish(e);suppress=false;});
-    grid.addEventListener('lostpointercapture',finish);
+      drag.grid.scrollLeft=drag.left-dx;
+    },true);
+    document.addEventListener('pointerup',finish,true);
+    document.addEventListener('pointercancel',e=>{finish(e);suppress=false;},true);
     grid.addEventListener('pointerleave',e=>{if(drag&&drag.id===e.pointerId&&e.buttons===0)finish(e);});
     grid.addEventListener('click',e=>{if(suppress){e.preventDefault();e.stopImmediatePropagation();suppress=false;}},true);
     grid.addEventListener('pointerdown',()=>{if(!drag)suppress=false;},true);
