@@ -1980,7 +1980,50 @@
   }
 
   setCompareControlsEnabled(false);
+  function renderGenerationIdentity(){
+    const host=$('captureComparisonSlot');
+    if(!host)return;
+    let panel=$('captureGenerationIdentity');
+    if(!panel){
+      panel=document.createElement('section');
+      panel.id='captureGenerationIdentity';
+      panel.setAttribute('aria-live','polite');
+      panel.style.cssText='padding:14px;margin:0 0 12px;border:1px solid #bca56a;border-radius:12px;background:#111b20;color:#f4e8c9;display:grid;gap:8px';
+      host.before(panel);
+    }
+    const entry=comparisonCatalog?.latest;
+    panel.replaceChildren();
+    const heading=document.createElement('strong');
+    heading.style.cssText='font-size:1.05rem;color:#a8e6bd';
+    heading.textContent=entry?'ÚLTIMA GENERACIÓN DEL CATÁLOGO':'IDENTIFICACIÓN DE CAPTURAS';
+    panel.append(heading);
+    if(!entry){
+      const p=document.createElement('span');
+      p.textContent='Esperando verificación del catálogo. No se puede confirmar la última tanda.';
+      panel.append(p);
+    }else{
+      const id=document.createElement('strong');
+      id.style.fontSize='1.25rem';
+      id.textContent='#'+String(entry.runId);
+      panel.append(id);
+      const date=entry.review?.createdAt;
+      const p=document.createElement('span');
+      const formatted=date?new Intl.DateTimeFormat('es-ES',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Madrid'}).format(new Date(date)):'Fecha no disponible';
+      p.textContent=formatted+' (hora peninsular) · '+(entry.pairCount||0)+' parejas / '+((entry.pairCount||0)*2)+' fotos · '+(entry.review?.baseline?.version||'—')+' → '+(entry.review?.candidate?.version||'—');
+      panel.append(p);
+      const note=document.createElement('small');
+      note.textContent='Identificador de la tanda más reciente del catálogo, no necesariamente la imagen seleccionada. Cámara sincronizada: '+(entry.matchedCameras===true?'verificada':'pendiente de verificar')+'.';
+      panel.append(note);
+    }
+    const button=document.createElement('button');
+    button.type='button';
+    button.textContent='Actualizar catálogo';
+    button.addEventListener('click',()=>window.location.reload());
+    panel.append(button);
+  }
+
   function renderCompare(manifest,forceRetry=false){
+    renderGenerationIdentity();
     const reportComparison=manifest?.results?.beforeAfter;
     const publishedData=hasPublishedComparison(publishedComparisonData)?publishedComparisonData:reportComparison;
     const publishedReady=hasPublishedComparison(publishedData)&&publishedData?.previewPersistence?.completeness==='complete';
