@@ -6,6 +6,7 @@ const app=fs.readFileSync('inspector/app.js','utf8');
 const html=fs.readFileSync('inspector/index.html','utf8');
 const publisher=fs.readFileSync('scripts/publish-inspector-status.mjs','utf8');
 const workbenchCss=fs.readFileSync('inspector/unified-workbench.css','utf8');
+const workbenchJs=fs.readFileSync('inspector/unified-workbench.js','utf8');
 const manifest=JSON.parse(fs.readFileSync('manifest.webmanifest','utf8'));
 
 assert.ok(app.includes("const CAPTURE_BRANCH='feat/arena-cinematic-06409'") && app.includes("const CAPTURE_BASELINE='main'") && app.includes("const CAPTURE_24_BASELINE='c6fc592095ffd453dfbf7830421a5d7087391fc5'"),
@@ -101,4 +102,10 @@ assert.ok(workbenchCss.includes('.latest-generation-card') &&
   'The latest-generation card must remain readable and operable on narrow mobile screens.');
 assert.ok(html.includes('&latest-generation=1'),
   'The deployed Inspector must request the new app and style assets instead of reusing stale browser cache entries.');
+assert.ok(workbenchJs.includes('const latestGenerationCard=captureSection.querySelector("#captureLatestGeneration")') &&
+          workbenchJs.includes('comparisonSideControls.prepend(latestGenerationCard)') &&
+          workbenchCss.includes('#captureComparisonSlot .capture-side-controls>.latest-generation-card'),
+  'The latest-generation identity must live in the comparison side rail, not push the 16:9 canvas below the visible DeX viewport.');
+assert.ok(html.includes('unified-workbench.js?v=31&latest-generation=1'),
+  'The deployed Inspector must load the updated side-rail layout module instead of a stale cached copy.');
 console.log('Inspector automatic latest-capture catalogue and sand-first gallery contract: PASS');
