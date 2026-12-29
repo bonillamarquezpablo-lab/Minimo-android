@@ -2339,6 +2339,39 @@
     document.querySelectorAll('[data-compare-preset]').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
     updateCompareOverlay();
   }));
+  // Fit the comparison to the installed application window, including Android/DeX maximize and restore.
+  const compareStage=$('compareStage');
+  const compareVisualColumn=compareStage?.closest('.capture-visual-column');
+  let compareFitFrame=0;
+  const fitComparisonToApplicationWindow=()=>{
+    compareFitFrame=0;
+    if(!compareStage||!compareVisualColumn)return;
+    const viewportWidth=Math.max(document.documentElement.clientWidth,window.innerWidth||0);
+    const viewportHeight=window.visualViewport?.height||window.innerHeight||document.documentElement.clientHeight;
+    const columnWidth=compareVisualColumn.clientWidth;
+    if(viewportWidth<900||columnWidth<320){
+      compareVisualColumn.style.removeProperty('--capture-stage-fit-width');
+      return;
+    }
+    const availableHeight=Math.max(200,Math.min(viewportHeight*.76,viewportHeight-180));
+    const fitWidth=Math.max(320,Math.min(columnWidth,availableHeight*(16/9),1600));
+    compareVisualColumn.style.setProperty('--capture-stage-fit-width',Math.round(fitWidth)+'px');
+  };
+  const scheduleComparisonWindowFit=()=>{
+    if(compareFitFrame)return;
+    compareFitFrame=requestAnimationFrame(fitComparisonToApplicationWindow);
+  };
+  if(compareVisualColumn&&typeof ResizeObserver==='function'){
+    const compareResizeObserver=new ResizeObserver(scheduleComparisonWindowFit);
+    compareResizeObserver.observe(compareVisualColumn);
+    const compareLab=compareVisualColumn.closest('.capture-lab');
+    if(compareLab)compareResizeObserver.observe(compareLab);
+  }
+  window.addEventListener('resize',scheduleComparisonWindowFit,{passive:true});
+  window.addEventListener('orientationchange',scheduleComparisonWindowFit,{passive:true});
+  window.visualViewport?.addEventListener('resize',scheduleComparisonWindowFit,{passive:true});
+  scheduleComparisonWindowFit();
+
   $('compareReset')?.addEventListener('click',()=>{
     comparePosition=50;
     differenceVisible=false;
@@ -2378,6 +2411,7 @@
   fullscreenButton?.addEventListener('click',toggleCompareFullscreen);
   fullscreenExit?.addEventListener('click',toggleCompareFullscreen);
   document.addEventListener('fullscreenchange',()=>{
+    scheduleComparisonWindowFit();
     const stage=$('compareStage');
     if(!stage)return;
     const active=document.fullscreenElement===stage;

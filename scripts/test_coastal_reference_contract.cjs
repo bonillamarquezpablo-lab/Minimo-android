@@ -2,6 +2,8 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const html = fs.readFileSync('index.html', 'utf8');
+assert.match(html,/getCaptureCameraReadback:\(\)=>/,
+  'The game test API must expose a read-only active-camera position and target for visual evidence.');
 const builder = fs.readFileSync('scripts/build_site.py', 'utf8');
 const captureRunner = fs.readFileSync('scripts/coastal-reference.mjs', 'utf8');
 const contactSheet = fs.readFileSync('scripts/create_coastal_contact_sheet.py', 'utf8');
@@ -106,6 +108,16 @@ assert.match(captureRunner, /const dataUrl = await withCaptureTimeout\(page\.eva
   'Atmosphere phase captures must use a bounded WebGL canvas readback.');
 assert.match(captureRunner, /api\.render\(\);\s*return api\.captureCanvas\(\);/,
   'Atmosphere captures must render and read the animated WebGL canvas directly.');
+assert.match(captureRunner,/function assertLockedCameraCapture\(capture, label\)/,
+  'Every diagnostic PNG must have an independently checked camera readback.');
+assert.match(captureRunner,/api\.getCaptureCameraReadback\(/,
+  'A/B images must read the real camera state before and after rendering.');
+assert.match(captureRunner,/cameraBeforeFrame[\s\S]*?cameraAfterFrame/,
+  'The A/B runner must inspect the camera both before and after the rendered frame.');
+assert.match(captureRunner,/assertLockedCameraCapture\(trailIsolation, 'A\/B sin senderos'\)/,
+  'The no-trail image must be rejected unless it uses the same verified ridge camera.');
+assert.match(captureRunner,/cameraReadback: diagnostic\.cameraReadback/,
+  'The Inspector manifest must preserve the camera evidence for every material isolation frame.');
 assert.match(captureRunner, /session\.send\('Page\.captureScreenshot'/,
   'A compositor PNG fallback must remain available when WebGL readback is unavailable.');
 assert.ok(!captureRunner.includes("page.locator('#renderCanvas').screenshot"),
@@ -176,7 +188,7 @@ assert.match(captureRunner, /Ensure lazily-created coast meshes exist before sna
 assert.match(captureRunner, /api\.setWaterState\(\{ time: 37, tide: 'natural' \}\);\s*const variantState = variant\.kind \? api\.setDiagnosticVariant\(variant\.kind, true\) : null;\s*\/\/ Recompute vertex waves after the source toggle/);
 assert.match(captureRunner, /const restoredVariantState = variant\.kind \? api\.setDiagnosticVariant\(variant\.kind, false\) : null;/,
   'Diagnostic variants must be restored after the isolated frame.');
-assert.match(captureRunner, /diagnosticCaptures\.length, 54/,
+assert.match(captureRunner, /diagnosticCaptures\.length, 57/,
   'Three cameras must capture the baseline and seventeen independent A/B variants.');
 assert.match(captureRunner, /no-island-heightfield/);
 assert.match(captureRunner, /auditIslandGeometry/);

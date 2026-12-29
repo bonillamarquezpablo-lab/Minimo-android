@@ -55,14 +55,53 @@ const updateSource=html.slice(updateStart,updateEnd);
 assert.match(updateSource,/livingBeachSurfaceAt\(layer\.island,layer\.index,x,z\)/);
 assert.doesNotMatch(updateSource,/renderedTerrainSurfaceAt\(x,z\)/);
 assert.match(html,/washPositions\[last3\+axis\]=washPositions\[first3\+axis\]/);
-assert.match(runner,/diagnosticCaptures\.length, 54/);
+assert.match(runner,/diagnosticCaptures\.length, 57/,'All 57 same-state A/B frames must be preserved.');
 assert.match(runner,/geometry-hotspot/);
 assert.match(runner,/hotspotCaptures\.length, 5/);
 for (const variant of ['no-island-heightfield','no-submerged-sand','no-living-beach-layer','no-shorebreaker-wash']) {
   assert.ok(runner.includes("id: '" + variant + "'"), 'Missing independent A/B isolation for ' + variant);
 }
 assert.match(runner,/auditIslandGeometry/);
+assert.match(html,/function shorelineFoamRadius\([^\n]*allowFallback=true/,
+  'A failed shoreline intersection must be distinguishable from a measured fixed-radius fallback.');
+assert.match(html,/initialShorelines\[col\]=shorelineFoamRadius\(island,angle,oceanTime,index,cs,sn,false\)/,
+  'The initial foam contour must preserve missing ray intersections until the full angular contour is sampled.');
+assert.match(html,/initialShorelines\[segments\]=initialShorelines\[0\]/,
+  'Interpolated shoreline samples must close exactly at 360 degrees.');
+assert.match(html,/initialShorelines\[col\]=startRadius\+\(endRadius-startRadius\)\*t/,
+  'Failed initial shoreline rays must interpolate between angularly adjacent valid intersections.');
+const cachedShorelineStart=html.indexOf('function cachedShorelineFoamRadius');
+const cachedShorelineEnd=html.indexOf('const GROUND_PHASE_A_DEFAULTS',cachedShorelineStart);
+const cachedShorelineSource=html.slice(cachedShorelineStart,cachedShorelineEnd);
+assert.match(cachedShorelineSource,/const recovered=shorelineFoamRadius\(island,angle,t,index,cs,sn,false\)/,
+  'Animated fallback must retry the exact shoreline intersection without injecting a fixed-radius ring.');
+assert.match(cachedShorelineSource,/return Number\.isFinite\(recovered\)\?recovered:center/,
+  'A failed animated intersection must hold its previous measured radius, not jump to the fallback ring.');
+assert.doesNotMatch(cachedShorelineSource,/return fallbackShorelineRadius\(island\)/,
+  'The animated wash may not reintroduce a discontinuous fixed-radius shoreline.');
+
 assert.match(runner,/seamAndSolverAudit/);
+assert.match(runner,/geometryAudit\.islands\.find\(island => island\.islandIndex === 0\)/,
+  'La isla que se fotografía debe tener sus cuatro mallas físicas disponibles.');
+assert.match(runner,/if \(heightfield\.available !== true\)[\s\S]*?assert\.notEqual\(island\.islandIndex, 0/,
+  'Solo se permite diferir el heightfield de islas secundarias; la isla principal nunca se omite.');
+assert.match(runner,/mesh\.heightJump\?\.samples \|\| \[\]/,
+  'Las mallas diferidas no deben romper la exportación de muestras geométricas.');
+assert.match(runner,/mesh\.triangleEdgeLength\?\.samples \|\| \[\]/);
+const deferredHeightfieldGateStart=runner.indexOf('if (heightfield.available !== true)');
+const coastalSeamLoopStart=runner.indexOf('for (const mesh of island.meshes)',deferredHeightfieldGateStart);
+assert.ok(deferredHeightfieldGateStart>=0 && coastalSeamLoopStart>deferredHeightfieldGateStart,
+  'The audit must continue from deferred secondary heightfields into the coastal seam checks.');
+assert.doesNotMatch(runner.slice(deferredHeightfieldGateStart,coastalSeamLoopStart),/continue;/,
+  'A deferred secondary heightfield must not skip the three required coastal seam checks.');
+assert.match(runner,/if \(mesh\.name === 'IslandHeightfield' && mesh\.available !== true\) continue;/,
+  'Only the unavailable secondary heightfield itself may be skipped; coastal meshes remain audited.');
+assert.match(runner,/if \(heightfield\.available === true\) \{\s*assert\.equal\(heightfield\.seam\.applicable, false/s,
+  'The Cartesian heightfield seam is checked only when that heightfield was actually measured.');
+assert.match(runner,/assertLockedCameraCapture/);
+assert.match(runner,/api\.getCaptureCameraReadback\(/,
+  'Cada captura visual debe leer la cámara real del juego antes y después del render.');
+assert.match(runner,/cameraReadback/);
 assert.match(runner,/geometry-outliers\.json/);
 assert.match(runner,/neighbor-height-jump/);
 assert.match(runner,/slope-over-45-deg/);
@@ -111,6 +150,8 @@ assert.match(html,/if\(c\.active===false\)continue/,'Inactive hidden-structure c
 
 assert.equal(html.split('worldColliders.push({').length-1, 0, 'No structure collider may bypass registerWorldCollider.');
 assert.ok(html.includes('habitableColliderBackfillCount'), 'Habitable roots missing explicit colliders must receive a spatial footprint.');
-assert.ok(html.includes('return fallbackShorelineRadius(island);'), 'A failed shoreline solver must preserve a visible coast anchor.');
+assert.ok(html.includes('initialShorelines.fill(fallbackShorelineRadius(island));'), 'Only a fully unsolved shoreline may use one deterministic coast anchor; isolated failed rays must be interpolated.');
+assert.ok(html.includes('allowFallback?fallbackShorelineRadius(island):NaN'), 'The shoreline solver must allow diagnostics to distinguish a measured intersection from a fallback.');
+assert.ok(html.includes('return Number.isFinite(recovered)?recovered:center;'), 'An animated solver failure must hold the previous measured shoreline instead of injecting a fixed-radius jump.');
 assert.ok(html.includes('foamVisibility=Math.max(Math.min(.94,foamStrength/.16),.22,foamBreakStrength*.82)'), 'Foam must remain readable during weak crest/backwash phases.');
 assert.ok(html.includes('emissiveColor=new B.Color3(.12,.15,.16)'), 'White foam must remain legible at night.');

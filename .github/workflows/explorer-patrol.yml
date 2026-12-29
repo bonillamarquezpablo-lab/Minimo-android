@@ -11,6 +11,8 @@ on:
     paths:
       - 'index.html'
       - 'scripts/build_site.py'
+      - 'scripts/coastal-reference.mjs'
+      - 'scripts/test_coastal_geometry.cjs'
       - 'scripts/explorer-patrol.mjs'
       - 'scripts/test_explorer_patrol.mjs'
       - '.github/workflows/explorer-patrol.yml'
@@ -25,13 +27,13 @@ permissions:
 
 concurrency:
   group: explorer-patrol-v2-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   patrol:
     name: Recorrido aislado por las 13 islas
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 90
     steps:
       - name: Checkout exact test candidate
         uses: actions/checkout@v4
@@ -95,6 +97,60 @@ jobs:
           cat /tmp/elsn-patrol-http.log
           exit 1
 
+      - name: Diagnose 0.6.409 coastal seam with same-camera mesh isolation
+        if: github.event_name == 'pull_request' && (github.event.pull_request.number == 486 || github.event.pull_request.number == 488)
+        run: |
+          set -euo pipefail
+          python -m pip install Pillow
+          git fetch --no-tags origin feat/arena-cinematic-06409
+          CANDIDATE_SHA="$(git rev-parse FETCH_HEAD)"
+          CANDIDATE_DIR="$RUNNER_TEMP/arena-candidate-06409"
+          git worktree add --detach "$CANDIDATE_DIR" "$CANDIDATE_SHA"
+          echo "Isolated coastal candidate commit: $(git -C "$CANDIDATE_DIR" rev-parse HEAD)"
+          # Validate the exact candidate source and its camera, atmosphere and coastal contracts before rendering.
+          (cd "$CANDIDATE_DIR" && \
+            node --check scripts/coastal-reference.mjs && \
+            node scripts/test_atmosphere_system.cjs && \
+            node scripts/test_coastal_geometry.cjs && \
+            node scripts/test_coastal_mesh_continuity.cjs)
+          ROOT_ASSET_FP="$(python scripts/asset_cache_fingerprint.py)"
+          CANDIDATE_ASSET_FP="$(cd "$CANDIDATE_DIR" && python scripts/asset_cache_fingerprint.py)"
+          if [ "$ROOT_ASSET_FP" = "$CANDIDATE_ASSET_FP" ] && [ -d "$GITHUB_WORKSPACE/.asset-cache" ]; then
+            ln -s "$GITHUB_WORKSPACE/.asset-cache" "$CANDIDATE_DIR/.asset-cache"
+            echo "Reusing identical verified asset cache: $ROOT_ASSET_FP"
+          else
+            mkdir -p "$CANDIDATE_DIR/.asset-cache"
+            echo "Candidate asset contract differs; its build uses an isolated cache."
+          fi
+          if [ -d "$GITHUB_WORKSPACE/node_modules" ]; then
+            ln -s "$GITHUB_WORKSPACE/node_modules" "$CANDIDATE_DIR/node_modules"
+          fi
+          (cd "$CANDIDATE_DIR" && python scripts/build_site.py)
+          python3 -m http.server 4176 --directory "$CANDIDATE_DIR/dist" > /tmp/elsn-candidate-seam-http.log 2>&1 &
+          CANDIDATE_SERVER_PID=$!
+          trap 'kill "$CANDIDATE_SERVER_PID" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:4176/ > /dev/null; then break; fi
+            sleep 1
+          done
+          curl --fail --silent http://127.0.0.1:4176/ > /dev/null
+          # Preserve the diagnostic exit code, but never lose completed captures when an
+          # assertion fails. A failed geometry gate must still leave reviewable evidence.
+          set +e
+          (cd "$CANDIDATE_DIR" && EXPECTED_GAME_VERSION=0.6.409 COASTAL_TEST_URL=http://127.0.0.1:4176/ timeout --signal=TERM --kill-after=20s 45m node scripts/coastal-reference.mjs)
+          DIAGNOSTIC_EXIT=$?
+          (cd "$CANDIDATE_DIR" && python scripts/create_coastal_contact_sheet.py)
+          SHEET_EXIT=$?
+          set -e
+          mkdir -p "$GITHUB_WORKSPACE/artifacts/coastal-reference-candidate"
+          if [ -d "$CANDIDATE_DIR/artifacts/coastal-reference" ]; then
+            cp -a "$CANDIDATE_DIR/artifacts/coastal-reference/." "$GITHUB_WORKSPACE/artifacts/coastal-reference-candidate/"
+          fi
+          printf '{"candidateSha":"%s","gameVersion":"0.6.409","diagnosticExit":%s,"contactSheetExit":%s,"published":false}\n' "$CANDIDATE_SHA" "$DIAGNOSTIC_EXIT" "$SHEET_EXIT" > "$GITHUB_WORKSPACE/artifacts/coastal-reference-candidate/runner-status.json"
+          echo "Preserved isolated 0.6.409 evidence from $CANDIDATE_SHA (diagnostic=$DIAGNOSTIC_EXIT, sheet=$SHEET_EXIT); no release or deployment was performed."
+          if [ "$DIAGNOSTIC_EXIT" -ne 0 ]; then exit "$DIAGNOSTIC_EXIT"; fi
+          if [ "$SHEET_EXIT" -ne 0 ]; then exit "$SHEET_EXIT"; fi
+
       - name: Run Level 1 observer patrol in ?test=1
         env:
           PATROL_TEST_URL: http://127.0.0.1:4175/
@@ -115,6 +171,15 @@ jobs:
           GITHUB_RUN_ID: ${{ github.run_id }}
           PATROL_STATUS_BRANCH: inspector-status
         run: node scripts/publish-explorer-patrol.mjs
+
+      - name: Upload 0.6.409 coastal seam isolation evidence
+        if: always() && github.event_name == 'pull_request' && (github.event.pull_request.number == 486 || github.event.pull_request.number == 488) && hashFiles('artifacts/coastal-reference-candidate/runner-status.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: coastal-seam-isolation-06409-${{ github.run_id }}
+          path: artifacts/coastal-reference-candidate/
+          if-no-files-found: warn
+          retention-days: 30
 
       - name: Upload patrol report
         if: always()

@@ -229,4 +229,19 @@ assert.ok(source.includes("if (visible > 0.001)") &&
   source.includes("material.setFloat('uTime', this.elapsedSeconds);"),
   'Hidden solar/lunar meshes must stop receiving per-tick transforms and shader writes, while visible bodies keep the original full update path.');
 
+const coastalRunner = fs.readFileSync(path.join(__dirname, 'coastal-reference.mjs'), 'utf8');
+const validatesMoonDisc =
+  coastalRunner.includes('const moonDiscVisible = !!a.moonDisc && Number(a.moonDisc.visibility) > 0.001;') ||
+  coastalRunner.includes('moonEnabled: Number(a.moonDisc?.visibility || 0) > 0.001,');
+const validatesSharedLight =
+  coastalRunner.includes('sharedDirectionalLight: !!directLight && !a.moonLight,') ||
+  coastalRunner.includes('directionalLightEnabled: !!a.sunLight.isEnabled(),');
+const validatesLunarEnergy =
+  coastalRunner.includes('directLightIntensity: Number(directLight?.intensity || 0),') ||
+  coastalRunner.includes('directLightIntensity: Number(a.sunLight.intensity || 0),');
+assert.ok(validatesMoonDisc && validatesSharedLight && validatesLunarEnergy,
+  'The coastal capture harness must validate the lunar disc and the single shared solar-lunar directional light.');
+assert.ok(!coastalRunner.includes('moonEnabled: !!a.moonLight?.isEnabled()'),
+  'The harness must not expect a separate moonLight object; the runtime reuses the sun light slot.');
+
 console.log('OK unified atmosphere: 24-hour solar arc, twilight, moon/night state, configurable 300-second clock, layered clouds, stars, optional god rays, bloom, adaptive shadows and pooled hearth lighting.');
