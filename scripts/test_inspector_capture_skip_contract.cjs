@@ -24,7 +24,7 @@ assert.ok(prBlock.includes('branches: [main]')&&prBlock.includes('paths:'),'The 
 for(const file of ['index.html','scripts/coastal-reference.mjs','scripts/create_coastal_contact_sheet.py','scripts/test_coastal_geometry.cjs','scripts/test_coastal_reference_contract.cjs','scripts/test_inspector_workflows_contract.cjs','scripts/test_inspector_capture_skip_contract.cjs','.github/workflows/coastal-reference.yml']){
   assert.ok(prBlock.includes(file),'Missing scoped coastal PR path: '+file);
 }
-assert.doesNotMatch(prBlock,/scripts\\/build_site\\.py|scripts\\/test_mobile_startup_loading\\.cjs|scripts\\/test_wildlife_runtime_contract\\.cjs/,'Unrelated runtime edits must not launch the full coastal audit.');
+assert.ok(!['scripts/build_site.py','scripts/test_mobile_startup_loading.cjs','scripts/test_wildlife_runtime_contract.cjs'].some(file=>prBlock.includes(file)),'Unrelated runtime edits must not launch the full coastal audit.');
 assert.doesNotMatch(workflow,/manual-game-test-no-inspector|Record temporary inspector bypass|pull_request\.number\s*[!=]=\s*121/);
 for(const step of ['Install Playwright and Chromium','Start candidate game server (and baseline only for Deep)','Run the single unified inspector']){
   const p=workflow.indexOf('- name: '+step);
