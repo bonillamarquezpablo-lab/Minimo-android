@@ -1980,6 +1980,29 @@
   }
 
   setCompareControlsEnabled(false);
+  function renderLatestGenerationReference(data,ready){
+    const panel=$('latestGenerationReference');
+    if(!panel)return;
+    const review=data?.captureReview||null;
+    const runId=String(data?.captureRunId||review?.runId||data?.runId||'');
+    if(!ready||!/^\\d+$/.test(runId)){
+      panel.hidden=true;
+      return;
+    }
+    const before=String(data?.builds?.before?.build||'ANTES');
+    const after=String(data?.builds?.after?.build||'DESPUÉS');
+    const pairs=Number(review?.pairCount||data?.sourceSets?.latestPairCount||data?.sourceSets?.recentPairCount||0);
+    const generatedAt=data?.captureGeneratedAt||review?.createdAt||data?.generatedAt||'';
+    $('latestGenerationLot').textContent='LOTE #'+runId;
+    $('latestGenerationDetails').textContent=[
+      generatedAt?niceDate(generatedAt):'Fecha no disponible',
+      pairs>0?pairs+' parejas ANTES/DESPUÉS':'Parejas verificadas',
+      'v'+before+' → v'+after
+    ].join(' · ');
+    $('latestGenerationState').textContent=String(review?.status||'Publicada en el historial');
+    panel.hidden=false;
+  }
+
   function renderCompare(manifest,forceRetry=false){
     const reportComparison=manifest?.results?.beforeAfter;
     const publishedData=hasPublishedComparison(publishedComparisonData)?publishedComparisonData:reportComparison;
@@ -1987,6 +2010,7 @@
     // The compact trusted history index is preferred; the full report is the
     // backward-compatible fallback. A local ZIP is only used when neither exists.
     const data=publishedReady?publishedData:(importedComparison||publishedData);
+    renderLatestGenerationReference(publishedData,publishedReady);
     const previews=data?.previews||{},zones=Array.isArray(data?.zones)?data.zones:[];
     const automaticStatus=$('compareImportStatus');
     const automaticDetails=$('compareImportDetails');
