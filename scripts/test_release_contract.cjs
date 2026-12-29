@@ -391,7 +391,7 @@ assert.ok(unifiedInspector.includes('La patrulla utilizó') || npcCoreWithIntell
 assert.ok(unifiedInspector.includes('function buildSpecialistIntelligence(report, rememberResults, historicalReports)') && unifiedInspector.includes('api.remember'),"Session diagnoses must be connected to persistent specialist memory.");
 assert.ok(unifiedInspector.includes('renderSpecialistIntelligence(intelligence)') && unifiedInspector.includes('wbSpecialistCards'),"The unified session report must show the four specialists in a plain-language panel.");
 assert.ok(npcCoreWithIntelligence.includes('automaticWorldChanges: false') && npcCoreWithIntelligence.includes('automaticCodeChanges: false'),"Local autonomy must remain read-only until a repair is explicitly approved.");
-assert.ok(unifiedInspectorHtml.includes('unified-workbench.css?v=38') && unifiedInspectorHtml.includes('unified-workbench.js?v=31'),"The specialist report must load the current uncached workbench assets.");
+assert.ok(unifiedInspectorHtml.includes('unified-workbench.css?v=39') && unifiedInspectorHtml.includes('unified-workbench.js?v=32'),"The specialist report must load the current uncached workbench assets.");
 assert.ok(unifiedInspectorCss.includes('.wb-specialist-grid') && unifiedInspectorCss.includes('.wb-specialist-location'),"Specialist findings and measured world coordinates must be readable on mobile.");
 
 new (require('node:vm').Script)(unifiedInspector,{filename:'inspector/unified-workbench.js'});
@@ -467,6 +467,6 @@ assert.ok(startupGate.includes("id:'initial-view'")&&
 assert.ok(unifiedInspectorHtml.includes('diagnostic-triage-core.js?v=1') &&
   unifiedInspectorHtml.indexOf('diagnostic-triage-core.js?v=1') < unifiedInspectorHtml.indexOf('../scripts/npc-agent-core.js') &&
   unifiedInspectorHtml.includes('npc-agents.js?v=4') &&
-  unifiedInspectorHtml.includes('unified-workbench.css?v=38') &&
-  unifiedInspectorHtml.includes('unified-workbench.js?v=31'),
+  unifiedInspectorHtml.includes('unified-workbench.css?v=39') &&
+  unifiedInspectorHtml.includes('unified-workbench.js?v=32'),
   "The Inspector must load the shared triage core before its agents and use current versioned assets.");
