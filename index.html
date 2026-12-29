@@ -3827,6 +3827,8 @@ function waterSurfaceNormalAt(x,z,t=oceanTime,step=.25,fadeRadius=WATER_DETAIL_R
    foam._norseUpdateColumn=col;
    if(col<=segments){foamWorkComplete=false;continue;}
    foam._norseUpdateColumn=0;
+   // Close foam, volumetric breaker, wet film and shoreline state before GPU uploads.
+   closeTidalFoamPolarSeam(foam);
    // Re-close the duplicated angular seam after every water/shore update.
 
   for(let row=0;row<washRows;row++){
@@ -3844,6 +3846,7 @@ function waterSurfaceNormalAt(x,z,t=oceanTime,step=.25,fadeRadius=WATER_DETAIL_R
     if(foam.waveBodyNormalRefreshCounter>=(isTouchDevice?4:2)){
      foam.waveBodyNormalRefreshCounter=0;
      B.VertexData.ComputeNormals(waveBodyPositions,waveBodyIndices,waveBodyNormals);
+     copyTidalPolarColumn(waveBodyNormals,waveBodyRows,cols,3);
      waveBodyMesh.updateVerticesData(B.VertexBuffer.NormalKind,waveBodyNormals,false,false);
     }
     foam.mesh.updateVerticesData(B.VertexBuffer.PositionKind,positions,false,false);
@@ -4141,6 +4144,41 @@ M.water.diffuseTexture.uOffset=(oceanTime*.010)%1;M.water.diffuseTexture.vOffset
   return mesh;
  }
 
+ function copyTidalPolarColumn(values,rows,cols,components=1){
+  if(!values||!Number.isInteger(rows)||!Number.isInteger(cols)||rows<1||cols<2)return;
+  const lastColumn=cols-1;
+  for(let row=0;row<rows;row++){
+   const first=(row*cols)*components,last=(row*cols+lastColumn)*components;
+   for(let component=0;component<components;component++)values[last+component]=values[first+component];
+  }
+ }
+ function closeTidalFoamPolarSeam(foam){
+  if(!foam)return;
+  const {cols,segments,rows,waveBodyRows,washRows}=foam;
+  if(!Number.isInteger(cols)||cols!==segments+1)return;
+  copyTidalPolarColumn(foam.positions,rows,cols,3);
+  copyTidalPolarColumn(foam.foamUvs,rows,cols,2);
+  copyTidalPolarColumn(foam.colors,rows,cols,4);
+  copyTidalPolarColumn(foam.foamPattern,rows,cols,1);
+  copyTidalPolarColumn(foam.foamAlphaMask,rows,cols,1);
+  copyTidalPolarColumn(foam.normals,rows,cols,3);
+  copyTidalPolarColumn(foam.waveBodyPositions,waveBodyRows,cols,3);
+  copyTidalPolarColumn(foam.waveBodyNormals,waveBodyRows,cols,3);
+  copyTidalPolarColumn(foam.waveBodyColors,waveBodyRows,cols,4);
+  copyTidalPolarColumn(foam.waveBodyUvs,waveBodyRows,cols,2);
+  copyTidalPolarColumn(foam.washPositions,washRows,cols,3);
+  copyTidalPolarColumn(foam.washNormals,washRows,cols,3);
+  copyTidalPolarColumn(foam.washUvs,washRows,cols,2);
+  copyTidalPolarColumn(foam.washColors,washRows,cols,4);
+  copyTidalPolarColumn(foam.washPattern,washRows,cols,1);
+  copyTidalPolarColumn(foam.washDiagnosticDepths,washRows,cols,1);
+  for(const values of [foam.lastShoreline,foam.retreatResidue,foam.backwashVelocity,foam.foamCenter,foam.angleCos,foam.angleSin,foam.terrainProfileCenters]){
+   if(values&&values.length===cols)values[segments]=values[0];
+  }
+  if(foam.angleValues&&foam.angleValues.length===cols)foam.angleValues[segments]=Math.PI*2;
+  const profileRows=foam.terrainProfile&&cols?Math.floor(foam.terrainProfile.length/cols):0;
+  if(profileRows>0)foam.terrainProfile.set(foam.terrainProfile.subarray(0,profileRows),segments*profileRows);
+ }
  function smooth01(t){t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);}
  function clamp01(value){return Math.max(0,Math.min(1,Number(value)||0));}
  updateOceanDepthGradient();
@@ -4889,6 +4927,7 @@ void main(void){
    // Keep failed ray intersections explicit until neighboring valid shoreline samples are known.
    initialShorelines[col]=shorelineFoamRadius(island,angle,oceanTime,index,cs,sn,false);
   }
+  angleValues[segments]=Math.PI*2;angleCos[segments]=angleCos[0];angleSin[segments]=angleSin[0];
   const finiteShorelineColumns=[];
   for(let col=0;col<segments;col++)if(Number.isFinite(initialShorelines[col]))finiteShorelineColumns.push(col);
   if(finiteShorelineColumns.length===0){
@@ -4960,7 +4999,13 @@ void main(void){
    indices[cursor++]=a;indices[cursor++]=b;indices[cursor++]=c;
    indices[cursor++]=b;indices[cursor++]=d;indices[cursor++]=c;
   }
+  copyTidalPolarColumn(positions,rows,cols,3);
+  copyTidalPolarColumn(foamUvs,rows,cols,2);
+  copyTidalPolarColumn(colors,rows,cols,4);
+  copyTidalPolarColumn(foamPattern,rows,cols,1);
+  copyTidalPolarColumn(foamAlphaMask,rows,cols,1);
   const normals=await computeTidalFoamNormals(positions,indices,generation);if(!normals)return false;
+  copyTidalPolarColumn(normals,rows,cols,3);
   const mesh=new B.Mesh('ContinuousOrganicShoreFoam_'+index,scene),data=new B.VertexData();
   data.positions=positions;data.indices=indices;data.normals=normals;data.uvs=foamUvs;data.colors=colors;data.applyToMesh(mesh,true);
   const material=new B.StandardMaterial('OrganicShoreFoamMaterial_'+index,scene);
@@ -5005,7 +5050,11 @@ void main(void){
    waveBodyIndices[waveBodyCursor++]=a;waveBodyIndices[waveBodyCursor++]=b;waveBodyIndices[waveBodyCursor++]=c;
    waveBodyIndices[waveBodyCursor++]=b;waveBodyIndices[waveBodyCursor++]=d;waveBodyIndices[waveBodyCursor++]=c;
   }
+  copyTidalPolarColumn(waveBodyPositions,waveBodyRows,cols,3);
+  copyTidalPolarColumn(waveBodyUvs,waveBodyRows,cols,2);
+  copyTidalPolarColumn(waveBodyColors,waveBodyRows,cols,4);
   const waveBodyNormals=await computeTidalFoamNormals(waveBodyPositions,waveBodyIndices,generation);if(!waveBodyNormals)return false;
+  copyTidalPolarColumn(waveBodyNormals,waveBodyRows,cols,3);
   const waveBodyMesh=new B.Mesh('VolumetricShoreBreaker_'+index,scene),waveBodyData=new B.VertexData();
   waveBodyData.positions=waveBodyPositions;waveBodyData.indices=waveBodyIndices;waveBodyData.normals=waveBodyNormals;waveBodyData.uvs=waveBodyUvs;waveBodyData.colors=waveBodyColors;waveBodyData.applyToMesh(waveBodyMesh,true);
   const waveBodyMaterial=new B.StandardMaterial('VolumetricShoreBreakerMaterial_'+index,scene);
@@ -5062,7 +5111,12 @@ void main(void){
    washPattern[last]=washPattern[first];
    if(washDiagnosticDepths)washDiagnosticDepths[last]=washDiagnosticDepths[first];
   }
+  copyTidalPolarColumn(washPositions,washRows,cols,3);
+  copyTidalPolarColumn(washUvs,washRows,cols,2);
+  copyTidalPolarColumn(washColors,washRows,cols,4);
+  copyTidalPolarColumn(washPattern,washRows,cols,1);
   const washNormals=await computeTidalFoamNormals(washPositions,washIndices,generation);if(!washNormals)return false;
+  copyTidalPolarColumn(washNormals,washRows,cols,3);
   const washMesh=new B.Mesh('ShoreBreakerWash_'+index,scene),washData=new B.VertexData();
   washData.positions=washPositions;washData.indices=washIndices;washData.normals=washNormals;washData.uvs=washUvs;washData.colors=washColors;washData.applyToMesh(washMesh,true);
   const washMaterial=new B.StandardMaterial('ShoreBreakerWaterFilmMaterial_'+index,scene);
@@ -5085,7 +5139,9 @@ void main(void){
   }
   washMesh.material=washMaterial;washMesh.isPickable=false;washMesh.receiveShadows=false;washMesh.castShadows=false;
   washMesh.hasVertexAlpha=true;washMesh.renderingGroupId=0;
-  tidalFoamMeshes.push({mesh,positions,foamUvs,colors,foamPattern,foamAlphaMask,lastShoreline,retreatResidue,backwashVelocity,foamCenter,angleValues,angleCos,angleSin,island,centerX:island.x,centerZ:island.z,index,segments,rows,cols,radialOffsets,terrainProfileCenters,terrainProfile,waveBodyMesh,waveBodyPositions,waveBodyNormals,waveBodyColors,waveBodyUvs,waveBodyIndices,waveBodyNormalRefreshCounter:0,waveBodyOffsets,waveBodyRows,waveBodyCrestProfile,waveBodyShoulderProfile,waveBodySteepFaceProfile,waveBodyEdgeProfile,waveBodyTerrainSamples,waveBodyWaterSamples,washMesh,washPositions,washUvs,washColors,washPattern,washLeadingCellular,washTrailingProfile,washFilmCoverage,washLipProfile,washFractions,washRows,washDiagnosticDepths});
+  const completedFoam={mesh,positions,foamUvs,colors,foamPattern,foamAlphaMask,normals,lastShoreline,retreatResidue,backwashVelocity,foamCenter,angleValues,angleCos,angleSin,island,centerX:island.x,centerZ:island.z,index,segments,rows,cols,radialOffsets,terrainProfileCenters,terrainProfile,waveBodyMesh,waveBodyPositions,waveBodyNormals,waveBodyColors,waveBodyUvs,waveBodyIndices,waveBodyNormalRefreshCounter:0,waveBodyOffsets,waveBodyRows,waveBodyCrestProfile,waveBodyShoulderProfile,waveBodySteepFaceProfile,waveBodyEdgeProfile,waveBodyTerrainSamples,waveBodyWaterSamples,washMesh,washPositions,washNormals,washUvs,washColors,washPattern,washLeadingCellular,washTrailingProfile,washFilmCoverage,washLipProfile,washFractions,washRows,washDiagnosticDepths};
+  closeTidalFoamPolarSeam(completedFoam);
+  tidalFoamMeshes.push(completedFoam);
  }
  let activeTidalFoamIslandIndex=-2;
  function syncActiveTidalFoamIsland(){

@@ -315,3 +315,13 @@ assert.match(html,/workComplete:!!activeFoam&&!tidalFoamWorkPending&&activeFoam\
 assert.match(captureRunner,/diagnostics\.workComplete !== true[\s\S]*?requestAnimationFrame/,
   'The coastal probe must yield frames until the sheet update is complete before evaluating submerged alpha.');
 assert.match(captureRunner, /dynamicPositionUploads/);
+assert.match(html,/function copyTidalPolarColumn\(values,rows,cols,components=1\)/,
+  'Every polar coastal mesh must have an explicit final-column seam copier.');
+assert.match(html,/angleValues\[segments\]=Math\.PI\*2;angleCos\[segments\]=angleCos\[0\];angleSin\[segments\]=angleSin\[0\]/,
+  'The duplicated 360-degree column must use the exact first-column direction.');
+assert.match(html,/function closeTidalFoamPolarSeam\(foam\)[\s\S]*?foam\.waveBodyPositions,waveBodyRows,cols,3[\s\S]*?foam\.washPositions,washRows,cols,3[\s\S]*?foam\.lastShoreline,foam\.retreatResidue,foam\.backwashVelocity,foam\.foamCenter/,
+  'Foam, breaker, wash geometry and shoreline simulation state must share one closed seam.');
+assert.match(html,/closeTidalFoamPolarSeam\(completedFoam\)/,
+  'New coastal meshes must be closed before their initial upload.');
+assert.match(html,/closeTidalFoamPolarSeam\(foam\)/,
+  'Every completed coastal update must close the seam before uploading the three meshes.');
