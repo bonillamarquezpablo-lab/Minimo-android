@@ -337,13 +337,35 @@ try{
   const selectedBeforeDrag=await mouseGallery.locator('.capture-island-card.is-selected').getAttribute('data-recent-zone');
   const galleryBox=await mouseGallery.boundingBox();
   assert.ok(galleryBox&&galleryBox.width>100,'The island carousel must have a usable pointer target.');
+  await remotePage.evaluate(()=>{
+    window.__galleryDragTrace=[];
+    for(const type of ['pointerdown','pointermove','pointerup','mousedown','mousemove','mouseup','click']){
+      window.addEventListener(type,event=>{
+        const target=event.target instanceof Element?event.target:null;
+        const grid=document.getElementById('captureRecentGrid');
+        window.__galleryDragTrace.push({
+          type,pointerType:event.pointerType||null,button:event.button??null,
+          target:target?target.tagName.toLowerCase()+(target.id?'#'+target.id:'')+'.'+String(target.className?.baseVal||target.className||'').toString().replace(/\\s+/g,'.'):'',
+          insideGrid:!!target?.closest('#captureRecentGrid'),scrollLeft:grid?.scrollLeft??null
+        });
+      },true);
+    }
+  });
   await remotePage.mouse.move(galleryBox.x+galleryBox.width*.82,galleryBox.y+galleryBox.height*.5);
   await remotePage.mouse.down();
   await remotePage.mouse.move(galleryBox.x+galleryBox.width*.38,galleryBox.y+galleryBox.height*.5,{steps:14});
   await remotePage.mouse.up();
   const galleryAfterDrag=await mouseGallery.evaluate(el=>({left:el.scrollLeft,dragging:el.classList.contains('is-mouse-dragging')}));
+  const galleryDragDiagnostics=await remotePage.evaluate(()=>{
+    const grid=document.getElementById('captureRecentGrid');
+    const box=grid?.getBoundingClientRect();
+    const x=box?box.left+box.width*.82:0,y=box?box.top+box.height*.5:0;
+    const target=box?document.elementFromPoint(x,y):null;
+    return {hitTarget:target?target.tagName.toLowerCase()+(target.id?'#'+target.id:'')+'.'+String(target.className?.baseVal||target.className||'').toString().replace(/\\s+/g,'.'):'none',
+      hitInsideGrid:!!target?.closest('#captureRecentGrid'),trace:window.__galleryDragTrace||[]};
+  });
   assert.ok(galleryAfterDrag.left>galleryGeometry.left+40,
-    'Dragging the island photo strip must scroll it continuously with the mouse: '+JSON.stringify({galleryGeometry,galleryAfterDrag}));
+    'Dragging the island photo strip must scroll it continuously with the mouse: '+JSON.stringify({galleryGeometry,galleryAfterDrag,galleryDragDiagnostics}));
   assert.equal(galleryAfterDrag.dragging,false,'The carousel must release its dragging state when the mouse is released.');
   assert.equal(await mouseGallery.locator('.capture-island-card.is-selected').getAttribute('data-recent-zone'),selectedBeforeDrag,
     'Dragging the carousel must not accidentally select a different island.');
