@@ -210,7 +210,7 @@ assert.ok(!html.includes('CAPTURAS GUARDADAS') &&
   !html.includes('Elige una isla y una hora para comparar.') &&
   !html.includes('class="section-heading capture-page-heading"'),
   "Capturas must not spend the top of the screen on a redundant title or instruction.");
-assert.ok(workbenchCss.includes('#captureViewCompare>details.capture-auto-details>summary') &&
+assert.ok(workbenchCss.includes('#captureComparisonSlot>details.capture-auto-details>summary') &&
   workbenchCss.includes('text-overflow:ellipsis!important') &&
   workbenchCss.includes('>p#compareImportDetails'),
   "The relocated audit summary must stay compact and its full details remain readable.");
