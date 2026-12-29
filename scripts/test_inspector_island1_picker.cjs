@@ -83,8 +83,11 @@ assert.ok(app.includes('function enableGalleryDrag(grid)') &&
  app.includes("grid.setPointerCapture(e.pointerId)") &&
  app.includes("grid.scrollLeft=drag.left-dx") &&
  app.includes("grid.classList.add('is-mouse-dragging')") &&
- app.includes("grid.addEventListener('pointerup',finish)"),
- 'The photo carousel must support continuous pointer-captured mouse dragging.');
+ app.includes("grid.addEventListener('pointerup',finish)") &&
+ app.includes("document.addEventListener('mousedown',e=>") &&
+ app.includes("document.addEventListener('mousemove',e=>") &&
+ app.includes("drag.mouseFallback"),
+ 'The photo carousel must support pointer capture plus delegated mouse fallback after gallery refresh.');
 assert.ok(app.includes("grid.addEventListener('click',e=>{if(suppress)") &&
  app.includes("e.stopImmediatePropagation()"),
  'A drag must not trigger an accidental island-card click.');
