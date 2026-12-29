@@ -439,6 +439,14 @@
               <label class="capture-difference-toggle" for="differenceToggle"><input class="switch" id="differenceToggle" type="checkbox"> Mapa de diferencias</label>
             </div>
           </div>
+          <section class="capture-latest-generation" id="latestGenerationReference" aria-live="polite" aria-label="Última generación publicada" hidden>
+            <div class="capture-latest-generation-copy">
+              <span class="capture-latest-generation-kicker">ÚLTIMA GENERACIÓN PUBLICADA</span>
+              <strong id="latestGenerationLot">LOTE #—</strong>
+              <span id="latestGenerationDetails">Esperando una generación verificada…</span>
+            </div>
+            <span class="capture-latest-generation-status" id="latestGenerationState">—</span>
+          </section>
           <div class="capture-zone-select capture-zone-select-inline" aria-labelledby="captureZoneTitle">
             <div class="capture-zone-copy">
               <span class="capture-step-index">CAMBIAR ZONA</span>
@@ -650,7 +658,7 @@
     <button class="guide-finish" id="guideFinish" type="button">Terminar guía</button>
   </aside>
 </div>
-<script src="app.js?v=20261228.1&drag=2&fullscreen=1&catalog=2" defer></script>
+<script src="app.js?v=20261229.1&drag=2&fullscreen=1&catalog=2" defer></script>
 <link rel="stylesheet" href="compact-advanced.css?v=2">
 <script src="compact-advanced.js?v=2" defer></script>
 <script type="module" src="phase1-live.js?v=12"></script>
