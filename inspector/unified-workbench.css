@@ -4240,3 +4240,14 @@ html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativ
 #comparativa #captureViewCompare>details.capture-auto-details #compareImportStatus{
   pointer-events:none!important;
 }
+
+
+/* Keep the audit disclosure in normal document flow; it must not float over the gallery or its hit targets. */
+#comparativa #captureViewCompare>details.capture-auto-details{
+  position:static!important;inset:auto!important;z-index:auto!important;transform:none!important;
+  pointer-events:auto!important;
+}
+#comparativa #captureViewCompare>details.capture-auto-details>summary,
+#comparativa #captureViewCompare>details.capture-auto-details>p#compareImportDetails{
+  position:static!important;inset:auto!important;transform:none!important;
+}
