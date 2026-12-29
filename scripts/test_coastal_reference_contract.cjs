@@ -176,13 +176,15 @@ assert.match(captureRunner, /Ensure lazily-created coast meshes exist before sna
 assert.match(captureRunner, /api\.setWaterState\(\{ time: 37, tide: 'natural' \}\);\s*const variantState = variant\.kind \? api\.setDiagnosticVariant\(variant\.kind, true\) : null;\s*\/\/ Recompute vertex waves after the source toggle/);
 assert.match(captureRunner, /const restoredVariantState = variant\.kind \? api\.setDiagnosticVariant\(variant\.kind, false\) : null;/,
   'Diagnostic variants must be restored after the isolated frame.');
-assert.match(captureRunner, /diagnosticCaptures\.length, 54/,
-  'Three cameras must capture the baseline and seventeen independent A/B variants.');
+assert.match(captureRunner, /diagnosticCaptures\.length, 72/,
+  'Four cameras, including the sub-metre shoreline camera, must capture the baseline and seventeen independent A/B variants.');
+assert.match(captureRunner, /shoreline-macro/);
+assert.match(captureRunner, /height: 0\.55, side: 'land', targetOffset: 3\.2/);
 assert.match(captureRunner, /no-island-heightfield/);
 assert.match(captureRunner, /auditIslandGeometry/);
 assert.match(captureRunner, /geometry-audit\.json/);
 assert.match(contactSheet, /DIAGNOSTIC_VARIANTS/);
-assert.ok(contactSheet.includes('36 CAPTURES + 54 DIAGNOSTIC A/B'),
+assert.ok(contactSheet.includes('36 CAPTURES + 72 DIAGNOSTIC A/B'),
   'The contact sheet must label all 36 baseline frames and 54 diagnostic A/B captures.');
 assert.match(contactSheet, /ridge-occlusion/, 'The contact sheet must include the direct mountain-occlusion views.');
 assert.match(contactSheet, /36 CAPTURES/, 'The contact sheet must label all 36 frames.');
