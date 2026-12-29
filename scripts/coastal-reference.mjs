@@ -1159,3 +1159,4 @@ main().catch(error => {
   console.error(error);
   process.exitCode = 1;
 });
+// Capture trigger: [island-closeup-24-captures] refresh matched Island 1 A/B evidence after shoreline continuity repair.
