@@ -1184,7 +1184,7 @@
         grid.classList.add('is-mouse-dragging');
       }
       e.preventDefault();
-      grid.scrollLeft=Math.max(0,Math.min(grid.scrollWidth-grid.clientWidth,drag.left-dx));
+      grid.scrollLeft=drag.left-dx;
     });
     grid.addEventListener('pointerup',finish);
     grid.addEventListener('pointercancel',e=>{finish(e);suppress=false;});
