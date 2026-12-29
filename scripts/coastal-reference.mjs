@@ -615,10 +615,12 @@ async function main() {
       { id: 'no-village-buildings', kind: 'village-buildings' }
     ];
     let foamCorridorResult = null;
-    for (const cameraId of ['shore-1m', 'shoreline-eye', 'lod-90m']) {
+    for (const cameraId of ['shore-1m', 'shoreline-eye', 'shoreline-macro', 'lod-90m']) {
       const cameraCase = cameraId === 'shoreline-eye'
         ? { id: 'shoreline-eye', distance: 6, height: 2.1, side: 'land', targetOffset: 24, targetY: 0.25 }
-        : CAMERAS.find(item => item.id === cameraId);
+        : cameraId === 'shoreline-macro'
+          ? { id: 'shoreline-macro', distance: 0.35, height: 0.55, side: 'land', targetOffset: 3.2, targetY: 0.10 }
+          : CAMERAS.find(item => item.id === cameraId);
       for (const variant of diagnosticVariants) {
         const diagnostic = await page.evaluate(({ cameraCase, variant, island, shoreRadius }) => {
           const api = window.__ELSN_TEST__;
@@ -729,9 +731,9 @@ async function main() {
         if (variant.id === 'baseline') manifest.sheetOpacityDiagnostics[cameraId] = diagnostic.sheetOpacity;
       }
     }
-    assert.equal(manifest.diagnosticCaptures.length, 54,
-      'The three diagnostic cameras must each contain a baseline and seventeen isolated variants');
-    console.log('[coastal-reference] 54 same-state A/B captures complete; four coastal meshes, shoreline, vertex-alpha and sheet-depth metrics recorded');
+    assert.equal(manifest.diagnosticCaptures.length, 72,
+      'The four diagnostic cameras must each contain a baseline and seventeen isolated variants');
+    console.log('[coastal-reference] 72 same-state A/B captures complete; includes a 0.55 m camera grazing the sand/water seam, with every isolated source restored after capture');
 
     // Focused same-state A/B at the measured outlier sector on Isla del Cuervo.
     const hotspotVariants = [
