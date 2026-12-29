@@ -13,7 +13,7 @@ assert.ok(html.includes('id="compareZone" class="capture-zone-native-select"')&&
   'The legacy select may remain only as a hidden compatibility control.');
 assert.ok(!html.includes('<select id="compareZone" aria-label="Zona del mundo para comparar">'),
   'Do not expose Android’s full-screen native select dialog.');
-assert.ok(/app\.js\?v=20261228\.1/.test(html)&&/unified-workbench\.css\?v=38/.test(html),
+assert.ok(/app\.js\?v=20261228\.1/.test(html)&&/unified-workbench\.css\?v=39/.test(html),
   'The mobile browser must fetch the new scripts and styles instead of cached copies.');
 
 assert.ok(html.indexOf('id="compareStage"')<html.indexOf('id="captureRecentGrid"') &&
@@ -79,10 +79,15 @@ assert.ok(css.includes('.capture-zone-menu{position:absolute')&&
 assert.ok(!/\.capture-zone-menu\s*\{[^}]*position:\s*fixed/s.test(css),
  'The picker must never become a full-screen fixed dialog.');
 assert.ok(app.includes('function enableGalleryDrag(grid)') &&
+ app.includes("grid.addEventListener('pointerdown',e=>") &&
  app.includes("grid.setPointerCapture(e.pointerId)") &&
  app.includes("grid.scrollLeft=drag.left-dx") &&
- app.includes("grid.classList.add('is-mouse-dragging')"),
- 'The photo carousel must support continuous pointer-captured mouse dragging.');
+ app.includes("grid.classList.add('is-mouse-dragging')") &&
+ app.includes("grid.addEventListener('pointerup',finish)") &&
+ app.includes("document.addEventListener('mousedown',e=>") &&
+ app.includes("document.addEventListener('mousemove',e=>") &&
+ app.includes("drag.mouseFallback"),
+ 'The photo carousel must support pointer capture plus delegated mouse fallback after gallery refresh.');
 assert.ok(app.includes("grid.addEventListener('click',e=>{if(suppress)") &&
  app.includes("e.stopImmediatePropagation()"),
  'A drag must not trigger an accidental island-card click.');

@@ -1189,6 +1189,31 @@
     grid.addEventListener('click',e=>{if(suppress){e.preventDefault();e.stopImmediatePropagation();suppress=false;}},true);
     grid.addEventListener('pointerdown',()=>{suppress=false;},true);
     grid.addEventListener('dragstart',e=>e.preventDefault());
+
+    // Delegated mouse fallback also survives gallery contents being rebuilt after data refresh.
+    document.addEventListener('mousedown',e=>{
+      const target=e.target instanceof Element?e.target:null;
+      const activeGrid=target?.closest('#captureRecentGrid');
+      if(!activeGrid||e.button!==0||drag)return;
+      suppress=false;
+      drag={id:null,x:e.clientX,y:e.clientY,left:activeGrid.scrollLeft,moved:false,grid:activeGrid,mouseFallback:true};
+    },true);
+    document.addEventListener('mousemove',e=>{
+      if(!drag||!drag.mouseFallback)return;
+      const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+      if(!drag.moved){
+        if(Math.hypot(dx,dy)<6)return;
+        drag.moved=true;suppress=true;
+        drag.grid.classList.add('is-mouse-dragging');
+      }
+      e.preventDefault();
+      drag.grid.scrollLeft=drag.left-dx;
+    },true);
+    document.addEventListener('mouseup',()=>{
+      if(!drag||!drag.mouseFallback)return;
+      const active=drag;drag=null;
+      active.grid.classList.remove('is-mouse-dragging');
+    },true);
   }
   enableGalleryDrag($('captureRecentGrid'));
   function renderIslandGallery(data){
@@ -1980,7 +2005,54 @@
   }
 
   setCompareControlsEnabled(false);
+  function renderGenerationIdentity(){
+    const host=$('captureComparisonSlot');
+    if(!host)return;
+    let panel=$('captureGenerationIdentity');
+    if(!panel){
+      panel=document.createElement('section');
+      panel.id='captureGenerationIdentity';
+      panel.setAttribute('aria-live','polite');
+      host.before(panel);
+    }
+    panel.hidden=false;
+    panel.style.cssText='display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;padding:7px 10px;margin:0 0 7px;border:1px solid #bca56a;border-radius:12px;background:#111b20;color:#f4e8c9;font-size:.76rem;line-height:1.25;min-width:0';
+    const entry=comparisonCatalog?.latest;
+    panel.replaceChildren();
+    const heading=document.createElement('strong');
+    heading.style.cssText='font-size:.72rem;color:#a8e6bd;white-space:nowrap'
+    heading.textContent=entry?'ÚLTIMA GENERACIÓN DEL CATÁLOGO':'IDENTIFICACIÓN DE CAPTURAS';
+    panel.append(heading);
+    if(!entry){
+      const p=document.createElement('span');
+      p.textContent='Esperando verificación del catálogo. No se puede confirmar la última tanda.';
+      panel.append(p);
+    }else{
+      const id=document.createElement('strong');
+      id.style.cssText='font-size:1rem;line-height:1;white-space:nowrap'
+      id.textContent='#'+String(entry.runId);
+      panel.append(id);
+      const date=entry.review?.createdAt;
+      const p=document.createElement('span');
+      const formatted=date?new Intl.DateTimeFormat('es-ES',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Madrid'}).format(new Date(date)):'Fecha no disponible';
+      p.style.cssText='margin:0;overflow-wrap:anywhere';
+      p.textContent=formatted+' · '+(entry.pairCount||0)+' parejas / '+((entry.pairCount||0)*2)+' fotos · '+(entry.review?.baseline?.version||'—')+' → '+(entry.review?.candidate?.version||'—');
+      panel.append(p);
+      const note=document.createElement('small');
+      note.textContent='Cámara: '+(entry.matchedCameras===true?'verificada':'pendiente de verificar');
+      note.style.cssText='font-size:.68rem;color:#c6b98f'
+      panel.append(note);
+    }
+    const button=document.createElement('button');
+    button.type='button';
+    button.textContent='Actualizar';
+    button.style.cssText='min-height:28px;padding:3px 8px;font-size:.72rem;line-height:1.1';
+    button.addEventListener('click',()=>window.location.reload());
+    panel.append(button);
+  }
+
   function renderCompare(manifest,forceRetry=false){
+    renderGenerationIdentity();
     const reportComparison=manifest?.results?.beforeAfter;
     const publishedData=hasPublishedComparison(publishedComparisonData)?publishedComparisonData:reportComparison;
     const publishedReady=hasPublishedComparison(publishedData)&&publishedData?.previewPersistence?.completeness==='complete';

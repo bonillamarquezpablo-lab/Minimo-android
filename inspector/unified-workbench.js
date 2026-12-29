@@ -456,6 +456,13 @@
       move(captureSection.querySelector("#liveCapturePreview"),captureTarget("captureAllLiveSlot"));
       move(captureSection.querySelector(".capture-request-details"),captureTarget("captureQuickCaptureSlot"));
       move(captureSection.querySelector(".capture-lab"),captureTarget("captureComparisonSlot"));
+      // Keep all comparison UI in the same scrolling content flow. The audit
+      // disclosure must follow the gallery, never sit over its pointer area.
+      const comparisonSlot=captureTarget("captureComparisonSlot");
+      const generationIdentity=captureSection.querySelector("#captureGenerationIdentity");
+      const captureAudit=captureSection.querySelector("#captureAutoDetails");
+      if(generationIdentity&&comparisonSlot)comparisonSlot.prepend(generationIdentity);
+      if(captureAudit&&comparisonSlot)comparisonSlot.append(captureAudit);
         const evidenceGrid=document.getElementById("evidenceGrid");
       const evidenceHeading=evidenceGrid?.previousElementSibling;
       const evidenceFeed=node("section","capture-evidence-feed");

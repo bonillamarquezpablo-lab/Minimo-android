@@ -35,6 +35,7 @@ jobs:
   picker-contract:
     name: Validate Island 1 comparison picker
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - name: Checkout exact change
         uses: actions/checkout@v4
@@ -48,9 +49,9 @@ jobs:
           python-version: '3.12'
       - name: Install mobile browser test dependencies
         run: |
-          npm install --no-save --no-package-lock playwright
-          python -m pip install --disable-pip-version-check pillow
-          npx playwright install --with-deps chromium
+          npm install --no-save --no-package-lock --no-audit --no-fund playwright
+          python -m pip install --disable-pip-version-check --no-input pillow
+          npx playwright install chromium
       - name: Check Inspector JavaScript syntax
         run: node --check inspector/app.js
       - name: Test searchable mobile comparison picker
