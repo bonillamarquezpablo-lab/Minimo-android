@@ -1192,6 +1192,7 @@
     grid.addEventListener('click',e=>{
       if(suppress){e.preventDefault();e.stopImmediatePropagation();suppress=false;}
     },true);
+    grid.addEventListener('pointerleave',e=>{if(drag&&e.buttons===0)finish();});
     grid.addEventListener('dragstart',e=>e.preventDefault());
   }
   enableGalleryDrag($('captureRecentGrid'));
