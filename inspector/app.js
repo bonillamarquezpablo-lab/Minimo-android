@@ -1190,9 +1190,7 @@
     grid.addEventListener('pointercancel',e=>{finish(e);suppress=false;});
     grid.addEventListener('lostpointercapture',finish);
     grid.addEventListener('pointerleave',e=>{if(drag&&drag.id===e.pointerId&&e.buttons===0)finish(e);});
-    grid.addEventListener('click',e=>{
-      if(suppress){e.preventDefault();e.stopImmediatePropagation();suppress=false;}
-    },true);
+    grid.addEventListener('click',e=>{if(suppress){e.preventDefault();e.stopImmediatePropagation();suppress=false;}},true);
     grid.addEventListener('pointerdown',()=>{if(!drag)suppress=false;},true);
     grid.addEventListener('dragstart',e=>e.preventDefault());
   }
