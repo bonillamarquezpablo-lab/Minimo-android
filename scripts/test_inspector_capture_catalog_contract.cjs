@@ -5,6 +5,7 @@ const assert=require('node:assert/strict');
 const app=fs.readFileSync('inspector/app.js','utf8');
 const html=fs.readFileSync('inspector/index.html','utf8');
 const publisher=fs.readFileSync('scripts/publish-inspector-status.mjs','utf8');
+const workbenchCss=fs.readFileSync('inspector/unified-workbench.css','utf8');
 const manifest=JSON.parse(fs.readFileSync('manifest.webmanifest','utf8'));
 
 assert.ok(app.includes("const CAPTURE_BRANCH='feat/arena-cinematic-06409'") && app.includes("const CAPTURE_BASELINE='main'") && app.includes("const CAPTURE_24_BASELINE='c6fc592095ffd453dfbf7830421a5d7087391fc5'"),
@@ -74,4 +75,30 @@ assert.ok(app.includes("historyComparisonData")&&app.includes("catalog?.history"
 assert.ok(publisher.includes("historyByRun")&&publisher.includes("Array.isArray(existingCatalog?.history)")&&
           publisher.includes("historyCount:history.length"),
   'Publishing a new batch must append the previous latest/recent batches to a cumulative, deduplicated history list.');
+assert.ok(html.includes('id="captureLatestGeneration"') &&
+          html.includes('id="latestGenerationId"') &&
+          html.includes('id="latestGenerationDate"') &&
+          html.includes('id="latestGenerationOpen"') &&
+          html.includes('id="latestGenerationRefresh"'),
+  'The comparison screen must expose a dedicated latest-generation identity card, date, direct-open action and refresh action.');
+assert.ok(app.includes('function renderLatestGenerationCard()') &&
+          app.includes("timeZone:'Europe/Madrid'") &&
+          app.includes("countVerifiedComparisonPairs(data)===expectedPairs") &&
+          app.includes("data.previewPersistence?.completeness==='complete'"),
+  'The latest-generation label must use Madrid local time and only claim validation after full image persistence and exact pair-count checks.');
+assert.ok(app.includes('async function refreshLatestGeneration()') &&
+          app.includes('function openLatestGeneration()') &&
+          app.includes("activeCompareZone=(latestIsSeparate?'latest:':'recent:')+String(target.id)") &&
+          app.includes("window.__ELSN_CAPTURE_NAV__?.('comparativas')"),
+  'The user must be able to refresh the public catalogue and jump straight into the exact newest validated batch.');
+assert.ok(app.includes('entry?.matchedCameras===false') &&
+          app.includes('La referencia de cámara común') &&
+          app.includes("review?.status"),
+  'The generation card must distinguish publication/review status and disclose when a shared camera reference is not validated.');
+assert.ok(workbenchCss.includes('.latest-generation-card') &&
+          workbenchCss.includes('.latest-generation-facts') &&
+          workbenchCss.includes('@media(max-width:680px)'),
+  'The latest-generation card must remain readable and operable on narrow mobile screens.');
+assert.ok(html.includes('&latest-generation=1'),
+  'The deployed Inspector must request the new app and style assets instead of reusing stale browser cache entries.');
 console.log('Inspector automatic latest-capture catalogue and sand-first gallery contract: PASS');
