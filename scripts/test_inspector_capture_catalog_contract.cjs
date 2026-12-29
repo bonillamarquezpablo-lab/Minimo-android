@@ -74,4 +74,13 @@ assert.ok(app.includes("historyComparisonData")&&app.includes("catalog?.history"
 assert.ok(publisher.includes("historyByRun")&&publisher.includes("Array.isArray(existingCatalog?.history)")&&
           publisher.includes("historyCount:history.length"),
   'Publishing a new batch must append the previous latest/recent batches to a cumulative, deduplicated history list.');
+assert.ok(html.includes('id="latestGenerationReference"') &&
+          html.includes('id="latestGenerationLot"') &&
+          html.includes('app.js?v=20261229.1'),
+  'The comparison view must show a visible newest-generation reference and refresh the browser cache key.');
+assert.ok(app.includes('function renderLatestGenerationReference(data,ready)') &&
+          app.includes("latestGenerationLot').textContent='LOTE #'+runId") &&
+          app.includes('latestGenerationDetails') &&
+          app.includes('latestGenerationState'),
+  'The newest published capture generation must expose its exact lot ID, timestamp, pair count, versions and review status.');
 console.log('Inspector automatic latest-capture catalogue and sand-first gallery contract: PASS');
