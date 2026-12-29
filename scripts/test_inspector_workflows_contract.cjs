@@ -19,7 +19,15 @@ assert.ok(scopedPush.includes('branches: [main]')&&scopedPush.includes('paths:')
 for(const file of ['scripts/fauna-visual-capture.mjs','scripts/create_fauna_contact_sheet.py','scripts/run-unified-inspector.mjs','scripts/test_fauna_visual_capture_contract.cjs','scripts/test_capture_reliability_contract.cjs','scripts/test_inspector_capture_skip_contract.cjs','scripts/test_inspector_workflows_contract.cjs','.github/workflows/coastal-reference.yml']){
   assert.ok(scopedPush.includes(file),'Missing scoped fauna path: '+file);
 }
-assert.ok(!/^  pull_request:/m.test(mainTriggers),'Pull requests must not launch the full Inspector.');
+const pullStart=mainTriggers.indexOf('  pull_request:');
+assert.ok(pullStart>=0,'Coastal repair pull requests must launch a focused full inspection.');
+const pullEnd=mainTriggers.indexOf('  # Runs the complete cloud lab',pullStart);
+const scopedPull=mainTriggers.slice(pullStart,pullEnd);
+assert.ok(scopedPull.includes('branches: [main]')&&scopedPull.includes('paths:'),'The coastal PR audit must be restricted to main-bound pull requests with relevant file changes.');
+for(const file of ['index.html','scripts/coastal-reference.mjs','scripts/create_coastal_contact_sheet.py','scripts/test_coastal_geometry.cjs','scripts/test_coastal_reference_contract.cjs','.github/workflows/coastal-reference.yml','scripts/test_inspector_workflows_contract.cjs']){
+  assert.ok(scopedPull.includes(file),'Missing scoped coastal PR path: '+file);
+}
+assert.doesNotMatch(scopedPull,/scripts\/build_site\.py|scripts\/test_mobile_startup_loading\.cjs|scripts\/test_wildlife_runtime_contract\.cjs/,'Unrelated runtime edits must not launch the full coastal audit.');
 assert.doesNotMatch(scopedPush,/scripts\/build_site\.py|scripts\/test_mobile_startup_loading\.cjs|scripts\/test_wildlife_runtime_contract\.cjs/,'General build and runtime changes must not launch the full cloud lab.');
 const hrafnTriggers=hrafn.slice(hrafn.indexOf('on:\n'),hrafn.indexOf('\npermissions:'));
 assert.ok(hrafnTriggers.includes('workflow_dispatch:')&&!/^  pull_request:/m.test(hrafnTriggers),'Hrafn measurements must also be manual-only.');
@@ -33,7 +41,7 @@ assert.ok(workflow.includes("github.event_name == 'workflow_dispatch' && inputs.
 assert.ok(workflow.includes("github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0'"),'The scheduled Sunday Deep audit must resolve an A/B baseline.');
 assert.match(mainTriggers,/schedule:/,'The Inspector must run on its unattended schedule.');
 assert.match(workflow,/timezone: 'Europe\/Madrid'/,'Nightly runs must follow the Madrid time zone.');
-assert.ok(workflow.includes("INSPECTOR_LEVEL: ${{ inputs.inspection_level || ((github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') && 'deep') || (github.event_name == 'schedule' && 'complete') || (github.event_name == 'push' && 'complete') || 'quick' }}"),'Manual runs default to Quick, nightly and scoped Inspector/capture pushes to Complete and Sunday runs to Deep.');
+assert.ok(workflow.includes("INSPECTOR_LEVEL: ${{ inputs.inspection_level || (github.event_name == 'pull_request' && 'complete') || ((github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') && 'deep') || (github.event_name == 'schedule' && 'complete') || (github.event_name == 'push' && 'complete') || 'quick' }}"),'Manual runs default to Quick, coastal repair PRs and scoped Inspector/capture pushes to Complete, and Sunday runs to Deep.');
 assert.match(workflow,/git fetch --no-tags origin "\$BASE_REF"/);
 assert.match(workflow,/git rev-parse "\$GITHUB_SHA\^"/);
 assert.match(workflow,/for attempt in \$\(seq 1 32\); do/);
