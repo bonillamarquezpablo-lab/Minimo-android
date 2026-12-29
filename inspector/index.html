@@ -10,7 +10,7 @@
 <link rel="manifest" href="../manifest.webmanifest">
 <title>Inspector Center · EL SIN NOMBRE</title>
 <link rel="stylesheet" href="style.css?v=phase1-live-9">
-<link rel="stylesheet" href="unified-workbench.css?v=38&drag=2&touch=2&header=clean-v2&quiet=v4&windowfit=2">
+<link rel="stylesheet" href="unified-workbench.css?v=38&drag=2&touch=2&header=clean-v2&quiet=v4&windowfit=2&latest-generation=1">
 </head>
 <body>
 <div class="app-shell">
@@ -326,6 +326,28 @@
           <div id="captureQuickCaptureSlot"></div>
         </section>
         <section class="capture-workbench-view" id="captureViewCompare" role="tabpanel" aria-labelledby="captureTabCompare" data-capture-panel="comparativas">
+          <article class="latest-generation-card" id="captureLatestGeneration" aria-labelledby="latestGenerationHeading" aria-live="polite">
+            <div class="latest-generation-head">
+              <div>
+                <span class="latest-generation-kicker" id="latestGenerationKicker">CONSULTANDO ÚLTIMA GENERACIÓN</span>
+                <h3 id="latestGenerationHeading">Identificación de la última tanda</h3>
+                <p class="latest-generation-id" id="latestGenerationId">—</p>
+                <span class="latest-generation-review" id="latestGenerationReview">Esperando el catálogo de capturas…</span>
+              </div>
+              <span class="latest-generation-status is-pending" id="latestGenerationStatus" role="status">CONSULTANDO CATÁLOGO</span>
+            </div>
+            <div class="latest-generation-facts">
+              <div><span>Generación</span><strong id="latestGenerationDate">Consultando fecha…</strong></div>
+              <div><span>Contenido</span><strong id="latestGenerationPairs">— parejas</strong><small id="latestGenerationImages">— imágenes</small></div>
+              <div><span>Zona</span><strong id="latestGenerationIsland">—</strong></div>
+              <div><span>Versiones</span><strong id="latestGenerationVersions">— → —</strong></div>
+            </div>
+            <div class="latest-generation-actions">
+              <button type="button" class="latest-generation-primary" id="latestGenerationOpen" disabled>Generación aún no disponible</button>
+              <button type="button" class="latest-generation-secondary" id="latestGenerationRefresh">Actualizar última tanda</button>
+            </div>
+            <p class="latest-generation-note" id="latestGenerationNote">La última generación se identificará a partir del catálogo publicado, no por la posición de una tarjeta en la galería.</p>
+          </article>
           <div id="captureComparisonSlot"></div>
           <details class="capture-import-status capture-auto-status capture-auto-details" id="captureAutoDetails">
             <summary>
@@ -650,7 +672,7 @@
     <button class="guide-finish" id="guideFinish" type="button">Terminar guía</button>
   </aside>
 </div>
-<script src="app.js?v=20261228.1&drag=2&fullscreen=1&catalog=2" defer></script>
+<script src="app.js?v=20261228.1&drag=2&fullscreen=1&catalog=2&latest-generation=1" defer></script>
 <link rel="stylesheet" href="compact-advanced.css?v=2">
 <script src="compact-advanced.js?v=2" defer></script>
 <script type="module" src="phase1-live.js?v=12"></script>
