@@ -1189,6 +1189,31 @@
     grid.addEventListener('click',e=>{if(suppress){e.preventDefault();e.stopImmediatePropagation();suppress=false;}},true);
     grid.addEventListener('pointerdown',()=>{suppress=false;},true);
     grid.addEventListener('dragstart',e=>e.preventDefault());
+
+    // Delegated mouse fallback also survives gallery contents being rebuilt after data refresh.
+    document.addEventListener('mousedown',e=>{
+      const target=e.target instanceof Element?e.target:null;
+      const activeGrid=target?.closest('#captureRecentGrid');
+      if(!activeGrid||e.button!==0||drag)return;
+      suppress=false;
+      drag={id:null,x:e.clientX,y:e.clientY,left:activeGrid.scrollLeft,moved:false,grid:activeGrid,mouseFallback:true};
+    },true);
+    document.addEventListener('mousemove',e=>{
+      if(!drag||!drag.mouseFallback)return;
+      const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+      if(!drag.moved){
+        if(Math.hypot(dx,dy)<6)return;
+        drag.moved=true;suppress=true;
+        drag.grid.classList.add('is-mouse-dragging');
+      }
+      e.preventDefault();
+      drag.grid.scrollLeft=drag.left-dx;
+    },true);
+    document.addEventListener('mouseup',()=>{
+      if(!drag||!drag.mouseFallback)return;
+      const active=drag;drag=null;
+      active.grid.classList.remove('is-mouse-dragging');
+    },true);
   }
   enableGalleryDrag($('captureRecentGrid'));
   function renderIslandGallery(data){
