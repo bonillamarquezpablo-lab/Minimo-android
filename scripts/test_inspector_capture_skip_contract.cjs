@@ -7,7 +7,7 @@ assert.match(runner,/INSPECTOR_SKIP_VISUAL_CAPTURES===['"]1['"]/);
 assert.match(runner,/function phaseSkipReason\(name\)/);
 assert.match(runner,/SKIP_VISUAL_CAPTURES&&phaseLevel\(name\)>1/);
 assert.match(runner,/INSPECTOR_LEVEL==='deep'&&!SKIP_VISUAL_CAPTURES/);
-assert.ok(workflow.includes("fetch-depth: ${{ (github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') || (github.event_name == 'workflow_dispatch' && (inputs.inspection_level == 'deep' || inputs.capture_island_coast_closeup_24)) ? 0 : 1 }}"),'Full Git history is required only for Sunday Deep or explicit before/after runs; Complete PR audits should use a shallow checkout.');
+assert.ok(workflow.includes("fetch-depth: ${{ (github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0' || github.event_name == 'workflow_dispatch' && (inputs.inspection_level == 'deep' || inputs.capture_island_coast_closeup_24)) && '0' || '1' }}"),'Full Git history is required only for Sunday Deep or explicit before/after runs; Complete PR audits should use a shallow checkout.');
 const triggers=workflow.slice(workflow.indexOf('on:\n'),workflow.indexOf('\npermissions:'));
 assert.ok(triggers.includes('workflow_dispatch:'),'The full Inspector must have a manual trigger.');
 const pushStart=triggers.indexOf('  push:')+'  push:'.length;
