@@ -79,10 +79,12 @@ assert.ok(css.includes('.capture-zone-menu{position:absolute')&&
 assert.ok(!/\.capture-zone-menu\s*\{[^}]*position:\s*fixed/s.test(css),
  'The picker must never become a full-screen fixed dialog.');
 assert.ok(app.includes('function enableGalleryDrag(grid)') &&
- app.includes("grid.setPointerCapture(e.pointerId)") &&
- app.includes("grid.scrollLeft=drag.left-dx") &&
- app.includes("grid.classList.add('is-mouse-dragging')"),
- 'The photo carousel must support continuous pointer-captured mouse dragging.');
+ app.includes("activeGrid.setPointerCapture(e.pointerId)") &&
+ app.includes("drag.grid.scrollLeft=drag.left-dx") &&
+ app.includes("drag.grid.classList.add('is-mouse-dragging')") &&
+ app.includes("document.addEventListener('pointermove',e=>") &&
+ app.includes("document.addEventListener('pointerup',finish,true)"),
+ 'The photo carousel must support continuous document-tracked, pointer-captured mouse dragging.');
 assert.ok(app.includes("grid.addEventListener('click',e=>{if(suppress)") &&
  app.includes("e.stopImmediatePropagation()"),
  'A drag must not trigger an accidental island-card click.');
