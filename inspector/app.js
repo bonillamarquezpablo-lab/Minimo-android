@@ -1980,6 +1980,103 @@
   }
 
   setCompareControlsEnabled(false);
+  function renderLatestGenerationCard(){
+    const card=$('captureLatestGeneration');
+    if(!card)return;
+    const entry=comparisonCatalog?.latest||comparisonCatalog?.recent||null;
+    const isOfficialLatest=!!comparisonCatalog?.latest;
+    const id=String(entry?.runId||'');
+    const review=entry?.review||latestComparisonData?.review||recentComparisonData?.review||null;
+    const data=isOfficialLatest?latestComparisonData:recentComparisonData;
+    const expectedPairs=Number(entry?.pairCount||review?.pairCount||0);
+    const verified=!!(isOfficialLatest&&data&&String(data.runId)===id&&
+      data.previewPersistence?.completeness==='complete'&&
+      countVerifiedComparisonPairs(data)===expectedPairs&&expectedPairs>0);
+    const safeDate=review?.createdAt||data?.generatedAt||entry?.generatedAt||'';
+    const date=Date.parse(safeDate);
+    const madridDate=Number.isFinite(date)
+      ?new Intl.DateTimeFormat('es-ES',{dateStyle:'long',timeStyle:'short',timeZone:'Europe/Madrid'}).format(new Date(date))+' · hora peninsular'
+      :'Fecha de generación no disponible';
+    const before=String(review?.baseline?.version||data?.builds?.before?.build||'—');
+    const after=String(review?.candidate?.version||data?.builds?.after?.build||'—');
+    const islands=entry?.selectedIslands||data?.capturePlan?.selectedIslands||[];
+    const islandLabel=islands.length?islands.map(value=>'Isla '+String(value).padStart(2,'0')).join(', '):
+      (review?.island?'Isla '+String(review.island).padStart(2,'0'):'Isla no especificada');
+    const label=isOfficialLatest?'ÚLTIMA GENERACIÓN · PUBLICADA':'ÚLTIMA TANDA DISPONIBLE · REFERENCIA RECIENTE';
+    const status=verified
+      ?'PUBLICADA · '+number(expectedPairs,0)+' PAREJAS COMPROBADAS'
+      :isOfficialLatest?'REFERENCIA DETECTADA · VALIDACIÓN PENDIENTE':'NO HAY UNA ÚLTIMA GENERACIÓN VALIDADA';
+    const statusNode=$('latestGenerationStatus');
+    if(statusNode){
+      statusNode.textContent=status;
+      statusNode.classList.toggle('is-validated',verified);
+      statusNode.classList.toggle('is-pending',!verified);
+    }
+    const set=(id,value)=>{const node=$(id);if(node)node.textContent=value;};
+    set('latestGenerationKicker',label);
+    set('latestGenerationId',id?'#'+id:'—');
+    set('latestGenerationReview',review?.label||review?.id||'Sin identificador de revisión');
+    set('latestGenerationDate',madridDate);
+    set('latestGenerationPairs',expectedPairs?number(expectedPairs,0)+' parejas':'— parejas');
+    set('latestGenerationImages',expectedPairs?number(expectedPairs*2,0)+' imágenes ANTES/DESPUÉS':'— imágenes');
+    set('latestGenerationIsland',islandLabel);
+    set('latestGenerationVersions',before+' → '+after);
+    const note=$('latestGenerationNote');
+    if(note){
+      const notes=[];
+      if(!verified)notes.push(isOfficialLatest
+        ?'El catálogo conoce esta referencia, pero la página todavía no ha validado todas sus imágenes y parejas.'
+        :'El catálogo no ofrece una referencia «latest» validada en este momento.');
+      if(review?.status)notes.push('Revisión visual: '+review.status+'.');
+      if(entry?.matchedCameras===false)notes.push('La referencia de cámara común frente al archivo anterior no figura como validada; no se marca como comparación sincronizada.');
+      note.textContent=notes.join(' ');
+    }
+    const open=$('latestGenerationOpen');
+    if(open){
+      open.disabled=!verified;
+      open.textContent=verified?'Abrir esta generación':'Generación aún no disponible';
+    }
+    card.dataset.runId=id;
+    card.dataset.validated=String(verified);
+  }
+  async function refreshLatestGeneration(){
+    const button=$('latestGenerationRefresh');
+    const note=$('latestGenerationNote');
+    if(button){button.disabled=true;button.textContent='Actualizando…';}
+    if(note)note.textContent='Consultando de nuevo el catálogo público de GitHub, sin usar datos guardados en caché.';
+    try{
+      await loadPublishedComparison(activeRun,true);
+      renderLatestGenerationCard();
+      renderCompare(progressData);
+    }finally{
+      if(button){button.disabled=false;button.textContent='Actualizar última tanda';}
+    }
+  }
+  function openLatestGeneration(){
+    if(!latestComparisonData||!comparisonCatalog?.latest||
+       String(latestComparisonData.runId)!==String(comparisonCatalog.latest.runId)){
+      renderLatestGenerationCard();
+      return;
+    }
+    const zones=Array.isArray(latestComparisonData.zones)?latestComparisonData.zones:[];
+    const target=zones.find(zone=>/wet-dry-transition/.test(String(zone.cameraProfile||zone.id||'')))||zones[0];
+    if(!target)return;
+    const latestIsSeparate=String(comparisonCatalog?.latest?.runId||'')!==String(comparisonCatalog?.recent?.runId||'');
+    const targetPhase=(target.phases||[]).find(row=>row.id==='dawn'&&
+      row?.before?.cameraVerified===true&&row?.after?.cameraVerified===true)||
+      (target.phases||[]).find(row=>row?.before?.cameraVerified===true&&row?.after?.cameraVerified===true);
+    activeCompareZone=(latestIsSeparate?'latest:':'recent:')+String(target.id);
+    if(targetPhase)activePhase=targetPhase.id;
+    window.__ELSN_CAPTURE_NAV__?.('comparativas');
+    renderCompare(progressData);
+    window.setTimeout(()=>{
+      const stage=$('compareStage')||$('captureViewCompare');
+      stage?.scrollIntoView({behavior:'smooth',block:'start'});
+    },80);
+  }
+  $('latestGenerationRefresh')?.addEventListener('click',refreshLatestGeneration);
+  $('latestGenerationOpen')?.addEventListener('click',openLatestGeneration);
+
   function renderCompare(manifest,forceRetry=false){
     const reportComparison=manifest?.results?.beforeAfter;
     const publishedData=hasPublishedComparison(publishedComparisonData)?publishedComparisonData:reportComparison;
@@ -1987,6 +2084,7 @@
     // The compact trusted history index is preferred; the full report is the
     // backward-compatible fallback. A local ZIP is only used when neither exists.
     const data=publishedReady?publishedData:(importedComparison||publishedData);
+    renderLatestGenerationCard();
     const previews=data?.previews||{},zones=Array.isArray(data?.zones)?data.zones:[];
     const automaticStatus=$('compareImportStatus');
     const automaticDetails=$('compareImportDetails');
