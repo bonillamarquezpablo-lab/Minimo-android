@@ -62,6 +62,24 @@ for (const variant of ['no-island-heightfield','no-submerged-sand','no-living-be
   assert.ok(runner.includes("id: '" + variant + "'"), 'Missing independent A/B isolation for ' + variant);
 }
 assert.match(runner,/auditIslandGeometry/);
+assert.match(html,/function shorelineFoamRadius\([^\n]*allowFallback=true/,
+  'A failed shoreline intersection must be distinguishable from a measured fixed-radius fallback.');
+assert.match(html,/initialShorelines\[col\]=shorelineFoamRadius\(island,angle,oceanTime,index,cs,sn,false\)/,
+  'The initial foam contour must preserve missing ray intersections until the full angular contour is sampled.');
+assert.match(html,/initialShorelines\[segments\]=initialShorelines\[0\]/,
+  'Interpolated shoreline samples must close exactly at 360 degrees.');
+assert.match(html,/initialShorelines\[col\]=startRadius\+\(endRadius-startRadius\)\*t/,
+  'Failed initial shoreline rays must interpolate between angularly adjacent valid intersections.');
+const cachedShorelineStart=html.indexOf('function cachedShorelineFoamRadius');
+const cachedShorelineEnd=html.indexOf('const GROUND_PHASE_A_DEFAULTS',cachedShorelineStart);
+const cachedShorelineSource=html.slice(cachedShorelineStart,cachedShorelineEnd);
+assert.match(cachedShorelineSource,/const recovered=shorelineFoamRadius\(island,angle,t,index,cs,sn,false\)/,
+  'Animated fallback must retry the exact shoreline intersection without injecting a fixed-radius ring.');
+assert.match(cachedShorelineSource,/return Number\.isFinite\(recovered\)\?recovered:center/,
+  'A failed animated intersection must hold its previous measured radius, not jump to the fallback ring.');
+assert.doesNotMatch(cachedShorelineSource,/return fallbackShorelineRadius\(island\)/,
+  'The animated wash may not reintroduce a discontinuous fixed-radius shoreline.');
+
 assert.match(runner,/seamAndSolverAudit/);
 assert.match(runner,/geometryAudit\.islands\.find\(island => island\.islandIndex === 0\)/,
   'La isla que se fotografía debe tener sus cuatro mallas físicas disponibles.');
