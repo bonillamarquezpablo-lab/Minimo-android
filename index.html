@@ -3975,7 +3975,7 @@ M.water.diffuseTexture.uOffset=(oceanTime*.010)%1;M.water.diffuseTexture.vOffset
  // Find the live point where the moving ocean surface intersects the analytical beach profile.
  // Solving against the current wave height (instead of a frozen sea level) prevents foam decals
  // from remaining visibly stranded on the dry sand when the tide/wave phase changes.
- function shorelineFoamRadius(island,angle,t=oceanTime,islandIndex=land.indexOf(island),dirX=Math.cos(angle),dirZ=Math.sin(angle)){
+ function shorelineFoamRadius(island,angle,t=oceanTime,islandIndex=land.indexOf(island),dirX=Math.cos(angle),dirZ=Math.sin(angle),allowFallback=true){
   const solverStartedAt=coastalDiagnosticsEnabled?performance.now():0;
   // A safeguarded secant converges on the same real terrain/water intersection
   // with far fewer expensive heightfield and wave evaluations than ten bisections.
@@ -3988,7 +3988,7 @@ M.water.diffuseTexture.uOffset=(oceanTime*.010)%1;M.water.diffuseTexture.vOffset
    return terrainY-coastalWaterHeight(x,z,t);
   };
   let lo=island.r*.70,hi=island.r*1.09,loDelta=sample(lo),hiDelta=sample(hi);
-  if(!Number.isFinite(loDelta)||!Number.isFinite(hiDelta)||loDelta<=0||hiDelta>=0){tidalFoamFallbackIntersections++;if(waterDebugSolverStats)recordWaterCoastSolverDiagnostic(null,solverStartedAt,false,false,'initial');return fallbackShorelineRadius(island);}
+  if(!Number.isFinite(loDelta)||!Number.isFinite(hiDelta)||loDelta<=0||hiDelta>=0){tidalFoamFallbackIntersections++;if(waterDebugSolverStats)recordWaterCoastSolverDiagnostic(null,solverStartedAt,false,false,'initial');return allowFallback?fallbackShorelineRadius(island):NaN;}
   const denominator=loDelta-hiDelta;
   let radius=denominator>1e-9?lo+(hi-lo)*loDelta/denominator:(lo+hi)*.5;
   let bestRadius=radius,bestError=Infinity;
@@ -4003,7 +4003,7 @@ M.water.diffuseTexture.uOffset=(oceanTime*.010)%1;M.water.diffuseTexture.vOffset
    radius=Number.isFinite(secant)&&secant>lo+guard&&secant<hi-guard?secant:(lo+hi)*.5;
   }
   if(waterDebugSolverStats)recordWaterCoastSolverDiagnostic(bestError,solverStartedAt,true,bestError<.006,'initial');
-  return bestError<Infinity?bestRadius:(lo+hi)*.5;
+  return bestError<Infinity?bestRadius:(allowFallback?fallbackShorelineRadius(island):NaN);
  }
  // Static coastal terrain is sampled once per shoreline column and reused by every animated layer.
  // The profile spacing follows the sub-metre terrain mesh; no geometry or render density is reduced.
@@ -4028,13 +4028,14 @@ M.water.diffuseTexture.uOffset=(oceanTime*.010)%1;M.water.diffuseTexture.vOffset
    return sampleTidalFoamTerrainProfile(foam,col,radius)+terrainDeformationAt(index,x,z)-coastalWaterHeight(x,z,t);
   };
   let halfRange=1.6,lo=center-halfRange,hi=center+halfRange,loDelta=sample(lo),hiDelta=sample(hi);
-  if(!Number.isFinite(loDelta)||!Number.isFinite(hiDelta)){tidalFoamFallbackIntersections++;if(waterDebugSolverStats)recordWaterCoastSolverDiagnostic(null,solverStartedAt,false,false,'animated');return fallbackShorelineRadius(island);}
+  if(!Number.isFinite(loDelta)||!Number.isFinite(hiDelta)){tidalFoamFallbackIntersections++;if(waterDebugSolverStats)recordWaterCoastSolverDiagnostic(null,solverStartedAt,false,false,'animated');return center;}
   if(loDelta<=0||hiDelta>=0){
    halfRange=4.8;lo=center-halfRange;hi=center+halfRange;loDelta=sample(lo);hiDelta=sample(hi);
   }
   if(!Number.isFinite(loDelta)||!Number.isFinite(hiDelta)||loDelta<=0||hiDelta>=0){
    if(waterDebugSolverStats)recordWaterCoastSolverDiagnostic(null,solverStartedAt,false,false,'animated');
-   return shorelineFoamRadius(island,angle,t,index,cs,sn);
+   const recovered=shorelineFoamRadius(island,angle,t,index,cs,sn,false);
+   return Number.isFinite(recovered)?recovered:center;
   }
   let bestRadius=center,bestError=Infinity;
   const denominator=loDelta-hiDelta;
@@ -4881,11 +4882,38 @@ void main(void){
   const terrainProfileCenters=new Float32Array(cols),terrainProfile=new Float32Array(cols*FOAM_TERRAIN_PROFILE_ROWS);
   const terrainProfileState={island,index,terrainProfileCenters,terrainProfile,angleValues};
   lastShoreline.fill(NaN);foamCenter.fill(NaN);
+  const initialShorelines=new Float32Array(segments+1);initialShorelines.fill(NaN);
+  for(let col=0;col<segments;col++){
+   const angle=col/segments*Math.PI*2,cs=Math.cos(angle),sn=Math.sin(angle);
+   angleValues[col]=angle;angleCos[col]=cs;angleSin[col]=sn;
+   // Keep failed ray intersections explicit until neighboring valid shoreline samples are known.
+   initialShorelines[col]=shorelineFoamRadius(island,angle,oceanTime,index,cs,sn,false);
+  }
+  const finiteShorelineColumns=[];
+  for(let col=0;col<segments;col++)if(Number.isFinite(initialShorelines[col]))finiteShorelineColumns.push(col);
+  if(finiteShorelineColumns.length===0){
+   initialShorelines.fill(fallbackShorelineRadius(island));
+  }else if(finiteShorelineColumns.length===1){
+   initialShorelines.fill(initialShorelines[finiteShorelineColumns[0]]);
+  }else{
+   // Interpolate failed angular samples across the nearest valid intersections, including the 0/360° wrap.
+   for(let sample=0;sample<finiteShorelineColumns.length;sample++){
+    const start=finiteShorelineColumns[sample],end=finiteShorelineColumns[(sample+1)%finiteShorelineColumns.length];
+    const span=(end-start+segments)%segments;
+    if(span<=1)continue;
+    const startRadius=initialShorelines[start],endRadius=initialShorelines[end];
+    for(let offset=1;offset<span;offset++){
+     const col=(start+offset)%segments,t=offset/span;
+     initialShorelines[col]=startRadius+(endRadius-startRadius)*t;
+    }
+   }
+  }
+  initialShorelines[segments]=initialShorelines[0];
   const indices=new Uint16Array(segments*(rows-1)*6);let cursor=0;
   for(let col=0;col<=segments;col++){
-   const angle=col/segments*Math.PI*2,cs=Math.cos(angle),sn=Math.sin(angle);angleValues[col]=angle;angleCos[col]=cs;angleSin[col]=sn;
-   // Registrar también las costas lejanas, pero sin mostrar espuma hasta detectar una retirada real.
-   const initialShoreline=shorelineFoamRadius(island,angle,oceanTime,index,cs,sn);
+   const angle=angleValues[col],cs=angleCos[col],sn=angleSin[col];
+   // Build all coastal layers from one angularly continuous shoreline contour.
+   const initialShoreline=initialShorelines[col];
    if(Number.isFinite(initialShoreline)){lastShoreline[col]=initialShoreline;foamCenter[col]=initialShoreline-.10;}
    const profileCenter=Number.isFinite(initialShoreline)?initialShoreline:island.r;
    terrainProfileCenters[col]=profileCenter;
