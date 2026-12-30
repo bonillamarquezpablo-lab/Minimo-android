@@ -326,6 +326,13 @@ assert.ok(app.includes("fetchCoastalDiagnosticIndex") &&
 assert.ok(app.includes("startsWith(RAW+'/runs/'+runId+'/coastal-diagnostics/')") &&
   app.includes("url.toLowerCase().endsWith('.png')"),
   "Coastal gallery images must be restricted to the selected run published PNG paths.");
+assert.ok(coastalStatusPublisher.includes("stateVerified:row.stateVerified!==false") &&
+  coastalStatusPublisher.includes("recoveryFrameCount") &&
+  coastalStatusPublisher.includes("published.every(item=>item.stateVerified)"),
+  "The published coastal index must distinguish verified isolation frames from recovery images.");
+assert.ok(app.includes("recoveryFrameCount") && app.includes("stateVerified!==false") &&
+  app.includes("capturas de recuperación no verificadas"),
+  "Inspector Center must label recovered PNGs and never present them as verified A/B evidence.");
 assert.ok(coastalStatusPublisher.includes("publishCoastalDiagnosticCaptures") &&
   coastalStatusPublisher.includes("expectedDiagnosticCount:72") &&
   coastalStatusPublisher.includes("'-coastal.json'") &&
