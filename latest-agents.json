@@ -2,18 +2,18 @@
   "schema": 1,
   "project": "EL SIN NOMBRE",
   "kind": "autonomous-specialist-agent-report",
-  "generatedAt": "2026-12-30T06:39:03.349Z",
+  "generatedAt": "2026-12-30T06:40:48.226Z",
   "run": {
-    "id": "52687277976",
-    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/52687277976",
-    "commit": "579330386a6e24856f1a572dae5067059eb8b87c",
+    "id": "52687392783",
+    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/52687392783",
+    "commit": "b3eec768e3a9b3c917c5fb82a6885f30ee5f395e",
     "ref": "refs/pull/491/merge"
   },
   "summary": {
     "inspectionLevel": "complete",
     "phases": 11,
-    "passed": 7,
-    "failed": 2,
+    "passed": 6,
+    "failed": 3,
     "skipped": 2,
     "unknown": 0,
     "evidenceMissing": [
@@ -146,7 +146,7 @@
       "findings": [
         {
           "metric": "groundingVerdict",
-          "value": "measured",
+          "value": "fail",
           "unit": "verdict"
         },
         {
@@ -172,14 +172,21 @@
           "status": "failed-phase",
           "phase": "Texturas, carga y preparación de cámara",
           "result": "failed",
-          "durationMs": 147739,
+          "durationMs": 144355,
+          "error": "exit=2 signal=none"
+        },
+        {
+          "status": "failed-phase",
+          "phase": "Cimentación, estructuras y simulación de reparación en entorno desechable",
+          "result": "failed",
+          "durationMs": 63815,
           "error": "exit=2 signal=none"
         },
         {
           "status": "failed-phase",
           "phase": "Referencias costeras, agua, visibilidad y capturas de entorno",
           "result": "failed",
-          "durationMs": 464281,
+          "durationMs": 473099,
           "error": "exit=1 signal=none"
         },
         {
@@ -212,6 +219,14 @@
       "nextAction": "Reproducir la fase aislada, revisar sus logs y añadir una prueba de regresión antes de modificar el juego."
     },
     {
+      "id": "investigate-scripts-coastal-structure-grounding-smoke-mjs",
+      "priority": "P1",
+      "owner": "npc-validation",
+      "title": "Investigar fase fallida: Cimentación, estructuras y simulación de reparación en entorno desechable",
+      "evidence": "exit=2 signal=none",
+      "nextAction": "Reproducir la fase aislada, revisar sus logs y añadir una prueba de regresión antes de modificar el juego."
+    },
+    {
       "id": "investigate-scripts-coastal-reference-mjs",
       "priority": "P1",
       "owner": "npc-validation",
@@ -224,7 +239,7 @@
       "priority": "P2",
       "owner": "npc-world-geometry",
       "title": "Revisar objetos señalados por la auditoría de cimentación",
-      "evidence": "grounding.verdict=measured",
+      "evidence": "grounding.verdict=fail",
       "nextAction": "Obtener IDs, coordenadas y mallas exactas; no aplicar cambios globales."
     },
     {
