@@ -109,7 +109,7 @@ assert.ok(html.includes("glbTimings:glbTimingRecords.slice(-40)") &&
 assert.ok(html.includes("setWaterState:({time,tide})=>") &&
   html.includes("tidalFoamWorkPending=true;tidalFoamWorkElapsed=0") &&
   html.includes("for(const foam of tidalFoamMeshes)foam._norseUpdateColumn=0") &&
-  html.includes("while(tidalFoamWorkPending&&foamStateSlices<256){animateWater(0);foamStateSlices++}") &&
+  html.includes("while(tidalFoamWorkPending&&foamStateSlices<256){animateWater(0);foamStateSlices++;}") &&
   html.includes("animateWater(0)"),
   'The island inspector must set the GPU water clock through the current shoreline update path.');
 for (const legacyWaterSymbol of [
