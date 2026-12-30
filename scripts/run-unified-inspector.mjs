@@ -40,27 +40,51 @@ const STATUS_REPOSITORY=process.env.GITHUB_REPOSITORY||'';
 const STATUS_RUN_ID=process.env.GITHUB_RUN_ID||'';
 const STATUS_BRANCH=process.env.INSPECTOR_STATUS_BRANCH||'inspector-status';
 let progressQueue=Promise.resolve();
-let statusSha=null;
+async function publishProgressSnapshot(manifest){
+  const endpoint='https://api.github.com/repos/'+STATUS_REPOSITORY+'/contents/runs/'+STATUS_RUN_ID+'.json';
+  const content=Buffer.from(JSON.stringify(manifest,null,2)+'\\n').toString('base64');
+  const headers={Accept:'application/vnd.github+json',Authorization:'Bearer '+STATUS_TOKEN,'X-GitHub-Api-Version':'2022-11-28','Content-Type':'application/json'};
+  const maxAttempts=8;
+  for(let attempt=1;attempt<=maxAttempts;attempt++){
+    const existing=await fetch(endpoint+'?ref='+encodeURIComponent(STATUS_BRANCH),{headers,cache:'no-store'});
+    const payload={message:'Update inspector progress for run '+STATUS_RUN_ID,content,branch:STATUS_BRANCH};
+    if(existing.ok){
+      const previous=await existing.json();
+      if(previous.sha)payload.sha=previous.sha;
+    }else if(existing.status!==404){
+      const detail=(await existing.text()).slice(0,500);
+      if([409,502,503,504].includes(existing.status)&&attempt<maxAttempts){
+        const waitMs=Math.min(250*attempt*attempt,4000);
+        console.warn('[INSPECTOR_PROGRESS_READ_RETRY] '+JSON.stringify({attempt,status:existing.status,waitMs}));
+        await new Promise(resolve=>setTimeout(resolve,waitMs));
+        continue;
+      }
+      throw new Error('Could not read existing progress record: HTTP '+existing.status+' '+detail);
+    }
+    const response=await fetch(endpoint,{method:'PUT',headers,body:JSON.stringify(payload)});
+    if(response.ok){
+      const saved=await response.json();
+      return saved.content?.sha||null;
+    }
+    const detail=(await response.text()).slice(0,500);
+    if([409,502,503,504].includes(response.status)&&attempt<maxAttempts){
+      const waitMs=Math.min(250*attempt*attempt,4000);
+      console.warn('[INSPECTOR_PROGRESS_WRITE_RETRY] '+JSON.stringify({attempt,status:response.status,waitMs}));
+      await new Promise(resolve=>setTimeout(resolve,waitMs));
+      continue;
+    }
+    throw new Error('GitHub progress update failed: HTTP '+response.status+' '+detail);
+  }
+  throw new Error('Progress publication exhausted its retry budget.');
+}
 function queueProgressPublish(){
   if(!STATUS_TOKEN||!STATUS_REPOSITORY||!STATUS_RUN_ID)return;
   progressQueue=progressQueue.then(async()=>{
     const manifest=readJson(path.join(OUT,'manifest.json'));
     if(!manifest)return;
-    const endpoint='https://api.github.com/repos/'+STATUS_REPOSITORY+'/contents/runs/'+STATUS_RUN_ID+'.json';
-    if(!statusSha){
-      const existing=await fetch(endpoint+'?ref='+encodeURIComponent(STATUS_BRANCH),{headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+STATUS_TOKEN,'X-GitHub-Api-Version':'2022-11-28'}});
-      if(existing.ok)statusSha=(await existing.json()).sha||null;
-      else if(existing.status!==404)throw new Error('Could not read existing progress record: HTTP '+existing.status);
-    }
-    const payload={message:'Update inspector progress for run '+STATUS_RUN_ID,content:Buffer.from(JSON.stringify(manifest,null,2)+'\n').toString('base64'),branch:STATUS_BRANCH};
-    if(statusSha)payload.sha=statusSha;
-    const response=await fetch(endpoint,{method:'PUT',headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+STATUS_TOKEN,'X-GitHub-Api-Version':'2022-11-28','Content-Type':'application/json'},body:JSON.stringify(payload)});
-    if(!response.ok)throw new Error('GitHub progress update failed: HTTP '+response.status+' '+(await response.text()).slice(0,500));
-    const saved=await response.json();
-    statusSha=saved.content?.sha||null;
+    await publishProgressSnapshot(manifest);
   }).catch(error=>console.error('[INSPECTOR_PROGRESS_PUBLISH_FAILED]',String(error?.message||error)));
 }
-
 function writeJson(file,value){
   fs.mkdirSync(path.dirname(file),{recursive:true});
   const temporary=file+'.tmp';
@@ -228,7 +252,7 @@ async function main(){
   await runNodePhase('Texturas, carga y preparación de cámara','scripts/texture-readiness-smoke.mjs',{...common,CAPTURE_PLAN_JSON:PLAN,CAPTURE_TEXTURE_TIMEOUT_MS:'30000',CAPTURE_CANVAS_TIMEOUT_MS:'15000',CAPTURE_CDP_TIMEOUT_MS:'8000',CAPTURE_SKIP_TEXTURE_SCREENSHOT:'1'},10*60*1000);
   await runNodePhase('Cimentación, estructuras y simulación de reparación en entorno desechable','scripts/coastal-structure-grounding-smoke.mjs',common,15*60*1000);
   await runNodePhase('Referencias costeras, agua, visibilidad y capturas de entorno','scripts/coastal-reference.mjs',common,35*60*1000);
-  await runNodePhase('Inventario completo, identidades y cámaras desde el agua','scripts/custom-scene-capture.mjs',{...common,CAPTURE_PLAN_JSON:PLAN},20*60*1000);
+  await runNodePhase('Inventario completo, identidades y cámaras desde el agua','scripts/custom-scene-capture.mjs',{...common,CAPTURE_PLAN_JSON:PLAN},45*60*1000);
   await runNodePhase('Capturas visuales y diagnóstico de fauna terrestre','scripts/fauna-visual-capture.mjs',common,20*60*1000);
   await runPythonPhase('Lámina e informe visual de fauna','scripts/create_fauna_contact_sheet.py','artifacts/fauna-visual-captures');
   // These two report builders read separate artifact folders, so they can safely run together.
