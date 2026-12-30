@@ -8523,8 +8523,8 @@ function getWorldPhaseTimingSnapshot(){
     # Do not apply a second transform to the extracted runtime; assert the sliced code survived.
     for marker in (
         "forestPlantSliceStartedAt={value:performance.now()}",
-        "const plantedTree=createTree(x,z,rand(.78,1.12));if(plantedTree)trees.push(plantedTree);if(performance.now()-forestPlantSliceStartedAt.value>=5.5){await yieldStartupFrame();forestPlantSliceStartedAt.value=performance.now();}",
-        "const placedRock=createRock(x,z);if(placedRock)rocks.push(placedRock);",
+        "const plantedTree=createTree(x,z,rand(.78,1.12));if(plantedTree){trees.push(plantedTree);registerForestTreePlacement(plantedTree);}if(performance.now()-forestPlantSliceStartedAt.value>=5.5){await yieldStartupFrame();forestPlantSliceStartedAt.value=performance.now();}",
+        "const placedRock=createRock(x,z);if(placedRock){rocks.push(placedRock);registerForestRockPlacement(placedRock);}",
         "if(performance.now()-forestPlantSliceStartedAt.value>=5.5){await yieldStartupFrame();forestPlantSliceStartedAt.value=performance.now();}",
     ):
         if marker not in runtime_source:
