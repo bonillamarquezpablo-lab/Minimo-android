@@ -106,7 +106,7 @@
     stage.addEventListener('pointermove',updateLoupe);
     stage.addEventListener('pointerleave',()=>{if(loupe)loupe.hidden=true;});
     stage.addEventListener('pointerdown',e=>{
-      if(!panMode||scale<=1||!e.isPrimary||e.button!==0)return;
+      if(!panMode||scale<=1||e.button!==0||(!e.isPrimary&&e.pointerType!=='mouse'))return;
       e.preventDefault();e.stopImmediatePropagation();panPointer={id:e.pointerId,x:e.clientX,y:e.clientY};
       try{stage.setPointerCapture(e.pointerId);}catch(_){}
     },true);
