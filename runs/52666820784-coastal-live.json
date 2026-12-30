@@ -5,20 +5,20 @@
   "build": "0.6.404",
   "renderer": "Chromium headless + ANGLE SwiftShader",
   "startedAt": "2026-12-30T03:07:30.608Z",
-  "updatedAt": "2026-12-30T03:10:45.201Z",
+  "updatedAt": "2026-12-30T03:10:52.419Z",
   "finishedAt": null,
   "expectedCount": 72,
   "progress": {
     "expected": 72,
-    "captured": 12,
-    "verified": 12,
-    "percent": 17,
+    "captured": 14,
+    "verified": 14,
+    "percent": 19,
     "currentCamera": "shore-1m",
-    "currentVariant": "no-ocean-specular",
+    "currentVariant": "no-ocean-depth-tint",
     "cameraProgress": {
       "shore-1m": {
-        "captured": 12,
-        "verified": 12,
+        "captured": 14,
+        "verified": 14,
         "expected": 18
       },
       "shoreline-eye": {
