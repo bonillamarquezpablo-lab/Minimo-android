@@ -305,3 +305,25 @@ assert.ok(app.includes("const zones=[...latestSet.zones,...recentSet.zones,...hi
  app.includes("historyPairCount:") &&
  app.includes("countVerifiedComparisonPairs(recent)===Number(catalog.recent?.pairCount)"),
  "The gallery must merge the original archive, linked close-ups, recent/latest captures and every validated historical batch.");
+
+const coastalStatusPublisher=fs.readFileSync("scripts/publish-inspector-status.mjs","utf8");
+const unifiedRunner=fs.readFileSync("scripts/run-unified-inspector.mjs","utf8");
+assert.ok(html.includes('id="coastalDiagnosticGallery"') &&
+  html.includes('id="coastalDiagnosticCameras"') &&
+  html.includes('id="coastalDiagnosticIndexLink"'),
+  "Inspector Center must provide a dedicated coastal diagnostic gallery and index link.");
+assert.ok(app.includes("fetchCoastalDiagnosticIndex") &&
+  app.includes("runs/'+runId+'-coastal.json") &&
+  app.includes("renderCoastalDiagnosticGallery") &&
+  app.includes("shoreline-macro"),
+  "Inspector Center must load the selected run coastal index and expose the 55 cm macro camera.");
+assert.ok(app.includes("startsWith(RAW+'/runs/'+runId+'/coastal-diagnostics/')") &&
+  app.includes("url.toLowerCase().endsWith('.png')"),
+  "Coastal gallery images must be restricted to the selected run published PNG paths.");
+assert.ok(coastalStatusPublisher.includes("publishCoastalDiagnosticCaptures") &&
+  coastalStatusPublisher.includes("expectedDiagnosticCount:72") &&
+  coastalStatusPublisher.includes("'-coastal.json'") &&
+  coastalStatusPublisher.includes("coastal-diagnostics/"),
+  "The status publisher must save the coastal diagnostic index and image assets.");
+assert.ok(unifiedRunner.includes("scripts/publish-inspector-status.mjs"),
+  "The unified Inspector must invoke the status publisher after generating captures.");
