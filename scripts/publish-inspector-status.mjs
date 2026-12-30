@@ -539,7 +539,7 @@ async function main(){
     runId:RUN_ID,level:manifest.level,phaseCount:manifest.phases?.length||0,
     previewStatus:persistence.status,previewAssets:persistence.assets||0,runPath
   }));
-  if(persistence.status==='failed')process.exitCode=2;
+  if(persistence.status==='failed'||coastalPersistence.status==='failed')process.exitCode=2;
 }
 
 main().catch(error=>{
