@@ -774,6 +774,6 @@ jobs:
         env:
           INSPECTOR_GITHUB_TOKEN: ${{ github.token }}
           INSPECTOR_STATUS_BRANCH: inspector-status
-          INSPECTOR_CAPTURE_REVIEW_ID: ELSN-ISLA1-06404-06409-R01
-          INSPECTOR_CAPTURE_REVIEW_TITLE: Arena V4 + cielo, estrellas y contraste
+          INSPECTOR_CAPTURE_REVIEW_ID: ELSN-ISLA1-06404-06409-R02
+          INSPECTOR_CAPTURE_REVIEW_TITLE: Arena V4 + cielo, estrellas y contraste · nueva tanda R02
         run: node scripts/publish-inspector-status.mjs
