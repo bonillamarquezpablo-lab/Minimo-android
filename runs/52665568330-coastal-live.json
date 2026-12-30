@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "runId": "52665568330",
+  "status": "running",
+  "build": null,
+  "renderer": "Chromium headless + ANGLE SwiftShader",
+  "startedAt": "2026-12-30T02:49:01.480Z",
+  "updatedAt": "2026-12-30T02:49:01.482Z",
+  "finishedAt": null,
+  "expectedCount": 72,
+  "progress": {
+    "expected": 72,
+    "captured": 0,
+    "verified": 0,
+    "percent": 0,
+    "currentCamera": null,
+    "currentVariant": null,
+    "cameraProgress": {
+      "shore-1m": {
+        "captured": 0,
+        "verified": 0,
+        "expected": 18
+      },
+      "shoreline-eye": {
+        "captured": 0,
+        "verified": 0,
+        "expected": 18
+      },
+      "shoreline-macro": {
+        "captured": 0,
+        "verified": 0,
+        "expected": 18
+      },
+      "lod-90m": {
+        "captured": 0,
+        "verified": 0,
+        "expected": 18
+      }
+    }
+  },
+  "latestPreview": null,
+  "failure": null
+}
