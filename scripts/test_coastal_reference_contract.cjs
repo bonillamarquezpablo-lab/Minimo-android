@@ -19,6 +19,10 @@ assert.match(html, /coastalReferenceMode\?Promise\.resolve\(null\):loadHumanViki
   'Coastal-only runs must not wait for the protagonist GLB');
 assert.match(html, /npc:'skipped-coastal-reference'/);
 assert.match(html, /fauna:'skipped-coastal-reference'/);
+assert.ok(builder.includes('fauna_ready_guard_marker = """ if(window.__elSinNombreBackgroundModelTasks&&!coastalReferenceMode){') &&
+  builder.includes("window.__elSinNombreBackgroundModelTasks.fauna='queued-after-entry';") &&
+  builder.includes("fauna!=='ready-before-entry'"),
+  'The site builder must preserve coast-only isolation and the normal ready-state protection');
 assert.match(html, /if\(window\.__elSinNombreBackgroundModelTasks&&!coastalReferenceMode\)\{\s*window\.__elSinNombreBackgroundModelTasks\.fauna='queued-after-entry';\s*\}/,
   'Coastal-only startup must preserve the fauna isolation flag instead of re-queuing the fauna GLB');
 assert.match(html, /window\.__ELSN_PLAYER_STARTUP_SMOKE__/,
