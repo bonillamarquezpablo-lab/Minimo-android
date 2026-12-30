@@ -242,6 +242,8 @@ async function publishCoastalDiagnosticCaptures(){
       timeSeconds:row.timeSeconds??37,tide:row.tide||'natural',
       width,height,bytes:bytes.length,sha256,
       url:'https://raw.githubusercontent.com/'+REPOSITORY+'/'+BRANCH+'/'+relative,
+      stateVerified:row.stateVerified!==false,
+      captureMode:row.captureMode||'isolated-variant',
       validationError:row.validationError||null
     });
   }
@@ -253,8 +255,10 @@ async function publishCoastalDiagnosticCaptures(){
   }));
   const index={
     schema:1,runId:RUN_ID,generatedAt:new Date().toISOString(),build:source.build||null,
-    status:published.length===72?'complete':published.length?'partial':'failed',
+    status:published.length===72&&published.every(item=>item.stateVerified)?'complete':published.length?'partial':'failed',
     expectedDiagnosticCount:72,recordedDiagnosticCount:rows.length,publishedDiagnosticCount:published.length,
+    verifiedDiagnosticCount:published.filter(item=>item.stateVerified).length,
+    recoveryFrameCount:published.filter(item=>!item.stateVerified).length,
     validationFailureCount:(source.diagnosticValidationFailures||[]).length,
     atmosphereFailures:source.atmosphereFailures||[],
     cameras,captures:published,failures:result.failures
@@ -263,7 +267,7 @@ async function publishCoastalDiagnosticCaptures(){
     'Publish coastal close-up diagnostic gallery index for Inspector run '+RUN_ID);
   result.status=published.length?'published':'failed';
   result.assets=published.length;
-  result.complete=published.length===72;
+  result.complete=published.length===72&&published.every(item=>item.stateVerified);
   result.validationFailureCount=index.validationFailureCount;
   result.indexUrl='https://raw.githubusercontent.com/'+REPOSITORY+'/'+BRANCH+'/'+indexPath;
   if(!published.length)result.error='No se pudo publicar ninguna captura costera.';
