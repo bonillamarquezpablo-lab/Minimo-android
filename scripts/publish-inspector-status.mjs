@@ -195,6 +195,84 @@ async function publishComparisonPreviews(manifest){
   return result;
 }
 
+
+async function publishCoastalDiagnosticCaptures(){
+  const sourcePath=path.resolve('artifacts/coastal-reference/manifest.json');
+  const source=readJson(sourcePath);
+  const indexPath='runs/'+RUN_ID+'-coastal.json';
+  const historyPath='runs/'+RUN_ID+'/coastal-diagnostics/';
+  const result={status:'not-available',runId:RUN_ID,branch:BRANCH,indexPath,indexUrl:null,historyPath,historyUrl:'https://github.com/'+REPOSITORY+'/tree/'+BRANCH+'/'+historyPath,expected:72,recorded:0,assets:0,complete:false,failures:[]};
+  if(!source){
+    result.reason='No se generó el manifiesto de referencias costeras en esta ejecución.';
+    return result;
+  }
+  const root=path.resolve('artifacts/coastal-reference');
+  const rows=Array.isArray(source.diagnosticCaptures)?source.diagnosticCaptures:[];
+  result.recorded=rows.length;
+  const published=[];
+  for(const row of rows){
+    if(!row||row.captured===false||typeof row.file!=='string'||!row.file){
+      result.failures.push({camera:row?.camera||null,variant:row?.variant||null,error:row?.captureError||'La captura no tiene un PNG guardado.'});
+      continue;
+    }
+    const filename=String(row.file);
+    if(path.basename(filename)!==filename||!filename.toLowerCase().endsWith('.png')){
+      result.failures.push({camera:row.camera||null,variant:row.variant||null,error:'Nombre de archivo PNG no válido.'});
+      continue;
+    }
+    const imagePath=path.resolve(root,filename);
+    if(!imagePath.startsWith(root+path.sep)||!fs.existsSync(imagePath)){
+      result.failures.push({camera:row.camera||null,variant:row.variant||null,error:'No existe el PNG local '+filename});
+      continue;
+    }
+    const bytes=fs.readFileSync(imagePath);
+    if(bytes.length<1000||bytes.subarray(0,8).toString('hex')!=='89504e470d0a1a0a'){
+      result.failures.push({camera:row.camera||null,variant:row.variant||null,error:'El archivo no supera la validación PNG: '+filename});
+      continue;
+    }
+    const camera=String(row.camera||'unknown').replace(/[^a-zA-Z0-9_-]/g,'-').slice(0,48);
+    const relative=historyPath+camera+'/'+filename;
+    await putFile(relative,bytes,'Preserve coastal diagnostic '+camera+'/'+filename+' for Inspector run '+RUN_ID);
+    const width=bytes.readUInt32BE(16),height=bytes.readUInt32BE(20);
+    const sha256=createHash('sha256').update(bytes).digest('hex');
+    published.push({
+      file:filename,camera:row.camera||'unknown',variant:row.variant||'unknown',
+      disabledSource:row.disabledSource||null,
+      cameraHeightMeters:row.camera==='shoreline-macro'?.55:null,
+      timeSeconds:row.timeSeconds??37,tide:row.tide||'natural',
+      width,height,bytes:bytes.length,sha256,
+      url:'https://raw.githubusercontent.com/'+REPOSITORY+'/'+BRANCH+'/'+relative,
+      validationError:row.validationError||null
+    });
+  }
+  const cameraOrder=['shore-1m','shoreline-eye','shoreline-macro','lod-90m'];
+  const cameras=cameraOrder.map(id=>({
+    id,label:id==='shoreline-macro'?'Macro a 55 cm':id==='shoreline-eye'?'Línea de costa a ras de vista':id==='shore-1m'?'Orilla a 1 m':'LOD a 90 m',
+    heightMeters:id==='shoreline-macro'?.55:null,
+    captures:published.filter(item=>item.camera===id).length
+  }));
+  const index={
+    schema:1,runId:RUN_ID,generatedAt:new Date().toISOString(),build:source.build||null,
+    status:published.length===72?'complete':published.length?'partial':'failed',
+    expectedDiagnosticCount:72,recordedDiagnosticCount:rows.length,publishedDiagnosticCount:published.length,
+    validationFailureCount:(source.diagnosticValidationFailures||[]).length,
+    atmosphereFailures:source.atmosphereFailures||[],
+    cameras,captures:published,failures:result.failures
+  };
+  await putFile(indexPath,Buffer.from(JSON.stringify(index,null,2)+'\\n'),
+    'Publish coastal close-up diagnostic gallery index for Inspector run '+RUN_ID);
+  result.status=published.length?'published':'failed';
+  result.assets=published.length;
+  result.complete=published.length===72;
+  result.validationFailureCount=index.validationFailureCount;
+  result.indexUrl='https://raw.githubusercontent.com/'+REPOSITORY+'/'+BRANCH+'/'+indexPath;
+  if(!published.length)result.error='No se pudo publicar ninguna captura costera.';
+  console.log('[INSPECTOR_COASTAL_CAPTURES_PUBLISHED] '+JSON.stringify({
+    runId:RUN_ID,assets:result.assets,expected:result.expected,complete:result.complete,indexPath
+  }));
+  return result;
+}
+
 function buildCaptureReview(comparison){
   if(comparison?.capturePlan?.scope!=='island-coast-closeup-24')return null;
   const id=String(process.env.INSPECTOR_CAPTURE_REVIEW_ID||'').trim();
@@ -301,6 +379,22 @@ async function main(){
   const started=Date.now();
 
   const persistence=await publishComparisonPreviews(manifest);
+  const coastalPersistence=await publishCoastalDiagnosticCaptures();
+  manifest.coastalDiagnosticPersistence=coastalPersistence;
+  if(coastalPersistence.status!=='not-available'){
+    const coastalPhaseName='Guardar capturas costeras en el Centro de Inspección';
+    manifest.phases=Array.isArray(manifest.phases)?manifest.phases:[];
+    const coastalPhase={
+      name:coastalPhaseName,script:'scripts/publish-inspector-status.mjs',
+      startedAt:new Date().toISOString(),finishedAt:new Date().toISOString(),
+      status:coastalPersistence.status==='published'?'passed':'failed',
+      durationMs:0,exitCode:coastalPersistence.status==='published'?0:1,
+      error:coastalPersistence.error||null
+    };
+    const existingCoastalPhase=manifest.phases.findIndex(item=>item.name===coastalPhaseName);
+    if(existingCoastalPhase>=0)manifest.phases[existingCoastalPhase]=coastalPhase;
+    else manifest.phases.push(coastalPhase);
+  }
   let comparisonCatalogStatus={status:'not-required',path:null};
   manifest.capturePersistence=persistence;
   if(manifest.results?.beforeAfter){
@@ -436,8 +530,9 @@ async function main(){
 
   manifest.statusPublication={
     status:'published',runId:RUN_ID,branch:BRANCH,publishedAt:new Date().toISOString(),
-    comparisonCatalog:comparisonCatalogStatus
+    comparisonCatalog:comparisonCatalogStatus,coastalDiagnostics:coastalPersistence
   };
+  fs.writeFileSync(manifestPath,JSON.stringify(manifest,null,2)+'\\n');
   const runPath='runs/'+RUN_ID+'.json';
   await putFile(runPath,Buffer.from(JSON.stringify(manifest,null,2)+'\n'),'Publish final Inspector report for run '+RUN_ID);
   console.log('[INSPECTOR_STATUS_PUBLISHED] '+JSON.stringify({
