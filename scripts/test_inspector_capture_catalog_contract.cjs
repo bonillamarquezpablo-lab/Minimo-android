@@ -25,6 +25,11 @@ assert.ok(publisher.includes("['island-coast-smoke-4','island-coast-closeup-24',
   'The publisher must continue adding full, single-view, single-zone and batch runs to the latest slot.');
 assert.ok(publisher.includes("runs/'+RUN_ID+'-comparison.json'")&&publisher.includes("'comparison-catalog.json'"),
   'The publisher must save the full-resolution comparison index and update the public catalogue.');
+assert.ok(publisher.includes("ELSN-ISLA1-06404-06409-R02") &&
+          publisher.includes("REV R02 · ARENA V4") &&
+          publisher.includes("historyByRun") &&
+          publisher.includes("const preservedRecent=previousLatest"),
+  'The R02 publisher must label the new batch, keep the old latest batch as RECENT and append older batches to history.');
 assert.ok(app.includes("latest.capturePlan?.scope===String(catalog.latest?.captureScope||'')")&&
           app.includes("latest.previewPersistence?.completeness==='complete'")&&
           app.includes("countVerifiedComparisonPairs(latest)===Number(catalog.latest?.pairCount)"),
