@@ -903,8 +903,8 @@
     }
     captureLaunching=true;
     button.disabled=true;
-    button.textContent='Preparando comparación…';
-    status.textContent='Comparando tu versión instalada 0.6.404 con la candidata 0.6.409. Se generarán 24 parejas en Isla 1.';
+    button.textContent='Preparando nueva tanda…';
+    status.textContent='Generando REV R02: 24 parejas de Isla 1 · ANTES 0.6.404 → DESPUÉS 0.6.409. La tanda R01 anterior se conservará en recientes e historial.';
     const existingIds=new Set(latestRuns.map(run=>run.id)),clickedAt=Date.now();
     const inputs={
       inspection_level:'deep',
@@ -926,10 +926,10 @@
       if(run){
         selectedRunId=run.id;
         activeRun=run;
-        status.textContent='Comparación en marcha · ejecución #'+(run.run_number||run.id)+'. El progreso aparecerá aquí y las imágenes se publicarán automáticamente.';
+        status.textContent='Nueva tanda R02 en marcha · ejecución #'+(run.run_number||run.id)+'. Al finalizar, las imágenes se publicarán directamente en el Centro y R01 seguirá disponible en el historial.';
         await refreshDashboard(true);
       }else{
-        status.textContent='GitHub aceptó la comparación. El Centro actualizará el estado cuando aparezca la ejecución.';
+        status.textContent='GitHub aceptó la nueva tanda R02. El Centro actualizará el estado cuando aparezca la ejecución; R01 se conserva en el historial.';
         await refreshDashboard(true);
       }
     }catch(error){
@@ -937,7 +937,7 @@
     }finally{
       captureLaunching=false;
       button.disabled=false;
-      button.textContent='Comparar 24 parejas';
+      button.textContent='Generar nueva tanda · 24 parejas';
     }
   }
   $('captureCloseup24Button')?.addEventListener('click',launchIslandCloseup24Capture);
