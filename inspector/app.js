@@ -3,9 +3,9 @@
   // Trigger the final mobile selector and command-center integration checks.
   const OWNER='bonillamarquezpablo-lab', REPO='Minimo-android', WORKFLOW='coastal-reference.yml';
   // Capture against the installed main build and the current candidate branch. [24-pair Island 1 review]
-  const CAPTURE_BRANCH='feat/arena-cinematic-06409';
+  const CAPTURE_BRANCH='main';
   const CAPTURE_BASELINE='main';
-  const CAPTURE_24_BASELINE='c6fc592095ffd453dfbf7830421a5d7087391fc5';
+  const CAPTURE_24_BASELINE='';
   const STATUS_BRANCH='inspector-status';
   const API='https://api.github.com/repos/'+OWNER+'/'+REPO;
   const GITHUB_WORKFLOW='https://github.com/'+OWNER+'/'+REPO+'/actions/workflows/'+WORKFLOW;
@@ -904,7 +904,7 @@
     captureLaunching=true;
     button.disabled=true;
     button.textContent='Preparando nueva tanda…';
-    status.textContent='Generando REV R02: 24 parejas de Isla 1 · ANTES 0.6.404 → DESPUÉS 0.6.409. La tanda R01 anterior se conservará en recientes e historial.';
+    status.textContent='Generando 24 parejas de Isla 1: versión anterior distinta → versión actual de main. La tanda publicada anteriormente se conservará en recientes e historial.';
     const existingIds=new Set(latestRuns.map(run=>run.id)),clickedAt=Date.now();
     const inputs={
       inspection_level:'deep',
@@ -926,10 +926,10 @@
       if(run){
         selectedRunId=run.id;
         activeRun=run;
-        status.textContent='Nueva tanda R02 en marcha · ejecución #'+(run.run_number||run.id)+'. Al finalizar, las imágenes se publicarán directamente en el Centro y R01 seguirá disponible en el historial.';
+        status.textContent='Nueva tanda en marcha · ejecución #'+(run.run_number||run.id)+'. Al finalizar, las imágenes se publicarán directamente en el Centro y La tanda anterior seguirá disponible en el historial.';
         await refreshDashboard(true);
       }else{
-        status.textContent='GitHub aceptó la nueva tanda R02. El Centro actualizará el estado cuando aparezca la ejecución; R01 se conserva en el historial.';
+        status.textContent='GitHub aceptó la nueva tanda R02. El Centro actualizará el estado cuando aparezca la ejecución; La tanda anterior se conserva en el historial.';
         await refreshDashboard(true);
       }
     }catch(error){
