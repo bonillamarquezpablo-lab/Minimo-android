@@ -155,6 +155,8 @@ jobs:
           compression-level: 0
 
   unified-inspector:
+    needs: [coastal-evidence]
+    if: always() && !cancelled()
     name: 'Inspector único: todas las pruebas, diagnósticos y capturas'
     runs-on: ubuntu-24.04
     timeout-minutes: 180
