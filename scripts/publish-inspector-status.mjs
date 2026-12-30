@@ -259,7 +259,7 @@ async function publishCoastalDiagnosticCaptures(){
     atmosphereFailures:source.atmosphereFailures||[],
     cameras,captures:published,failures:result.failures
   };
-  await putFile(indexPath,Buffer.from(JSON.stringify(index,null,2)+'\\n'),
+  await putFile(indexPath,Buffer.from(JSON.stringify(index,null,2)+'\n'),
     'Publish coastal close-up diagnostic gallery index for Inspector run '+RUN_ID);
   result.status=published.length?'published':'failed';
   result.assets=published.length;
@@ -532,7 +532,7 @@ async function main(){
     status:'published',runId:RUN_ID,branch:BRANCH,publishedAt:new Date().toISOString(),
     comparisonCatalog:comparisonCatalogStatus,coastalDiagnostics:coastalPersistence
   };
-  fs.writeFileSync(manifestPath,JSON.stringify(manifest,null,2)+'\\n');
+  fs.writeFileSync(manifestPath,JSON.stringify(manifest,null,2)+'\n');
   const runPath='runs/'+RUN_ID+'.json';
   await putFile(runPath,Buffer.from(JSON.stringify(manifest,null,2)+'\n'),'Publish final Inspector report for run '+RUN_ID);
   console.log('[INSPECTOR_STATUS_PUBLISHED] '+JSON.stringify({
