@@ -235,6 +235,8 @@ async function publishCoastalDiagnosticCaptures(){
     await putFile(relative,bytes,'Preserve coastal diagnostic '+camera+'/'+filename+' for Inspector run '+RUN_ID);
     const width=bytes.readUInt32BE(16),height=bytes.readUInt32BE(20);
     const sha256=createHash('sha256').update(bytes).digest('hex');
+    const hasVerifiedCaptureState=row.stateVerified===true || (row.stateVerified!==false && row.captured===true && !row.validationError && (row.variant==='baseline' || (!!row.variantState && !!row.restoredVariantState)));
+    const stateVerified=hasVerifiedCaptureState && !row.validationError;
     published.push({
       file:filename,camera:row.camera||'unknown',variant:row.variant||'unknown',
       disabledSource:row.disabledSource||null,
@@ -242,7 +244,7 @@ async function publishCoastalDiagnosticCaptures(){
       timeSeconds:row.timeSeconds??37,tide:row.tide||'natural',
       width,height,bytes:bytes.length,sha256,
       url:'https://raw.githubusercontent.com/'+REPOSITORY+'/'+BRANCH+'/'+relative,
-      stateVerified:row.stateVerified!==false,
+      stateVerified,
       captureMode:row.captureMode||'isolated-variant',
       validationError:row.validationError||null
     });
@@ -253,24 +255,35 @@ async function publishCoastalDiagnosticCaptures(){
     heightMeters:id==='shoreline-macro' ? 0.55 : null,
     captures:published.filter(item=>item.camera===id).length
   }));
+  const diagnosticValidationFailures=Array.isArray(source.diagnosticValidationFailures)?source.diagnosticValidationFailures:[];
+  const atmosphereFailures=Array.isArray(source.atmosphereFailures)?source.atmosphereFailures:[];
+  const pngsComplete=published.length===72&&published.every(item=>item.stateVerified)&&result.failures.length===0;
+  const checksComplete=diagnosticValidationFailures.length===0&&atmosphereFailures.length===0;
+  const complete=pngsComplete&&checksComplete;
   const index={
     schema:1,runId:RUN_ID,generatedAt:new Date().toISOString(),build:source.build||null,
-    status:published.length===72&&published.every(item=>item.stateVerified)?'complete':published.length?'partial':'failed',
+    status:complete?'complete':published.length?'partial':'failed',
+    complete,
     expectedDiagnosticCount:72,recordedDiagnosticCount:rows.length,publishedDiagnosticCount:published.length,
     verifiedDiagnosticCount:published.filter(item=>item.stateVerified).length,
     recoveryFrameCount:published.filter(item=>!item.stateVerified).length,
-    validationFailureCount:(source.diagnosticValidationFailures||[]).length,
-    atmosphereFailures:source.atmosphereFailures||[],
+    validationFailureCount:diagnosticValidationFailures.length+atmosphereFailures.length,
+    diagnosticValidationFailureCount:diagnosticValidationFailures.length,
+    diagnosticValidationFailures,
+    atmosphereFailureCount:atmosphereFailures.length,
+    atmosphereFailures,
     cameras,captures:published,failures:result.failures
   };
-  await putFile(indexPath,Buffer.from(JSON.stringify(index,null,2)+'\n'),
+  await putFile(indexPath,Buffer.from(JSON.stringify(index,null,2)+'\\n'),
     'Publish coastal close-up diagnostic gallery index for Inspector run '+RUN_ID);
-  result.complete=published.length===72&&published.every(item=>item.stateVerified);
-  result.status=published.length?(result.complete?'published':'partial'):'failed';
+  result.complete=complete;
+  result.status=published.length?(complete?'published':'partial'):'failed';
   result.assets=published.length;
   result.validationFailureCount=index.validationFailureCount;
+  result.diagnosticValidationFailureCount=index.diagnosticValidationFailureCount;
+  result.atmosphereFailureCount=index.atmosphereFailureCount;
   result.indexUrl='https://raw.githubusercontent.com/'+REPOSITORY+'/'+BRANCH+'/'+indexPath;
-  if(!published.length)result.error='No se pudo publicar ninguna captura costera.';
+  if(!complete)result.error='Publicación parcial: '+published.length+'/72 PNG; '+index.validationFailureCount+' validaciones fallidas ('+index.diagnosticValidationFailureCount+' costeras y '+index.atmosphereFailureCount+' atmosféricas).';
   console.log('[INSPECTOR_COASTAL_CAPTURES_PUBLISHED] '+JSON.stringify({
     runId:RUN_ID,assets:result.assets,expected:result.expected,complete:result.complete,indexPath
   }));
