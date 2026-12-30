@@ -89,6 +89,64 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  coastal-evidence:
+    name: 'Evidencia costera independiente — cámara a ras de arena'
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout candidate
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Compute asset fingerprint
+        id: assets
+        run: echo "fingerprint=$(python scripts/asset_cache_fingerprint.py)" >> "$GITHUB_OUTPUT"
+      - name: Restore external assets
+        uses: actions/cache@v4
+        with:
+          path: .asset-cache/
+          key: el-sin-nombre-assets-${{ runner.os }}-${{ runner.arch }}-${{ steps.assets.outputs.fingerprint }}-${{ github.run_id }}
+          restore-keys: |
+            el-sin-nombre-assets-${{ runner.os }}-${{ runner.arch }}-${{ steps.assets.outputs.fingerprint }}-
+            el-sin-nombre-assets-${{ runner.os }}-${{ runner.arch }}-
+      - name: Build candidate
+        run: python scripts/build_site.py
+      - name: Install Chromium
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install chromium
+      - name: Start candidate server
+        run: |
+          python3 -m http.server 4175 --directory dist > /tmp/elsn-coastal-evidence-http.log 2>&1 &
+          for attempt in $(seq 1 45); do
+            curl --fail --silent http://127.0.0.1:4175/ > /dev/null && exit 0
+            sleep 1
+          done
+          cat /tmp/elsn-coastal-evidence-http.log
+          exit 1
+      - name: Capture shoreline and isolate coastal layers
+        env:
+          COASTAL_TEST_URL: http://127.0.0.1:4175/
+        run: |
+          node --check scripts/coastal-reference.mjs
+          node scripts/coastal-reference.mjs
+      - name: Publish real coastal evidence even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: el-sin-nombre-coastal-evidence-${{ github.run_id }}
+          path: artifacts/coastal-reference/
+          if-no-files-found: warn
+          retention-days: 30
+          compression-level: 0
+
   unified-inspector:
     name: 'Inspector único: todas las pruebas, diagnósticos y capturas'
     runs-on: ubuntu-24.04
