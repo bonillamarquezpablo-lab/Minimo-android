@@ -19,6 +19,14 @@ assert.match(html, /coastalReferenceMode\?Promise\.resolve\(null\):loadHumanViki
   'Coastal-only runs must not wait for the protagonist GLB');
 assert.match(html, /npc:'skipped-coastal-reference'/);
 assert.match(html, /fauna:'skipped-coastal-reference'/);
+assert.ok(captureRunner.includes('startupResourceGate: window.__ELSN_STARTUP_RESOURCE_GATE__ || null') &&
+  captureRunner.includes('resources?.fauna?.required, false') &&
+  captureRunner.includes('resources?.fauna?.complete, true'),
+  'Coastal isolation must be validated against the authoritative startup resource gate, not a secondary status label.');
+assert.ok(captureRunner.includes('backgroundModelStatusWarning') &&
+  captureRunner.includes('wildlifeStartupTrace'),
+  'A stale fauna status label must be recorded with the actual wildlife trace without blocking coastal captures.');
+
 assert.ok(builder.includes('fauna_ready_guard_marker = """ if(window.__elSinNombreBackgroundModelTasks&&!coastalReferenceMode){') &&
   builder.includes("window.__elSinNombreBackgroundModelTasks.fauna='queued-after-entry';") &&
   builder.includes("fauna!=='ready-before-entry'"),
