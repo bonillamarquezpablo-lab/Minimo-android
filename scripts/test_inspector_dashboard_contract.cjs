@@ -24,7 +24,7 @@ for(const marker of [
 for(const marker of [
  "actions/workflows/'+WORKFLOW+'/dispatches","workflow_dispatch","sessionStorage.setItem",
  "inspector-status","clipPath","differenceImage","medianFps","medianWorldUpdateCpuMs","GITHUB_WORKFLOW","openGithubWorkflow","renderEvidence","evidenceGrid","safeEvidenceUrl","phaseGuide",
- "function fetchCoastalDiagnosticIndex","function loadPublishedCoastalDiagnostics","function renderCoastalDiagnostics","host.dataset.coastalSignature===signature","publishedDiagnosticCount","coastal-diagnostic-camera","coastalValidationLabel",
+ "function fetchCoastalDiagnosticIndex","function loadPublishedCoastalDiagnostics","function renderCoastalDiagnostics","host.dataset.coastalSignature===signature","contents/runs?ref='+STATUS_BRANCH","entry?.type==='file'","publishedDiagnosticCount","coastal-diagnostic-camera","coastalValidationLabel",
  "renderRadar","custom?.structures","bottomAboveTerrainMeters","habitableStructures",
  "Amanecer","Mediodía","Atardecer","Noche","renderPerformanceGraph","renderMemoryGraph","heapUsedMB","structures.length+' edificios · '+candidates.length+' candidatos'"
 ])assert.ok(app.includes(marker),'Missing Inspector Center application feature: '+marker);
