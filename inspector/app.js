@@ -362,7 +362,7 @@
     meta.textContent=published+' / '+expected+' PNG publicados · '+verifiedCount+' verificadas · '+recorded+' registros';
     status.textContent=data.status==='complete'&&published===expected&&verifiedCount===expected
       ?'Las 72 comparativas están publicadas y verificadas. Abre «Macro a 55 cm» para examinar la unión arena-agua y despliega las demás cámaras para comparar cada capa.'
-      :'Galería parcial: '+published+' imágenes publicadas de '+expected+', '+verifiedCount+' con aislamiento verificado'+(recoveryCount?' y '+recoveryCount+' capturas de recuperación no verificadas. ':' . ')+(Number(data.validationFailureCount)?data.validationFailureCount+' comprobaciones de diagnóstico quedaron anotadas.':'');
+      :'Galería parcial: '+published+' imágenes publicadas de '+expected+', '+verifiedCount+' con aislamiento verificado'+(recoveryCount?' y '+recoveryCount+' capturas de recuperación no verificadas.':'.')+(Number(data.validationFailureCount)?' '+data.validationFailureCount+' comprobaciones de diagnóstico quedaron anotadas.':'');
     const order=['shoreline-macro','shoreline-eye','shore-1m','lod-90m'];
     const labels={'shoreline-macro':'Macro a 55 cm','shoreline-eye':'Línea costera a 2,1 m','shore-1m':'Orilla a 1 m','lod-90m':'Referencia LOD a 90 m'};
     const groups=order.map(camera=>({camera,label:labels[camera],items:captures.filter(item=>item.camera===camera)})).filter(group=>group.items.length);
