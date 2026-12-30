@@ -2,25 +2,24 @@
   "schema": 1,
   "project": "EL SIN NOMBRE",
   "kind": "autonomous-specialist-agent-report",
-  "generatedAt": "2026-12-30T02:45:59.156Z",
+  "generatedAt": "2026-12-30T02:50:08.877Z",
   "run": {
-    "id": "52660726406",
-    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/52660726406",
-    "commit": "ebd2575b1265cae83b3b79ec08e22be63f8e55ca",
+    "id": "52661689727",
+    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/52661689727",
+    "commit": "68afebf647fb8a9c4454ecb234f87f460eb63b30",
     "ref": "refs/pull/491/merge"
   },
   "summary": {
-    "inspectionLevel": null,
-    "phases": 0,
-    "passed": 0,
-    "failed": 0,
-    "skipped": 0,
+    "inspectionLevel": "complete",
+    "phases": 11,
+    "passed": 4,
+    "failed": 5,
+    "skipped": 2,
     "unknown": 0,
     "evidenceMissing": [
-      "artifacts/unified-inspector/manifest.json",
       "artifacts/hrafn-before-after/manifest.json"
     ],
-    "faunaVerdict": null,
+    "faunaVerdict": "captured",
     "faunaFailures": 0,
     "invalidFaunaRasters": 0,
     "warriors": 27,
@@ -66,7 +65,7 @@
       "findings": [
         {
           "metric": "sceneCaptures",
-          "value": 51,
+          "value": 80,
           "unit": "captures"
         },
         {
@@ -78,6 +77,21 @@
           "metric": "sceneContactSheet",
           "value": "available",
           "unit": "artifact"
+        },
+        {
+          "metric": "faunaVerdict",
+          "value": "captured",
+          "unit": "verdict"
+        },
+        {
+          "metric": "faunaActors",
+          "value": 8,
+          "unit": "actors"
+        },
+        {
+          "metric": "faunaViews",
+          "value": 40,
+          "unit": "views"
         },
         {
           "metric": "warriorRoster",
@@ -152,8 +166,43 @@
         "artifacts",
         "regression gates"
       ],
-      "status": "no-run-data",
+      "status": "issues-found",
       "findings": [
+        {
+          "status": "failed-phase",
+          "phase": "Texturas, carga y preparación de cámara",
+          "result": "failed",
+          "durationMs": 126922,
+          "error": "exit=2 signal=none"
+        },
+        {
+          "status": "failed-phase",
+          "phase": "Cimentación, estructuras y simulación de reparación en entorno desechable",
+          "result": "failed",
+          "durationMs": 61742,
+          "error": "exit=2 signal=none"
+        },
+        {
+          "status": "failed-phase",
+          "phase": "Referencias costeras, agua, visibilidad y capturas de entorno",
+          "result": "failed",
+          "durationMs": 70150,
+          "error": "exit=1 signal=none"
+        },
+        {
+          "status": "failed-phase",
+          "phase": "Inventario completo, identidades y cámaras desde el agua",
+          "result": "timed_out",
+          "durationMs": 1207108,
+          "error": "Exceeded phase timeout of 1200000 ms. The child did not close after SIGKILL."
+        },
+        {
+          "status": "failed-phase",
+          "phase": "Lámina de referencias costeras",
+          "result": "failed",
+          "durationMs": 34,
+          "error": "exit=1 signal=none"
+        },
         {
           "status": "npc-visuals-measured",
           "phase": "complete-warrior-civilian-and-hostile-roster",
@@ -175,6 +224,46 @@
     }
   ],
   "tasks": [
+    {
+      "id": "investigate-scripts-texture-readiness-smoke-mjs",
+      "priority": "P1",
+      "owner": "npc-validation",
+      "title": "Investigar fase fallida: Texturas, carga y preparación de cámara",
+      "evidence": "exit=2 signal=none",
+      "nextAction": "Reproducir la fase aislada, revisar sus logs y añadir una prueba de regresión antes de modificar el juego."
+    },
+    {
+      "id": "investigate-scripts-coastal-structure-grounding-smoke-mjs",
+      "priority": "P1",
+      "owner": "npc-validation",
+      "title": "Investigar fase fallida: Cimentación, estructuras y simulación de reparación en entorno desechable",
+      "evidence": "exit=2 signal=none",
+      "nextAction": "Reproducir la fase aislada, revisar sus logs y añadir una prueba de regresión antes de modificar el juego."
+    },
+    {
+      "id": "investigate-scripts-coastal-reference-mjs",
+      "priority": "P1",
+      "owner": "npc-validation",
+      "title": "Investigar fase fallida: Referencias costeras, agua, visibilidad y capturas de entorno",
+      "evidence": "exit=1 signal=none",
+      "nextAction": "Reproducir la fase aislada, revisar sus logs y añadir una prueba de regresión antes de modificar el juego."
+    },
+    {
+      "id": "investigate-scripts-custom-scene-capture-mjs",
+      "priority": "P1",
+      "owner": "npc-validation",
+      "title": "Investigar fase fallida: Inventario completo, identidades y cámaras desde el agua",
+      "evidence": "Exceeded phase timeout of 1200000 ms. The child did not close after SIGKILL.",
+      "nextAction": "Reproducir la fase aislada, revisar sus logs y añadir una prueba de regresión antes de modificar el juego."
+    },
+    {
+      "id": "investigate-scripts-create-coastal-contact-sheet-py",
+      "priority": "P1",
+      "owner": "npc-validation",
+      "title": "Investigar fase fallida: Lámina de referencias costeras",
+      "evidence": "exit=1 signal=none",
+      "nextAction": "Reproducir la fase aislada, revisar sus logs y añadir una prueba de regresión antes de modificar el juego."
+    },
     {
       "id": "inspect-world-grounding",
       "priority": "P2",
