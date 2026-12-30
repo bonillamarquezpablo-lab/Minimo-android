@@ -70,6 +70,8 @@ assert.ok(rs.includes("if(/Texturas, carga y preparación de cámara|Cimentació
 assert.ok(rs.includes("return 3;")&&rs.includes("Informe visual ANTES"),'Deep must add the before/after and performance comparison.');
 assert.ok(rs.includes("phaseLevel(name)>LEVEL_RANK[INSPECTOR_LEVEL]"),'The selected inspection level must skip higher-cost phases.');
 assert.ok(rs.includes("child.once('exit'"),'Inspector phases must settle on child exit rather than waiting for inherited stdio close.');
+assert.ok(rs.includes("scripts/custom-scene-capture.mjs',{...common,CAPTURE_PLAN_JSON:PLAN},45*60*1000"),'The complete 98-frame inventory capture must not be killed by the old 20-minute timeout.');
+assert.ok(rs.includes('INSPECTOR_PROGRESS_WRITE_RETRY')&&rs.includes('maxAttempts=8'),'Progress publishing must re-read the branch SHA and retry transient GitHub ref conflicts.');
 console.log('Inspector workflow routing and baseline fallback contract: OK');
 
 assert.doesNotMatch(workflow,/Run optional read-only multimodal visual review/,'The Inspector must not call an external vision API.');
