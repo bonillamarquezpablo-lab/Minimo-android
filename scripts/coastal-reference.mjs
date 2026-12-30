@@ -483,35 +483,81 @@ async function main() {
           ? { id: 'shoreline-macro', distance: 0.35, height: 0.55, side: 'land', targetOffset: 3.2, targetY: 0.10 }
           : CAMERAS.find(item => item.id === cameraId);
       for (const variant of diagnosticVariants) {
-        const diagnostic = await page.evaluate(({ cameraCase, variant, island, shoreRadius }) => {
-          const api = window.__ELSN_TEST__;
-          const ridge = cameraCase.side === 'ridge';
-          const shorelineRadius = island.r * 1.085;
-          api.setCamera({
-            x: ridge ? island.x + 75 : island.x + (cameraCase.side === 'sea' ? shorelineRadius + cameraCase.distance : shoreRadius - cameraCase.distance),
-            y: cameraCase.height,
-            z: ridge ? island.z - 22 : island.z,
-            targetX: ridge ? island.x - 25 : island.x + (cameraCase.side === 'sea' ? shorelineRadius + cameraCase.targetOffset : shoreRadius + cameraCase.targetOffset),
-            targetY: cameraCase.targetY,
-            targetZ: ridge ? island.z - 22 : island.z
-          });
-          // Ensure lazily-created coast meshes exist before snapshotting their original state.
-          api.setWaterState({ time: 37, tide: 'natural' });
-          const variantState = variant.kind ? api.setDiagnosticVariant(variant.kind, true) : null;
-          // Recompute vertex waves after the source toggle.
-          api.setWaterState({ time: 37, tide: 'natural' });
-          api.render();
-          const sheetOpacity = api.sheetOpacityDepth();
-          const diagnostics = api.diagnostics();
-          const canvasPng = api.captureCanvas();
-          const restoredVariantState = variant.kind ? api.setDiagnosticVariant(variant.kind, false) : null;
-          api.setWaterState({ time: 37, tide: 'natural' });
-          api.render();
-          return { sheetOpacity, diagnostics, canvasPng, variantState, restoredVariantState };
-        }, { cameraCase, variant, island: mainIsland, shoreRadius });
         const diagnosticValidationFailures = [];
         let diagnosticValidationError = null;
+        let diagnosticExecutionError = null;
+        let diagnostic = null;
         try {
+          diagnostic = await withCaptureTimeout(page.evaluate(({ cameraCase, variant, island, shoreRadius }) => {
+            const api = window.__ELSN_TEST__;
+            const ridge = cameraCase.side === 'ridge';
+            const shorelineRadius = island.r * 1.085;
+            api.setCamera({
+              x: ridge ? island.x + 75 : island.x + (cameraCase.side === 'sea' ? shorelineRadius + cameraCase.distance : shoreRadius - cameraCase.distance),
+              y: cameraCase.height,
+              z: ridge ? island.z - 22 : island.z,
+              targetX: ridge ? island.x - 25 : island.x + (cameraCase.side === 'sea' ? shorelineRadius + cameraCase.targetOffset : shoreRadius + cameraCase.targetOffset),
+              targetY: cameraCase.targetY,
+              targetZ: ridge ? island.z - 22 : island.z
+            });
+            // Ensure lazily-created coast meshes exist before snapshotting their original state.
+            api.setWaterState({ time: 37, tide: 'natural' });
+            const variantState = variant.kind ? api.setDiagnosticVariant(variant.kind, true) : null;
+            // Recompute vertex waves after the source toggle.
+            api.setWaterState({ time: 37, tide: 'natural' });
+            api.render();
+            const sheetOpacity = api.sheetOpacityDepth();
+            const diagnostics = api.diagnostics();
+            const canvasPng = api.captureCanvas();
+            const restoredVariantState = variant.kind ? api.setDiagnosticVariant(variant.kind, false) : null;
+            api.setWaterState({ time: 37, tide: 'natural' });
+            api.render();
+            return { sheetOpacity, diagnostics, canvasPng, variantState, restoredVariantState };
+          }, { cameraCase, variant, island: mainIsland, shoreRadius }), 20000, 'Coastal diagnostic frame ' + cameraId + '/' + variant.id);
+        } catch (error) {
+          diagnosticExecutionError = String(error?.stack || error);
+          diagnosticValidationError = diagnosticExecutionError;
+          diagnosticValidationFailures.push({ camera: cameraId, variant: variant.id, error: diagnosticExecutionError, stage: 'capture-evaluation' });
+          console.warn('[coastal-reference] diagnostic frame evaluation failed; trying a clearly marked recovery frame:', cameraId, variant.id, error?.message || error);
+          try {
+            diagnostic = await page.evaluate(({ kind }) => {
+              const api = window.__ELSN_TEST__;
+              if (!api || typeof api.captureCanvas !== 'function') throw new Error('Coastal canvas capture API is unavailable.');
+              try { if (kind) api.setDiagnosticVariant(kind, false); } catch (_) {}
+              try { api.setWaterState({ time: 37, tide: 'natural' }); } catch (_) {}
+              try { api.render(); } catch (_) {}
+              return {
+                sheetOpacity: typeof api.sheetOpacityDepth === 'function' ? api.sheetOpacityDepth() : null,
+                diagnostics: typeof api.diagnostics === 'function' ? api.diagnostics() : null,
+                canvasPng: api.captureCanvas(),
+                variantState: null, restoredVariantState: null,
+                recoveredAfterCaptureError: true
+              };
+            }, { kind: variant.kind });
+          } catch (recoveryError) {
+            diagnostic = {
+              sheetOpacity: null, diagnostics: null, canvasPng: null,
+              variantState: null, restoredVariantState: null,
+              recoveryError: String(recoveryError?.stack || recoveryError)
+            };
+          }
+        }
+        if (!diagnostic) diagnostic = { sheetOpacity: null, diagnostics: null, canvasPng: null, variantState: null, restoredVariantState: null };
+        if (diagnosticExecutionError && (page.isClosed() || !browser?.isConnected())) {
+          diagnosticValidationFailures.push({ camera: cameraId, variant: variant.id, error: 'Browser/page disconnected; remaining frames cannot be captured.', stage: 'browser-disconnect' });
+          manifest.diagnosticValidationFailures = [...(manifest.diagnosticValidationFailures || []), ...diagnosticValidationFailures];
+          manifest.diagnosticCaptures.push({
+            file: null, camera: cameraId, timeSeconds: 37, tide: 'natural',
+            variant: variant.id, disabledSource: variant.kind, captured: false,
+            stateVerified: false, captureMode: 'failed-browser-disconnect',
+            validationError: diagnosticValidationError,
+            captureError: diagnostic.recoveryError || 'Browser/page disconnected.'
+          });
+          fs.writeFileSync(path.join(OUT, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
+          throw new Error('The coastal capture browser disconnected during ' + cameraId + '/' + variant.id + '; partial evidence has been saved.', { cause: error });
+        }
+        const diagnosticStateVerified = !diagnosticExecutionError;
+        if (!diagnosticExecutionError) try {
           if (variant.id === 'baseline') {
             const depth = diagnostic.sheetOpacity;
             assert.equal(depth?.thresholdDepthMeters, 0.03,
@@ -594,6 +640,8 @@ async function main() {
             manifest.diagnosticCaptures.push({
               file, camera: cameraId, timeSeconds: 37, tide: 'natural',
               variant: variant.id, disabledSource: variant.kind, captured: true,
+              stateVerified: diagnosticStateVerified,
+              captureMode: diagnostic.recoveredAfterCaptureError ? 'recovery-frame-after-evaluation-error' : 'isolated-variant',
               validationError: diagnosticValidationError,
               sheetOpacity: diagnostic.sheetOpacity,
               variantState: diagnostic.variantState,
@@ -610,6 +658,7 @@ async function main() {
           manifest.diagnosticCaptures.push({
             file: null, camera: cameraId, timeSeconds: 37, tide: 'natural',
             variant: variant.id, disabledSource: variant.kind, captured: false,
+            stateVerified: false, captureMode: 'failed-canvas-readback',
             validationError: diagnosticValidationError, captureError,
             sheetOpacity: diagnostic.sheetOpacity,
             variantState: diagnostic.variantState,
@@ -627,10 +676,14 @@ async function main() {
     assert.equal(manifest.diagnosticCaptures.length, 72,
       'The four diagnostic cameras must each contain a baseline and seventeen isolated variants');
     const diagnosticPngCount = manifest.diagnosticCaptures.filter(item => item.captured === true).length;
+    const diagnosticVerifiedCount = manifest.diagnosticCaptures.filter(item => item.captured === true && item.stateVerified === true).length;
     manifest.diagnosticPngCount = diagnosticPngCount;
+    manifest.diagnosticVerifiedCount = diagnosticVerifiedCount;
     fs.writeFileSync(path.join(OUT, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
     assert.equal(diagnosticPngCount, 72,
-      'All 72 diagnostic frames must be valid PNGs; validation warnings are recorded separately.');
+      'All 72 diagnostic frames must have valid PNG evidence; recovery frames are explicitly marked.');
+    assert.equal(diagnosticVerifiedCount, 72,
+      'All 72 diagnostic frames must have verified isolation state; recovery frames do not count as complete A/B evidence.');
     console.log('[coastal-reference] 72 same-state A/B captures complete; includes a 0.55 m camera grazing the sand/water seam, with every isolated source restored after capture');
 
 
