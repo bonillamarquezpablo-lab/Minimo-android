@@ -644,7 +644,7 @@ async function main() {
             manifest.diagnosticCaptures.push({
               file, camera: cameraId, timeSeconds: 37, tide: 'natural',
               variant: variant.id, disabledSource: variant.kind, captured: true,
-              stateVerified: diagnosticStateVerified,
+              stateVerified: diagnosticStateVerified && !diagnosticValidationError && !diagnostic.recoveredAfterCaptureError,
               captureMode: diagnostic.recoveredAfterCaptureError ? 'recovery-frame-after-evaluation-error' : 'isolated-variant',
               validationError: diagnosticValidationError,
               sheetOpacity: diagnostic.sheetOpacity,
