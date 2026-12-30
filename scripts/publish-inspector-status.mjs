@@ -197,9 +197,8 @@ async function publishComparisonPreviews(manifest){
 
 function buildCaptureReview(comparison){
   if(comparison?.capturePlan?.scope!=='island-coast-closeup-24')return null;
-  const id=String(process.env.INSPECTOR_CAPTURE_REVIEW_ID||'').trim();
-  const title=String(process.env.INSPECTOR_CAPTURE_REVIEW_TITLE||'').trim();
-  if(!id&&!title)return null;
+  const id=String(process.env.INSPECTOR_CAPTURE_REVIEW_ID||'ELSN-ISLA1-06404-06409-R02').trim();
+  const title=String(process.env.INSPECTOR_CAPTURE_REVIEW_TITLE||'Arena V4 + cielo, estrellas y contraste · nueva tanda R02').trim();
   if(!/^[A-Z0-9._-]{6,64}$/.test(id)||!title||title.length>160){
     throw new Error('La revisión visual necesita un ID válido y un título de hasta 160 caracteres.');
   }
@@ -210,13 +209,13 @@ function buildCaptureReview(comparison){
   if(before.build!=='0.6.404'||after.build!=='0.6.409'||
      baselineRevision!=='c6fc592095ffd453dfbf7830421a5d7087391fc5'||
      !/^[a-f0-9]{40}$/.test(candidateRevision)){
-    throw new Error('La revisión R01 exige exactamente 0.6.404 (commit instalado) → 0.6.409 (candidata), con ambos commits identificados.');
+    throw new Error('La revisión R02 exige exactamente 0.6.404 (versión anterior) → 0.6.409 (candidata actual), con ambos commits identificados.');
   }
   if(!['same-runtime-camera-replay','exact-original-camera-readback'].includes(String(comparison?.capturePlan?.cameraMatching||''))){
-    throw new Error('La revisión R01 no declara una política válida de repetición de cámaras.');
+    throw new Error('La revisión R02 no declara una política válida de repetición de cámaras.');
   }
   return {
-    id,title,label:'REV R01 · ARENA V4 + CIELO / ESTRELLAS / CONTRASTE',
+    id,title,label:'REV R02 · ARENA V4 + CIELO / ESTRELLAS / CONTRASTE',
     runId:RUN_ID,createdAt:new Date().toISOString(),status:'pendiente de revisión visual',
     scope:'island-coast-closeup-24',island:1,pairCount:24,
     baseline:{version:before.build,revision:baselineRevision},
