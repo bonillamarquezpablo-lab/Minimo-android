@@ -2,11 +2,11 @@
   "schema": 1,
   "project": "EL SIN NOMBRE",
   "kind": "autonomous-specialist-agent-report",
-  "generatedAt": "2026-12-30T04:03:30.029Z",
+  "generatedAt": "2026-12-30T04:05:43.291Z",
   "run": {
-    "id": "52670874413",
-    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/52670874413",
-    "commit": "8fe2811e8edf4ca5b9c57b0e40e0310c17fe83a3",
+    "id": "52671108906",
+    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/52671108906",
+    "commit": "92bb886757bb2bf548ee8336f37448e8a264f6d4",
     "ref": "refs/pull/491/merge"
   },
   "summary": {
@@ -65,7 +65,7 @@
       "findings": [
         {
           "metric": "sceneCaptures",
-          "value": 57,
+          "value": 56,
           "unit": "captures"
         },
         {
@@ -172,35 +172,35 @@
           "status": "failed-phase",
           "phase": "Texturas, carga y preparación de cámara",
           "result": "failed",
-          "durationMs": 132618,
+          "durationMs": 123155,
           "error": "exit=2 signal=none"
         },
         {
           "status": "failed-phase",
           "phase": "Cimentación, estructuras y simulación de reparación en entorno desechable",
           "result": "failed",
-          "durationMs": 69173,
+          "durationMs": 73732,
           "error": "exit=2 signal=none"
         },
         {
           "status": "failed-phase",
           "phase": "Referencias costeras, agua, visibilidad y capturas de entorno",
           "result": "failed",
-          "durationMs": 346154,
+          "durationMs": 345346,
           "error": "exit=1 signal=none"
         },
         {
           "status": "failed-phase",
           "phase": "Inventario completo, identidades y cámaras desde el agua",
           "result": "timed_out",
-          "durationMs": 1207104,
+          "durationMs": 1207110,
           "error": "Exceeded phase timeout of 1200000 ms. The child did not close after SIGKILL."
         },
         {
           "status": "failed-phase",
           "phase": "Lámina de referencias costeras",
           "result": "failed",
-          "durationMs": 34,
+          "durationMs": 35,
           "error": "exit=1 signal=none"
         },
         {
