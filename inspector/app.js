@@ -1193,8 +1193,8 @@
     }));
     const available=records.filter(item=>item.data&&
       (Number(item.data.publishedDiagnosticCount)||item.data.captures.length)>0)
-      .sort((a,b)=>(Date.parse(b.data.generatedAt||0)||0)-
-                   (Date.parse(a.data.generatedAt||0)||0));
+      .sort((a,b)=>(Date.parse(b.data.generatedAt||'')||0)-
+                   (Date.parse(a.data.generatedAt||'')||0));
     if(available.length){
       publishedCoastalData=available[0].data;
       publishedCoastalRun=available[0].run;
