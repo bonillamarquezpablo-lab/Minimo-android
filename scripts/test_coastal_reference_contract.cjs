@@ -241,8 +241,8 @@ assert.match(captureRunner, /agreement\?\.mode, 'gpu-vertex-displacement'/,
   'The coastal inspection must validate the actual production GPU water path.');
 assert.match(captureRunner, /agreement\?\.gpuReadback, false/,
   'The inspection must not require synchronous GPU-to-CPU readback.');
-assert.match(captureRunner, /agreement\?\.meshVertexCount > 1000/,
-  'The GPU ocean mesh must retain its high-resolution geometry.');
+assert.match(captureRunner, /Number\.isFinite\(agreement\?\.meshVertexCount\)\s*&&\s*agreement\.meshVertexCount\s*>\s*1000/,
+  'The GPU ocean mesh must retain its high-resolution geometry without requiring synchronous CPU readback.');
 assert.match(captureRunner, /agreement\?\.cpuMeshVertexEvaluations, 0/);
 assert.match(captureRunner, /agreement\?\.dynamicPositionUploads, 0/);
 assert.match(captureRunner, /agreement\?\.dynamicNormalUploads, 0/);
