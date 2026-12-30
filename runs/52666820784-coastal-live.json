@@ -5,16 +5,16 @@
   "build": "0.6.404",
   "renderer": "Chromium headless + ANGLE SwiftShader",
   "startedAt": "2026-12-30T03:07:30.608Z",
-  "updatedAt": "2026-12-30T03:11:13.758Z",
+  "updatedAt": "2026-12-30T03:11:21.505Z",
   "finishedAt": null,
   "expectedCount": 72,
   "progress": {
     "expected": 72,
-    "captured": 18,
-    "verified": 18,
-    "percent": 25,
-    "currentCamera": "shore-1m",
-    "currentVariant": "no-village-buildings",
+    "captured": 19,
+    "verified": 19,
+    "percent": 26,
+    "currentCamera": "shoreline-eye",
+    "currentVariant": "baseline",
     "cameraProgress": {
       "shore-1m": {
         "captured": 18,
@@ -22,8 +22,8 @@
         "expected": 18
       },
       "shoreline-eye": {
-        "captured": 0,
-        "verified": 0,
+        "captured": 1,
+        "verified": 1,
         "expected": 18
       },
       "shoreline-macro": {
@@ -40,9 +40,9 @@
   },
   "latestPreview": {
     "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52666820784/coastal-live/latest.png",
-    "camera": "shore-1m",
-    "variant": "no-village-buildings",
-    "capturedCount": 18,
+    "camera": "shoreline-eye",
+    "variant": "baseline",
+    "capturedCount": 19,
     "stateVerified": true
   },
   "failure": null
