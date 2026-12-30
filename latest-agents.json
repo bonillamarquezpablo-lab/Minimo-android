@@ -2,11 +2,11 @@
   "schema": 1,
   "project": "EL SIN NOMBRE",
   "kind": "autonomous-specialist-agent-report",
-  "generatedAt": "2026-12-30T02:44:58.259Z",
+  "generatedAt": "2026-12-30T02:45:59.156Z",
   "run": {
-    "id": "52660779347",
-    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/52660779347",
-    "commit": "109fd96b2e08d8ed6456cfc0951ac9238a1e28d6",
+    "id": "52660726406",
+    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/52660726406",
+    "commit": "ebd2575b1265cae83b3b79ec08e22be63f8e55ca",
     "ref": "refs/pull/491/merge"
   },
   "summary": {
@@ -66,7 +66,7 @@
       "findings": [
         {
           "metric": "sceneCaptures",
-          "value": 60,
+          "value": 51,
           "unit": "captures"
         },
         {
