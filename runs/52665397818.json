@@ -7,6 +7,36 @@
       "name": "Arranque del juego y modelo vikingo real",
       "script": "scripts/player-startup-smoke.mjs",
       "startedAt": "2026-12-30T03:05:35.957Z",
+      "status": "passed",
+      "durationMs": 273275,
+      "exitCode": 0,
+      "error": null,
+      "finishedAt": "2026-12-30T03:10:09.233Z"
+    },
+    {
+      "name": "Texturas, carga y preparación de cámara",
+      "script": "scripts/texture-readiness-smoke.mjs",
+      "startedAt": "2026-12-30T03:10:09.235Z",
+      "status": "failed",
+      "durationMs": 159153,
+      "exitCode": 2,
+      "error": "exit=2 signal=none",
+      "finishedAt": "2026-12-30T03:12:48.388Z"
+    },
+    {
+      "name": "Cimentación, estructuras y simulación de reparación en entorno desechable",
+      "script": "scripts/coastal-structure-grounding-smoke.mjs",
+      "startedAt": "2026-12-30T03:12:48.390Z",
+      "status": "failed",
+      "durationMs": 85059,
+      "exitCode": 2,
+      "error": "exit=2 signal=none",
+      "finishedAt": "2026-12-30T03:14:13.449Z"
+    },
+    {
+      "name": "Referencias costeras, agua, visibilidad y capturas de entorno",
+      "script": "scripts/coastal-reference.mjs",
+      "startedAt": "2026-12-30T03:14:13.450Z",
       "status": "running",
       "durationMs": null,
       "exitCode": null,
