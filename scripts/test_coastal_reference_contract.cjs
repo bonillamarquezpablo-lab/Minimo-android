@@ -236,3 +236,15 @@ assert.ok(builder.includes('water_gpu_required_markers') && builder.includes('cl
   'The release build must install and validate the GPU ocean path.');
 assert.match(captureRunner, /waterGpu\?\.materialReady/);
 assert.match(captureRunner, /dynamicPositionUploads/);
+
+assert.match(captureRunner, /agreement\?\.mode, 'gpu-vertex-displacement'/,
+  'The coastal inspection must validate the actual production GPU water path.');
+assert.match(captureRunner, /agreement\?\.gpuReadback, false/,
+  'The inspection must not require synchronous GPU-to-CPU readback.');
+assert.match(captureRunner, /agreement\?\.meshVertexCount > 1000/,
+  'The GPU ocean mesh must retain its high-resolution geometry.');
+assert.match(captureRunner, /agreement\?\.cpuMeshVertexEvaluations, 0/);
+assert.match(captureRunner, /agreement\?\.dynamicPositionUploads, 0/);
+assert.match(captureRunner, /agreement\?\.dynamicNormalUploads, 0/);
+assert.doesNotMatch(captureRunner, /Request 100 analytic vertex samples|Complete all 100 analytic vertex samples/,
+  'Do not require CPU vertex samples from a deliberately GPU-only water renderer.');
