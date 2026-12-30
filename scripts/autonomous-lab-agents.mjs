@@ -495,7 +495,7 @@ async function publishStatus(report) {
     const endpoint = 'https://api.github.com/repos/' + repository + '/contents/' + relative;
     const isLatest = relative === 'latest-agents.json';
     const incomingRunId = Number(report.run?.id || runId);
-    for (let attempt = 1; attempt <= 5; attempt++) {
+    for (let attempt = 1; attempt <= 12; attempt++) {
       const existing = await fetch(endpoint + '?ref=' + encodeURIComponent(branch), { headers, cache: 'no-store' });
       const payload = {
         message,
@@ -521,8 +521,10 @@ async function publishStatus(report) {
       const response = await fetch(endpoint, { method: 'PUT', headers, body: JSON.stringify(payload) });
       if (response.ok) return;
       const detail = (await response.text()).slice(0, 500);
-      if (response.status === 409 && attempt < 5) {
-        await new Promise(resolve => setTimeout(resolve, 150 * attempt));
+      if (response.status === 409 && attempt < 12) {
+        const waitMs = Math.min(8000, 250 * attempt * attempt) + Math.floor(Math.random() * 250);
+        console.warn('[AUTONOMOUS_AGENT_PUBLISH_RETRY] ' + JSON.stringify({ relative, attempt, waitMs }));
+        await new Promise(resolve => setTimeout(resolve, waitMs));
         continue;
       }
       throw new Error('Could not publish specialist report ' + relative + ': HTTP ' + response.status + ' ' + detail);
