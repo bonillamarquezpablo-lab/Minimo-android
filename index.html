@@ -3465,11 +3465,15 @@ function waterSurfaceNormalAt(x,z,t=oceanTime,step=.25,fadeRadius=WATER_DETAIL_R
      const vertex=row*cols+col,offset=vertex*3,color=vertex*4,shoreOffset=radialOffsets[row];
      // El borde conserva irregularidad fina, pero no ondula como una nube ni cubre toda la orilla.
      const edgeMotion=Math.sin(wavePhase+row*.39)*.025+Math.sin(oceanTime*.57+angle*4.3+row)*.018;
-     const radius=foam.foamCenter[col]+shoreOffset+edgeMotion;
+     const requestedRadius=foam.foamCenter[col]+shoreOffset+edgeMotion;
+      // Preserve every mesh row, but hard-bound visible foam to the measured shore corridor.
+      // This prevents a stale breaker crest from leaving detached white vertices offshore.
+      const radialOffset=Math.max(-1.45,Math.min(.76,requestedRadius-shoreline));
+      const radius=shoreline+radialOffset;
       const x=island.x+cs*radius,z=island.z+sn*radius;
-      const profileOffset=shoreOffset+edgeMotion;
+      const profileOffset=radius-breakerRadius;
       const terrainY=sampleRadialProfile(waveBodyOffsets,waveBodyTerrainSamples,profileOffset),water=sampleRadialProfile(waveBodyOffsets,waveBodyWaterSamples,profileOffset);
-      const crestLip=Math.exp(-Math.pow((shoreOffset-.18)/.58,2));
+      const crestLip=Math.exp(-Math.pow((profileOffset-.18)/.58,2));
       const chop=Math.sin(x*.74+z*.31+oceanTime*1.65)*.006+Math.sin(x*.29-z*.83-oceanTime*1.12)*.004;
       const foamWaterDepth=water-terrainY,foamSubmerged=smooth01((foamWaterDepth-.012)/.14);
       const dryFoamResidue=terrainY<=(Number(ground.position.y)||0)+.42?Math.min(.22,foamStrength*.18)*Math.exp(-Math.max(0,-foamWaterDepth)*5.5):0;
@@ -3494,7 +3498,9 @@ function waterSurfaceNormalAt(x,z,t=oceanTime,step=.25,fadeRadius=WATER_DETAIL_R
     const residual=foam.retreatResidue[col];
     for(let washRow=0;washRow<washRows;washRow++){
      const vertex=washRow*cols+col,offset=vertex*3,color=vertex*4,fraction=washFractions[washRow];
-     const radius=shoreline-runup*fraction,x=island.x+cs*radius,z=island.z+sn*radius;
+     const requestedRadius=shoreline-runup*fraction;
+     const radialOffset=Math.max(-1.45,Math.min(.76,requestedRadius-shoreline));
+     const radius=shoreline+radialOffset,x=island.x+cs*radius,z=island.z+sn*radius;
      const profileOffset=radius-breakerRadius;
      const terrainY=sampleRadialProfile(waveBodyOffsets,waveBodyTerrainSamples,profileOffset),water=sampleRadialProfile(waveBodyOffsets,waveBodyWaterSamples,profileOffset);
      const leadingCellular=washLeadingCellular[vertex];
