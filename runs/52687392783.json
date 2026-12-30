@@ -47,10 +47,11 @@
       "name": "Inventario completo, identidades y cámaras desde el agua",
       "script": "scripts/custom-scene-capture.mjs",
       "startedAt": "2026-12-30T06:06:34.608Z",
-      "status": "running",
-      "durationMs": null,
-      "exitCode": null,
-      "error": null
+      "status": "passed",
+      "durationMs": 1817175,
+      "exitCode": 0,
+      "error": null,
+      "finishedAt": "2026-12-30T06:36:51.783Z"
     }
   ],
   "finishedAt": null
