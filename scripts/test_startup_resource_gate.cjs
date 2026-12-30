@@ -107,7 +107,9 @@ assert.ok(html.includes("glbTimings:glbTimingRecords.slice(-40)") &&
   html.includes("instanciación y montaje"),
   'Startup diagnostics must expose bounded per-model humanoid import/rig timings without running the Inspector.');
 assert.ok(html.includes("setWaterState:({time,tide})=>") &&
-  html.includes("tidalFoamAccumulator=Math.max(tidalFoamAccumulator,TIDAL_FOAM_UPDATE_STEP)") &&
+  html.includes("tidalFoamWorkPending=true;tidalFoamWorkElapsed=0") &&
+  html.includes("for(const foam of tidalFoamMeshes)foam._norseUpdateColumn=0") &&
+  html.includes("while(tidalFoamWorkPending&&foamStateSlices<256){animateWater(0);foamStateSlices++}") &&
   html.includes("animateWater(0)"),
   'The island inspector must set the GPU water clock through the current shoreline update path.');
 for (const legacyWaterSymbol of [
