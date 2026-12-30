@@ -43,7 +43,7 @@ assert.ok(app.includes("const newestAvailable=availableLatest||availableRecent")
           app.includes("newestAvailable.zones.find(zone=>/wet-dry-transition/.test(String(zone.id||'')))")&&
           app.includes('activeCompareZone=prefix+defaultLatestZone.id;'),
   'A new capture batch must open directly on the wet/dry sand transition view when available.');
-assert.ok(html.includes('app.js?v=20261230.1'),
+assert.ok(html.includes('app.js?v=20261230.2'),
   'The deployed page must request a fresh app.js URL so browsers do not keep the previous gallery code.');
 
 assert.ok(app.includes("captureReview:data.review||null") &&
@@ -57,16 +57,18 @@ assert.ok(app.includes("captureReview:latestIsSeparate?latest?.review||null:(rec
   'Each latest capture card must carry its own review metadata and distinguish A/B camera replay from old archive linkage.');
 assert.ok(publisher.includes("function buildCaptureReview(comparison)") &&
           publisher.includes("c6fc592095ffd453dfbf7830421a5d7087391fc5") &&
+          publisher.includes("ELSN-ISLA1-06404-06409-R02") &&
+          publisher.includes("REV R02 · ARENA V4") &&
           publisher.includes("review:comparison?.captureReview||null"),
   'The publisher must attach review metadata only to the exact 0.6.404 to 0.6.409 Island 1 comparison.');
 assert.ok(publisher.includes("const preservedRecent=previousLatest") &&
           publisher.includes("if(preservedRecent)catalog.recent=preservedRecent") &&
           !publisher.includes("catalog.recent={runId:RUN_ID,indexPath:indexPath"),
   'Publishing a new review must keep the previously accepted batch as RECENT instead of replacing it with the new batch.');
-assert.ok(html.includes('app.js?v=20261230.1') &&
-          html.includes('REV R01 · COMPARACIÓN VISUAL') &&
-          html.includes('pendiente de tu revisión visual'),
-  'The deployed Inspector must expose the R01 review label and refresh its cached application script.');
+assert.ok(html.includes('app.js?v=20261230.2') &&
+          html.includes('NUEVA TANDA · REV R02') &&
+          html.includes('la tanda R01 pasará a recientes y seguirá disponible en el historial'),
+  'The deployed Inspector must identify the new R02 batch, retain R01 in recent/history, and refresh its cached application script.');
 
 assert.ok(app.includes("historyComparisonData")&&app.includes("catalog?.history")&&
           app.includes("historyPairCount")&&app.includes("'history-'+String(data.runId)"),
