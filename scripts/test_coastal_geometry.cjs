@@ -116,3 +116,10 @@ assert.ok(html.includes('habitableColliderBackfillCount'), 'Habitable roots miss
 assert.ok(html.includes('return fallbackShorelineRadius(island);'), 'A failed shoreline solver must preserve a visible coast anchor.');
 assert.ok(html.includes('foamVisibility=Math.max(Math.min(.94,foamStrength/.16),.22,foamBreakStrength*.82)'), 'Foam must remain readable during weak crest/backwash phases.');
 assert.ok(html.includes('emissiveColor=new B.Color3(.12,.15,.16)'), 'White foam must remain legible at night.');
+
+
+const coastalGameSource=fs.readFileSync("index.html","utf8");
+assert.ok(coastalGameSource.includes("Math.max(-1.45,Math.min(.76,requestedRadius-shoreline))") &&
+  coastalGameSource.includes("const profileOffset=radius-breakerRadius;"),
+  "Visible shoreline foam and wash vertices must stay inside the measured -1.45 m / +0.76 m corridor without reducing mesh density.");
+console.log("VISIBLE SHORELINE FOAM CORRIDOR CONTRACT OK");
