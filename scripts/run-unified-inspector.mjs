@@ -42,7 +42,7 @@ const STATUS_BRANCH=process.env.INSPECTOR_STATUS_BRANCH||'inspector-status';
 let progressQueue=Promise.resolve();
 async function publishProgressSnapshot(manifest){
   const endpoint='https://api.github.com/repos/'+STATUS_REPOSITORY+'/contents/runs/'+STATUS_RUN_ID+'.json';
-  const content=Buffer.from(JSON.stringify(manifest,null,2)+'\\n').toString('base64');
+  const content=Buffer.from(JSON.stringify(manifest,null,2)+'\n').toString('base64');
   const headers={Accept:'application/vnd.github+json',Authorization:'Bearer '+STATUS_TOKEN,'X-GitHub-Api-Version':'2022-11-28','Content-Type':'application/json'};
   const maxAttempts=8;
   for(let attempt=1;attempt<=maxAttempts;attempt++){
