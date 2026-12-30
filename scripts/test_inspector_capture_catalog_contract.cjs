@@ -66,9 +66,9 @@ assert.ok(publisher.includes("const preservedRecent=previousLatest") &&
           !publisher.includes("catalog.recent={runId:RUN_ID,indexPath:indexPath"),
   'Publishing a new review must keep the previously accepted batch as RECENT instead of replacing it with the new batch.');
 assert.ok(html.includes('app.js?v=20261230.2') &&
-          html.includes('REV R02 · COMPARACIÓN VISUAL') &&
-          html.includes('pendiente de tu revisión visual'),
-  'The deployed Inspector must expose the R01 review label and refresh its cached application script.');
+          html.includes('NUEVA TANDA · REV R02') &&
+          html.includes('la tanda R01 pasará a recientes y seguirá disponible en el historial'),
+  'The deployed Inspector must identify the new R02 batch, retain R01 in recent/history, and refresh its cached application script.');
 
 assert.ok(app.includes("historyComparisonData")&&app.includes("catalog?.history")&&
           app.includes("historyPairCount")&&app.includes("'history-'+String(data.runId)"),
