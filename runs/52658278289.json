@@ -57,10 +57,40 @@
       "name": "Capturas visuales y diagnóstico de fauna terrestre",
       "script": "scripts/fauna-visual-capture.mjs",
       "startedAt": "2026-12-30T02:25:06.469Z",
+      "status": "passed",
+      "durationMs": 253636,
+      "exitCode": 0,
+      "error": null,
+      "finishedAt": "2026-12-30T02:29:20.107Z"
+    },
+    {
+      "name": "Lámina e informe visual de fauna",
+      "script": "scripts/create_fauna_contact_sheet.py",
+      "startedAt": "2026-12-30T02:29:20.109Z",
+      "status": "passed",
+      "durationMs": 788,
+      "exitCode": 0,
+      "error": null,
+      "finishedAt": "2026-12-30T02:29:20.897Z"
+    },
+    {
+      "name": "Informe visual unificado de estructuras",
+      "script": "scripts/create_scene_capture_contact_sheet.py",
+      "startedAt": "2026-12-30T02:29:20.898Z",
       "status": "running",
       "durationMs": null,
       "exitCode": null,
       "error": null
+    },
+    {
+      "name": "Lámina de referencias costeras",
+      "script": "scripts/create_coastal_contact_sheet.py",
+      "startedAt": "2026-12-30T02:29:20.900Z",
+      "status": "failed",
+      "durationMs": 46,
+      "exitCode": 1,
+      "error": "exit=1 signal=none",
+      "finishedAt": "2026-12-30T02:29:20.945Z"
     }
   ],
   "finishedAt": null
