@@ -748,10 +748,26 @@ async function main() {
           }
           const coastMetrics = result.diagnostics?.coast;
           const agreement = coastMetrics?.renderedVertexAgreement;
-          assert.equal(agreement?.requested, 100, 'Request 100 analytic vertex samples');
-          assert.equal(agreement?.sampled, 100, 'Complete all 100 analytic vertex samples');
-          assert.ok(Number.isFinite(agreement?.maxAbsErrorMeters) && agreement.maxAbsErrorMeters < 0.01,
-            'Analytic/drawn water surface differs by 1 cm or more: ' + JSON.stringify(agreement));
+          assert.equal(agreement?.implemented, true,
+            'The water-surface agreement diagnostic must be available.');
+          assert.equal(agreement?.mode, 'gpu-vertex-displacement',
+            'The production ocean must use the canonical GPU vertex-displacement path: ' + JSON.stringify(agreement));
+          assert.equal(agreement?.gpuReadback, false,
+            'Coastal inspection must not force a GPU-to-CPU readback that stalls the render pipeline.');
+          assert.equal(agreement?.requested, 0,
+            'The GPU-only path must not request CPU vertex samples: ' + JSON.stringify(agreement));
+          assert.equal(agreement?.sampled, 0,
+            'The GPU-only path must not claim CPU samples were measured: ' + JSON.stringify(agreement));
+          assert.ok(Number.isFinite(agreement?.meshVertexCount) && agreement.meshVertexCount > 1000,
+            'The GPU water mesh must retain its high-resolution geometry: ' + JSON.stringify(agreement));
+          assert.equal(agreement?.cpuMeshVertexEvaluations, 0,
+            'The GPU water path must not evaluate the complete mesh on the CPU.');
+          assert.equal(agreement?.dynamicPositionUploads, 0,
+            'The GPU water path must not upload dynamic CPU vertex positions.');
+          assert.equal(agreement?.dynamicNormalUploads, 0,
+            'The GPU water path must not upload dynamic CPU vertex normals.');
+          assert.match(String(agreement?.comparison||''), /vertex shader.*seven waves/i,
+            'The water-surface diagnostic must identify the canonical seven-wave shader comparison: ' + JSON.stringify(agreement));
           const lodBoundary90 = coastMetrics?.waterLodBoundary90;
           assert.equal(lodBoundary90?.radiusMeters, 90, 'The required mobile LOD boundary must be exactly 90 m');
           assert.equal(lodBoundary90?.samples, 36, 'Check 36 directions at the 90 m LOD boundary');
