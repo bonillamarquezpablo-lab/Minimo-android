@@ -37,6 +37,16 @@
       "name": "Referencias costeras, agua, visibilidad y capturas de entorno",
       "script": "scripts/coastal-reference.mjs",
       "startedAt": "2026-12-30T03:33:48.145Z",
+      "status": "failed",
+      "durationMs": 346154,
+      "exitCode": 1,
+      "error": "exit=1 signal=none",
+      "finishedAt": "2026-12-30T03:39:34.300Z"
+    },
+    {
+      "name": "Inventario completo, identidades y cámaras desde el agua",
+      "script": "scripts/custom-scene-capture.mjs",
+      "startedAt": "2026-12-30T03:39:34.302Z",
       "status": "running",
       "durationMs": null,
       "exitCode": null,
