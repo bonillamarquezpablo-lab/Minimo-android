@@ -357,10 +357,12 @@
     const expected=Number(data.expectedDiagnosticCount)||72;
     const recorded=Number(data.recordedDiagnosticCount)||0;
     const published=Number(data.publishedDiagnosticCount)||captures.length;
-    meta.textContent=published+' / '+expected+' PNG publicados · '+recorded+' registros';
-    status.textContent=data.status==='complete'&&published===expected
-      ?'Las 72 comparativas están publicadas. Abre «Macro a 55 cm» para examinar la unión arena-agua y despliega las demás cámaras para comparar cada capa.'
-      :'Galería parcial: '+published+' imágenes publicadas de '+expected+'. '+(Number(data.validationFailureCount)?data.validationFailureCount+' comprobaciones de diagnóstico quedaron anotadas.':'');
+    const recoveryCount=Number(data.recoveryFrameCount)||captures.filter(item=>item.stateVerified===false).length;
+    const verifiedCount=Number(data.verifiedDiagnosticCount)||captures.filter(item=>item.stateVerified!==false).length;
+    meta.textContent=published+' / '+expected+' PNG publicados · '+verifiedCount+' verificadas · '+recorded+' registros';
+    status.textContent=data.status==='complete'&&published===expected&&verifiedCount===expected
+      ?'Las 72 comparativas están publicadas y verificadas. Abre «Macro a 55 cm» para examinar la unión arena-agua y despliega las demás cámaras para comparar cada capa.'
+      :'Galería parcial: '+published+' imágenes publicadas de '+expected+', '+verifiedCount+' con aislamiento verificado'+(recoveryCount?' y '+recoveryCount+' capturas de recuperación no verificadas. ':' . ')+(Number(data.validationFailureCount)?data.validationFailureCount+' comprobaciones de diagnóstico quedaron anotadas.':'');
     const order=['shoreline-macro','shoreline-eye','shore-1m','lod-90m'];
     const labels={'shoreline-macro':'Macro a 55 cm','shoreline-eye':'Línea costera a 2,1 m','shore-1m':'Orilla a 1 m','lod-90m':'Referencia LOD a 90 m'};
     const groups=order.map(camera=>({camera,label:labels[camera],items:captures.filter(item=>item.camera===camera)})).filter(group=>group.items.length);
@@ -373,9 +375,11 @@
           const safeUrl=url.startsWith(RAW+'/runs/'+runId+'/coastal-diagnostics/')?url:'';
           if(!safeUrl)return '';
           const label=coastalVariantLabel(item);
-          return '<a class="coastal-diagnostic-card" href="'+esc(safeUrl)+'" target="_blank" rel="noopener" title="'+esc(label)+' · '+esc(group.label)+'">'+
-            '<img src="'+esc(safeUrl)+'" alt="'+esc(group.label)+' · '+esc(label)+'" loading="lazy" decoding="async">'+
-            '<span><strong>'+esc(label)+'</strong><small>'+esc(item.width||'—')+' × '+esc(item.height||'—')+' · '+esc(item.variant||'captura')+'</small></span></a>';
+          const stateVerified=item.stateVerified!==false;
+          const stateLabel=stateVerified?'aislamiento verificado':'captura de recuperación · no verificada';
+          return '<a class="coastal-diagnostic-card" href="'+esc(safeUrl)+'" target="_blank" rel="noopener" title="'+esc(label)+' · '+esc(group.label)+' · '+esc(stateLabel)+'">'+
+            '<img src="'+esc(safeUrl)+'" alt="'+esc(group.label)+' · '+esc(label)+' · '+esc(stateLabel)+'" loading="lazy" decoding="async">'+
+            '<span><strong>'+esc(label)+'</strong><small>'+esc(item.width||'—')+' × '+esc(item.height||'—')+' · '+esc(item.variant||'captura')+' · '+esc(stateLabel)+'</small></span></a>';
         }).join('');
         return '<details class="coastal-diagnostic-camera"'+(group.camera==='shoreline-macro'?' open':'')+'>'+
           '<summary><strong>'+esc(group.label)+'</strong><span>'+group.items.length+' / 18 capturas</span></summary>'+
