@@ -105,21 +105,23 @@
     };
     stage.addEventListener('pointermove',updateLoupe);
     stage.addEventListener('pointerleave',()=>{if(loupe)loupe.hidden=true;});
-    // One Pointer Events path keeps mouse, touch and pen drags in sync.
-    stage.addEventListener('pointerdown',e=>{
-      if(!panMode||scale<=1||!e.isPrimary||e.button!==0)return;
+    // Delegate the gesture from document capture: the viewer can refresh its inner
+    // image layers without losing the active drag handler on mobile or desktop.
+    const pointerIsInsideStage=e=>e.composedPath?.().includes(stage)||stage.contains(e.target);
+    document.addEventListener('pointerdown',e=>{
+      if(!pointerIsInsideStage(e)||stage.hidden||stage.dataset.ready!=='true'||!panMode||scale<=1||!e.isPrimary||e.button!==0||e.target.closest?.('button,a,input,select,textarea,summary'))return;
       e.preventDefault();e.stopImmediatePropagation();panPointer={id:e.pointerId,x:e.clientX,y:e.clientY};
       try{stage.setPointerCapture(e.pointerId);}catch(_){}
     },true);
-    stage.addEventListener('pointermove',e=>{
+    document.addEventListener('pointermove',e=>{
       if(!panPointer||panPointer.id!==e.pointerId)return;
       e.preventDefault();e.stopImmediatePropagation();panX+=e.clientX-panPointer.x;panY+=e.clientY-panPointer.y;
       panPointer.x=e.clientX;panPointer.y=e.clientY;applyZoom();
     },true);
     const finishPan=e=>{if(!panPointer||panPointer.id!==e.pointerId)return;e.stopImmediatePropagation();try{if(stage.hasPointerCapture(e.pointerId))stage.releasePointerCapture(e.pointerId);}catch(_){}panPointer=null;};
-    stage.addEventListener('pointerup',finishPan,true);
-    stage.addEventListener('pointercancel',finishPan,true);
-    stage.addEventListener('lostpointercapture',()=>{panPointer=null;},true);
+    document.addEventListener('pointerup',finishPan,true);
+    document.addEventListener('pointercancel',finishPan,true);
+    document.addEventListener('lostpointercapture',e=>{if(panPointer?.id===e.pointerId)panPointer=null;},true);
     const preloadNear=()=>{
       const cards=[...gallery.querySelectorAll('img')];
       const visible=cards.filter(img=>{const r=img.getBoundingClientRect();return r.right>=0&&r.left<=innerWidth;});
