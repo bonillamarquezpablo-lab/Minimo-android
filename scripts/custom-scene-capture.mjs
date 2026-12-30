@@ -185,7 +185,7 @@ async function main(){fs.mkdirSync(OUT,{recursive:true});let browser;
           inspectionPurpose:shot.inspectionPurpose??'manual-camera',worldTarget:shot.worldTarget??null,subject:shot.subject??null,
           bytes:buffer.length,sha256:firstHash,durationMs:Date.now()-started,telemetry});
         manifest.phaseTimingsMs.captureTotal=(manifest.phaseTimingsMs.captureTotal||0)+(Date.now()-started);console.log('[scene-capture] '+manifest.captures.length+'/'+shots.length+' '+shot.id);
-      } catch(error){manifest.failures.push({id:shot.id,error:String(error.stack||error)});console.error('[scene-capture] failed '+shot.id+': '+error.message);}
+      } catch(error){manifest.failures.push({id:shot.id,error:String(error.stack||error)});console.error('[scene-capture] failed '+shot.id+': '+error.message);if(page.isClosed()||!browser.isConnected()){manifest.browserFailure={shotId:shot.id,at:new Date().toISOString(),error:String(error.stack||error)};throw new Error('El navegador se cerró inesperadamente; se detienen las capturas para evitar fallos en cascada. El manifiesto parcial conserva las capturas anteriores.',{cause:error});}}
       finally{manifest.lastUpdatedAt=new Date().toISOString();writeManifest();}
     }
     // Create a machine-readable index for quick triage, including every structure and
