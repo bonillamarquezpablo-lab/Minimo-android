@@ -196,6 +196,11 @@ assert.match(captureRunner, /foamActivationReady = await page\.waitForFunction/,
   'An inactive foam probe must be recorded without blocking the visual evidence run.');
 assert.doesNotMatch(captureRunner, /assert\.ok\(beachWarmup\.submergedVertices > 0/,
   'An empty depth probe must not abort before coastal captures are saved.');
+assert.match(captureRunner, /diagnosticExecutionError/);
+assert.match(captureRunner, /recoveredAfterCaptureError/);
+assert.match(captureRunner, /stateVerified: diagnosticStateVerified/);
+assert.match(captureRunner, /diagnosticVerifiedCount, 72/,
+  'Recovery PNGs must not count as complete A/B isolation evidence.');
 assert.match(captureRunner, /diagnosticValidationFailures/,
   'Diagnostic threshold failures must be recorded separately from successful image capture.');
 assert.match(captureRunner, /captured: true/,
