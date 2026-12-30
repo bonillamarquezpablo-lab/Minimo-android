@@ -373,6 +373,12 @@ function buildPublishedComparisonIndex(comparison,persistence){
 
 async function main(){
   if(!RUN_ID||!REPOSITORY||!TOKEN)throw new Error('Faltan GITHUB_RUN_ID, GITHUB_REPOSITORY o el token de GitHub con permiso de escritura.');
+  if(process.argv.includes('--coastal-only')){
+    const coastal=await publishCoastalDiagnosticCaptures();
+    console.log('[INSPECTOR_COASTAL_ONLY_PUBLICATION] '+JSON.stringify(coastal));
+    if(coastal.status==='failed'||coastal.status==='not-available')process.exitCode=2;
+    return;
+  }
   const manifestPath=path.resolve('artifacts/unified-inspector/manifest.json');
   const manifest=readJson(manifestPath);
   if(!manifest)throw new Error('No se encontró el manifiesto final del Inspector: '+manifestPath);
