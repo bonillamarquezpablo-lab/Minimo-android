@@ -107,10 +107,11 @@
     stage.addEventListener('pointerleave',()=>{if(loupe)loupe.hidden=true;});
     // Delegate the gesture from document capture: the viewer can refresh its inner
     // image layers without losing the active drag handler on mobile or desktop.
-    const pointerIsInsideStage=e=>e.composedPath?.().includes(stage)||stage.contains(e.target);
     document.addEventListener('pointerdown',e=>{
-      if(!pointerIsInsideStage(e)||stage.hidden||stage.dataset.ready!=='true'||!panMode||scale<=1||!e.isPrimary||e.button!==0||e.target.closest?.('button,a,input,select,textarea,summary'))return;
-      e.preventDefault();e.stopImmediatePropagation();panPointer={id:e.pointerId,x:e.clientX,y:e.clientY};
+      const rect=stage.getBoundingClientRect();
+      const inside=rect.width>0&&rect.height>0&&e.clientX>=rect.left&&e.clientX<=rect.right&&e.clientY>=rect.top&&e.clientY<=rect.bottom;
+      if(!inside||!panMode||scale<=1||!e.isPrimary||e.button!==0||e.target.closest?.('button,a,select,textarea,summary'))return;
+      e.preventDefault();e.stopPropagation();panPointer={id:e.pointerId,x:e.clientX,y:e.clientY};
       try{stage.setPointerCapture(e.pointerId);}catch(_){}
     },true);
     document.addEventListener('pointermove',e=>{
