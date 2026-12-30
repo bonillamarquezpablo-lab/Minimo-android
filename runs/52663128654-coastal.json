@@ -3,11 +3,11 @@
   "runId": "52663128654",
   "generatedAt": "2026-12-30T02:39:57.979Z",
   "build": "0.6.404",
-  "status": "complete",
+  "status": "partial",
   "expectedDiagnosticCount": 72,
   "recordedDiagnosticCount": 72,
   "publishedDiagnosticCount": 72,
-  "validationFailureCount": 1,
+  "validationFailureCount": 2,
   "atmosphereFailures": [
     "At midnight the sun must be off and moonlight must be active."
   ],
@@ -51,7 +51,8 @@
       "bytes": 740558,
       "sha256": "9b747c3acad424acb7771f7a5fd5d152460e22351ff15908d4b94580931e9900",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/shore-1m/shore-1m__t037__natural__baseline.png",
-      "validationError": "AssertionError [ERR_ASSERTION]: Visible foam may not extend more than 0.8 m offshore: {\"baseSeaLevel\":0,\"tideOffset\":0.082,\"tidePhaseDegrees\":55.5,\"tideMode\":\"natural\",\"seaSurfaceAtPlayer\":-0.395,\"localWaveDisplacement\":-0.478,\"waveAmplitudeBoundMeters\":0.977,\"shorelineRadius\":60.53,\"wetBandPeak\":0,\"wetBandDistanceMeters\":null,\"activeIsland\":\"Isla del Cuervo\",\"activeBeachIslandIndex\":0,\"foamActiveMeshes\":1,\"foamFallbackIntersections\":0,\"foamActiveSegments\":1257,\"foamSegmentCapacity\":1257,\"foamValidIntersections\":1257,\"foamIntersectionCapacity\":1257,\"foamGeometryVerticesChecked\":32708,\"foamGeometryVerticesOutsideBand\":176,\"foamVerticesChecked\":5082,\"foamVerticesOutsideBand\":3,\"foamMaxOffshoreDistanceMeters\":1.707,\"foamUpdateLastMs\":4.2,\"foamUpdateMaxMs\":8.3,\"foamBackwashSamples\":1257,\"foamBackwashActiveColumns\":961,\"foamBackwashMeanVelocityMetersPerSecond\":0.367,\"foamBackwashPeakVelocityMetersPerSecond\":0.9,\"foamRetreatResidueColumns\":1038,\"coastSolver\":{\"samples\":4043,\"bracketFailures\":94,\"finiteResiduals\":3949,\"converged\":1955,\"lastResidualMeters\":0.0014755427959427525,\"maxResidualMeters\":0.41032335112645757,\"totalMs\":28.30000000007567,\"lastMs\":0,\"maxMs\":3,\"initial\":{\"samples\":1503,\"bracketFailures\":0,\"finiteResiduals\":1503,\"converged\":223,\"lastResidualMeters\":0.0014755427959427525,\"maxResidualMeters\":0.41032335112645757,\"totalMs\":19.500000000014552,\"lastMs\":0,\"maxMs\":3,\"meanMs\":0.012974051896217267},\"animated\":{\"samples\":2540,\"bracketFailures\":94,\"finiteResiduals\":2446,\"converged\":1732,\"lastResidualMeters\":0.013491753651617644,\"maxResidualMeters\":0.21876935464052344,\"totalMs\":8.800000000061118,\"lastMs\":0,\"maxMs\":0.20000000001164153,\"meanMs\":0.0034645669291579204},\"meanMs\":0.006999752658935363,\"physicalBackwashVelocity\":{\"implemented\":true,\"unit\":\"m/s\",\"samples\":1257,\"activeColumns\":961,\"meanMetersPerSecond\":0.367,\"peakMetersPerSecond\":0.9,\"retreatResidueColumns\":1038}},\"renderedVertexAgreement\":{\"implemented\":true,\"mode\":\"gpu-vertex-displacement\",\"requested\":0,\"sampled\":0,\"meanAbsErrorMeters\":null,\"p95AbsErrorMeters\":null,\"maxAbsErrorMeters\":null,\"gpuReadback\":false,\"meshVertexCount\":103041,\"cpuMeshVertexEvaluations\":0,\"dynamicPositionUploads\":0,\"dynamicNormalUploads\":0,\"comparison\":\"El vertex shader evalúa las mismas siete ondas y la envolvente analítica. No se fuerza una lectura GPU-CPU que sincronice y bloquee la canalización.\"},\"waterLodBoundary\":{\"implemented\":true,\"radiusMeters\":300,\"samples\":36,\"maxHeightContinuityErrorMeters\":0.000018557585991469533,\"maxRadialSlopeDifference\":0.00014846068793174932,\"maxNormalDiscontinuityDegrees\":0.018160590907839686},\"waterLodBoundary90\":{\"implemented\":true,\"radiusMeters\":90,\"samples\":36,\"maxHeightContinuityErrorMeters\":0.00009210990762831273,\"maxRadialSlopeDifference\":0.0007368792610265018,\"maxNormalDiscontinuityDegrees\":0.08343551885561248},\"physicalBackwashVelocity\":{\"implemented\":true,\"unit\":\"m/s\",\"samples\":1257,\"activeColumns\":961,\"meanMetersPerSecond\":0.367,\"peakMetersPerSecond\":0.9,\"retreatResidueColumns\":1038}}\n    at main (file:///home/runner/work/Minimo-android/Minimo-android/scripts/coastal-reference.mjs:531:20)"
+      "validationError": "AssertionError [ERR_ASSERTION]: Visible foam may not extend more than 0.8 m offshore: {\"baseSeaLevel\":0,\"tideOffset\":0.082,\"tidePhaseDegrees\":55.5,\"tideMode\":\"natural\",\"seaSurfaceAtPlayer\":-0.395,\"localWaveDisplacement\":-0.478,\"waveAmplitudeBoundMeters\":0.977,\"shorelineRadius\":60.53,\"wetBandPeak\":0,\"wetBandDistanceMeters\":null,\"activeIsland\":\"Isla del Cuervo\",\"activeBeachIslandIndex\":0,\"foamActiveMeshes\":1,\"foamFallbackIntersections\":0,\"foamActiveSegments\":1257,\"foamSegmentCapacity\":1257,\"foamValidIntersections\":1257,\"foamIntersectionCapacity\":1257,\"foamGeometryVerticesChecked\":32708,\"foamGeometryVerticesOutsideBand\":176,\"foamVerticesChecked\":5082,\"foamVerticesOutsideBand\":3,\"foamMaxOffshoreDistanceMeters\":1.707,\"foamUpdateLastMs\":4.2,\"foamUpdateMaxMs\":8.3,\"foamBackwashSamples\":1257,\"foamBackwashActiveColumns\":961,\"foamBackwashMeanVelocityMetersPerSecond\":0.367,\"foamBackwashPeakVelocityMetersPerSecond\":0.9,\"foamRetreatResidueColumns\":1038,\"coastSolver\":{\"samples\":4043,\"bracketFailures\":94,\"finiteResiduals\":3949,\"converged\":1955,\"lastResidualMeters\":0.0014755427959427525,\"maxResidualMeters\":0.41032335112645757,\"totalMs\":28.30000000007567,\"lastMs\":0,\"maxMs\":3,\"initial\":{\"samples\":1503,\"bracketFailures\":0,\"finiteResiduals\":1503,\"converged\":223,\"lastResidualMeters\":0.0014755427959427525,\"maxResidualMeters\":0.41032335112645757,\"totalMs\":19.500000000014552,\"lastMs\":0,\"maxMs\":3,\"meanMs\":0.012974051896217267},\"animated\":{\"samples\":2540,\"bracketFailures\":94,\"finiteResiduals\":2446,\"converged\":1732,\"lastResidualMeters\":0.013491753651617644,\"maxResidualMeters\":0.21876935464052344,\"totalMs\":8.800000000061118,\"lastMs\":0,\"maxMs\":0.20000000001164153,\"meanMs\":0.0034645669291579204},\"meanMs\":0.006999752658935363,\"physicalBackwashVelocity\":{\"implemented\":true,\"unit\":\"m/s\",\"samples\":1257,\"activeColumns\":961,\"meanMetersPerSecond\":0.367,\"peakMetersPerSecond\":0.9,\"retreatResidueColumns\":1038}},\"renderedVertexAgreement\":{\"implemented\":true,\"mode\":\"gpu-vertex-displacement\",\"requested\":0,\"sampled\":0,\"meanAbsErrorMeters\":null,\"p95AbsErrorMeters\":null,\"maxAbsErrorMeters\":null,\"gpuReadback\":false,\"meshVertexCount\":103041,\"cpuMeshVertexEvaluations\":0,\"dynamicPositionUploads\":0,\"dynamicNormalUploads\":0,\"comparison\":\"El vertex shader evalúa las mismas siete ondas y la envolvente analítica. No se fuerza una lectura GPU-CPU que sincronice y bloquee la canalización.\"},\"waterLodBoundary\":{\"implemented\":true,\"radiusMeters\":300,\"samples\":36,\"maxHeightContinuityErrorMeters\":0.000018557585991469533,\"maxRadialSlopeDifference\":0.00014846068793174932,\"maxNormalDiscontinuityDegrees\":0.018160590907839686},\"waterLodBoundary90\":{\"implemented\":true,\"radiusMeters\":90,\"samples\":36,\"maxHeightContinuityErrorMeters\":0.00009210990762831273,\"maxRadialSlopeDifference\":0.0007368792610265018,\"maxNormalDiscontinuityDegrees\":0.08343551885561248},\"physicalBackwashVelocity\":{\"implemented\":true,\"unit\":\"m/s\",\"samples\":1257,\"activeColumns\":961,\"meanMetersPerSecond\":0.367,\"peakMetersPerSecond\":0.9,\"retreatResidueColumns\":1038}}\n    at main (file:///home/runner/work/Minimo-android/Minimo-android/scripts/coastal-reference.mjs:531:20)",
+      "stateVerified": false
     },
     {
       "file": "shore-1m__t037__natural__no-shorebreaker-wash.png",
@@ -66,7 +67,8 @@
       "bytes": 624653,
       "sha256": "949bd85238f411f943add3ba612df55bccfa044b51a9085a4ae2390ae056d7be",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/shore-1m/shore-1m__t037__natural__no-shorebreaker-wash.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "shore-1m__t037__natural__no-volumetric-shore-breaker.png",
@@ -81,7 +83,8 @@
       "bytes": 624653,
       "sha256": "949bd85238f411f943add3ba612df55bccfa044b51a9085a4ae2390ae056d7be",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/shore-1m/shore-1m__t037__natural__no-volumetric-shore-breaker.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "shore-1m__t037__natural__no-living-beach-layer.png",
@@ -96,7 +99,8 @@
       "bytes": 621873,
       "sha256": "3d8e91b343ebb017b2d5899fdb813eafa741a292974ead272a897b6802e142da",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/shore-1m/shore-1m__t037__natural__no-living-beach-layer.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "shore-1m__t037__natural__no-submerged-sand.png",
@@ -111,7 +115,8 @@
       "bytes": 610012,
       "sha256": "afa51b419cc2c3e1da106ceed6483a23bb876d212dc7a235f5cc71c2f1e80be7",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/shore-1m/shore-1m__t037__natural__no-submerged-sand.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "shore-1m__t037__natural__no-continuous-shore-foam.png",
@@ -126,7 +131,8 @@
       "bytes": 622075,
       "sha256": "890252a6e83ea811c85db2b92bfe733df549e749b1667cde106244787e8ca825",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/shore-1m/shore-1m__t037__natural__no-continuous-shore-foam.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "shore-1m__t037__natural__previous-ocean-normal.png",
@@ -141,7 +147,8 @@
       "bytes": 622083,
       "sha256": "b87f65ca1adf1211d718895b731aae02b5aa3f937e6bd0d5625fa2cee5d4b956",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/shore-1m/shore-1m__t037__natural__previous-ocean-normal.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "shore-1m__t037__natural__no-ocean-depth-alpha.png",
@@ -156,7 +163,8 @@
       "bytes": 622083,
       "sha256": "b87f65ca1adf1211d718895b731aae02b5aa3f937e6bd0d5625fa2cee5d4b956",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/shore-1m/shore-1m__t037__natural__no-ocean-depth-alpha.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "shore-1m__t037__natural__no-ocean-vertex-alpha.png",
@@ -171,7 +179,8 @@
       "bytes": 622083,
       "sha256": "b87f65ca1adf1211d718895b731aae02b5aa3f937e6bd0d5625fa2cee5d4b956",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/shore-1m/shore-1m__t037__natural__no-ocean-vertex-alpha.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "shore-1m__t037__natural__no-ground-vertex-alpha.png",
@@ -186,7 +195,8 @@
       "bytes": 622056,
       "sha256": "f71a703da4a97615f38043610896927981956531e6c09e441e7abb8a6911bec0",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/shore-1m/shore-1m__t037__natural__no-ground-vertex-alpha.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "shore-1m__t037__natural__no-ocean-normal-map.png",
@@ -201,7 +211,8 @@
       "bytes": 622056,
       "sha256": "f71a703da4a97615f38043610896927981956531e6c09e441e7abb8a6911bec0",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/shore-1m/shore-1m__t037__natural__no-ocean-normal-map.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "shore-1m__t037__natural__no-ocean-specular.png",
@@ -216,7 +227,8 @@
       "bytes": 622048,
       "sha256": "ec0db5b2a4b7a0e6d75e6ccb51500f0b8c9ea6ea5e5daf8f39994508b2dd3068",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/shore-1m/shore-1m__t037__natural__no-ocean-specular.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "shore-1m__t037__natural__no-short-vertex-waves.png",
@@ -231,7 +243,8 @@
       "bytes": 622048,
       "sha256": "ec0db5b2a4b7a0e6d75e6ccb51500f0b8c9ea6ea5e5daf8f39994508b2dd3068",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/shore-1m/shore-1m__t037__natural__no-short-vertex-waves.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "shore-1m__t037__natural__no-ocean-depth-tint.png",
@@ -246,7 +259,8 @@
       "bytes": 622045,
       "sha256": "7a242e0407cc856615588e721bd9ec87611d8f7f5e5bc2a1bff97cdedbf835e6",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/shore-1m/shore-1m__t037__natural__no-ocean-depth-tint.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "shore-1m__t037__natural__no-near-water-detail.png",
@@ -261,7 +275,8 @@
       "bytes": 622045,
       "sha256": "7a242e0407cc856615588e721bd9ec87611d8f7f5e5bc2a1bff97cdedbf835e6",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/shore-1m/shore-1m__t037__natural__no-near-water-detail.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "shore-1m__t037__natural__no-island-heightfield.png",
@@ -276,7 +291,8 @@
       "bytes": 619551,
       "sha256": "9e3695bec6413af2affaf6432173fcdbc69b3f8a48b1b537b8add1e061375eec",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/shore-1m/shore-1m__t037__natural__no-island-heightfield.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "shore-1m__t037__natural__no-shore-foundation.png",
@@ -291,7 +307,8 @@
       "bytes": 622049,
       "sha256": "992adb2d60ee7e05b1b38653da7a5ac4a2350cade903af54ddb51056a6131d52",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/shore-1m/shore-1m__t037__natural__no-shore-foundation.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "shore-1m__t037__natural__no-village-buildings.png",
@@ -306,7 +323,8 @@
       "bytes": 621992,
       "sha256": "cb5e7c0125599aeac95ee96f021f410cfec04e2dd2c892fbc1b32f946b6ea7c4",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/shore-1m/shore-1m__t037__natural__no-village-buildings.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "shoreline-eye__t037__natural__baseline.png",
@@ -321,7 +339,8 @@
       "bytes": 626118,
       "sha256": "2224d29238a2d5a6abc18c6de000f62585fe1f65e8bed187c72a2ef04c1029bf",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/shoreline-eye/shoreline-eye__t037__natural__baseline.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "shoreline-eye__t037__natural__no-shorebreaker-wash.png",
@@ -336,7 +355,8 @@
       "bytes": 395076,
       "sha256": "72d118f62a64b29aa41d332ac617910bbc378d19895bc501ff5c8309f9e99b05",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/shoreline-eye/shoreline-eye__t037__natural__no-shorebreaker-wash.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "shoreline-eye__t037__natural__no-volumetric-shore-breaker.png",
@@ -351,7 +371,8 @@
       "bytes": 395076,
       "sha256": "72d118f62a64b29aa41d332ac617910bbc378d19895bc501ff5c8309f9e99b05",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/shoreline-eye/shoreline-eye__t037__natural__no-volumetric-shore-breaker.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "shoreline-eye__t037__natural__no-living-beach-layer.png",
@@ -366,7 +387,8 @@
       "bytes": 395120,
       "sha256": "52e512084f51bd8b90d75f0cc9336217979b53741597396fd02968551c5ad6bb",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/shoreline-eye/shoreline-eye__t037__natural__no-living-beach-layer.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "shoreline-eye__t037__natural__no-submerged-sand.png",
@@ -381,7 +403,8 @@
       "bytes": 388819,
       "sha256": "c5d4df6088aa594909715061fe142ee7ea7967d969fc931bbc81d0af78b6584a",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/shoreline-eye/shoreline-eye__t037__natural__no-submerged-sand.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "shoreline-eye__t037__natural__no-continuous-shore-foam.png",
@@ -396,7 +419,8 @@
       "bytes": 395120,
       "sha256": "52e512084f51bd8b90d75f0cc9336217979b53741597396fd02968551c5ad6bb",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/shoreline-eye/shoreline-eye__t037__natural__no-continuous-shore-foam.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "shoreline-eye__t037__natural__previous-ocean-normal.png",
@@ -411,7 +435,8 @@
       "bytes": 395115,
       "sha256": "eecdcde5ed53c800268c3dfdcbab11b3105c5b436f7457db3e9e5bef02c934be",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/shoreline-eye/shoreline-eye__t037__natural__previous-ocean-normal.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "shoreline-eye__t037__natural__no-ocean-depth-alpha.png",
@@ -426,7 +451,8 @@
       "bytes": 395115,
       "sha256": "eecdcde5ed53c800268c3dfdcbab11b3105c5b436f7457db3e9e5bef02c934be",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/shoreline-eye/shoreline-eye__t037__natural__no-ocean-depth-alpha.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "shoreline-eye__t037__natural__no-ocean-vertex-alpha.png",
@@ -441,7 +467,8 @@
       "bytes": 395102,
       "sha256": "2b88b0dddcf32b2b807ec4912cd113de5638a8e610ec0e9686c82f99f29fc2a5",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/shoreline-eye/shoreline-eye__t037__natural__no-ocean-vertex-alpha.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "shoreline-eye__t037__natural__no-ground-vertex-alpha.png",
@@ -456,7 +483,8 @@
       "bytes": 395102,
       "sha256": "2b88b0dddcf32b2b807ec4912cd113de5638a8e610ec0e9686c82f99f29fc2a5",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/shoreline-eye/shoreline-eye__t037__natural__no-ground-vertex-alpha.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "shoreline-eye__t037__natural__no-ocean-normal-map.png",
@@ -471,7 +499,8 @@
       "bytes": 395085,
       "sha256": "15bae7549055281fbbaeb93d26df190715e80217f2a85ca1e27801f5bb53e571",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/shoreline-eye/shoreline-eye__t037__natural__no-ocean-normal-map.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "shoreline-eye__t037__natural__no-ocean-specular.png",
@@ -486,7 +515,8 @@
       "bytes": 395085,
       "sha256": "15bae7549055281fbbaeb93d26df190715e80217f2a85ca1e27801f5bb53e571",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/shoreline-eye/shoreline-eye__t037__natural__no-ocean-specular.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "shoreline-eye__t037__natural__no-short-vertex-waves.png",
@@ -501,7 +531,8 @@
       "bytes": 395124,
       "sha256": "7ab710e0b460857354f652d662f2e4c5f1fd155ce2aa933f0aafad011884076f",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/shoreline-eye/shoreline-eye__t037__natural__no-short-vertex-waves.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "shoreline-eye__t037__natural__no-ocean-depth-tint.png",
@@ -516,7 +547,8 @@
       "bytes": 395124,
       "sha256": "7ab710e0b460857354f652d662f2e4c5f1fd155ce2aa933f0aafad011884076f",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/shoreline-eye/shoreline-eye__t037__natural__no-ocean-depth-tint.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "shoreline-eye__t037__natural__no-near-water-detail.png",
@@ -531,7 +563,8 @@
       "bytes": 395116,
       "sha256": "2fd6284e11888a34bd5541e1c0e4be7e75120de772f9de081179d3c20b7510a2",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/shoreline-eye/shoreline-eye__t037__natural__no-near-water-detail.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "shoreline-eye__t037__natural__no-island-heightfield.png",
@@ -546,7 +579,8 @@
       "bytes": 421182,
       "sha256": "249045324331ad2ed0719a11a55111cc38fc1ba3b293f82c4dec47d9436c4e3c",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/shoreline-eye/shoreline-eye__t037__natural__no-island-heightfield.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "shoreline-eye__t037__natural__no-shore-foundation.png",
@@ -561,7 +595,8 @@
       "bytes": 395115,
       "sha256": "51c51d61f7b5ddbf918cae5e8831f5f64d5c944264531e7df70c8560d69775ad",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/shoreline-eye/shoreline-eye__t037__natural__no-shore-foundation.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "shoreline-eye__t037__natural__no-village-buildings.png",
@@ -576,7 +611,8 @@
       "bytes": 394740,
       "sha256": "0064ed19ccf6da918dd63203238fba9a30afc16969c206efb33f8e5b26db555d",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/shoreline-eye/shoreline-eye__t037__natural__no-village-buildings.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "shoreline-macro__t037__natural__baseline.png",
@@ -591,7 +627,8 @@
       "bytes": 428006,
       "sha256": "ef9fdfee1da2defad342197a4094a3055d925e74acd7cdb0c651b7b8a37071cd",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/shoreline-macro/shoreline-macro__t037__natural__baseline.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "shoreline-macro__t037__natural__no-shorebreaker-wash.png",
@@ -606,7 +643,8 @@
       "bytes": 387403,
       "sha256": "f91c5143f39408575b77421130a06abf00645eaf09cfedf358b8577ddeaad629",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/shoreline-macro/shoreline-macro__t037__natural__no-shorebreaker-wash.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "shoreline-macro__t037__natural__no-volumetric-shore-breaker.png",
@@ -621,7 +659,8 @@
       "bytes": 387403,
       "sha256": "f91c5143f39408575b77421130a06abf00645eaf09cfedf358b8577ddeaad629",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/shoreline-macro/shoreline-macro__t037__natural__no-volumetric-shore-breaker.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "shoreline-macro__t037__natural__no-living-beach-layer.png",
@@ -636,7 +675,8 @@
       "bytes": 387426,
       "sha256": "f0a0358cc57faf38ab89f16dcdc197afd0ee72aed7b9a1f3372636e8f604681c",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/shoreline-macro/shoreline-macro__t037__natural__no-living-beach-layer.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "shoreline-macro__t037__natural__no-submerged-sand.png",
@@ -651,7 +691,8 @@
       "bytes": 387426,
       "sha256": "f0a0358cc57faf38ab89f16dcdc197afd0ee72aed7b9a1f3372636e8f604681c",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/shoreline-macro/shoreline-macro__t037__natural__no-submerged-sand.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "shoreline-macro__t037__natural__no-continuous-shore-foam.png",
@@ -666,7 +707,8 @@
       "bytes": 387426,
       "sha256": "f0a0358cc57faf38ab89f16dcdc197afd0ee72aed7b9a1f3372636e8f604681c",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/shoreline-macro/shoreline-macro__t037__natural__no-continuous-shore-foam.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "shoreline-macro__t037__natural__previous-ocean-normal.png",
@@ -681,7 +723,8 @@
       "bytes": 387426,
       "sha256": "f0a0358cc57faf38ab89f16dcdc197afd0ee72aed7b9a1f3372636e8f604681c",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/shoreline-macro/shoreline-macro__t037__natural__previous-ocean-normal.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "shoreline-macro__t037__natural__no-ocean-depth-alpha.png",
@@ -696,7 +739,8 @@
       "bytes": 387426,
       "sha256": "f0a0358cc57faf38ab89f16dcdc197afd0ee72aed7b9a1f3372636e8f604681c",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/shoreline-macro/shoreline-macro__t037__natural__no-ocean-depth-alpha.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "shoreline-macro__t037__natural__no-ocean-vertex-alpha.png",
@@ -711,7 +755,8 @@
       "bytes": 387426,
       "sha256": "f0a0358cc57faf38ab89f16dcdc197afd0ee72aed7b9a1f3372636e8f604681c",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/shoreline-macro/shoreline-macro__t037__natural__no-ocean-vertex-alpha.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "shoreline-macro__t037__natural__no-ground-vertex-alpha.png",
@@ -726,7 +771,8 @@
       "bytes": 387426,
       "sha256": "f0a0358cc57faf38ab89f16dcdc197afd0ee72aed7b9a1f3372636e8f604681c",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/shoreline-macro/shoreline-macro__t037__natural__no-ground-vertex-alpha.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "shoreline-macro__t037__natural__no-ocean-normal-map.png",
@@ -741,7 +787,8 @@
       "bytes": 387426,
       "sha256": "f0a0358cc57faf38ab89f16dcdc197afd0ee72aed7b9a1f3372636e8f604681c",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/shoreline-macro/shoreline-macro__t037__natural__no-ocean-normal-map.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "shoreline-macro__t037__natural__no-ocean-specular.png",
@@ -756,7 +803,8 @@
       "bytes": 387426,
       "sha256": "f0a0358cc57faf38ab89f16dcdc197afd0ee72aed7b9a1f3372636e8f604681c",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/shoreline-macro/shoreline-macro__t037__natural__no-ocean-specular.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "shoreline-macro__t037__natural__no-short-vertex-waves.png",
@@ -771,7 +819,8 @@
       "bytes": 387426,
       "sha256": "f0a0358cc57faf38ab89f16dcdc197afd0ee72aed7b9a1f3372636e8f604681c",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/shoreline-macro/shoreline-macro__t037__natural__no-short-vertex-waves.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "shoreline-macro__t037__natural__no-ocean-depth-tint.png",
@@ -786,7 +835,8 @@
       "bytes": 387426,
       "sha256": "f0a0358cc57faf38ab89f16dcdc197afd0ee72aed7b9a1f3372636e8f604681c",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/shoreline-macro/shoreline-macro__t037__natural__no-ocean-depth-tint.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "shoreline-macro__t037__natural__no-near-water-detail.png",
@@ -801,7 +851,8 @@
       "bytes": 387426,
       "sha256": "f0a0358cc57faf38ab89f16dcdc197afd0ee72aed7b9a1f3372636e8f604681c",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/shoreline-macro/shoreline-macro__t037__natural__no-near-water-detail.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "shoreline-macro__t037__natural__no-island-heightfield.png",
@@ -816,7 +867,8 @@
       "bytes": 402360,
       "sha256": "171821987dc0de54c98c8846ff61cae53adacaed005c25e2890b7ef77480144d",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/shoreline-macro/shoreline-macro__t037__natural__no-island-heightfield.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "shoreline-macro__t037__natural__no-shore-foundation.png",
@@ -831,7 +883,8 @@
       "bytes": 387426,
       "sha256": "f0a0358cc57faf38ab89f16dcdc197afd0ee72aed7b9a1f3372636e8f604681c",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/shoreline-macro/shoreline-macro__t037__natural__no-shore-foundation.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "shoreline-macro__t037__natural__no-village-buildings.png",
@@ -846,7 +899,8 @@
       "bytes": 387741,
       "sha256": "502f5bc99583ac04a94faa494550df69504018de9edb4c8d856aad043a91f02a",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/shoreline-macro/shoreline-macro__t037__natural__no-village-buildings.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "lod-90m__t037__natural__baseline.png",
@@ -861,7 +915,8 @@
       "bytes": 422373,
       "sha256": "b044f5e223bfea7ba282d26cfa6ecba77115c040022369a1f89286ea5fcf0bfd",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/lod-90m/lod-90m__t037__natural__baseline.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "lod-90m__t037__natural__no-shorebreaker-wash.png",
@@ -876,7 +931,8 @@
       "bytes": 580263,
       "sha256": "81914e4f0a9c8094a8c3465b30602e2f1610818d9f00c898d55f71607f8e5c89",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/lod-90m/lod-90m__t037__natural__no-shorebreaker-wash.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "lod-90m__t037__natural__no-volumetric-shore-breaker.png",
@@ -891,7 +947,8 @@
       "bytes": 580226,
       "sha256": "8bd5eaa8f06bf2042c9e3b0495253895e4c7565f9de9640dd13f2a96117f6578",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/lod-90m/lod-90m__t037__natural__no-volumetric-shore-breaker.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "lod-90m__t037__natural__no-living-beach-layer.png",
@@ -906,7 +963,8 @@
       "bytes": 580306,
       "sha256": "9e934b76edb0f6ca200956fccd56bcc0c1ce4f13a3285c59abc73d83ade9f08e",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/lod-90m/lod-90m__t037__natural__no-living-beach-layer.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "lod-90m__t037__natural__no-submerged-sand.png",
@@ -921,7 +979,8 @@
       "bytes": 592506,
       "sha256": "c0870d8ebe7664a9dfc1a22e316643ad673e0fdbaef41f35c894494924181c71",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/lod-90m/lod-90m__t037__natural__no-submerged-sand.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "lod-90m__t037__natural__no-continuous-shore-foam.png",
@@ -936,7 +995,8 @@
       "bytes": 580196,
       "sha256": "1ab759f12455fe174930838358ecb79ee3845fe312bcb2a363bed39e375ef0c9",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/lod-90m/lod-90m__t037__natural__no-continuous-shore-foam.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "lod-90m__t037__natural__previous-ocean-normal.png",
@@ -951,7 +1011,8 @@
       "bytes": 580101,
       "sha256": "03feedb055571e73ffcdf8422286d7429bf19f127a5499625d72579770823591",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/lod-90m/lod-90m__t037__natural__previous-ocean-normal.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "lod-90m__t037__natural__no-ocean-depth-alpha.png",
@@ -966,7 +1027,8 @@
       "bytes": 580236,
       "sha256": "bf423b94665d7004d38213ac67b0126b209452332fc068a5c6da6bd8fe679798",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/lod-90m/lod-90m__t037__natural__no-ocean-depth-alpha.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "lod-90m__t037__natural__no-ocean-vertex-alpha.png",
@@ -981,7 +1043,8 @@
       "bytes": 580234,
       "sha256": "36b392602c4ce0bcd7d1b21fcc072118bf433aeee949c59d50121d7d87758af5",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/lod-90m/lod-90m__t037__natural__no-ocean-vertex-alpha.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "lod-90m__t037__natural__no-ground-vertex-alpha.png",
@@ -996,7 +1059,8 @@
       "bytes": 580038,
       "sha256": "9d8c576487ee968b52cf126f6066543b44a6242cb62dbe35da6c896a84679831",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/lod-90m/lod-90m__t037__natural__no-ground-vertex-alpha.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "lod-90m__t037__natural__no-ocean-normal-map.png",
@@ -1011,7 +1075,8 @@
       "bytes": 580193,
       "sha256": "3ab7a953f57e6aa8510b297b2dac28f58d7bf7b59392efaa28e1d181cf4b1906",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/lod-90m/lod-90m__t037__natural__no-ocean-normal-map.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "lod-90m__t037__natural__no-ocean-specular.png",
@@ -1026,7 +1091,8 @@
       "bytes": 580044,
       "sha256": "6d7e205d7e70be0f965327bb00d52569c7b2fbd33d5197d9251a395e2c063875",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/lod-90m/lod-90m__t037__natural__no-ocean-specular.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "lod-90m__t037__natural__no-short-vertex-waves.png",
@@ -1041,7 +1107,8 @@
       "bytes": 580262,
       "sha256": "54b486bff5720eeda9629efece069c8b0a3d3fdb25c878ec54bd4d52d39dcfa8",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/lod-90m/lod-90m__t037__natural__no-short-vertex-waves.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "lod-90m__t037__natural__no-ocean-depth-tint.png",
@@ -1056,7 +1123,8 @@
       "bytes": 580186,
       "sha256": "a13da36646b34e6c2b7621098dd926a2745dad60234baf13d28cdf1daae2b7cd",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/lod-90m/lod-90m__t037__natural__no-ocean-depth-tint.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "lod-90m__t037__natural__no-near-water-detail.png",
@@ -1071,7 +1139,8 @@
       "bytes": 580263,
       "sha256": "6eb1c46b39bfc5e08b8f17e64beffce0ef54cf666eec6b72bfa40d5c221ded1b",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/lod-90m/lod-90m__t037__natural__no-near-water-detail.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "lod-90m__t037__natural__no-island-heightfield.png",
@@ -1086,7 +1155,8 @@
       "bytes": 580290,
       "sha256": "c0ceeafa0db613dc78c1906003173c0bbf31348591fe929f50023b8011b0bf96",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/lod-90m/lod-90m__t037__natural__no-island-heightfield.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "lod-90m__t037__natural__no-shore-foundation.png",
@@ -1101,7 +1171,8 @@
       "bytes": 580677,
       "sha256": "e11e429c84ec7756bf6f4bda1d80ec96aa525944b6870d3291fab1caeec4b878",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/lod-90m/lod-90m__t037__natural__no-shore-foundation.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     },
     {
       "file": "lod-90m__t037__natural__no-village-buildings.png",
@@ -1116,8 +1187,23 @@
       "bytes": 580114,
       "sha256": "806ff450f1ba5bbe634e3b0bee78e8166fc752a0812eae05035648b07be0e8a4",
       "url": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52663128654/coastal-diagnostics/lod-90m/lod-90m__t037__natural__no-village-buildings.png",
-      "validationError": null
+      "validationError": null,
+      "stateVerified": true
     }
   ],
-  "failures": []
+  "failures": [],
+  "complete": false,
+  "verifiedDiagnosticCount": 71,
+  "recoveryFrameCount": 1,
+  "diagnosticValidationFailureCount": 1,
+  "diagnosticValidationFailures": [
+    {
+      "camera": "shore-1m",
+      "variant": "baseline",
+      "error": "AssertionError [ERR_ASSERTION]: Visible foam may not extend more than 0.8 m offshore: {\"baseSeaLevel\":0,\"tideOffset\":0.082,\"tidePhaseDegrees\":55.5,\"tideMode\":\"natural\",\"seaSurfaceAtPlayer\":-0.395,\"localWaveDisplacement\":-0.478,\"waveAmplitudeBoundMeters\":0.977,\"shorelineRadius\":60.53,\"wetBandPeak\":0,\"wetBandDistanceMeters\":null,\"activeIsland\":\"Isla del Cuervo\",\"activeBeachIslandIndex\":0,\"foamActiveMeshes\":1,\"foamFallbackIntersections\":0,\"foamActiveSegments\":1257,\"foamSegmentCapacity\":1257,\"foamValidIntersections\":1257,\"foamIntersectionCapacity\":1257,\"foamGeometryVerticesChecked\":32708,\"foamGeometryVerticesOutsideBand\":176,\"foamVerticesChecked\":5082,\"foamVerticesOutsideBand\":3,\"foamMaxOffshoreDistanceMeters\":1.707,\"foamUpdateLastMs\":4.2,\"foamUpdateMaxMs\":8.3,\"foamBackwashSamples\":1257,\"foamBackwashActiveColumns\":961,\"foamBackwashMeanVelocityMetersPerSecond\":0.367,\"foamBackwashPeakVelocityMetersPerSecond\":0.9,\"foamRetreatResidueColumns\":1038,\"coastSolver\":{\"samples\":4043,\"bracketFailures\":94,\"finiteResiduals\":3949,\"converged\":1955,\"lastResidualMeters\":0.0014755427959427525,\"maxResidualMeters\":0.41032335112645757,\"totalMs\":28.30000000007567,\"lastMs\":0,\"maxMs\":3,\"initial\":{\"samples\":1503,\"bracketFailures\":0,\"finiteResiduals\":1503,\"converged\":223,\"lastResidualMeters\":0.0014755427959427525,\"maxResidualMeters\":0.41032335112645757,\"totalMs\":19.500000000014552,\"lastMs\":0,\"maxMs\":3,\"meanMs\":0.012974051896217267},\"animated\":{\"samples\":2540,\"bracketFailures\":94,\"finiteResiduals\":2446,\"converged\":1732,\"lastResidualMeters\":0.013491753651617644,\"maxResidualMeters\":0.21876935464052344,\"totalMs\":8.800000000061118,\"lastMs\":0,\"maxMs\":0.20000000001164153,\"meanMs\":0.0034645669291579204},\"meanMs\":0.006999752658935363,\"physicalBackwashVelocity\":{\"implemented\":true,\"unit\":\"m/s\",\"samples\":1257,\"activeColumns\":961,\"meanMetersPerSecond\":0.367,\"peakMetersPerSecond\":0.9,\"retreatResidueColumns\":1038}},\"renderedVertexAgreement\":{\"implemented\":true,\"mode\":\"gpu-vertex-displacement\",\"requested\":0,\"sampled\":0,\"meanAbsErrorMeters\":null,\"p95AbsErrorMeters\":null,\"maxAbsErrorMeters\":null,\"gpuReadback\":false,\"meshVertexCount\":103041,\"cpuMeshVertexEvaluations\":0,\"dynamicPositionUploads\":0,\"dynamicNormalUploads\":0,\"comparison\":\"El vertex shader evalúa las mismas siete ondas y la envolvente analítica. No se fuerza una lectura GPU-CPU que sincronice y bloquee la canalización.\"},\"waterLodBoundary\":{\"implemented\":true,\"radiusMeters\":300,\"samples\":36,\"maxHeightContinuityErrorMeters\":0.000018557585991469533,\"maxRadialSlopeDifference\":0.00014846068793174932,\"maxNormalDiscontinuityDegrees\":0.018160590907839686},\"waterLodBoundary90\":{\"implemented\":true,\"radiusMeters\":90,\"samples\":36,\"maxHeightContinuityErrorMeters\":0.00009210990762831273,\"maxRadialSlopeDifference\":0.0007368792610265018,\"maxNormalDiscontinuityDegrees\":0.08343551885561248},\"physicalBackwashVelocity\":{\"implemented\":true,\"unit\":\"m/s\",\"samples\":1257,\"activeColumns\":961,\"meanMetersPerSecond\":0.367,\"peakMetersPerSecond\":0.9,\"retreatResidueColumns\":1038}}\n    at main (file:///home/runner/work/Minimo-android/Minimo-android/scripts/coastal-reference.mjs:531:20)"
+    }
+  ],
+  "atmosphereFailureCount": 1,
+  "correctedAt": "2026-12-30T03:42:05.265Z",
+  "correction": "Estado corregido: los 72 PNG están publicados, pero las validaciones costera y atmosférica no aprobaron; no se considera una publicación completa."
 }
