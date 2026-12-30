@@ -274,7 +274,7 @@ async function publishCoastalDiagnosticCaptures(){
     atmosphereFailures,
     cameras,captures:published,failures:result.failures
   };
-  await putFile(indexPath,Buffer.from(JSON.stringify(index,null,2)+'\\n'),
+  await putFile(indexPath,Buffer.from(JSON.stringify(index,null,2)+'\n'),
     'Publish coastal close-up diagnostic gallery index for Inspector run '+RUN_ID);
   result.complete=complete;
   result.status=published.length?(complete?'published':'partial'):'failed';
