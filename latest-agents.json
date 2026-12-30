@@ -2,18 +2,18 @@
   "schema": 1,
   "project": "EL SIN NOMBRE",
   "kind": "autonomous-specialist-agent-report",
-  "generatedAt": "2026-12-30T06:40:48.226Z",
+  "generatedAt": "2026-12-30T08:31:13.012Z",
   "run": {
-    "id": "52687392783",
-    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/52687392783",
-    "commit": "b3eec768e3a9b3c917c5fb82a6885f30ee5f395e",
-    "ref": "refs/pull/491/merge"
+    "id": "52707491635",
+    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/52707491635",
+    "commit": "bbd4009711a831562bee867558c8a1969c24a34f",
+    "ref": "refs/heads/main"
   },
   "summary": {
     "inspectionLevel": "complete",
     "phases": 11,
-    "passed": 6,
-    "failed": 3,
+    "passed": 4,
+    "failed": 5,
     "skipped": 2,
     "unknown": 0,
     "evidenceMissing": [
@@ -65,12 +65,12 @@
       "findings": [
         {
           "metric": "sceneCaptures",
-          "value": 98,
+          "value": 77,
           "unit": "captures"
         },
         {
           "metric": "coastalCaptures",
-          "value": 36,
+          "value": 0,
           "unit": "captures"
         },
         {
@@ -172,21 +172,35 @@
           "status": "failed-phase",
           "phase": "Texturas, carga y preparación de cámara",
           "result": "failed",
-          "durationMs": 144355,
+          "durationMs": 114054,
           "error": "exit=2 signal=none"
         },
         {
           "status": "failed-phase",
           "phase": "Cimentación, estructuras y simulación de reparación en entorno desechable",
           "result": "failed",
-          "durationMs": 63815,
+          "durationMs": 54406,
           "error": "exit=2 signal=none"
         },
         {
           "status": "failed-phase",
           "phase": "Referencias costeras, agua, visibilidad y capturas de entorno",
           "result": "failed",
-          "durationMs": 473099,
+          "durationMs": 54212,
+          "error": "exit=1 signal=none"
+        },
+        {
+          "status": "failed-phase",
+          "phase": "Inventario completo, identidades y cámaras desde el agua",
+          "result": "timed_out",
+          "durationMs": 1207108,
+          "error": "Exceeded phase timeout of 1200000 ms. The child did not close after SIGKILL."
+        },
+        {
+          "status": "failed-phase",
+          "phase": "Lámina de referencias costeras",
+          "result": "failed",
+          "durationMs": 33,
           "error": "exit=1 signal=none"
         },
         {
@@ -235,6 +249,22 @@
       "nextAction": "Reproducir la fase aislada, revisar sus logs y añadir una prueba de regresión antes de modificar el juego."
     },
     {
+      "id": "investigate-scripts-custom-scene-capture-mjs",
+      "priority": "P1",
+      "owner": "npc-validation",
+      "title": "Investigar fase fallida: Inventario completo, identidades y cámaras desde el agua",
+      "evidence": "Exceeded phase timeout of 1200000 ms. The child did not close after SIGKILL.",
+      "nextAction": "Reproducir la fase aislada, revisar sus logs y añadir una prueba de regresión antes de modificar el juego."
+    },
+    {
+      "id": "investigate-scripts-create-coastal-contact-sheet-py",
+      "priority": "P1",
+      "owner": "npc-validation",
+      "title": "Investigar fase fallida: Lámina de referencias costeras",
+      "evidence": "exit=1 signal=none",
+      "nextAction": "Reproducir la fase aislada, revisar sus logs y añadir una prueba de regresión antes de modificar el juego."
+    },
+    {
       "id": "inspect-world-grounding",
       "priority": "P2",
       "owner": "npc-world-geometry",
@@ -264,4 +294,4 @@
     "Unavailable metrics remain unknown; they are never fabricated as zero.",
     "The specialist rules are not LLM agents. A model-backed external agent requires a separately configured provider credential and an approved usage budget."
   ]
-}\n
+}
