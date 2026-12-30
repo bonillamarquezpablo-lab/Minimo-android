@@ -134,8 +134,13 @@ jobs:
       - name: Capture shoreline and isolate coastal layers
         env:
           COASTAL_TEST_URL: http://127.0.0.1:4175/
+          COASTAL_PROGRESS_GITHUB_TOKEN: \${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && github.token || '' }}
+          COASTAL_PROGRESS_REPOSITORY: \${{ github.repository }}
+          COASTAL_PROGRESS_RUN_ID: \${{ github.run_id }}
+          COASTAL_PROGRESS_BRANCH: inspector-status
         run: |
           node --check scripts/coastal-reference.mjs
+          node scripts/test_coastal_live_progress_contract.cjs
           node scripts/coastal-reference.mjs
       - name: Publish coastal captures into Inspector Center
         if: always()
