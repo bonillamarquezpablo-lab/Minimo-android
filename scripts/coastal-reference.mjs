@@ -109,8 +109,86 @@ const manifest = {
   failure: null
 };
 
+
+const LIVE_PROGRESS_RUN_ID = String(process.env.COASTAL_PROGRESS_RUN_ID || process.env.GITHUB_RUN_ID || '');
+const LIVE_PROGRESS_REPOSITORY = String(process.env.COASTAL_PROGRESS_REPOSITORY || process.env.GITHUB_REPOSITORY || '');
+const LIVE_PROGRESS_TOKEN = String(process.env.COASTAL_PROGRESS_GITHUB_TOKEN || '');
+const LIVE_PROGRESS_BRANCH = String(process.env.COASTAL_PROGRESS_BRANCH || 'inspector-status');
+const LIVE_PROGRESS_INDEX_PATH = LIVE_PROGRESS_RUN_ID ? 'runs/' + LIVE_PROGRESS_RUN_ID + '-coastal-live.json' : '';
+const LIVE_PROGRESS_PREVIEW_PATH = LIVE_PROGRESS_RUN_ID ? 'runs/' + LIVE_PROGRESS_RUN_ID + '/coastal-live/latest.png' : '';
+const LIVE_PROGRESS_RAW_BASE = LIVE_PROGRESS_REPOSITORY ? 'https://raw.githubusercontent.com/' + LIVE_PROGRESS_REPOSITORY + '/' + LIVE_PROGRESS_BRANCH + '/' : '';
+let liveProgressPreviewUrl = null;
+let liveProgressWarningLogged = false;
+
+async function writeLiveProgressFile(relativePath, bytes, message) {
+  const endpoint = 'https://api.github.com/repos/' + LIVE_PROGRESS_REPOSITORY + '/contents/' + relativePath;
+  const headers = { Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + LIVE_PROGRESS_TOKEN,
+    'X-GitHub-Api-Version': '2022-11-28', 'Content-Type': 'application/json' };
+  for (let attempt = 1; attempt <= 4; attempt++) {
+    const current = await fetch(endpoint + '?ref=' + encodeURIComponent(LIVE_PROGRESS_BRANCH), { headers, cache: 'no-store' });
+    let sha = null;
+    if (current.ok) sha = (await current.json()).sha || null;
+    else if (current.status !== 404) throw new Error('No se pudo leer ' + relativePath + ': HTTP ' + current.status);
+    const response = await fetch(endpoint, { method: 'PUT', headers, body: JSON.stringify({
+      message, content: Buffer.from(bytes).toString('base64'), branch: LIVE_PROGRESS_BRANCH, ...(sha ? { sha } : {})
+    }) });
+    if (response.ok) return true;
+    const detail = (await response.text()).slice(0, 400);
+    if ([409, 422].includes(response.status) && attempt < 4) continue;
+    throw new Error('No se pudo publicar ' + relativePath + ': HTTP ' + response.status + ' ' + detail);
+  }
+  throw new Error('Se agotaron los reintentos para publicar ' + relativePath);
+}
+
+async function publishCoastalLiveProgress({ status = 'running', camera = null, variant = null, png = null, forcePreview = false, error = null } = {}) {
+  if (!LIVE_PROGRESS_RUN_ID || !LIVE_PROGRESS_REPOSITORY || !LIVE_PROGRESS_TOKEN) {
+    if (!liveProgressWarningLogged) { console.warn('[coastal-live-progress] Falta token o contexto de GitHub; la captura local continuará.'); liveProgressWarningLogged = true; }
+    return false;
+  }
+  try {
+    const rows = Array.isArray(manifest.diagnosticCaptures) ? manifest.diagnosticCaptures : [];
+    const capturedRows = rows.filter(row => row?.captured === true && typeof row.file === 'string');
+    const captured = capturedRows.length;
+    const verified = capturedRows.filter(row => row.stateVerified === true).length;
+    const cameraIds = ['shore-1m', 'shoreline-eye', 'shoreline-macro', 'lod-90m'];
+    const cameraProgress = Object.fromEntries(cameraIds.map(id => {
+      const cameraRows = rows.filter(row => row?.camera === id);
+      return [id, { captured: cameraRows.filter(row => row.captured === true).length,
+        verified: cameraRows.filter(row => row.captured === true && row.stateVerified === true).length, expected: 18 }];
+    }));
+    const shouldPublishPreview = Buffer.isBuffer(png) && png.length > 1000 && (forcePreview || captured === 1 || captured % 3 === 0);
+    if (shouldPublishPreview) {
+      await writeLiveProgressFile(LIVE_PROGRESS_PREVIEW_PATH, png,
+        'Update live coastal preview ' + captured + '/72 for run ' + LIVE_PROGRESS_RUN_ID);
+      liveProgressPreviewUrl = LIVE_PROGRESS_RAW_BASE + LIVE_PROGRESS_PREVIEW_PATH;
+    }
+    const shouldPublishStatus = status !== 'running' || captured === 0 || captured === 1 || captured % 2 === 0 || forcePreview;
+    if (!shouldPublishStatus) return true;
+    const payload = {
+      schema: 1, runId: LIVE_PROGRESS_RUN_ID, status, build: manifest.build || null, renderer: manifest.renderer,
+      startedAt: manifest.capturedAt, updatedAt: new Date().toISOString(),
+      finishedAt: status === 'running' ? null : new Date().toISOString(), expectedCount: 72,
+      progress: { expected: 72, captured, verified, percent: Math.round(captured / 72 * 100),
+        currentCamera: camera || rows.at(-1)?.camera || null, currentVariant: variant || rows.at(-1)?.variant || null, cameraProgress },
+      latestPreview: liveProgressPreviewUrl ? { url: liveProgressPreviewUrl,
+        camera: camera || rows.at(-1)?.camera || null, variant: variant || rows.at(-1)?.variant || null,
+        capturedCount: captured, stateVerified: rows.at(-1)?.stateVerified === true } : null,
+      failure: error ? String(error).slice(0, 4000) : null
+    };
+    await writeLiveProgressFile(LIVE_PROGRESS_INDEX_PATH, Buffer.from(JSON.stringify(payload, null, 2) + '\n'),
+      'Publish coastal live progress ' + captured + '/72 for run ' + LIVE_PROGRESS_RUN_ID);
+    console.log('[COASTAL_LIVE_PROGRESS] ' + JSON.stringify({ runId: LIVE_PROGRESS_RUN_ID, status, captured, verified,
+      expected: 72, preview: !!liveProgressPreviewUrl, camera: payload.progress.currentCamera, variant: payload.progress.currentVariant }));
+    return true;
+  } catch (publishError) {
+    if (!liveProgressWarningLogged) { console.warn('[coastal-live-progress] No se pudo publicar progreso; la captura local continúa:', publishError?.message || publishError); liveProgressWarningLogged = true; }
+    return false;
+  }
+}
+
 async function main() {
   fs.mkdirSync(OUT, { recursive: true });
+  await publishCoastalLiveProgress({ status: 'running' });
   let browser = null;
   try {
     let stepStartedAt = performance.now();
@@ -671,6 +749,7 @@ async function main() {
           ...diagnosticValidationFailures
         ];
         fs.writeFileSync(path.join(OUT, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
+        await publishCoastalLiveProgress({ status: 'running', camera: cameraId, variant: variant.id, png, forcePreview: variant.id === 'baseline' });
       }
     }
     assert.equal(manifest.diagnosticCaptures.length, 72,
@@ -1098,6 +1177,7 @@ async function main() {
     manifest.pageErrors = [...manifest.pageErrors];
     manifest.timingsMs.totalRunner = Number((performance.now() - runStartedAt).toFixed(1));
     fs.writeFileSync(path.join(OUT, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
+    await publishCoastalLiveProgress({ status: manifest.failure ? 'failed' : 'completed', error: manifest.failure });
     if (browser) await browser.close();
   }
   console.log('COASTAL REFERENCE OK: one game load, 36 coast/water screenshots, 4 atmosphere phases and JSON manifest.');
