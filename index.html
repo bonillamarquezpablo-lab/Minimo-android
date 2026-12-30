@@ -15142,8 +15142,15 @@ function update(dt){
     const tideOffset=tide==='natural'?null:(tide==='high'?.28:(tide==='low'?-.28:Number(tide)));
     if(tideOffset!==null&&!Number.isFinite(tideOffset))throw new Error('Marea no válida: '+String(tide));
     debugForcedTideOffset=tideOffset;oceanTime=Number(time)||0;
-    waterAccumulator=waterVertexStep;waterNormalAccumulator=waterNormalStep;waterFarAccumulator=waterFarStep;tidalFoamAccumulator=TIDAL_FOAM_UPDATE_STEP;
+    waterAccumulator=waterVertexStep;waterNormalAccumulator=waterNormalStep;waterFarAccumulator=waterFarStep;tidalFoamAccumulator=0;
+    // Test captures must never inspect partially updated foam arrays against a different shoreline frame.
+    // Restart the diagnostic pass at the requested time and finish every slice before rendering.
+    tidalFoamWorkPending=true;tidalFoamWorkElapsed=0;
+    for(const foam of tidalFoamMeshes)foam._norseUpdateColumn=0;
     animateWater(0);
+    let foamStateSlices=0;
+    while(tidalFoamWorkPending&&foamStateSlices<256){animateWater(0);foamStateSlices++;}
+    if(tidalFoamWorkPending)throw new Error('La espuma costera no terminó de actualizarse para la captura determinista tras 256 bloques.');
    },
    render:()=>scene.render(),
    captureCanvas:()=>{const targetCanvas=document.getElementById('renderCanvas');if(!targetCanvas)throw new Error('Render canvas is missing');return targetCanvas.toDataURL('image/png');},
