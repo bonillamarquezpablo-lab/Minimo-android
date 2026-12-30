@@ -554,7 +554,7 @@ async function main() {
             captureError: diagnostic.recoveryError || 'Browser/page disconnected.'
           });
           fs.writeFileSync(path.join(OUT, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
-          throw new Error('The coastal capture browser disconnected during ' + cameraId + '/' + variant.id + '; partial evidence has been saved.', { cause: error });
+          throw new Error('The coastal capture browser disconnected during ' + cameraId + '/' + variant.id + '; partial evidence has been saved.');
         }
         const diagnosticStateVerified = !diagnosticExecutionError;
         if (!diagnosticExecutionError) try {
