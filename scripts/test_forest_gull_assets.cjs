@@ -76,6 +76,21 @@ assert.ok(html.includes("scene.setRenderingAutoClearDepthStencil(1,false,false,f
   'Transparent footprints in rendering group 1 must preserve opaque-world depth.');
 assert.ok(html.includes("function findForestTreePlacement(x,z,canopyRadius)"),
   'Forest placement must validate the actual canopy radius against previous trees.');
+const placementIndexStart = html.indexOf('const FOREST_PLACEMENT_CELL_SIZE=');
+const placementIndexEnd = html.indexOf('window.__ELSN_FOREST_TREE_SPACING__=', placementIndexStart);
+assert.ok(placementIndexStart >= 0 && placementIndexEnd > placementIndexStart,
+  'Forest placement must define and retain its spatial index.');
+const placementIndexSource = html.slice(placementIndexStart, placementIndexEnd);
+for (const marker of [
+  'forestTreePlacementGrid=new Map()',
+  'forestRockPlacementGrid=new Map()',
+  'visitForestPlacementNeighbors(',
+  'registerForestTreePlacement(plantedTree)',
+  'registerForestRockPlacement(placedRock)',
+  'window.__ELSN_FOREST_PLACEMENT_INDEX__='
+]) assert.ok(html.includes(marker), 'Missing spatially indexed forest placement marker: ' + marker);
+assert.doesNotMatch(placementIndexSource, /for\s*\(\s*const\s+(?:other|rock)\s+of\s+(?:trees|rocks)\s*\)/,
+  'Tree placement must not scan the complete tree and rock arrays for every candidate.');
 assert.ok(html.includes("Math.max(forestTreeSpacingStats.minGapMeters,(canopyRadius+otherRadius)*1.12)"),
   'Tree crowns must maintain a wider measured clearance based on both canopy bounds.');
 assert.ok(html.includes("const conifer=kind==='pine'||kind==='spruce'") && html.includes("Math.min(conifer?5.2:4.6,horizontalSpan*(conifer?0.70:0.62))"),

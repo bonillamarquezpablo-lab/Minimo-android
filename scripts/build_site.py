@@ -1612,41 +1612,90 @@ def main() -> None:
  const forestInstancingStats={templates:0,treeInstances:0,instanceMeshes:0,sourceMeshes:0,templateMeshes:0,templateBuildMs:0,perTreeGlbClones:0,sharedGeometry:true,sourceVisibilityStrategy:'offscreen-template-roots'};
  window.__ELSN_FOREST_INSTANCING_STATS__=()=>({...forestInstancingStats});
   const forestTreeSpacingStats={placed:0,relocated:0,skipped:0,minGapMeters:6.5};
-  function findForestTreePlacement(x,z,canopyRadius){
-   const islandIndex=landIslandIndex(x,z),island=land[islandIndex];
-   if(!island)return null;
-   const acceptable=(cx,cz)=>{
-    if(landIslandIndex(cx,cz)!==islandIndex||!isSafeIslandGroundPoint(island,cx,cz,4.4,.70,.52))return false;
-    for(const other of trees){
-     if(!other||other.alive===false)continue;
-     const dx=cx-other.x,dz=cz-other.z;
-     const otherRadius=Math.max(3.0,Number(other.canopyRadius)||3.0);
-     const required=Math.max(forestTreeSpacingStats.minGapMeters,(canopyRadius+otherRadius)*1.12);
-     if(dx*dx+dz*dz<required*required)return false;
-    }
-    // Trees are planted incrementally beside rocks; reject a new tree if an earlier
-    // resource deposit already occupies its trunk footprint.
-    for(const rock of rocks){
-     if(!rock||rock.alive===false)continue;
-     const dx=cx-rock.x,dz=cz-rock.z;
-     const required=(Number(rock.radius)||.7)+.9+.45;
-     if(dx*dx+dz*dz<required*required)return false;
+   // Spatial hash for forest placement. The clearance equations below remain
+   // identical; only distant trees/rocks are excluded from each candidate check.
+   const FOREST_PLACEMENT_CELL_SIZE=16;
+   const forestTreePlacementGrid=new Map(),forestRockPlacementGrid=new Map();
+   const forestPlacementIndexStats={treeQueries:0,rockQueries:0,treeCandidatesVisited:0,rockCandidatesVisited:0};
+   let forestPlacementMaxCanopyRadius=3.0,forestPlacementMaxRockRadius=.7;
+   function forestPlacementCellKey(x,z){
+    return Math.floor(x/FOREST_PLACEMENT_CELL_SIZE)+':'+Math.floor(z/FOREST_PLACEMENT_CELL_SIZE);
+   }
+   function registerForestPlacementObject(grid,object){
+    if(!object||!Number.isFinite(Number(object.x))||!Number.isFinite(Number(object.z)))return;
+    const key=forestPlacementCellKey(Number(object.x),Number(object.z));
+    let bucket=grid.get(key);
+    if(!bucket){bucket=[];grid.set(key,bucket);}
+    bucket.push(object);
+   }
+   function visitForestPlacementNeighbors(grid,x,z,range,visitor){
+    const cellX=Math.floor(x/FOREST_PLACEMENT_CELL_SIZE),cellZ=Math.floor(z/FOREST_PLACEMENT_CELL_SIZE);
+    for(let dz=-range;dz<=range;dz++)for(let dx=-range;dx<=range;dx++){
+     const bucket=grid.get((cellX+dx)+':'+(cellZ+dz));
+     if(!bucket)continue;
+     for(const object of bucket)if(visitor(object)===false)return false;
     }
     return true;
-   };
-   if(acceptable(x,z))return {x,z};
-   const phase=Math.atan2(z-island.z,x-island.x);
-   for(let ring=1;ring<=16;ring++){
-    const distance=ring*.8,steps=ring<4?16:24;
-    for(let step=0;step<steps;step++){
-     const angle=phase+step*Math.PI*2/steps+(ring%2)*.09;
-     const candidateX=x+Math.cos(angle)*distance,candidateZ=z+Math.sin(angle)*distance;
-     if(acceptable(candidateX,candidateZ))return {x:candidateX,z:candidateZ};
-    }
    }
-   return null;
-  }
-  window.__ELSN_FOREST_TREE_SPACING__=()=>{const live=trees.filter(tree=>tree&&tree.alive);let overlapPairs=0,rockOverlapPairs=0,minCenterDistance=Infinity,minRockTreeClearance=Infinity;for(let i=0;i<live.length;i++)for(let j=i+1;j<live.length;j++){const a=live[i],c=live[j],distance=Math.hypot(a.x-c.x,a.z-c.z);minCenterDistance=Math.min(minCenterDistance,distance);const required=Math.max(forestTreeSpacingStats.minGapMeters,(Math.max(3,Number(a.canopyRadius)||3)+Math.max(3,Number(c.canopyRadius)||3))*1.12);if(distance<required-.05)overlapPairs++;}for(const tree of live)for(const rock of rocks){if(!rock||rock.alive===false)continue;const clearance=Math.hypot(tree.x-rock.x,tree.z-rock.z)-(Number(tree.radius)||.9)-(Number(rock.radius)||.7)-.45;minRockTreeClearance=Math.min(minRockTreeClearance,clearance);if(clearance<-.05)rockOverlapPairs++;}return {...forestTreeSpacingStats,treeCount:live.length,overlapPairs,rockOverlapPairs,minCenterDistanceMeters:Number.isFinite(minCenterDistance)?Number(minCenterDistance.toFixed(2)):null,minRockTreeClearanceMeters:Number.isFinite(minRockTreeClearance)?Number(minRockTreeClearance.toFixed(3)):null};};
+   function registerForestTreePlacement(tree){
+    if(!tree)return;
+    const radius=Math.max(3.0,Number(tree.canopyRadius)||3.0);
+    forestPlacementMaxCanopyRadius=Math.max(forestPlacementMaxCanopyRadius,radius);
+    registerForestPlacementObject(forestTreePlacementGrid,tree);
+   }
+   function registerForestRockPlacement(rock){
+    if(!rock)return;
+    const radius=Math.max(.7,Number(rock.radius)||.7);
+    forestPlacementMaxRockRadius=Math.max(forestPlacementMaxRockRadius,radius);
+    registerForestPlacementObject(forestRockPlacementGrid,rock);
+   }
+   // Seed the index defensively in case this planting pass follows existing resources.
+   trees.forEach(registerForestTreePlacement);
+   rocks.forEach(registerForestRockPlacement);
+   window.__ELSN_FOREST_PLACEMENT_INDEX__=()=>({...forestPlacementIndexStats,cellSizeMeters:FOREST_PLACEMENT_CELL_SIZE,treeBuckets:forestTreePlacementGrid.size,rockBuckets:forestRockPlacementGrid.size,maxIndexedCanopyRadius:forestPlacementMaxCanopyRadius,maxIndexedRockRadius:forestPlacementMaxRockRadius});
+   function findForestTreePlacement(x,z,canopyRadius){
+    const islandIndex=landIslandIndex(x,z),island=land[islandIndex];
+    if(!island)return null;
+    const acceptable=(cx,cz)=>{
+     if(landIslandIndex(cx,cz)!==islandIndex||!isSafeIslandGroundPoint(island,cx,cz,4.4,.70,.52))return false;
+     const treeClearance=Math.max(forestTreeSpacingStats.minGapMeters,(canopyRadius+forestPlacementMaxCanopyRadius)*1.12);
+     forestPlacementIndexStats.treeQueries++;
+     const clearOfTrees=visitForestPlacementNeighbors(forestTreePlacementGrid,cx,cz,Math.max(1,Math.ceil(treeClearance/FOREST_PLACEMENT_CELL_SIZE)),other=>{
+      forestPlacementIndexStats.treeCandidatesVisited++;
+      if(!other||other.alive===false)return true;
+      const dx=cx-other.x,dz=cz-other.z;
+      const otherRadius=Math.max(3.0,Number(other.canopyRadius)||3.0);
+      const required=Math.max(forestTreeSpacingStats.minGapMeters,(canopyRadius+otherRadius)*1.12);
+      return dx*dx+dz*dz>=required*required;
+     });
+     if(!clearOfTrees)return false;
+     // Trees are planted incrementally beside rocks; reject a new tree if an earlier
+     // resource deposit already occupies its trunk footprint.
+     const rockClearance=forestPlacementMaxRockRadius+.9+.45;
+     forestPlacementIndexStats.rockQueries++;
+     const clearOfRocks=visitForestPlacementNeighbors(forestRockPlacementGrid,cx,cz,Math.max(1,Math.ceil(rockClearance/FOREST_PLACEMENT_CELL_SIZE)),rock=>{
+      forestPlacementIndexStats.rockCandidatesVisited++;
+      if(!rock||rock.alive===false)return true;
+      const dx=cx-rock.x,dz=cz-rock.z;
+      const required=(Number(rock.radius)||.7)+.9+.45;
+      return dx*dx+dz*dz>=required*required;
+     });
+     if(!clearOfRocks)return false;
+     return true;
+    };
+    if(acceptable(x,z))return {x,z};
+    const phase=Math.atan2(z-island.z,x-island.x);
+    for(let ring=1;ring<=16;ring++){
+     const distance=ring*.8,steps=ring<4?16:24;
+     for(let step=0;step<steps;step++){
+      const angle=phase+step*Math.PI*2/steps+(ring%2)*.09;
+      const candidateX=x+Math.cos(angle)*distance,candidateZ=z+Math.sin(angle)*distance;
+      if(acceptable(candidateX,candidateZ))return {x:candidateX,z:candidateZ};
+     }
+    }
+    return null;
+   }
+      window.__ELSN_FOREST_TREE_SPACING__=()=>{const live=trees.filter(tree=>tree&&tree.alive);let overlapPairs=0,rockOverlapPairs=0,minCenterDistance=Infinity,minRockTreeClearance=Infinity;for(let i=0;i<live.length;i++)for(let j=i+1;j<live.length;j++){const a=live[i],c=live[j],distance=Math.hypot(a.x-c.x,a.z-c.z);minCenterDistance=Math.min(minCenterDistance,distance);const required=Math.max(forestTreeSpacingStats.minGapMeters,(Math.max(3,Number(a.canopyRadius)||3)+Math.max(3,Number(c.canopyRadius)||3))*1.12);if(distance<required-.05)overlapPairs++;}for(const tree of live)for(const rock of rocks){if(!rock||rock.alive===false)continue;const clearance=Math.hypot(tree.x-rock.x,tree.z-rock.z)-(Number(tree.radius)||.9)-(Number(rock.radius)||.7)-.45;minRockTreeClearance=Math.min(minRockTreeClearance,clearance);if(clearance<-.05)rockOverlapPairs++;}return {...forestTreeSpacingStats,treeCount:live.length,overlapPairs,rockOverlapPairs,minCenterDistanceMeters:Number.isFinite(minCenterDistance)?Number(minCenterDistance.toFixed(2)):null,minRockTreeClearanceMeters:Number.isFinite(minRockTreeClearance)?Number(minRockTreeClearance.toFixed(3)):null};};
  async function loadForestTreeTemplates(){
   const started=performance.now();
   const loaded=await Promise.all(forestTreeAssetSpecs.map(async spec=>{
@@ -1750,13 +1799,13 @@ def main() -> None:
         raise SystemExit("No se encontró el único bloque de plantación de árboles del archipiélago.")
     html = html.replace(forest_planting_marker, " await loadForestTreeTemplates();\n const forestPlantingStartedAt=performance.now(),plantedForestIslands=new Set();\n async function plantForestForIsland(idx,isInitial=false){\n  if(!Number.isInteger(idx)||idx<0||idx>=land.length||plantedForestIslands.has(idx))return false;\n  const is=land[idx],forestPlantSliceStartedAt={value:performance.now()},forestIslandStartedAt=performance.now(),treesBefore=trees.length,rocksBefore=rocks.length;", 1)
     tree_push_marker = "trees.push(createTree(x,z,rand(.78,1.12)));"
-    tree_push_replacement = "const plantedTree=createTree(x,z,rand(.78,1.12));if(plantedTree)trees.push(plantedTree);if(performance.now()-forestPlantSliceStartedAt.value>=5.5){await yieldStartupFrame();forestPlantSliceStartedAt.value=performance.now();}"
+    tree_push_replacement = "const plantedTree=createTree(x,z,rand(.78,1.12));if(plantedTree){trees.push(plantedTree);registerForestTreePlacement(plantedTree);}if(performance.now()-forestPlantSliceStartedAt.value>=5.5){await yieldStartupFrame();forestPlantSliceStartedAt.value=performance.now();}"
     if html.count(tree_push_marker) != 1:
         raise SystemExit("No se encontró el único punto de inserción de árboles del archipiélago.")
     html = html.replace(tree_push_marker,tree_push_replacement,1)
 
     forest_loop_end_marker = "   rocks.push(createRock(x,z));\n  }\n });\n // A recognisable longship"
-    forest_loop_end_replacement = "   const placedRock=createRock(x,z);if(placedRock)rocks.push(placedRock);\n   if(performance.now()-forestPlantSliceStartedAt.value>=5.5){await yieldStartupFrame();forestPlantSliceStartedAt.value=performance.now();}\n  }\n  if(performance.now()-forestPlantSliceStartedAt.value>=5.5){await yieldStartupFrame();forestPlantSliceStartedAt.value=performance.now();}\n  plantedForestIslands.add(idx);\n  recordStartupTask(isInitial?'Plantación inicial de bosque':'Streaming de bosque isla '+idx,forestIslandStartedAt,performance.now(),'ready',{islandIndex:idx,treeCount:trees.length-treesBefore,rockCount:rocks.length-rocksBefore});\n  return true;\n }\n const initialForestIslandIndex=initialTerrainIslandIndex;\n await plantForestForIsland(initialForestIslandIndex,true);\n recordStartupTask('Plantación inicial de bosque',forestPlantingStartedAt,performance.now(),'ready',{...forestTreeSpacingStats,treeCount:trees.length,rockPlacement:mineableRockPlacementStats,preparedIslands:[...plantedForestIslands]});\n // A recognisable longship"
+    forest_loop_end_replacement = "   const placedRock=createRock(x,z);if(placedRock){rocks.push(placedRock);registerForestRockPlacement(placedRock);}\n   if(performance.now()-forestPlantSliceStartedAt.value>=5.5){await yieldStartupFrame();forestPlantSliceStartedAt.value=performance.now();}\n  }\n  if(performance.now()-forestPlantSliceStartedAt.value>=5.5){await yieldStartupFrame();forestPlantSliceStartedAt.value=performance.now();}\n  plantedForestIslands.add(idx);\n  recordStartupTask(isInitial?'Plantación inicial de bosque':'Streaming de bosque isla '+idx,forestIslandStartedAt,performance.now(),'ready',{islandIndex:idx,treeCount:trees.length-treesBefore,rockCount:rocks.length-rocksBefore});\n  return true;\n }\n const initialForestIslandIndex=initialTerrainIslandIndex;\n await plantForestForIsland(initialForestIslandIndex,true);\n recordStartupTask('Plantación inicial de bosque',forestPlantingStartedAt,performance.now(),'ready',{...forestTreeSpacingStats,treeCount:trees.length,rockPlacement:mineableRockPlacementStats,preparedIslands:[...plantedForestIslands]});\n // A recognisable longship"
     if html.count(forest_loop_end_marker) != 1:
         raise SystemExit("No se encontró el cierre único de la generación forestal.")
     html = html.replace(forest_loop_end_marker,forest_loop_end_replacement,1)
@@ -8474,8 +8523,8 @@ function getWorldPhaseTimingSnapshot(){
     # Do not apply a second transform to the extracted runtime; assert the sliced code survived.
     for marker in (
         "forestPlantSliceStartedAt={value:performance.now()}",
-        "const plantedTree=createTree(x,z,rand(.78,1.12));if(plantedTree)trees.push(plantedTree);if(performance.now()-forestPlantSliceStartedAt.value>=5.5){await yieldStartupFrame();forestPlantSliceStartedAt.value=performance.now();}",
-        "const placedRock=createRock(x,z);if(placedRock)rocks.push(placedRock);",
+        "const plantedTree=createTree(x,z,rand(.78,1.12));if(plantedTree){trees.push(plantedTree);registerForestTreePlacement(plantedTree);}if(performance.now()-forestPlantSliceStartedAt.value>=5.5){await yieldStartupFrame();forestPlantSliceStartedAt.value=performance.now();}",
+        "const placedRock=createRock(x,z);if(placedRock){rocks.push(placedRock);registerForestRockPlacement(placedRock);}",
         "if(performance.now()-forestPlantSliceStartedAt.value>=5.5){await yieldStartupFrame();forestPlantSliceStartedAt.value=performance.now();}",
     ):
         if marker not in runtime_source:

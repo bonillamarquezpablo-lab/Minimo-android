@@ -213,8 +213,9 @@ for(const marker of [
   'await spawnNaturalVegetationAndFauna(initialTerrainIslandIndex);',
   'forestPlantSliceStartedAt={value:performance.now()}',
   'if(performance.now()-forestPlantSliceStartedAt.value>=5.5){await yieldStartupFrame();forestPlantSliceStartedAt.value=performance.now();}',
-  'tree_push_replacement = "const plantedTree=createTree(x,z,rand(.78,1.12));if(plantedTree)trees.push(plantedTree);if(performance.now()-forestPlantSliceStartedAt.value>=5.5)',
+  'tree_push_replacement = "const plantedTree=createTree(x,z,rand(.78,1.12));if(plantedTree){trees.push(plantedTree);registerForestTreePlacement(plantedTree);}if(performance.now()-forestPlantSliceStartedAt.value>=5.5)',
   'if(performance.now()-forestPlantSliceStartedAt.value>=5.5){await yieldStartupFrame();forestPlantSliceStartedAt.value=performance.now();}',
+  'registerForestRockPlacement(placedRock)',
 ]) assert.ok(builder.includes(marker),'Missing frame-budgeted world-generation transform: '+marker);
 assert.ok(builder.includes('audio_gate_start = " startupAudioPreload.then(result=>{"') &&
   builder.includes("startupAudioPreload.then(async result=>{") &&
