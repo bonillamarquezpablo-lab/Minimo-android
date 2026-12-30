@@ -83,7 +83,7 @@ assert.ok(workbenchCss.includes(".capture-lab-hero") &&
  "The comparison workspace must have a distinct responsive visual-lab layout.");
 
 assert.ok(/phase1-live\.js\?v=12/.test(html) &&
- /app\.js\?v=20261228\.1/.test(html),
+ /app\.js\?v=20261230\.1/.test(html),
  "The live report and zone comparison scripts must use fresh cache keys.");
 assert.ok(app.includes("function getPhaseCaptureUrl") && app.includes("evidence-zone-grid") && app.includes("evidence-card-state"),"The gallery must group full-resolution pairs by island and hour.");
 
@@ -181,6 +181,11 @@ console.log("Compact history index and mobile 16:9 override contract: PASS");
 assert.ok(html.includes('compact-advanced.css?v=2') && html.includes('compact-advanced.js?v=2'),
  "The compact advanced workbench assets must load with the capture screen.");
 assert.doesNotThrow(()=>new Function(compactJs),"The additive precision controls must remain valid JavaScript.");
+assert.ok(compactJs.includes("if(e.pointerType==='mouse'||!panMode||scale<=1||!e.isPrimary||e.button!==0)return;") &&
+  compactJs.includes("stage.addEventListener('mousedown',e=>") &&
+  compactJs.includes("window.addEventListener('mousemove',e=>") &&
+  compactJs.includes("window.addEventListener('mouseup',()=>{mousePan=null;},true);"),
+  "Pan mode must use a reliable native mouse drag path while retaining pointer-based touch/pen handling.");
 for(const feature of ["capture-precision-tools","Zoom sincronizado","Lupa A/B","Opacidad DESPUÉS","data-zoom-reset","preloadNear","capture-ab-loupe","setPointerCapture"])
  assert.ok(compactJs.includes(feature),"Advanced compact interaction missing: "+feature);
 assert.ok(compactCss.includes(".capture-precision-body") && compactCss.includes(".capture-ab-loupe") &&
@@ -192,11 +197,12 @@ assert.ok(compactCss.includes(".capture-precision-body") && compactCss.includes(
 assert.ok(html.indexOf('<article class="panel compare-panel capture-lab">')>=0 &&
   html.indexOf('<article class="panel compare-panel capture-lab">')<html.indexOf('<article class="panel capture-request-panel"'),
   "The verified before/after comparator must be the first workspace panel; quick capture follows it.");
-assert.ok(html.includes('unified-workbench.css?v=39') &&
+const workbenchCssVersion = Number(html.match(/unified-workbench\.css\?v=(\d+)/)?.[1] || 0);
+assert.ok(workbenchCssVersion >= 40 &&
   workbenchCss.includes('#comparativa .capture-compact-selectors') &&
   workbenchCss.includes('@media(max-width:760px)') &&
   workbenchCss.includes('#comparativa .capture-phase-tabs'),
-  "The compact mobile-first capture layout must ship with a fresh CSS cache key.");
+  "The compact mobile-first capture layout must ship with a versioned CSS cache key and its responsive selectors.");
 
 const captureAuditPosition=html.indexOf('<details class="capture-import-status capture-auto-status capture-auto-details" id="captureAutoDetails">');
 const compareViewPosition=html.indexOf('id="captureViewCompare"');
@@ -272,7 +278,7 @@ assert.ok(workbenchCss.includes("height:auto !important") &&
 
 assert.ok(app.includes("stage.dataset.ready!=='true'") && app.includes("comparisonMode!=='wipe'") && app.includes("grid.addEventListener('pointerleave'"),"El deslizador solo debe arrastrarse con imágenes verificadas y el carrusel debe recuperarse al soltar el ratón fuera.");
 assert.ok(workbenchCss.includes("scroll-snap-type:none;scroll-behavior:auto") && workbenchCss.includes("touch-action:pan-x pan-y") && workbenchCss.includes("cursor:ew-resize"),"El carrusel y el comparador deben conservar el gesto de arrastre sin bloquear el desplazamiento vertical táctil.");
-assert.ok(html.includes("unified-workbench.css?v=39&drag=2&touch=2&header=clean-v2&quiet=v4&windowfit=2"),"La hoja de estilos responsive debe cargarse con una clave de caché nueva.");
+assert.ok(html.includes("unified-workbench.css?v=41&drag=2&touch=2&header=clean-v2&quiet=v4&windowfit=2"),"La hoja de estilos responsive debe cargarse con una clave de caché nueva.");
 assert.ok(workbenchCss.includes("width:100%!important;") && workbenchCss.includes("max-height:none!important;") &&
  workbenchCss.includes("aspect-ratio:16/9!important;") && workbenchCss.includes("object-fit:contain!important;") &&
  workbenchCss.includes("object-position:center center!important;") &&
@@ -305,3 +311,32 @@ assert.ok(app.includes("const zones=[...latestSet.zones,...recentSet.zones,...hi
  app.includes("historyPairCount:") &&
  app.includes("countVerifiedComparisonPairs(recent)===Number(catalog.recent?.pairCount)"),
  "The gallery must merge the original archive, linked close-ups, recent/latest captures and every validated historical batch.");
+
+const coastalStatusPublisher=fs.readFileSync("scripts/publish-inspector-status.mjs","utf8");
+const unifiedRunner=fs.readFileSync("scripts/run-unified-inspector.mjs","utf8");
+assert.ok(html.includes('id="coastalDiagnosticGallery"') &&
+  html.includes('id="coastalDiagnosticCameras"') &&
+  html.includes('id="coastalDiagnosticIndexLink"'),
+  "Inspector Center must provide a dedicated coastal diagnostic gallery and index link.");
+assert.ok(app.includes("fetchCoastalDiagnosticIndex") &&
+  app.includes("runs/'+runId+'-coastal.json") &&
+  app.includes("renderCoastalDiagnosticGallery") &&
+  app.includes("shoreline-macro"),
+  "Inspector Center must load the selected run coastal index and expose the 55 cm macro camera.");
+assert.ok(app.includes("startsWith(RAW+'/runs/'+runId+'/coastal-diagnostics/')") &&
+  app.includes("url.toLowerCase().endsWith('.png')"),
+  "Coastal gallery images must be restricted to the selected run published PNG paths.");
+assert.ok(coastalStatusPublisher.includes("stateVerified:row.stateVerified!==false") &&
+  coastalStatusPublisher.includes("recoveryFrameCount") &&
+  coastalStatusPublisher.includes("published.every(item=>item.stateVerified)"),
+  "The published coastal index must distinguish verified isolation frames from recovery images.");
+assert.ok(app.includes("recoveryFrameCount") && app.includes("stateVerified!==false") &&
+  app.includes("capturas de recuperación no verificadas"),
+  "Inspector Center must label recovered PNGs and never present them as verified A/B evidence.");
+assert.ok(coastalStatusPublisher.includes("publishCoastalDiagnosticCaptures") &&
+  coastalStatusPublisher.includes("expectedDiagnosticCount:72") &&
+  coastalStatusPublisher.includes("'-coastal.json'") &&
+  coastalStatusPublisher.includes("coastal-diagnostics/"),
+  "The status publisher must save the coastal diagnostic index and image assets.");
+assert.ok(unifiedRunner.includes("scripts/publish-inspector-status.mjs"),
+  "The unified Inspector must invoke the status publisher after generating captures.");

@@ -24,6 +24,8 @@
   const formatElapsed=ms=>{if(!Number.isFinite(ms)||ms<0)return '—';const s=Math.round(ms/1000);if(s<60)return s+' s';const m=Math.floor(s/60),r=s%60;return m+' min '+String(r).padStart(2,'0')+' s';};
   let chosenLevel='quick',activeRun=null,progressData=null,jobsData=null,activePhase='dawn',activeCompareZone='',comparePosition=50,differenceVisible=false,comparisonMode='wipe',radarData=null,selectedIsland=null,selectedStructure=null;
   let publishedComparisonData=null,publishedComparisonRun=null,lastPublishedComparisonLookupAt=0;
+  let coastalDiagnosticData=null,coastalDiagnosticRunId='',lastCoastalDiagnosticLookupAt=0;
+  let coastalLiveProgressData=null,coastalLiveProgressRunId='',lastCoastalLiveProgressLookupAt=0;
   let originalComparisonData=null,focusedComparisonData=null,recentComparisonData=null,latestComparisonData=null,historyComparisonData=[],historyCatalogLoaded=false,comparisonCatalog=null,lastCatalogLookupAt=0,comparisonCatalogWarning='';
   let importedComparison=null;
   const importedComparisonObjectUrls=new Set();
@@ -302,6 +304,140 @@
     }catch(_){}
     finally{window.clearTimeout(timeout);}
     return null;
+  }
+  async function fetchCoastalDiagnosticIndex(run,force=false){
+    const runId=String(run?.id||'');
+    if(!/^\d+$/.test(runId))return null;
+    const now=Date.now();
+    if(!force&&coastalDiagnosticRunId===runId&&now-lastCoastalDiagnosticLookupAt<20000)return coastalDiagnosticData;
+    lastCoastalDiagnosticLookupAt=now;
+    const controller=new AbortController();
+    const timeout=window.setTimeout(()=>controller.abort(),6000);
+    try{
+      const response=await fetch(RAW+'/runs/'+runId+'-coastal.json?cache='+now,{
+        method:'GET',mode:'cors',credentials:'omit',cache:'no-store',signal:controller.signal
+      });
+      if(!response.ok){
+        if(response.status===404){coastalDiagnosticRunId=runId;coastalDiagnosticData=null;}
+        return null;
+      }
+      const data=await response.json();
+      if(String(data?.runId||'')!==runId||!Array.isArray(data.captures))return null;
+      coastalDiagnosticData=data;
+      coastalDiagnosticRunId=runId;
+      return data;
+    }catch(_){return null;}
+    finally{window.clearTimeout(timeout);}
+  }
+  async function fetchCoastalLiveProgress(run,force=false){
+    const runId=String(run?.id||'');
+    if(!/^\d+$/.test(runId))return null;
+    const now=Date.now();
+    if(!force&&coastalLiveProgressRunId===runId&&now-lastCoastalLiveProgressLookupAt<2500)return coastalLiveProgressData;
+    lastCoastalLiveProgressLookupAt=now;
+    const controller=new AbortController();
+    const timeout=window.setTimeout(()=>controller.abort(),4500);
+    try{
+      const response=await fetch(RAW+'/runs/'+runId+'-coastal-live.json?cache='+now,{
+        method:'GET',mode:'cors',credentials:'omit',cache:'no-store',signal:controller.signal
+      });
+      if(!response.ok)return null;
+      const snapshot=await response.json();
+      if(String(snapshot?.runId||'')!==runId||snapshot?.schema!==1)return null;
+      coastalLiveProgressData=snapshot;
+      coastalLiveProgressRunId=runId;
+      return snapshot;
+    }catch(_){return null;}
+    finally{window.clearTimeout(timeout);}
+  }
+  function coastalVariantLabel(item){
+    if(item.variant==='baseline')return 'Base';
+    return String(item.variant||item.disabledSource||'Aislamiento')
+      .replace(/^no-/,'Sin ')
+      .replaceAll('-',' ')
+      .replace(/\b\w/g,char=>char.toUpperCase());
+  }
+  function renderCoastalDiagnosticGallery(data,run){
+    const meta=$('coastalDiagnosticMeta'),status=$('coastalDiagnosticStatus'),grid=$('coastalDiagnosticCameras'),indexLink=$('coastalDiagnosticIndexLink');
+    if(!meta||!status||!grid)return;
+    const runId=String(run?.id||data?.runId||'');
+    const live=coastalLiveProgressRunId===runId&&String(coastalLiveProgressData?.runId||'')===runId?coastalLiveProgressData:null;
+    const liveProgress=live?.progress||{};
+    const liveExpected=Math.max(1,Number(live?.expectedCount)||Number(liveProgress.expected)||72);
+    const liveCaptured=Math.max(0,Number(liveProgress.captured)||0);
+    const liveVerified=Math.max(0,Number(liveProgress.verified)||0);
+    const livePercent=Math.max(0,Math.min(100,Number(liveProgress.percent)||0));
+    const livePreview=String(live?.latestPreview?.url||'');
+    const cameraLabels={'shore-1m':'Orilla a 1 m','shoreline-eye':'Línea costera a 2,1 m','shoreline-macro':'Macro a 55 cm','lod-90m':'Referencia LOD a 90 m'};
+    const currentCameraLabel=cameraLabels[liveProgress.currentCamera]||liveProgress.currentCamera||'Preparando';
+    const cameraProgress=liveProgress.cameraProgress||{};
+    const cameraProgressHtml=Object.entries(cameraLabels).map(([id,label])=>{
+      const item=cameraProgress[id]||{};
+      return '<div><span>'+esc(label)+'</span><strong>'+Math.max(0,Number(item.captured)||0)+'/18</strong></div>';
+    }).join('');
+    const safeLivePreview=/^https:\/\/raw\.githubusercontent\.com\//.test(livePreview)&&
+      livePreview.startsWith(RAW+'/runs/'+runId+'/coastal-live/')&&livePreview.toLowerCase().includes('.png')?livePreview+'?v='+encodeURIComponent(live.updatedAt||liveCaptured):'';
+    const liveState=live?.status==='running'?'CAPTURANDO':live?.status==='completed'?'COMPLETADO':live?.status==='failed'?'DETENIDO CON ERROR':'';
+    const liveCard=live?'<article class="coastal-live-progress">'+
+      '<div class="coastal-live-progress-head"><strong>Generación en directo</strong><span class="coastal-live-badge '+(live.status==='running'?'is-running':live.status==='completed'?'is-complete':'is-failed')+'">'+esc(liveState)+'</span></div>'+
+      '<div class="coastal-live-progress-count">'+liveCaptured+' <small>/ '+liveExpected+' capturas</small></div>'+
+      '<div class="coastal-live-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+livePercent+'"><span style="width:'+livePercent+'%"></span></div>'+
+      '<div class="coastal-live-progress-meta"><span>'+liveVerified+' verificadas</span><span>'+livePercent+'%</span></div>'+
+      '<div class="coastal-live-current">Cámara: <strong>'+esc(currentCameraLabel)+'</strong> · Capa: <strong>'+esc(liveProgress.currentVariant||'—')+'</strong></div>'+
+      '<div class="coastal-live-camera-progress">'+cameraProgressHtml+'</div>'+
+      (safeLivePreview?'<a class="coastal-live-preview" href="'+esc(safeLivePreview)+'" target="_blank" rel="noopener"><img src="'+esc(safeLivePreview)+'" alt="Último fotograma costero generado" loading="lazy" decoding="async"><span>Último fotograma real · '+esc(live.latestPreview?.camera||'')+' · '+esc(live.latestPreview?.variant||'')+'</span></a>':'<div class="coastal-diagnostic-empty">La primera imagen aparecerá cuando se guarde un PNG válido.</div>')+
+      (live.failure?'<small class="coastal-live-error">'+esc(live.failure)+'</small>':'')+
+      '<small class="coastal-live-updated">Actualizado '+esc(live.updatedAt?new Date(live.updatedAt).toLocaleTimeString('es-ES'):'—')+'</small></article>':'';
+    if(!data||String(data.runId||'')!==runId){
+      meta.textContent=live?liveCaptured+' / '+liveExpected+' capturas generadas · '+liveVerified+' verificadas':'Esperando capturas verificadas';
+      status.textContent=live?(live.status==='running'?'El laboratorio está generando capturas; esta vista se actualiza automáticamente.':live.status==='completed'?'La generación terminó; se está preparando la galería final.':'La generación se detuvo. Se conservan las imágenes que se hayan podido publicar.'):(run?.status==='in_progress'?'La inspección sigue trabajando. Las imágenes aparecerán aquí cuando se publiquen.':'Esta ejecución todavía no tiene una galería costera publicada.');
+      grid.innerHTML=liveCard||'<div class="coastal-diagnostic-empty">No hay capturas costeras disponibles para esta ejecución todavía.</div>';
+      if(indexLink){indexLink.hidden=true;indexLink.removeAttribute('href');}
+      return;
+    }
+    const captures=(Array.isArray(data.captures)?data.captures:[]).filter(item=>{
+      const url=String(item?.url||'');
+      return /^https:\/\/raw\.githubusercontent\.com\//.test(url)&&
+        url.startsWith(RAW+'/runs/'+runId+'/coastal-diagnostics/')&&
+        url.toLowerCase().endsWith('.png');
+    });
+    const expected=Number(data.expectedDiagnosticCount)||72;
+    const recorded=Number(data.recordedDiagnosticCount)||0;
+    const published=Number(data.publishedDiagnosticCount)||captures.length;
+    const recoveryCount=Number(data.recoveryFrameCount)||captures.filter(item=>item.stateVerified===false).length;
+    const verifiedCount=Number(data.verifiedDiagnosticCount)||captures.filter(item=>item.stateVerified!==false).length;
+    meta.textContent=published+' / '+expected+' PNG publicados · '+verifiedCount+' verificadas · '+recorded+' registros';
+    status.textContent=data.status==='complete'&&published===expected&&verifiedCount===expected
+      ?'Las 72 comparativas están publicadas y verificadas. Abre «Macro a 55 cm» para examinar la unión arena-agua y despliega las demás cámaras para comparar cada capa.'
+      :'Galería parcial: '+published+' imágenes publicadas de '+expected+', '+verifiedCount+' con aislamiento verificado'+(recoveryCount?' y '+recoveryCount+' capturas de recuperación no verificadas.':'.')+(Number(data.validationFailureCount)?' '+data.validationFailureCount+' comprobaciones de diagnóstico quedaron anotadas.':'');
+    const order=['shoreline-macro','shoreline-eye','shore-1m','lod-90m'];
+    const labels={'shoreline-macro':'Macro a 55 cm','shoreline-eye':'Línea costera a 2,1 m','shore-1m':'Orilla a 1 m','lod-90m':'Referencia LOD a 90 m'};
+    const groups=order.map(camera=>({camera,label:labels[camera],items:captures.filter(item=>item.camera===camera)})).filter(group=>group.items.length);
+    if(!groups.length){
+      grid.innerHTML='<div class="coastal-diagnostic-empty">El manifiesto existe, pero no contiene archivos PNG válidos publicados.</div>';
+    }else{
+      grid.innerHTML=groups.map(group=>{
+        const cards=group.items.map(item=>{
+          const url=String(item.url);
+          const safeUrl=url.startsWith(RAW+'/runs/'+runId+'/coastal-diagnostics/')?url:'';
+          if(!safeUrl)return '';
+          const label=coastalVariantLabel(item);
+          const stateVerified=item.stateVerified!==false;
+          const stateLabel=stateVerified?'aislamiento verificado':'captura de recuperación · no verificada';
+          return '<a class="coastal-diagnostic-card" href="'+esc(safeUrl)+'" target="_blank" rel="noopener" title="'+esc(label)+' · '+esc(group.label)+' · '+esc(stateLabel)+'">'+
+            '<img src="'+esc(safeUrl)+'" alt="'+esc(group.label)+' · '+esc(label)+' · '+esc(stateLabel)+'" loading="lazy" decoding="async">'+
+            '<span><strong>'+esc(label)+'</strong><small>'+esc(item.width||'—')+' × '+esc(item.height||'—')+' · '+esc(item.variant||'captura')+' · '+esc(stateLabel)+'</small></span></a>';
+        }).join('');
+        return '<details class="coastal-diagnostic-camera"'+(group.camera==='shoreline-macro'?' open':'')+'>'+
+          '<summary><strong>'+esc(group.label)+'</strong><span>'+group.items.length+' / 18 capturas</span></summary>'+
+          '<div class="coastal-diagnostic-grid">'+cards+'</div></details>';
+      }).join('');
+    }
+    if(liveCard)grid.innerHTML=liveCard+grid.innerHTML;
+    if(indexLink){
+      indexLink.hidden=!data.indexUrl;
+      if(data.indexUrl)indexLink.href=data.indexUrl;
+    }
   }
   async function fetchLiveCaptureProgress(run,force=false){
     const runId=String(run?.id||'');
@@ -726,6 +862,10 @@
       renderCompare(displayManifest);
       renderRadar(displayManifest);
       renderTelemetry(displayManifest);
+      const coastalLivePromise=fetchCoastalLiveProgress(run,force);
+      const coastalIndex=await fetchCoastalDiagnosticIndex(run,force);
+      await coastalLivePromise;
+      renderCoastalDiagnosticGallery(coastalIndex,run);
       const liveCapture=await liveCapturePromise;
       if(liveCapture)renderLiveCapturePreview();
       if(liveCapture?.status==='running'&&liveCapture.progress){
