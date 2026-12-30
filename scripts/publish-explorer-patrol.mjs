@@ -14,21 +14,46 @@ const headers = {
   'X-GitHub-Api-Version': '2022-11-28',
   'Content-Type': 'application/json'
 };
-async function put(relativePath, content, message) {
+async function put(relativePath, content, message, latestRunId = null) {
   const endpoint = api + relativePath.split('/').map(encodeURIComponent).join('/');
-  const lookup = await fetch(endpoint + '?ref=' + encodeURIComponent(branch), { headers, cache: 'no-store' });
-  let sha;
-  if (lookup.ok) sha = (await lookup.json()).sha || null;
-  else if (lookup.status !== 404) throw new Error('Could not read ' + relativePath + ': HTTP ' + lookup.status);
-  const body = {
-    message, branch,
-    content: Buffer.from(content, 'utf8').toString('base64')
-  };
-  if (sha) body.sha = sha;
-  const response = await fetch(endpoint, { method: 'PUT', headers, body: JSON.stringify(body) });
-  if (!response.ok) throw new Error('Could not publish ' + relativePath + ': HTTP ' + response.status + ' ' + (await response.text()).slice(0, 500));
-  const saved = await response.json();
-  console.log('[EXPLORER_PATROL_PUBLISHED] ' + relativePath + ' commit=' + (saved.commit?.sha || 'unknown'));
+  for (let attempt = 1; attempt <= 4; attempt++) {
+    const lookup = await fetch(endpoint + '?ref=' + encodeURIComponent(branch), { headers, cache: 'no-store' });
+    let sha = null;
+    if (lookup.ok) {
+      const currentFile = await lookup.json();
+      sha = currentFile.sha || null;
+      if (latestRunId !== null) {
+        try {
+          const currentReport = JSON.parse(Buffer.from(currentFile.content || '', 'base64').toString('utf8'));
+          const currentRunId = Number(currentReport?.run?.id);
+          if (Number.isSafeInteger(currentRunId) && currentRunId > latestRunId) {
+            console.log('[EXPLORER_PATROL_PUBLISHED] newer run ' + currentRunId + ' already owns latest.json; skipped ' + latestRunId);
+            return;
+          }
+        } catch (_) {}
+      }
+    } else if (lookup.status !== 404) {
+      throw new Error('Could not read ' + relativePath + ': HTTP ' + lookup.status);
+    }
+    const body = {
+      message, branch,
+      content: Buffer.from(content, 'utf8').toString('base64')
+    };
+    if (sha) body.sha = sha;
+    const response = await fetch(endpoint, { method: 'PUT', headers, body: JSON.stringify(body) });
+    if (response.ok) {
+      const saved = await response.json();
+      console.log('[EXPLORER_PATROL_PUBLISHED] ' + relativePath + ' commit=' + (saved.commit?.sha || 'unknown'));
+      return;
+    }
+    const detail = (await response.text()).slice(0, 500);
+    if (response.status === 409 && attempt < 4) {
+      await new Promise(resolve => setTimeout(resolve, 120 * attempt));
+      continue;
+    }
+    throw new Error('Could not publish ' + relativePath + ': HTTP ' + response.status + ' ' + detail);
+  }
+  throw new Error('Could not publish ' + relativePath + ': repeated concurrent updates.');
 }
 const serialized = JSON.stringify(report, null, 2) + '\n';
 const latestPath = 'inspector/data/explorer-patrol/latest.json';
@@ -47,7 +72,7 @@ if (existingResponse.ok) {
 }
 const candidateRunId = Number(report.run?.id);
 if (existingRunId === null || !Number.isSafeInteger(candidateRunId) || candidateRunId >= existingRunId) {
-  await put(latestPath, serialized, 'Publish latest Level 1 explorer patrol');
+  await put(latestPath, serialized, 'Publish latest Level 1 explorer patrol', Number.isSafeInteger(candidateRunId) ? candidateRunId : null);
 } else {
   console.log('[EXPLORER_PATROL_PUBLISHED] latest.json not overwritten by older run ' + candidateRunId + '; current is ' + existingRunId);
 }
