@@ -197,8 +197,8 @@ async function publishComparisonPreviews(manifest){
 
 function buildCaptureReview(comparison){
   if(comparison?.capturePlan?.scope!=='island-coast-closeup-24')return null;
-  const id=String(process.env.INSPECTOR_CAPTURE_REVIEW_ID||'ELSN-ISLA1-06404-06409-R02').trim();
-  const title=String(process.env.INSPECTOR_CAPTURE_REVIEW_TITLE||'Arena V4 + cielo, estrellas y contraste · nueva tanda R02').trim();
+  const id='ELSN-ISLA1-06404-06409-R02';
+  const title='Arena V4 + cielo, estrellas y contraste · nueva tanda R02';
   if(!/^[A-Z0-9._-]{6,64}$/.test(id)||!title||title.length>160){
     throw new Error('La revisión visual necesita un ID válido y un título de hasta 160 caracteres.');
   }
