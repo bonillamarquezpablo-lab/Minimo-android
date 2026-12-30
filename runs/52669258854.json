@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "startedAt": "2026-12-30T03:15:09.436Z",
+  "level": "complete",
+  "phases": [
+    {
+      "name": "Arranque del juego y modelo vikingo real",
+      "script": "scripts/player-startup-smoke.mjs",
+      "startedAt": "2026-12-30T03:15:09.437Z",
+      "status": "passed",
+      "durationMs": 210506,
+      "exitCode": 0,
+      "error": null,
+      "finishedAt": "2026-12-30T03:18:39.944Z"
+    },
+    {
+      "name": "Texturas, carga y preparación de cámara",
+      "script": "scripts/texture-readiness-smoke.mjs",
+      "startedAt": "2026-12-30T03:18:39.946Z",
+      "status": "failed",
+      "durationMs": 125769,
+      "exitCode": 2,
+      "error": "exit=2 signal=none",
+      "finishedAt": "2026-12-30T03:20:45.715Z"
+    }
+  ],
+  "finishedAt": null
+}
