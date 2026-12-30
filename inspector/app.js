@@ -368,6 +368,13 @@
     const liveVerified=Math.max(0,Number(liveProgress.verified)||0);
     const livePercent=Math.max(0,Math.min(100,Number(liveProgress.percent)||0));
     const livePreview=String(live?.latestPreview?.url||'');
+    const cameraLabels={'shore-1m':'Orilla a 1 m','shoreline-eye':'Línea costera a 2,1 m','shoreline-macro':'Macro a 55 cm','lod-90m':'Referencia LOD a 90 m'};
+    const currentCameraLabel=cameraLabels[liveProgress.currentCamera]||liveProgress.currentCamera||'Preparando';
+    const cameraProgress=liveProgress.cameraProgress||{};
+    const cameraProgressHtml=Object.entries(cameraLabels).map(([id,label])=>{
+      const item=cameraProgress[id]||{};
+      return '<div><span>'+esc(label)+'</span><strong>'+Math.max(0,Number(item.captured)||0)+'/18</strong></div>';
+    }).join('');
     const safeLivePreview=/^https:\/\/raw\.githubusercontent\.com\//.test(livePreview)&&
       livePreview.startsWith(RAW+'/runs/'+runId+'/coastal-live/')&&livePreview.toLowerCase().includes('.png')?livePreview+'?v='+encodeURIComponent(live.updatedAt||liveCaptured):'';
     const liveState=live?.status==='running'?'CAPTURANDO':live?.status==='completed'?'COMPLETADO':live?.status==='failed'?'DETENIDO CON ERROR':'';
@@ -376,7 +383,8 @@
       '<div class="coastal-live-progress-count">'+liveCaptured+' <small>/ '+liveExpected+' capturas</small></div>'+
       '<div class="coastal-live-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+livePercent+'"><span style="width:'+livePercent+'%"></span></div>'+
       '<div class="coastal-live-progress-meta"><span>'+liveVerified+' verificadas</span><span>'+livePercent+'%</span></div>'+
-      '<div class="coastal-live-current">Cámara: <strong>'+esc(liveProgress.currentCamera||'Preparando')+'</strong> · Capa: <strong>'+esc(liveProgress.currentVariant||'—')+'</strong></div>'+
+      '<div class="coastal-live-current">Cámara: <strong>'+esc(currentCameraLabel)+'</strong> · Capa: <strong>'+esc(liveProgress.currentVariant||'—')+'</strong></div>'+
+      '<div class="coastal-live-camera-progress">'+cameraProgressHtml+'</div>'+
       (safeLivePreview?'<a class="coastal-live-preview" href="'+esc(safeLivePreview)+'" target="_blank" rel="noopener"><img src="'+esc(safeLivePreview)+'" alt="Último fotograma costero generado" loading="lazy" decoding="async"><span>Último fotograma real · '+esc(live.latestPreview?.camera||'')+' · '+esc(live.latestPreview?.variant||'')+'</span></a>':'<div class="coastal-diagnostic-empty">La primera imagen aparecerá cuando se guarde un PNG válido.</div>')+
       (live.failure?'<small class="coastal-live-error">'+esc(live.failure)+'</small>':'')+
       '<small class="coastal-live-updated">Actualizado '+esc(live.updatedAt?new Date(live.updatedAt).toLocaleTimeString('es-ES'):'—')+'</small></article>':'';
