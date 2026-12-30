@@ -140,6 +140,8 @@ jobs:
           COASTAL_PROGRESS_BRANCH: inspector-status
         run: |
           node --check scripts/coastal-reference.mjs
+          node --check inspector/app.js
+          node --check scripts/test_coastal_live_progress_contract.cjs
           node scripts/test_coastal_live_progress_contract.cjs
           node scripts/coastal-reference.mjs
       - name: Publish coastal captures into Inspector Center
