@@ -137,6 +137,13 @@ jobs:
         run: |
           node --check scripts/coastal-reference.mjs
           node scripts/coastal-reference.mjs
+      - name: Publish coastal captures into Inspector Center
+        if: always()
+        env:
+          INSPECTOR_GITHUB_TOKEN: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && github.token || '' }}
+          INSPECTOR_STATUS_BRANCH: inspector-status
+        run: node scripts/publish-inspector-status.mjs --coastal-only
+
       - name: Publish real coastal evidence even on failure
         if: always()
         uses: actions/upload-artifact@v4
