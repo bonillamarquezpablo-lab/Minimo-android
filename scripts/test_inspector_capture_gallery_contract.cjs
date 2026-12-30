@@ -183,11 +183,11 @@ assert.ok(html.includes('compact-advanced.css?v=3') && html.includes('compact-ad
 assert.doesNotThrow(()=>new Function(compactJs),"The additive precision controls must remain valid JavaScript.");
 assert.ok(compactJs.includes("document.addEventListener('pointerdown',e=>") &&
   compactJs.includes("document.addEventListener('pointermove',e=>") &&
-  compactJs.includes("pointerIsInsideStage(e)") &&
+  compactJs.includes("e.clientX>=rect.left&&e.clientX<=rect.right") &&
   compactJs.includes("stage.setPointerCapture(e.pointerId)") &&
   compactJs.includes("panX+=e.clientX-panPointer.x") &&
   compactJs.includes("applyZoom();"),
-  "Pan mode must capture pointer gestures from document scope and move both synchronized images for mouse, touch and pen.");
+  "Pan mode must capture gestures inside the comparison hitbox and move both synchronized images for mouse, touch and pen.");
 for(const feature of ["capture-precision-tools","Zoom sincronizado","Lupa A/B","Opacidad DESPUÉS","data-zoom-reset","preloadNear","capture-ab-loupe","setPointerCapture"])
  assert.ok(compactJs.includes(feature),"Advanced compact interaction missing: "+feature);
 assert.ok(compactCss.includes(".capture-precision-body") && compactCss.includes(".capture-ab-loupe") &&
