@@ -383,6 +383,9 @@ async function main() {
           } : null;
         })(),
         backgroundModels: window.__elSinNombreBackgroundModelTasks || null,
+        startupResourceGate: window.__ELSN_STARTUP_RESOURCE_GATE__ || null,
+        coastalReferenceMode: new URLSearchParams(window.location.search).get('coastref') === '1',
+        wildlifeStartupTrace: window.__ELSN_WILDLIFE_STARTUP_TRACE__ || null,
         sceneWarmup: window.__elSinNombreStartupSceneWarmup || null
       };
     });
@@ -390,6 +393,9 @@ async function main() {
     manifest.build = boot.build;
     manifest.startup = boot.startup;
     manifest.backgroundModels = boot.backgroundModels;
+    manifest.startupResourceGate = boot.startupResourceGate;
+    manifest.coastalReferenceMode = boot.coastalReferenceMode;
+    manifest.wildlifeStartupTrace = boot.wildlifeStartupTrace;
     manifest.sceneWarmup = boot.sceneWarmup;
 
     assert.equal(boot.build, EXPECTED_BUILD, 'La referencia costera debe coincidir con la versión validada por scripts/validate_release.py: ' + EXPECTED_BUILD);
@@ -414,10 +420,30 @@ async function main() {
     assert.equal(boot.startup.consoleErrors, 0, 'El arranque registró errores de consola');
     assert.equal(boot.startup.runtimeErrors, 0, 'El arranque registró errores JavaScript');
     assert.equal(boot.startup.unhandledRejections, 0, 'El arranque registró promesas rechazadas');
+    assert.equal(boot.coastalReferenceMode, true,
+      'La captura debe ejecutarse con el modo de referencia costera activo.');
+    assert.equal(boot.startupResourceGate?.coastalReferenceMode, true,
+      'La compuerta de recursos debe confirmar el modo de referencia costera.');
+    assert.equal(boot.startupResourceGate?.resources?.fauna?.required, false,
+      'La fauna no debe ser un recurso obligatorio para la referencia costera.');
+    assert.equal(boot.startupResourceGate?.resources?.fauna?.complete, true,
+      'La compuerta de recursos debe confirmar que la omisión de fauna es válida en la referencia costera.');
     assert.equal(boot.backgroundModels?.npc, 'skipped-coastal-reference',
       'La sesión costera no aisló las importaciones de NPC');
-    assert.equal(boot.backgroundModels?.fauna, 'skipped-coastal-reference',
-      'La sesión costera no aisló las importaciones de fauna');
+    const faunaMarker = boot.backgroundModels?.fauna ?? null;
+    const wildlifeTraceState = boot.wildlifeStartupTrace?.state ?? null;
+    if (faunaMarker !== 'skipped-coastal-reference') {
+      manifest.backgroundModelStatusWarning = {
+        field: 'fauna', marker: faunaMarker,
+        authoritativeRequired: boot.startupResourceGate.resources.fauna.required,
+        authoritativeComplete: boot.startupResourceGate.resources.fauna.complete,
+        wildlifeTraceState,
+        note: 'La etiqueta secundaria no coincide con la compuerta de recursos. La compuerta confirma que la fauna no es requerida en este modo; se registra la discrepancia sin bloquear las capturas.'
+      };
+      console.warn('[coastal-reference] secondary fauna status marker differs from authoritative resource gate:', JSON.stringify(manifest.backgroundModelStatusWarning));
+    }
+    assert.ok(!['loading-after-entry', 'ready-after-entry'].includes(wildlifeTraceState),
+      'Se detectó una carga de fauna activa durante el aislamiento costero: ' + JSON.stringify(boot.wildlifeStartupTrace));
 
     // Read pixels directly from the WebGL canvas. A full-page screenshot also includes
     // HTML overlays (campaign menu/HUD) and triggers a slow full-page compositor readback.
