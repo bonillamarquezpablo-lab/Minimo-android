@@ -14,7 +14,7 @@
     blink.type='button';blink.textContent='Parpadeo';blink.setAttribute('aria-pressed','false');
     blink.title='Alternar ANTES y DESPUÉS (espacio sobre el visor)';
     tools.append(blink);
-    let timer=null,raf=0,delta=0,scale=1,panX=0,panY=0,panMode=false,loupeOn=false,panPointer=null,loupe=null;
+    let timer=null,raf=0,delta=0,scale=1,panX=0,panY=0,panMode=false,loupeOn=false,panPointer=null,mousePan=null,loupe=null;
     const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
     const stopBlink=()=>{clearInterval(timer);timer=null;stage.classList.remove('capture-blink-before','capture-blink-after');blink.setAttribute('aria-pressed','false');};
     const toggleBlink=()=>{
@@ -79,7 +79,7 @@
     zoomInput.addEventListener('input',()=>{scale=Number(zoomInput.value)||1;if(scale===1){panX=0;panY=0;}applyZoom();});
     opacityInput.addEventListener('input',()=>{const v=Math.max(0,Math.min(100,Number(opacityInput.value)||0));if(after)after.style.opacity=String(v/100);opacityReadout.textContent=v+'%';});
     panButton.addEventListener('click',()=>{panMode=!panMode;panButton.setAttribute('aria-pressed',String(panMode));stage.classList.toggle('capture-pan-mode',panMode);});
-    const resetPrecision=()=>{stopBlink();scale=1;panX=0;panY=0;panMode=false;if(after)after.style.opacity='1';zoomInput.value='1';opacityInput.value='100';opacityReadout.textContent='100%';panButton.setAttribute('aria-pressed','false');stage.classList.remove('capture-pan-mode');applyZoom();};
+    const resetPrecision=()=>{stopBlink();scale=1;panX=0;panY=0;panMode=false;mousePan=null;if(after)after.style.opacity='1';zoomInput.value='1';opacityInput.value='100';opacityReadout.textContent='100%';panButton.setAttribute('aria-pressed','false');stage.classList.remove('capture-pan-mode');applyZoom();};
     resetButton.addEventListener('click',resetPrecision);
     document.getElementById('compareReset')?.addEventListener('click',()=>{opacityInput.value='100';opacityReadout.textContent='100%';if(after)after.style.opacity='1';});
     const setLoupe=enabled=>{loupeOn=enabled;loupeButton.setAttribute('aria-pressed',String(enabled));if(!enabled&&loupe)loupe.hidden=true;stage.classList.toggle('capture-loupe-active',enabled);};
@@ -106,12 +106,25 @@
     stage.addEventListener('pointermove',updateLoupe);
     stage.addEventListener('pointerleave',()=>{if(loupe)loupe.hidden=true;});
     stage.addEventListener('pointerdown',e=>{
-      if(!panMode||scale<=1||e.button!==0||(!e.isPrimary&&e.pointerType!=='mouse'))return;
+      if(e.pointerType==='mouse'||!panMode||scale<=1||!e.isPrimary||e.button!==0)return;
       e.preventDefault();e.stopImmediatePropagation();panPointer={id:e.pointerId,x:e.clientX,y:e.clientY};
       try{stage.setPointerCapture(e.pointerId);}catch(_){}
     },true);
+    // Chromium desktop emulation can report a non-primary mouse PointerEvent.
+    // Keep mouse panning on the native mouse stream; touch/pen remain on PointerEvents.
+    stage.addEventListener('mousedown',e=>{
+      if(!panMode||scale<=1||e.button!==0)return;
+      e.preventDefault();e.stopPropagation();mousePan={x:e.clientX,y:e.clientY};
+    },true);
+    window.addEventListener('mousemove',e=>{
+      if(!mousePan)return;
+      e.preventDefault();
+      panX+=e.clientX-mousePan.x;panY+=e.clientY-mousePan.y;
+      mousePan={x:e.clientX,y:e.clientY};applyZoom();
+    },true);
+    window.addEventListener('mouseup',()=>{mousePan=null;},true);
     stage.addEventListener('pointermove',e=>{
-      if(!panPointer||panPointer.id!==e.pointerId)return;
+      if(e.pointerType==='mouse'||!panPointer||panPointer.id!==e.pointerId)return;
       e.preventDefault();e.stopImmediatePropagation();panX+=e.clientX-panPointer.x;panY+=e.clientY-panPointer.y;
       panPointer.x=e.clientX;panPointer.y=e.clientY;applyZoom();
     },true);
