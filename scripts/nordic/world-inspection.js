@@ -294,7 +294,7 @@
     if (!scene || !Array.isArray(scene.meshes)) {
       throw new Error('Babylon scene is not available for world inspection.');
     }
-    const maxMeshes = Math.max(100, Math.min(10000, Math.floor(Number(options.maxMeshes) || 2500)));
+    const maxMeshes = Math.max(100, Math.min(10000, Math.floor(Number(options.maxMeshes) || scene.meshes.length)));
     const maxActors = Math.max(20, Math.min(500, Math.floor(Number(options.maxActors) || 180)));
     const includeMeshes = options.includeMeshes !== false;
     const allMeshes = scene.meshes;
