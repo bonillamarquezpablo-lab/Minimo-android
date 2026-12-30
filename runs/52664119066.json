@@ -47,6 +47,16 @@
       "name": "Inventario completo, identidades y cámaras desde el agua",
       "script": "scripts/custom-scene-capture.mjs",
       "startedAt": "2026-12-30T03:00:28.413Z",
+      "status": "timed_out",
+      "durationMs": 1207110,
+      "exitCode": null,
+      "error": "Exceeded phase timeout of 1200000 ms. The child did not close after SIGKILL.",
+      "finishedAt": "2026-12-30T03:20:35.524Z"
+    },
+    {
+      "name": "Capturas visuales y diagnóstico de fauna terrestre",
+      "script": "scripts/fauna-visual-capture.mjs",
+      "startedAt": "2026-12-30T03:20:35.526Z",
       "status": "running",
       "durationMs": null,
       "exitCode": null,
