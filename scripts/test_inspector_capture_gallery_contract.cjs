@@ -341,7 +341,7 @@ assert.ok(coastalStatusPublisher.includes("const diagnosticValidationFailures=")
   coastalStatusPublisher.includes("status:complete?'complete':published.length?'partial':'failed'"),
   "A full PNG set must remain partial whenever any coastal, atmospheric or PNG validation fails.");
 const coastalWorkflow=fs.readFileSync(".github/workflows/coastal-reference.yml","utf8");
-assert.match(coastalWorkflow,/unified-inspector:\\s*needs:\\s*\\[coastal-evidence\\]\\s*if:\\s*always\\(\\)\\s*&&\\s*!cancelled\\(\\)/,
+assert.ok(coastalWorkflow.includes("  unified-inspector:\\n    needs: [coastal-evidence]\\n    if: always() && !cancelled()"),
   "The unified Inspector must wait for the independent coastal publisher to prevent concurrent writes to inspector-status.");
 assert.ok(app.includes("recoveryFrameCount") && app.includes("stateVerified!==false") &&
   app.includes("capturas de recuperación no verificadas"),
