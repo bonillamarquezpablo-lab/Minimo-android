@@ -89,8 +89,12 @@
     stage.append(loupe);
     const panes=[loupe.querySelector('.capture-loupe-before'),loupe.querySelector('.capture-loupe-after')];
     const updateLoupe=e=>{
-      if(!loupeOn||stage.hidden||stage.dataset.ready!=='true'||!before?.src||!after?.src){loupe.hidden=true;return;}
-      const rect=stage.getBoundingClientRect(),x=Math.max(0,Math.min(rect.width,e.clientX-rect.left)),y=Math.max(0,Math.min(rect.height,e.clientY-rect.top));
+      const imagesReady=!!(before&&after&&before.complete&&after.complete&&before.naturalWidth>0&&after.naturalWidth>0);
+      if(!loupeOn||stage.hidden||!imagesReady){loupe.hidden=true;return;}
+      const rect=stage.getBoundingClientRect();
+      const inside=rect.width>0&&rect.height>0&&e.clientX>=rect.left&&e.clientX<=rect.right&&e.clientY>=rect.top&&e.clientY<=rect.bottom;
+      if(!inside){loupe.hidden=true;return;}
+      const x=Math.max(0,Math.min(rect.width,e.clientX-rect.left)),y=Math.max(0,Math.min(rect.height,e.clientY-rect.top));
       const lensW=240,lensH=112,mag=2.35,bgW=rect.width*mag,bgH=rect.height*mag;
       panes.forEach((pane,i)=>{
         const src=(i?after:before).currentSrc||(i?after:before).src;
@@ -103,8 +107,9 @@
       loupe.style.top=Math.max(4,Math.min(rect.height-lensH-4,y+18))+'px';
       loupe.hidden=false;
     };
-    stage.addEventListener('pointermove',updateLoupe);
-    stage.addEventListener('pointerleave',()=>{if(loupe)loupe.hidden=true;});
+    // The comparison stage can be covered by layout overlays; use document capture
+    // and the stage's own rectangle so the loupe still tracks the visible image.
+    document.addEventListener('pointermove',updateLoupe,true);
     // Delegate the gesture from document capture: the viewer can refresh its inner
     // image layers without losing the active drag handler on mobile or desktop.
     document.addEventListener('pointerdown',e=>{
