@@ -214,6 +214,8 @@ async function main() {
 
     // Verify the integrated sky shader and the four astronomical phases in the actual WebGL scene.
     stepStartedAt = performance.now();
+    const atmosphereFailures = [];
+    try {
     await page.waitForFunction(() =>
       window.__ELSN_ATMOSPHERE_CONTROLS &&
       typeof window.__ELSN_ATMOSPHERE_CONTROLS.setTime === 'function' &&
@@ -251,6 +253,8 @@ async function main() {
       { id: 'midnight', hour: 0, daylightMin: 0.0, twilightMin: 0.0, nightMin: 0.99 }
     ];
     for (const phase of atmosphereCases) {
+      const phaseFailures = [];
+      const checkAtmosphere = (condition, message) => { if (!condition) phaseFailures.push(message); };
       const state = await page.evaluate(hour => {
         const controls = window.__ELSN_ATMOSPHERE_CONTROLS;
         const a = window.__ELSN_ATMOSPHERE;
@@ -265,15 +269,15 @@ async function main() {
           moonIntensity: a.moonLight ? a.moonLight.intensity : 0
         };
       }, phase.hour);
-      assert.ok(state.shaderReady, 'Atmosphere shader lost readiness at ' + phase.id);
-      assert.ok(state.daylight >= phase.daylightMin, 'Unexpected daylight factor at ' + phase.id + ': ' + JSON.stringify(state));
-      assert.ok(state.twilight >= phase.twilightMin, 'Twilight envelope is missing at ' + phase.id + ': ' + JSON.stringify(state));
-      assert.ok(state.night >= phase.nightMin, 'Night factor is missing at ' + phase.id + ': ' + JSON.stringify(state));
+      checkAtmosphere(state.shaderReady, 'Atmosphere shader lost readiness at ' + phase.id);
+      checkAtmosphere(state.daylight >= phase.daylightMin, 'Unexpected daylight factor at ' + phase.id + ': ' + JSON.stringify(state));
+      checkAtmosphere(state.twilight >= phase.twilightMin, 'Twilight envelope is missing at ' + phase.id + ': ' + JSON.stringify(state));
+      checkAtmosphere(state.night >= phase.nightMin, 'Night factor is missing at ' + phase.id + ': ' + JSON.stringify(state));
       if (phase.id === 'noon') {
-        assert.ok(state.sunEnabled && !state.moonEnabled, 'At noon only the sun light should be active.');
+        checkAtmosphere(state.sunEnabled && !state.moonEnabled, 'At noon only the sun light should be active.');
       }
       if (phase.id === 'midnight') {
-        assert.ok(!state.sunEnabled && state.moonEnabled, 'At midnight the sun must be off and moonlight must be active.');
+        checkAtmosphere(!state.sunEnabled && state.moonEnabled, 'At midnight the sun must be off and moonlight must be active.');
       }
       await page.waitForTimeout(120);
       const phaseFile = 'atmosphere/atmosphere-' + phase.id + '.png';
@@ -287,11 +291,13 @@ async function main() {
         file: phaseFile, phase: phase.id, hour: phase.hour,
         captureMethod: atmosphereCapture.method,
         captureAttempts: atmosphereCapture.attempts,
+        validationFailures: phaseFailures,
         daylight: state.daylight, twilight: state.twilight, night: state.night,
         sunEnabled: state.sunEnabled, moonEnabled: state.moonEnabled,
         moonIntensity: state.moonIntensity,
         sunDirection: state.sunDirection
       });
+      atmosphereFailures.push(...phaseFailures);
     }
     await page.evaluate(() => {
       const controls = window.__ELSN_ATMOSPHERE_CONTROLS;
@@ -305,7 +311,14 @@ async function main() {
       verifiedControls: ['setTime', 'pause', 'resume', 'setSpeed', 'setDayDuration', 'setWeather', 'setClimate']
     };
     manifest.timingsMs.atmosphereAudit = Number((performance.now() - stepStartedAt).toFixed(1));
-    console.log('[coastal-reference] unified atmosphere passed dawn/noon/dusk/midnight captures');
+    } catch (error) {
+      atmosphereFailures.push(String(error?.stack || error));
+      console.error('[coastal-reference] atmosphere validation failed; continuing coastal evidence capture:', error);
+    } finally {
+      manifest.atmosphereFailures = atmosphereFailures;
+      await page.evaluate(() => { const controls = window.__ELSN_ATMOSPHERE_CONTROLS; if (controls) { controls.setTime(9); controls.pause(); } }).catch(() => {});
+    }
+    console.log('[coastal-reference] atmosphere validation failures: ' + atmosphereFailures.length + '; continuing coastal capture');
 
 
     // Wait for the active shoreline meshes, then populate the actual wash-depth probes.
@@ -954,6 +967,7 @@ async function main() {
     assert.equal(manifest.pageErrors.length, 0,
       'Errores JavaScript: ' + manifest.pageErrors.join(' | '));
     console.log('[coastal-reference] 36/36 complete in ' + manifest.timingsMs.captureAll36 + ' ms');
+    assert.equal(atmosphereFailures.length, 0, 'Atmosphere validation failed after coastal evidence was collected: ' + atmosphereFailures.join(' | '));
   } catch (error) {
     manifest.failure = String(error && error.stack || error);
     throw error;
