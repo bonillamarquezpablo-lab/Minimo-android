@@ -2,18 +2,18 @@
   "schema": 1,
   "project": "EL SIN NOMBRE",
   "kind": "autonomous-specialist-agent-report",
-  "generatedAt": "2026-12-30T03:28:39.707Z",
+  "generatedAt": "2026-12-30T03:29:05.982Z",
   "run": {
-    "id": "52664180063",
-    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/52664180063",
-    "commit": "979446ceb497fe66738d3beea748edb96c16efd6",
+    "id": "52664220322",
+    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/52664220322",
+    "commit": "876a273c8f2139e3a41b783a08c5aa53b9eabd6d",
     "ref": "refs/pull/491/merge"
   },
   "summary": {
     "inspectionLevel": "complete",
     "phases": 11,
-    "passed": 4,
-    "failed": 5,
+    "passed": 5,
+    "failed": 4,
     "skipped": 2,
     "unknown": 0,
     "evidenceMissing": [
@@ -65,7 +65,7 @@
       "findings": [
         {
           "metric": "sceneCaptures",
-          "value": 49,
+          "value": 59,
           "unit": "captures"
         },
         {
@@ -170,23 +170,16 @@
       "findings": [
         {
           "status": "failed-phase",
-          "phase": "Texturas, carga y preparación de cámara",
-          "result": "failed",
-          "durationMs": 125305,
-          "error": "exit=2 signal=none"
-        },
-        {
-          "status": "failed-phase",
           "phase": "Cimentación, estructuras y simulación de reparación en entorno desechable",
           "result": "failed",
-          "durationMs": 71136,
+          "durationMs": 71369,
           "error": "exit=2 signal=none"
         },
         {
           "status": "failed-phase",
           "phase": "Referencias costeras, agua, visibilidad y capturas de entorno",
           "result": "failed",
-          "durationMs": 392208,
+          "durationMs": 342337,
           "error": "exit=1 signal=none"
         },
         {
@@ -200,7 +193,7 @@
           "status": "failed-phase",
           "phase": "Lámina de referencias costeras",
           "result": "failed",
-          "durationMs": 41,
+          "durationMs": 35,
           "error": "exit=1 signal=none"
         },
         {
@@ -224,14 +217,6 @@
     }
   ],
   "tasks": [
-    {
-      "id": "investigate-scripts-texture-readiness-smoke-mjs",
-      "priority": "P1",
-      "owner": "npc-validation",
-      "title": "Investigar fase fallida: Texturas, carga y preparación de cámara",
-      "evidence": "exit=2 signal=none",
-      "nextAction": "Reproducir la fase aislada, revisar sus logs y añadir una prueba de regresión antes de modificar el juego."
-    },
     {
       "id": "investigate-scripts-coastal-structure-grounding-smoke-mjs",
       "priority": "P1",
