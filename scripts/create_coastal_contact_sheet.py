@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the 36-frame coastal reference, legacy isolation frames, and sixteen same-state diagnostic variants across three cameras."""
+"""Build the 36-frame coastal reference, legacy isolation frames, and eighteen same-state diagnostic variants across four cameras, including a sub-metre shoreline view."""
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
@@ -8,7 +8,7 @@ OUT = ROOT / "artifacts" / "coastal-reference"
 CAMERAS = ("shore-1m", "surf-20m", "lod-90m", "ridge-occlusion")
 TIMES = (0, 37, 91)
 TIDES = ("natural", "high", "low")
-DIAGNOSTIC_CAMERAS = ("shore-1m", "shoreline-eye", "lod-90m")
+DIAGNOSTIC_CAMERAS = ("shore-1m", "shoreline-eye", "shoreline-macro", "lod-90m")
 DIAGNOSTIC_VARIANTS = (
     ("no-island-heightfield", "sin IslandHeightfield"),
     ("baseline", "baseline"),
@@ -82,7 +82,7 @@ def main() -> None:
     draw = ImageDraw.Draw(sheet)
     font = ImageFont.load_default()
 
-    draw.text((8, 7), "EL SIN NOMBRE · 36 CAPTURES + 54 DIAGNOSTIC A/B + 5 GEOMETRY HOTSPOT A/B + LEGACY", fill=TEXT, font=font)
+    draw.text((8, 7), "EL SIN NOMBRE · 36 CAPTURES + 72 DIAGNOSTIC A/B + 5 GEOMETRY HOTSPOT A/B + LEGACY", fill=TEXT, font=font)
     draw.text((8, 25), "Baseline matrix · same camera, t=037 s, natural tide · coast and settlement source isolation",
               fill=MUTED, font=font)
 
@@ -128,7 +128,7 @@ def main() -> None:
 
     target = OUT / "contact-sheet.png"
     sheet.save(target, format="PNG", optimize=True)
-    print(f"CONTACT SHEET OK: {target} ({width}x{height}; 36 CAPTURES + 54 diagnostic A/B + 5 hotspot A/B + legacy)")
+    print(f"CONTACT SHEET OK: {target} ({width}x{height}; 36 CAPTURES + 72 diagnostic A/B + 5 hotspot A/B + legacy)")
 
 
 if __name__ == "__main__":

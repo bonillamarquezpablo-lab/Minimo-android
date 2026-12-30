@@ -40,27 +40,51 @@ const STATUS_REPOSITORY=process.env.GITHUB_REPOSITORY||'';
 const STATUS_RUN_ID=process.env.GITHUB_RUN_ID||'';
 const STATUS_BRANCH=process.env.INSPECTOR_STATUS_BRANCH||'inspector-status';
 let progressQueue=Promise.resolve();
-let statusSha=null;
+async function publishProgressSnapshot(manifest){
+  const endpoint='https://api.github.com/repos/'+STATUS_REPOSITORY+'/contents/runs/'+STATUS_RUN_ID+'.json';
+  const content=Buffer.from(JSON.stringify(manifest,null,2)+'\n').toString('base64');
+  const headers={Accept:'application/vnd.github+json',Authorization:'Bearer '+STATUS_TOKEN,'X-GitHub-Api-Version':'2022-11-28','Content-Type':'application/json'};
+  const maxAttempts=24;
+  for(let attempt=1;attempt<=maxAttempts;attempt++){
+    const existing=await fetch(endpoint+'?ref='+encodeURIComponent(STATUS_BRANCH),{headers,cache:'no-store'});
+    const payload={message:'Update inspector progress for run '+STATUS_RUN_ID,content,branch:STATUS_BRANCH};
+    if(existing.ok){
+      const previous=await existing.json();
+      if(previous.sha)payload.sha=previous.sha;
+    }else if(existing.status!==404){
+      const detail=(await existing.text()).slice(0,500);
+      if([409,502,503,504].includes(existing.status)&&attempt<maxAttempts){
+        const waitMs=Math.min(100+Math.floor(Math.random()*700)+200*attempt*attempt,6000);
+        console.warn('[INSPECTOR_PROGRESS_READ_RETRY] '+JSON.stringify({attempt,status:existing.status,waitMs}));
+        await new Promise(resolve=>setTimeout(resolve,waitMs));
+        continue;
+      }
+      throw new Error('Could not read existing progress record: HTTP '+existing.status+' '+detail);
+    }
+    const response=await fetch(endpoint,{method:'PUT',headers,body:JSON.stringify(payload)});
+    if(response.ok){
+      const saved=await response.json();
+      return saved.content?.sha||null;
+    }
+    const detail=(await response.text()).slice(0,500);
+    if([409,502,503,504].includes(response.status)&&attempt<maxAttempts){
+      const waitMs=Math.min(100+Math.floor(Math.random()*700)+200*attempt*attempt,6000);
+      console.warn('[INSPECTOR_PROGRESS_WRITE_RETRY] '+JSON.stringify({attempt,status:response.status,waitMs}));
+      await new Promise(resolve=>setTimeout(resolve,waitMs));
+      continue;
+    }
+    throw new Error('GitHub progress update failed: HTTP '+response.status+' '+detail);
+  }
+  throw new Error('Progress publication exhausted its retry budget.');
+}
 function queueProgressPublish(){
   if(!STATUS_TOKEN||!STATUS_REPOSITORY||!STATUS_RUN_ID)return;
   progressQueue=progressQueue.then(async()=>{
     const manifest=readJson(path.join(OUT,'manifest.json'));
     if(!manifest)return;
-    const endpoint='https://api.github.com/repos/'+STATUS_REPOSITORY+'/contents/runs/'+STATUS_RUN_ID+'.json';
-    if(!statusSha){
-      const existing=await fetch(endpoint+'?ref='+encodeURIComponent(STATUS_BRANCH),{headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+STATUS_TOKEN,'X-GitHub-Api-Version':'2022-11-28'}});
-      if(existing.ok)statusSha=(await existing.json()).sha||null;
-      else if(existing.status!==404)throw new Error('Could not read existing progress record: HTTP '+existing.status);
-    }
-    const payload={message:'Update inspector progress for run '+STATUS_RUN_ID,content:Buffer.from(JSON.stringify(manifest,null,2)+'\n').toString('base64'),branch:STATUS_BRANCH};
-    if(statusSha)payload.sha=statusSha;
-    const response=await fetch(endpoint,{method:'PUT',headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+STATUS_TOKEN,'X-GitHub-Api-Version':'2022-11-28','Content-Type':'application/json'},body:JSON.stringify(payload)});
-    if(!response.ok)throw new Error('GitHub progress update failed: HTTP '+response.status+' '+(await response.text()).slice(0,500));
-    const saved=await response.json();
-    statusSha=saved.content?.sha||null;
+    await publishProgressSnapshot(manifest);
   }).catch(error=>console.error('[INSPECTOR_PROGRESS_PUBLISH_FAILED]',String(error?.message||error)));
 }
-
 function writeJson(file,value){
   fs.mkdirSync(path.dirname(file),{recursive:true});
   const temporary=file+'.tmp';
@@ -228,7 +252,7 @@ async function main(){
   await runNodePhase('Texturas, carga y preparación de cámara','scripts/texture-readiness-smoke.mjs',{...common,CAPTURE_PLAN_JSON:PLAN,CAPTURE_TEXTURE_TIMEOUT_MS:'30000',CAPTURE_CANVAS_TIMEOUT_MS:'15000',CAPTURE_CDP_TIMEOUT_MS:'8000',CAPTURE_SKIP_TEXTURE_SCREENSHOT:'1'},10*60*1000);
   await runNodePhase('Cimentación, estructuras y simulación de reparación en entorno desechable','scripts/coastal-structure-grounding-smoke.mjs',common,15*60*1000);
   await runNodePhase('Referencias costeras, agua, visibilidad y capturas de entorno','scripts/coastal-reference.mjs',common,35*60*1000);
-  await runNodePhase('Inventario completo, identidades y cámaras desde el agua','scripts/custom-scene-capture.mjs',{...common,CAPTURE_PLAN_JSON:PLAN},20*60*1000);
+  await runNodePhase('Inventario completo, identidades y cámaras desde el agua','scripts/custom-scene-capture.mjs',{...common,CAPTURE_PLAN_JSON:PLAN},70*60*1000);
   await runNodePhase('Capturas visuales y diagnóstico de fauna terrestre','scripts/fauna-visual-capture.mjs',common,20*60*1000);
   await runPythonPhase('Lámina e informe visual de fauna','scripts/create_fauna_contact_sheet.py','artifacts/fauna-visual-captures');
   // These two report builders read separate artifact folders, so they can safely run together.
@@ -361,6 +385,26 @@ async function main(){
   const failures=phases.filter(row=>row.status!=='passed'&&row.status!=='skipped');
   console.log('\n[UNIFIED_INSPECTOR_RESULT] '+JSON.stringify({verdict:failures.length?'issues-found':'pass',passed:phases.filter(row=>row.status==='passed').length,skipped:phases.filter(row=>row.status==='skipped').length,failed:failures.length,structures:custom?.structures?.length??null,captures:custom?.shots??null}));
   await progressQueue;
+  if(STATUS_TOKEN&&STATUS_REPOSITORY&&STATUS_RUN_ID&&process.env.GITHUB_EVENT_NAME!=='pull_request'){
+    const publisher=spawn(process.execPath,['scripts/publish-inspector-status.mjs'],{
+      cwd:ROOT,
+      env:{...process.env,INSPECTOR_GITHUB_TOKEN:STATUS_TOKEN,GITHUB_REPOSITORY:STATUS_REPOSITORY,GITHUB_RUN_ID:STATUS_RUN_ID,INSPECTOR_STATUS_BRANCH:STATUS_BRANCH},
+      stdio:'inherit',
+      detached:process.platform!=='win32'
+    });
+    const publication=await new Promise(resolve=>{
+      publisher.once('error',error=>resolve({ok:false,error:String(error?.stack||error)}));
+      publisher.once('exit',(code,signal)=>resolve({ok:code===0,code,signal}));
+    });
+    if(!publication.ok){
+      console.error('[INSPECTOR_STATUS_PUBLISH_FAILED] '+JSON.stringify(publication));
+      process.exitCode=2;
+    }
+  }else if(process.env.GITHUB_EVENT_NAME==='pull_request'){
+    console.log('[INSPECTOR_STATUS_PUBLISH_DEFERRED] The dedicated coastal-evidence job publishes the coast gallery for this pull request.');
+  }else{
+    console.warn('[INSPECTOR_STATUS_PUBLISH_SKIPPED] GitHub write credentials are unavailable; Actions artifacts remain the only capture destination.');
+  }
   if(failures.length)process.exitCode=2;
 }
 main().catch(error=>{console.error('[UNIFIED_INSPECTOR_FATAL]',error);process.exitCode=1;});

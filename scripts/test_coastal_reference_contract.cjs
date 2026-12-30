@@ -19,6 +19,20 @@ assert.match(html, /coastalReferenceMode\?Promise\.resolve\(null\):loadHumanViki
   'Coastal-only runs must not wait for the protagonist GLB');
 assert.match(html, /npc:'skipped-coastal-reference'/);
 assert.match(html, /fauna:'skipped-coastal-reference'/);
+assert.ok(captureRunner.includes('startupResourceGate: window.__ELSN_STARTUP_RESOURCE_GATE__ || null') &&
+  captureRunner.includes('resources?.fauna?.required, false') &&
+  captureRunner.includes('resources?.fauna?.complete, true'),
+  'Coastal isolation must be validated against the authoritative startup resource gate, not a secondary status label.');
+assert.ok(captureRunner.includes('backgroundModelStatusWarning') &&
+  captureRunner.includes('wildlifeStartupTrace'),
+  'A stale fauna status label must be recorded with the actual wildlife trace without blocking coastal captures.');
+
+assert.ok(builder.includes('fauna_ready_guard_marker = """ if(window.__elSinNombreBackgroundModelTasks&&!coastalReferenceMode){') &&
+  builder.includes("window.__elSinNombreBackgroundModelTasks.fauna='queued-after-entry';") &&
+  builder.includes("fauna!=='ready-before-entry'"),
+  'The site builder must preserve coast-only isolation and the normal ready-state protection');
+assert.match(html, /if\(window\.__elSinNombreBackgroundModelTasks&&!coastalReferenceMode\)\{\s*window\.__elSinNombreBackgroundModelTasks\.fauna='queued-after-entry';\s*\}/,
+  'Coastal-only startup must preserve the fauna isolation flag instead of re-queuing the fauna GLB');
 assert.match(html, /window\.__ELSN_PLAYER_STARTUP_SMOKE__/,
   'The independent player startup job needs its own in-page diagnostics');
 assert.match(html, /const groundDebugEnabled=new URLSearchParams\(window\.location\.search\)\.get\('grounddebug'\)==='1'/,
@@ -176,13 +190,30 @@ assert.match(captureRunner, /Ensure lazily-created coast meshes exist before sna
 assert.match(captureRunner, /api\.setWaterState\(\{ time: 37, tide: 'natural' \}\);\s*const variantState = variant\.kind \? api\.setDiagnosticVariant\(variant\.kind, true\) : null;\s*\/\/ Recompute vertex waves after the source toggle/);
 assert.match(captureRunner, /const restoredVariantState = variant\.kind \? api\.setDiagnosticVariant\(variant\.kind, false\) : null;/,
   'Diagnostic variants must be restored after the isolated frame.');
-assert.match(captureRunner, /diagnosticCaptures\.length, 54/,
-  'Three cameras must capture the baseline and seventeen independent A/B variants.');
+assert.match(captureRunner, /diagnosticCaptures\.length, 72/,
+  'Four cameras, including the sub-metre shoreline camera, must capture the baseline and seventeen independent A/B variants.');
+assert.match(captureRunner, /foamActivationReady = await page\.waitForFunction/,
+  'An inactive foam probe must be recorded without blocking the visual evidence run.');
+assert.doesNotMatch(captureRunner, /assert\.ok\(beachWarmup\.submergedVertices > 0/,
+  'An empty depth probe must not abort before coastal captures are saved.');
+assert.match(captureRunner, /diagnosticExecutionError/);
+assert.match(captureRunner, /recoveredAfterCaptureError/);
+assert.match(captureRunner, /stateVerified: diagnosticStateVerified/);
+assert.match(captureRunner, /diagnosticVerifiedCount, 72/,
+  'Recovery PNGs must not count as complete A/B isolation evidence.');
+assert.match(captureRunner, /diagnosticValidationFailures/,
+  'Diagnostic threshold failures must be recorded separately from successful image capture.');
+assert.match(captureRunner, /captured: true/,
+  'A valid PNG must be persisted even when a separate diagnostic threshold fails.');
+assert.match(captureRunner, /diagnosticPngCount, 72/,
+  'The runner must verify all 72 saved diagnostic images after attempting every camera/variant pair.');
+assert.match(captureRunner, /shoreline-macro/);
+assert.match(captureRunner, /height: 0\.55, side: 'land', targetOffset: 3\.2/);
 assert.match(captureRunner, /no-island-heightfield/);
 assert.match(captureRunner, /auditIslandGeometry/);
 assert.match(captureRunner, /geometry-audit\.json/);
 assert.match(contactSheet, /DIAGNOSTIC_VARIANTS/);
-assert.ok(contactSheet.includes('36 CAPTURES + 54 DIAGNOSTIC A/B'),
+assert.ok(contactSheet.includes('36 CAPTURES + 72 DIAGNOSTIC A/B'),
   'The contact sheet must label all 36 baseline frames and 54 diagnostic A/B captures.');
 assert.match(contactSheet, /ridge-occlusion/, 'The contact sheet must include the direct mountain-occlusion views.');
 assert.match(contactSheet, /36 CAPTURES/, 'The contact sheet must label all 36 frames.');
@@ -205,3 +236,15 @@ assert.ok(builder.includes('water_gpu_required_markers') && builder.includes('cl
   'The release build must install and validate the GPU ocean path.');
 assert.match(captureRunner, /waterGpu\?\.materialReady/);
 assert.match(captureRunner, /dynamicPositionUploads/);
+
+assert.match(captureRunner, /agreement\?\.mode, 'gpu-vertex-displacement'/,
+  'The coastal inspection must validate the actual production GPU water path.');
+assert.match(captureRunner, /agreement\?\.gpuReadback, false/,
+  'The inspection must not require synchronous GPU-to-CPU readback.');
+assert.match(captureRunner, /Number\.isFinite\(agreement\?\.meshVertexCount\)\s*&&\s*agreement\.meshVertexCount\s*>\s*1000/,
+  'The GPU ocean mesh must retain its high-resolution geometry without requiring synchronous CPU readback.');
+assert.match(captureRunner, /agreement\?\.cpuMeshVertexEvaluations, 0/);
+assert.match(captureRunner, /agreement\?\.dynamicPositionUploads, 0/);
+assert.match(captureRunner, /agreement\?\.dynamicNormalUploads, 0/);
+assert.doesNotMatch(captureRunner, /Request 100 analytic vertex samples|Complete all 100 analytic vertex samples/,
+  'Do not require CPU vertex samples from a deliberately GPU-only water renderer.');

@@ -79,7 +79,7 @@
     zoomInput.addEventListener('input',()=>{scale=Number(zoomInput.value)||1;if(scale===1){panX=0;panY=0;}applyZoom();});
     opacityInput.addEventListener('input',()=>{const v=Math.max(0,Math.min(100,Number(opacityInput.value)||0));if(after)after.style.opacity=String(v/100);opacityReadout.textContent=v+'%';});
     panButton.addEventListener('click',()=>{panMode=!panMode;panButton.setAttribute('aria-pressed',String(panMode));stage.classList.toggle('capture-pan-mode',panMode);});
-    const resetPrecision=()=>{stopBlink();scale=1;panX=0;panY=0;panMode=false;if(after)after.style.opacity='1';zoomInput.value='1';opacityInput.value='100';opacityReadout.textContent='100%';panButton.setAttribute('aria-pressed','false');stage.classList.remove('capture-pan-mode');applyZoom();};
+    const resetPrecision=()=>{stopBlink();scale=1;panX=0;panY=0;panMode=false;panPointer=null;if(after)after.style.opacity='1';zoomInput.value='1';opacityInput.value='100';opacityReadout.textContent='100%';panButton.setAttribute('aria-pressed','false');stage.classList.remove('capture-pan-mode');applyZoom();};
     resetButton.addEventListener('click',resetPrecision);
     document.getElementById('compareReset')?.addEventListener('click',()=>{opacityInput.value='100';opacityReadout.textContent='100%';if(after)after.style.opacity='1';});
     const setLoupe=enabled=>{loupeOn=enabled;loupeButton.setAttribute('aria-pressed',String(enabled));if(!enabled&&loupe)loupe.hidden=true;stage.classList.toggle('capture-loupe-active',enabled);};
@@ -89,8 +89,13 @@
     stage.append(loupe);
     const panes=[loupe.querySelector('.capture-loupe-before'),loupe.querySelector('.capture-loupe-after')];
     const updateLoupe=e=>{
-      if(!loupeOn||stage.hidden||stage.dataset.ready!=='true'||!before?.src||!after?.src){loupe.hidden=true;return;}
-      const rect=stage.getBoundingClientRect(),x=Math.max(0,Math.min(rect.width,e.clientX-rect.left)),y=Math.max(0,Math.min(rect.height,e.clientY-rect.top));
+      const beforeSrc=before?.currentSrc||before?.src||'';
+      const afterSrc=after?.currentSrc||after?.src||'';
+      if(!loupeOn||stage.hidden||!beforeSrc||!afterSrc){loupe.hidden=true;return;}
+      const rect=stage.getBoundingClientRect();
+      const inside=rect.width>0&&rect.height>0&&Number.isFinite(e?.clientX)&&Number.isFinite(e?.clientY)&&e.clientX>=rect.left&&e.clientX<=rect.right&&e.clientY>=rect.top&&e.clientY<=rect.bottom;
+      if(!inside){loupe.hidden=true;return;}
+      const x=Math.max(0,Math.min(rect.width,e.clientX-rect.left)),y=Math.max(0,Math.min(rect.height,e.clientY-rect.top));
       const lensW=240,lensH=112,mag=2.35,bgW=rect.width*mag,bgH=rect.height*mag;
       panes.forEach((pane,i)=>{
         const src=(i?after:before).currentSrc||(i?after:before).src;
@@ -103,22 +108,33 @@
       loupe.style.top=Math.max(4,Math.min(rect.height-lensH-4,y+18))+'px';
       loupe.hidden=false;
     };
-    stage.addEventListener('pointermove',updateLoupe);
-    stage.addEventListener('pointerleave',()=>{if(loupe)loupe.hidden=true;});
-    stage.addEventListener('pointerdown',e=>{
-      if(!panMode||scale<=1||!e.isPrimary||e.button!==0)return;
-      e.preventDefault();e.stopImmediatePropagation();panPointer={id:e.pointerId,x:e.clientX,y:e.clientY};
+    // The comparison stage can be covered by layout overlays; use document capture
+    // and the stage's own rectangle so the loupe still tracks the visible image.
+    document.addEventListener('pointermove',updateLoupe,true);
+    document.addEventListener('mousemove',updateLoupe,true);
+    loupeButton.addEventListener('click',()=>{
+      if(!loupeOn)return;
+      const rect=stage.getBoundingClientRect();
+      if(rect.width>0&&rect.height>0)updateLoupe({clientX:rect.left+rect.width/2,clientY:rect.top+rect.height/2});
+    });
+    // Delegate the gesture from document capture: the viewer can refresh its inner
+    // image layers without losing the active drag handler on mobile or desktop.
+    document.addEventListener('pointerdown',e=>{
+      const rect=stage.getBoundingClientRect();
+      const inside=rect.width>0&&rect.height>0&&e.clientX>=rect.left&&e.clientX<=rect.right&&e.clientY>=rect.top&&e.clientY<=rect.bottom;
+      if(!inside||!panMode||scale<=1||!e.isPrimary||e.button!==0||e.target.closest?.('button,a,select,textarea,summary'))return;
+      e.preventDefault();e.stopPropagation();panPointer={id:e.pointerId,x:e.clientX,y:e.clientY};
       try{stage.setPointerCapture(e.pointerId);}catch(_){}
     },true);
-    stage.addEventListener('pointermove',e=>{
+    document.addEventListener('pointermove',e=>{
       if(!panPointer||panPointer.id!==e.pointerId)return;
       e.preventDefault();e.stopImmediatePropagation();panX+=e.clientX-panPointer.x;panY+=e.clientY-panPointer.y;
       panPointer.x=e.clientX;panPointer.y=e.clientY;applyZoom();
     },true);
     const finishPan=e=>{if(!panPointer||panPointer.id!==e.pointerId)return;e.stopImmediatePropagation();try{if(stage.hasPointerCapture(e.pointerId))stage.releasePointerCapture(e.pointerId);}catch(_){}panPointer=null;};
-    stage.addEventListener('pointerup',finishPan,true);
-    stage.addEventListener('pointercancel',finishPan,true);
-    stage.addEventListener('lostpointercapture',()=>{panPointer=null;},true);
+    document.addEventListener('pointerup',finishPan,true);
+    document.addEventListener('pointercancel',finishPan,true);
+    document.addEventListener('lostpointercapture',e=>{if(panPointer?.id===e.pointerId)panPointer=null;},true);
     const preloadNear=()=>{
       const cards=[...gallery.querySelectorAll('img')];
       const visible=cards.filter(img=>{const r=img.getBoundingClientRect();return r.right>=0&&r.left<=innerWidth;});

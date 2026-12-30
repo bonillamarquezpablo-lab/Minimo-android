@@ -59,6 +59,7 @@ const { pathToFileURL } = require("node:url");
   const runner = fs.readFileSync("scripts/run-unified-inspector.mjs", "utf8");
   assert.ok(smoke.includes("visualCaptureDeferred===true"),
     "Texture readiness may delegate the heavyweight visual screenshot to the dedicated scene inspector.");
+  assert.ok(runner.includes("70*60*1000"),'The complete 102-shot visual inventory needs a timeout that covers the measured full-resolution capture rate.');
   assert.ok(runner.includes("CAPTURE_SKIP_TEXTURE_SCREENSHOT:'1'"),
     "The unified inspector must not launch a second competing SwiftShader screenshot.");
 
