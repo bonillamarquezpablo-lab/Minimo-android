@@ -98,7 +98,7 @@ assert.ok(publisher.includes('const previousLatest=existingCatalog?.latest') &&
   publisher.includes('if(preservedRecent)catalog.recent=preservedRecent') &&
   publisher.includes('Number(existingCatalog.original.pairCount)!==104') &&
   publisher.includes('Number(existingCatalog.focused.pairCount)!==16'),
-  'R01 and later close-up batches must preserve the original 104-pair archive, matched 16-pair set and previously accepted recent batch.');
+  'R02 and later close-up batches must preserve the original 104-pair archive, matched 16-pair set and previously accepted recent batch.');
 
 assert.ok(publisher.includes("await putFile('comparison-catalog.json'"),
   'The publisher must automatically connect the new 16 close-ups to the original 104-pair archive.');
@@ -114,16 +114,16 @@ assert.match(dashboard,/GUARDANDO CAPTURAS EN EL HISTORIAL/);
 assert.match(dashboard,/El Centro está guardando las imágenes verificadas/);
 
 const nextWorkflowStep=String.fromCharCode(10)+'      - name:';
-const captureReviewPublisherStep=workflow.split('- name: Publish final inspection manifest and verified capture gallery')[1]?.split(nextWorkflowStep)[0]||'';
+const captureReviewPublisherStep=publisherJob.split('- name: Publish final inspection manifest and verified capture gallery')[1]?.split(nextWorkflowStep)[0]||'';
 const autonomousAgentStep=workflow.split('- name: Run autonomous specialist NPCs')[1]?.split(nextWorkflowStep)[0]||'';
-assert.ok(captureReviewPublisherStep.includes('INSPECTOR_CAPTURE_REVIEW_ID: ELSN-ISLA1-06404-06409-R01') &&
-          captureReviewPublisherStep.includes('INSPECTOR_CAPTURE_REVIEW_TITLE: Arena V4 + cielo, estrellas y contraste'),
-  'The R01 review identity must be passed to the actual verified-capture publisher, not to an unrelated workflow step.');
+assert.ok(captureReviewPublisherStep.includes('INSPECTOR_CAPTURE_REVIEW_ID: ELSN-ISLA1-06404-06409-R02') &&
+          captureReviewPublisherStep.includes('INSPECTOR_CAPTURE_REVIEW_TITLE: Arena V4 + cielo, estrellas y contraste · nueva tanda R02'),
+  'The R02 review identity must be passed to the actual verified-capture publisher job, not to an unrelated workflow step.');
 assert.ok(!autonomousAgentStep.includes('INSPECTOR_CAPTURE_REVIEW_ID'),
   'The R01 review identity must not be assigned to the autonomous NPC agent step.');
 assert.ok(publisher.includes('function buildCaptureReview(comparison)') &&
           publisher.includes("baselineRevision!=='c6fc592095ffd453dfbf7830421a5d7087391fc5'"),
-  'The publisher must enforce the immutable 0.6.404 baseline for R01.');
+  'The R02 publisher must enforce the immutable installed 0.6.404 baseline.');
 
 console.log('Automatic Inspector history publication contract: OK');
 
