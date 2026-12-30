@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "runId": "52661689727",
+  "generatedAt": "2026-12-30T02:20:47.971Z",
+  "build": "0.6.404",
+  "status": "failed",
+  "expectedDiagnosticCount": 72,
+  "recordedDiagnosticCount": 0,
+  "publishedDiagnosticCount": 0,
+  "validationFailureCount": 0,
+  "atmosphereFailures": [
+    "At midnight the sun must be off and moonlight must be active."
+  ],
+  "cameras": [
+    {
+      "id": "shore-1m",
+      "label": "Orilla a 1 m",
+      "heightMeters": null,
+      "captures": 0
+    },
+    {
+      "id": "shoreline-eye",
+      "label": "Línea de costa a ras de vista",
+      "heightMeters": null,
+      "captures": 0
+    },
+    {
+      "id": "shoreline-macro",
+      "label": "Macro a 55 cm",
+      "heightMeters": 0.55,
+      "captures": 0
+    },
+    {
+      "id": "lod-90m",
+      "label": "LOD a 90 m",
+      "heightMeters": null,
+      "captures": 0
+    }
+  ],
+  "captures": [],
+  "failures": []
+}
