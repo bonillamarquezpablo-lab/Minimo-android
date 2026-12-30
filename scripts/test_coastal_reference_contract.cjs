@@ -19,6 +19,8 @@ assert.match(html, /coastalReferenceMode\?Promise\.resolve\(null\):loadHumanViki
   'Coastal-only runs must not wait for the protagonist GLB');
 assert.match(html, /npc:'skipped-coastal-reference'/);
 assert.match(html, /fauna:'skipped-coastal-reference'/);
+assert.match(html, /if\(window\.__elSinNombreBackgroundModelTasks&&!coastalReferenceMode\)\{\s*window\.__elSinNombreBackgroundModelTasks\.fauna='queued-after-entry';\s*\}/,
+  'Coastal-only startup must preserve the fauna isolation flag instead of re-queuing the fauna GLB');
 assert.match(html, /window\.__ELSN_PLAYER_STARTUP_SMOKE__/,
   'The independent player startup job needs its own in-page diagnostics');
 assert.match(html, /const groundDebugEnabled=new URLSearchParams\(window\.location\.search\)\.get\('grounddebug'\)==='1'/,
