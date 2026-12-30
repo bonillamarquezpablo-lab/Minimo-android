@@ -7,6 +7,7 @@
 // [workflow-timeout-contract] Revalidate the exact main-versus-candidate build using the current workflow safety ceiling.
 // [requested-2026-12-22] Regenerate Island 1's 24 BEFORE/AFTER pairs from identical camera poses and publish the verified gallery.
 // [island-closeup-24-captures] Repeat all 24 paired Island 1 close-ups after the camera-locked smoke check passed.
+// [island-closeup-24-captures] R02: fresh low-angle Island 1 pairs, pinned ANTES 0.6.404 vs DESPUÉS 0.6.409; preserve the previous accepted batch.
 // The game-side inspection hold prevents its live simulation from re-queuing beach work during a still capture.
 import fs from 'node:fs';
 import path from 'node:path';
