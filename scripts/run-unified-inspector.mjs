@@ -44,7 +44,7 @@ async function publishProgressSnapshot(manifest){
   const endpoint='https://api.github.com/repos/'+STATUS_REPOSITORY+'/contents/runs/'+STATUS_RUN_ID+'.json';
   const content=Buffer.from(JSON.stringify(manifest,null,2)+'\n').toString('base64');
   const headers={Accept:'application/vnd.github+json',Authorization:'Bearer '+STATUS_TOKEN,'X-GitHub-Api-Version':'2022-11-28','Content-Type':'application/json'};
-  const maxAttempts=8;
+  const maxAttempts=24;
   for(let attempt=1;attempt<=maxAttempts;attempt++){
     const existing=await fetch(endpoint+'?ref='+encodeURIComponent(STATUS_BRANCH),{headers,cache:'no-store'});
     const payload={message:'Update inspector progress for run '+STATUS_RUN_ID,content,branch:STATUS_BRANCH};
@@ -54,7 +54,7 @@ async function publishProgressSnapshot(manifest){
     }else if(existing.status!==404){
       const detail=(await existing.text()).slice(0,500);
       if([409,502,503,504].includes(existing.status)&&attempt<maxAttempts){
-        const waitMs=Math.min(250*attempt*attempt,4000);
+        const waitMs=Math.min(100+Math.floor(Math.random()*700)+200*attempt*attempt,6000);
         console.warn('[INSPECTOR_PROGRESS_READ_RETRY] '+JSON.stringify({attempt,status:existing.status,waitMs}));
         await new Promise(resolve=>setTimeout(resolve,waitMs));
         continue;
@@ -68,7 +68,7 @@ async function publishProgressSnapshot(manifest){
     }
     const detail=(await response.text()).slice(0,500);
     if([409,502,503,504].includes(response.status)&&attempt<maxAttempts){
-      const waitMs=Math.min(250*attempt*attempt,4000);
+      const waitMs=Math.min(100+Math.floor(Math.random()*700)+200*attempt*attempt,6000);
       console.warn('[INSPECTOR_PROGRESS_WRITE_RETRY] '+JSON.stringify({attempt,status:response.status,waitMs}));
       await new Promise(resolve=>setTimeout(resolve,waitMs));
       continue;
@@ -252,7 +252,7 @@ async function main(){
   await runNodePhase('Texturas, carga y preparación de cámara','scripts/texture-readiness-smoke.mjs',{...common,CAPTURE_PLAN_JSON:PLAN,CAPTURE_TEXTURE_TIMEOUT_MS:'30000',CAPTURE_CANVAS_TIMEOUT_MS:'15000',CAPTURE_CDP_TIMEOUT_MS:'8000',CAPTURE_SKIP_TEXTURE_SCREENSHOT:'1'},10*60*1000);
   await runNodePhase('Cimentación, estructuras y simulación de reparación en entorno desechable','scripts/coastal-structure-grounding-smoke.mjs',common,15*60*1000);
   await runNodePhase('Referencias costeras, agua, visibilidad y capturas de entorno','scripts/coastal-reference.mjs',common,35*60*1000);
-  await runNodePhase('Inventario completo, identidades y cámaras desde el agua','scripts/custom-scene-capture.mjs',{...common,CAPTURE_PLAN_JSON:PLAN},45*60*1000);
+  await runNodePhase('Inventario completo, identidades y cámaras desde el agua','scripts/custom-scene-capture.mjs',{...common,CAPTURE_PLAN_JSON:PLAN},70*60*1000);
   await runNodePhase('Capturas visuales y diagnóstico de fauna terrestre','scripts/fauna-visual-capture.mjs',common,20*60*1000);
   await runPythonPhase('Lámina e informe visual de fauna','scripts/create_fauna_contact_sheet.py','artifacts/fauna-visual-captures');
   // These two report builders read separate artifact folders, so they can safely run together.
