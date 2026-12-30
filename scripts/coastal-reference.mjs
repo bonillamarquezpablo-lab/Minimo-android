@@ -118,6 +118,10 @@ const LIVE_PROGRESS_INDEX_PATH = LIVE_PROGRESS_RUN_ID ? 'runs/' + LIVE_PROGRESS_
 const LIVE_PROGRESS_PREVIEW_PATH = LIVE_PROGRESS_RUN_ID ? 'runs/' + LIVE_PROGRESS_RUN_ID + '/coastal-live/latest.png' : '';
 const LIVE_PROGRESS_RAW_BASE = LIVE_PROGRESS_REPOSITORY ? 'https://raw.githubusercontent.com/' + LIVE_PROGRESS_REPOSITORY + '/' + LIVE_PROGRESS_BRANCH + '/' : '';
 let liveProgressPreviewUrl = null;
+let liveProgressPreviewCamera = null;
+let liveProgressPreviewVariant = null;
+let liveProgressPreviewCapturedCount = 0;
+let liveProgressPreviewVerified = false;
 let liveProgressWarningLogged = false;
 
 async function writeLiveProgressFile(relativePath, bytes, message) {
@@ -161,6 +165,10 @@ async function publishCoastalLiveProgress({ status = 'running', camera = null, v
       await writeLiveProgressFile(LIVE_PROGRESS_PREVIEW_PATH, png,
         'Update live coastal preview ' + captured + '/72 for run ' + LIVE_PROGRESS_RUN_ID);
       liveProgressPreviewUrl = LIVE_PROGRESS_RAW_BASE + LIVE_PROGRESS_PREVIEW_PATH;
+      liveProgressPreviewCamera = camera || rows.at(-1)?.camera || null;
+      liveProgressPreviewVariant = variant || rows.at(-1)?.variant || null;
+      liveProgressPreviewCapturedCount = captured;
+      liveProgressPreviewVerified = rows.at(-1)?.stateVerified === true;
     }
     const shouldPublishStatus = status !== 'running' || captured === 0 || captured === 1 || captured % 2 === 0 || forcePreview;
     if (!shouldPublishStatus) return true;
@@ -171,8 +179,8 @@ async function publishCoastalLiveProgress({ status = 'running', camera = null, v
       progress: { expected: 72, captured, verified, percent: Math.round(captured / 72 * 100),
         currentCamera: camera || rows.at(-1)?.camera || null, currentVariant: variant || rows.at(-1)?.variant || null, cameraProgress },
       latestPreview: liveProgressPreviewUrl ? { url: liveProgressPreviewUrl,
-        camera: camera || rows.at(-1)?.camera || null, variant: variant || rows.at(-1)?.variant || null,
-        capturedCount: captured, stateVerified: rows.at(-1)?.stateVerified === true } : null,
+        camera: liveProgressPreviewCamera, variant: liveProgressPreviewVariant,
+        capturedCount: liveProgressPreviewCapturedCount, stateVerified: liveProgressPreviewVerified } : null,
       failure: error ? String(error).slice(0, 4000) : null
     };
     await writeLiveProgressFile(LIVE_PROGRESS_INDEX_PATH, Buffer.from(JSON.stringify(payload, null, 2) + '\n'),
