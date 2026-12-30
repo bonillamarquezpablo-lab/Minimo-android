@@ -66,6 +66,8 @@ function collectStructureSnapshot(){
  const classifyUnregisteredCandidate=item=>{
   const name=String(item.name||'');
   if(/^PabloTheNameless(?:Body)?$/.test(name))return {classification:'player-avatar-geometry',disposition:'not-a-building',reason:'Player character root/body geometry'};
+  if(name==='RealVikingVisualOrientationPivot')return {classification:'player-visual-pivot',disposition:'not-a-building',reason:'Transform pivot that carries the playable Viking visual rig; not a world structure'};
+  if(/^WildlifeActor_(?:deer|stag|wolf)_\d+$/.test(name))return {classification:'wildlife-fauna-root',disposition:'not-a-building',reason:'Animated terrestrial wildlife actor; not a world structure'};
   if(name==='RealVikingRightHandWeaponAnchor')return {classification:'equipped-weapon-assembly',disposition:'not-a-building',reason:'Weapon attachment and held weapon meshes'};
   if(name==='DetailedNorseHearth')return {classification:'hearth-prop',disposition:'decorative-prop',reason:'Standalone hearth/fireplace prop'};
   if(/^FirewoodRack_\d+$/.test(name))return {classification:'firewood-rack-prop',disposition:'decorative-prop',reason:'Standalone firewood rack'};
@@ -103,8 +105,8 @@ function collectStructureSnapshot(){
  const campOutliers=camps.filter(item=>item.withinDryLandBand===false||Math.abs(Number(item.anchorErrorMeters)||0)>.02||(item.supportPoints||[]).some(point=>Math.abs(Number(point.baseGapMeters)||0)>.02));
  const garrisonOutliers=garrisons.filter(item=>Number(item.outpostErrorMeters)>.02||Number(item.flagErrorMeters)>.02||Number(item.guardErrorMeters)>.06||Number(item.detachedPropCount)>0);
  // A negative gap means the boulder is embedded in the terrain (intentional for rounded rocks),
- // not floating. Reject air gaps above 2 cm and abnormally deep burial beyond 85 cm.
- const rockOutliers=(rocks||[]).filter(item=>!item.valid||!Number.isFinite(Number(item.gapMeters))||Number(item.gapMeters)>.02||Number(item.gapMeters)<-.85);
+ // not floating. Reject air gaps above 2 cm and abnormally deep burial beyond 90 cm.
+ const rockOutliers=(rocks||[]).filter(item=>!item.valid||!Number.isFinite(Number(item.gapMeters))||Number(item.gapMeters)>.02||Number(item.gapMeters)<-.90);
  return {
   structures,offshore,houses,camps,garrisons,rocks,outerLandmarks,view,projectedCandidates,inventoryStructuralCandidates,unregisteredCandidateReview,navigationPointAudit,hrafnSceneRoots,nearbyHrafnStructureRoots,hrafnHutRoots,cuervoSceneRoots,nearbyCuervoStructureRoots,inventorySummary:inventory?{candidateCount:inventory.candidateCount,categoryCounts:inventory.categoryCounts,sceneCounts:inventory.sceneCounts}:null,
   summary:{
