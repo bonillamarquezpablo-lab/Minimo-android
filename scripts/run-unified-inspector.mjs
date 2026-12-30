@@ -361,6 +361,24 @@ async function main(){
   const failures=phases.filter(row=>row.status!=='passed'&&row.status!=='skipped');
   console.log('\n[UNIFIED_INSPECTOR_RESULT] '+JSON.stringify({verdict:failures.length?'issues-found':'pass',passed:phases.filter(row=>row.status==='passed').length,skipped:phases.filter(row=>row.status==='skipped').length,failed:failures.length,structures:custom?.structures?.length??null,captures:custom?.shots??null}));
   await progressQueue;
+  if(STATUS_TOKEN&&STATUS_REPOSITORY&&STATUS_RUN_ID){
+    const publisher=spawn(process.execPath,['scripts/publish-inspector-status.mjs'],{
+      cwd:ROOT,
+      env:{...process.env,INSPECTOR_GITHUB_TOKEN:STATUS_TOKEN,GITHUB_REPOSITORY:STATUS_REPOSITORY,GITHUB_RUN_ID:STATUS_RUN_ID,INSPECTOR_STATUS_BRANCH:STATUS_BRANCH},
+      stdio:'inherit',
+      detached:process.platform!=='win32'
+    });
+    const publication=await new Promise(resolve=>{
+      publisher.once('error',error=>resolve({ok:false,error:String(error?.stack||error)}));
+      publisher.once('exit',(code,signal)=>resolve({ok:code===0,code,signal}));
+    });
+    if(!publication.ok){
+      console.error('[INSPECTOR_STATUS_PUBLISH_FAILED] '+JSON.stringify(publication));
+      process.exitCode=2;
+    }
+  }else{
+    console.warn('[INSPECTOR_STATUS_PUBLISH_SKIPPED] GitHub write credentials are unavailable; Actions artifacts remain the only capture destination.');
+  }
   if(failures.length)process.exitCode=2;
 }
 main().catch(error=>{console.error('[UNIFIED_INSPECTOR_FATAL]',error);process.exitCode=1;});
