@@ -770,8 +770,8 @@ async function main() {
             'The GPU water path must not upload dynamic CPU vertex positions.');
           assert.equal(agreement?.dynamicNormalUploads, 0,
             'The GPU water path must not upload dynamic CPU vertex normals.');
-          assert.match(String(agreement?.comparison||''), /vertex shader.*seven waves/i,
-            'The water-surface diagnostic must identify the canonical seven-wave shader comparison: ' + JSON.stringify(agreement));
+          assert.match(String(agreement?.comparison||''), /vertex shader.*siete ondas.*envolvente anal[ií]tica/i,
+            'El diagnóstico debe identificar la comparación de las siete ondas en el shader GPU y su envolvente analítica: ' + JSON.stringify(agreement));
           const lodBoundary90 = coastMetrics?.waterLodBoundary90;
           assert.equal(lodBoundary90?.radiusMeters, 90, 'The required mobile LOD boundary must be exactly 90 m');
           assert.equal(lodBoundary90?.samples, 36, 'Check 36 directions at the 90 m LOD boundary');
