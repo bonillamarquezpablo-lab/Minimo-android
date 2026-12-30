@@ -265,9 +265,9 @@ async function publishCoastalDiagnosticCaptures(){
   };
   await putFile(indexPath,Buffer.from(JSON.stringify(index,null,2)+'\n'),
     'Publish coastal close-up diagnostic gallery index for Inspector run '+RUN_ID);
-  result.status=published.length?'published':'failed';
-  result.assets=published.length;
   result.complete=published.length===72&&published.every(item=>item.stateVerified);
+  result.status=published.length?(result.complete?'published':'partial'):'failed';
+  result.assets=published.length;
   result.validationFailureCount=index.validationFailureCount;
   result.indexUrl='https://raw.githubusercontent.com/'+REPOSITORY+'/'+BRANCH+'/'+indexPath;
   if(!published.length)result.error='No se pudo publicar ninguna captura costera.';
@@ -380,7 +380,7 @@ async function main(){
   if(process.argv.includes('--coastal-only')){
     const coastal=await publishCoastalDiagnosticCaptures();
     console.log('[INSPECTOR_COASTAL_ONLY_PUBLICATION] '+JSON.stringify(coastal));
-    if(coastal.status==='failed'||coastal.status==='not-available')process.exitCode=2;
+    if(coastal.status!=='published'||coastal.complete!==true)process.exitCode=2;
     return;
   }
   const manifestPath=path.resolve('artifacts/unified-inspector/manifest.json');
@@ -549,7 +549,7 @@ async function main(){
     runId:RUN_ID,level:manifest.level,phaseCount:manifest.phases?.length||0,
     previewStatus:persistence.status,previewAssets:persistence.assets||0,runPath
   }));
-  if(persistence.status==='failed'||coastalPersistence.status==='failed')process.exitCode=2;
+  if(persistence.status==='failed'||coastalPersistence.status!=='published'||coastalPersistence.complete!==true)process.exitCode=2;
 }
 
 main().catch(error=>{
