@@ -262,11 +262,15 @@ async function main() {
         window.__ELSN_TEST__?.render();
         return {
           ...result,
-          sunEnabled: !!a.sunLight.isEnabled(),
-          moonEnabled: !!a.moonLight?.isEnabled(),
+          // The production system deliberately reuses one directional light for sun and moon.
+          // Report the conceptual daylight/lunar state instead of looking for a second light object.
+          sunEnabled: !!a.sunLight?.isEnabled() && result.daylight >= 0.99 && Number(a.sunLight.intensity) > 0,
+          moonEnabled: !!a.sunLight?.isEnabled() && result.night >= 0.99 && Number(a.sunLight.intensity) > 0,
+          directLightEnabled: !!a.sunLight?.isEnabled(),
+          directLightIntensity: Number(a.sunLight?.intensity) || 0,
           shaderReady: a.skyMaterial.isReady(a.skyDome),
           sunDirection: { x: a.sunLight.direction.x, y: a.sunLight.direction.y, z: a.sunLight.direction.z },
-          moonIntensity: a.moonLight ? a.moonLight.intensity : 0
+          moonIntensity: result.night >= 0.99 ? (Number(a.sunLight?.intensity) || 0) : 0
         };
       }, phase.hour);
       checkAtmosphere(state.shaderReady, 'Atmosphere shader lost readiness at ' + phase.id);
