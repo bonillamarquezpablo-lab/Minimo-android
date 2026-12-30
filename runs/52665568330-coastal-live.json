@@ -5,16 +5,16 @@
   "build": "0.6.404",
   "renderer": "Chromium headless + ANGLE SwiftShader",
   "startedAt": "2026-12-30T02:49:01.480Z",
-  "updatedAt": "2026-12-30T02:54:46.661Z",
+  "updatedAt": "2026-12-30T02:55:09.718Z",
   "finishedAt": null,
   "expectedCount": 72,
   "progress": {
     "expected": 72,
-    "captured": 40,
-    "verified": 40,
-    "percent": 56,
+    "captured": 44,
+    "verified": 44,
+    "percent": 61,
     "currentCamera": "shoreline-macro",
-    "currentVariant": "no-living-beach-layer",
+    "currentVariant": "no-ocean-depth-alpha",
     "cameraProgress": {
       "shore-1m": {
         "captured": 18,
@@ -27,8 +27,8 @@
         "expected": 18
       },
       "shoreline-macro": {
-        "captured": 4,
-        "verified": 4,
+        "captured": 8,
+        "verified": 8,
         "expected": 18
       },
       "lod-90m": {
