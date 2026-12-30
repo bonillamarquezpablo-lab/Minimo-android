@@ -181,13 +181,13 @@ console.log("Compact history index and mobile 16:9 override contract: PASS");
 assert.ok(html.includes('compact-advanced.css?v=2') && html.includes('compact-advanced.js?v=2'),
  "The compact advanced workbench assets must load with the capture screen.");
 assert.doesNotThrow(()=>new Function(compactJs),"The additive precision controls must remain valid JavaScript.");
-assert.ok(compactJs.includes("if(!panMode||scale<=1||!e.isPrimary||e.button!==0)return;") &&
-  compactJs.includes("stage.addEventListener('pointerdown',e=>") &&
-  compactJs.includes("stage.addEventListener('pointermove',e=>") &&
+assert.ok(compactJs.includes("document.addEventListener('pointerdown',e=>") &&
+  compactJs.includes("document.addEventListener('pointermove',e=>") &&
+  compactJs.includes("pointerIsInsideStage(e)") &&
   compactJs.includes("stage.setPointerCapture(e.pointerId)") &&
   compactJs.includes("panX+=e.clientX-panPointer.x") &&
   compactJs.includes("applyZoom();"),
-  "Pan mode must move both synchronized images through one Pointer Events path for mouse, touch and pen.");
+  "Pan mode must capture pointer gestures from document scope and move both synchronized images for mouse, touch and pen.");
 for(const feature of ["capture-precision-tools","Zoom sincronizado","Lupa A/B","Opacidad DESPUÉS","data-zoom-reset","preloadNear","capture-ab-loupe","setPointerCapture"])
  assert.ok(compactJs.includes(feature),"Advanced compact interaction missing: "+feature);
 assert.ok(compactCss.includes(".capture-precision-body") && compactCss.includes(".capture-ab-loupe") &&
