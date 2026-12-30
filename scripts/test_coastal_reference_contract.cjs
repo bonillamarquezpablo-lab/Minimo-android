@@ -178,6 +178,16 @@ assert.match(captureRunner, /const restoredVariantState = variant\.kind \? api\.
   'Diagnostic variants must be restored after the isolated frame.');
 assert.match(captureRunner, /diagnosticCaptures\.length, 72/,
   'Four cameras, including the sub-metre shoreline camera, must capture the baseline and seventeen independent A/B variants.');
+assert.match(captureRunner, /foamActivationReady = await page\.waitForFunction/,
+  'An inactive foam probe must be recorded without blocking the visual evidence run.');
+assert.doesNotMatch(captureRunner, /assert\.ok\(beachWarmup\.submergedVertices > 0/,
+  'An empty depth probe must not abort before coastal captures are saved.');
+assert.match(captureRunner, /diagnosticValidationFailures/,
+  'Diagnostic threshold failures must be recorded separately from successful image capture.');
+assert.match(captureRunner, /captured: true/,
+  'A valid PNG must be persisted even when a separate diagnostic threshold fails.');
+assert.match(captureRunner, /diagnosticPngCount, 72/,
+  'The runner must verify all 72 saved diagnostic images after attempting every camera/variant pair.');
 assert.match(captureRunner, /shoreline-macro/);
 assert.match(captureRunner, /height: 0\.55, side: 'land', targetOffset: 3\.2/);
 assert.match(captureRunner, /no-island-heightfield/);
