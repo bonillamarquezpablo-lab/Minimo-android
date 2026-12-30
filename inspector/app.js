@@ -251,7 +251,7 @@
     apiResponseCache.set(url,cached);
     // Keep only the public run list between visits. Job details remain in memory
     // to avoid growing session storage with large workflow payloads.
-    if(url.endsWith('/actions/runs?per_page=100')){
+    if(url.endsWith('/actions/runs?per_page=100')||url===API+'/contents/runs?ref='+STATUS_BRANCH){
       try{
         const serialized=JSON.stringify(cached);
         if(serialized.length<1800000)sessionStorage.setItem(API_CACHE_PREFIX+url,serialized);
@@ -1167,18 +1167,34 @@
   async function loadPublishedCoastalDiagnostics(force=false){
     if(!force&&publishedCoastalData&&Date.now()-lastCoastalLookupAt<120000)return publishedCoastalData;
     lastCoastalLookupAt=Date.now();
-    const candidates=(latestRuns||[])
-      .filter(run=>String(run.path||'').endsWith('/coastal-reference.yml')&&run.status==='completed')
-      .sort((a,b)=>(Date.parse(b.created_at)||0)-(Date.parse(a.created_at)||0))
-      .slice(0,10);
-    if(!candidates.length)return publishedCoastalData;
-    const records=await Promise.all(candidates.map(async run=>({
-      run,data:await fetchCoastalDiagnosticIndex(run.id)
-    })));
+    let candidateIds=[];
+    try{
+      // The global Actions feed is capped at 100 runs and can drop older coastal runs
+      // when other repository workflows are busy. The status-branch index is the
+      // durable source of truth for every coastal report already published.
+      const entries=await apiGet(API+'/contents/runs?ref='+STATUS_BRANCH);
+      candidateIds=(Array.isArray(entries)?entries:[])
+        .filter(entry=>entry?.type==='file'&&/^\d+-coastal\.json$/.test(String(entry.name||'')))
+        .map(entry=>String(entry.name).replace(/-coastal\.json$/,''))
+        .sort((a,b)=>Number(b)-Number(a))
+        .slice(0,12);
+    }catch(_){}
+    if(!candidateIds.length){
+      candidateIds=(latestRuns||[])
+        .filter(run=>String(run.path||'').endsWith('/coastal-reference.yml'))
+        .sort((a,b)=>(Date.parse(b.created_at)||0)-(Date.parse(a.created_at)||0))
+        .map(run=>String(run.id))
+        .slice(0,10);
+    }
+    if(!candidateIds.length)return publishedCoastalData;
+    const records=await Promise.all(candidateIds.map(async id=>{
+      const data=await fetchCoastalDiagnosticIndex(id);
+      return {run:{id,html_url:'https://github.com/'+OWNER+'/'+REPO+'/actions/runs/'+id},data};
+    }));
     const available=records.filter(item=>item.data&&
       (Number(item.data.publishedDiagnosticCount)||item.data.captures.length)>0)
-      .sort((a,b)=>(Date.parse(b.data.generatedAt||b.run.created_at)||0)-
-                   (Date.parse(a.data.generatedAt||a.run.created_at)||0));
+      .sort((a,b)=>(Date.parse(b.data.generatedAt||0)||0)-
+                   (Date.parse(a.data.generatedAt||0)||0));
     if(available.length){
       publishedCoastalData=available[0].data;
       publishedCoastalRun=available[0].run;
