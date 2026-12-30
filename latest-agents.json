@@ -2,11 +2,11 @@
   "schema": 1,
   "project": "EL SIN NOMBRE",
   "kind": "autonomous-specialist-agent-report",
-  "generatedAt": "2026-12-30T03:55:56.892Z",
+  "generatedAt": "2026-12-30T03:58:33.867Z",
   "run": {
-    "id": "52669235528",
-    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/52669235528",
-    "commit": "8c0334338270f94dedd110bea1818ff485212274",
+    "id": "52670563472",
+    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/52670563472",
+    "commit": "3f0772ba71846dd2c6b73fa4a3eb09a191ddc53f",
     "ref": "refs/pull/491/merge"
   },
   "summary": {
@@ -65,7 +65,7 @@
       "findings": [
         {
           "metric": "sceneCaptures",
-          "value": 35,
+          "value": 76,
           "unit": "captures"
         },
         {
@@ -172,35 +172,35 @@
           "status": "failed-phase",
           "phase": "Texturas, carga y preparación de cámara",
           "result": "failed",
-          "durationMs": 141639,
+          "durationMs": 115333,
           "error": "exit=2 signal=none"
         },
         {
           "status": "failed-phase",
           "phase": "Cimentación, estructuras y simulación de reparación en entorno desechable",
           "result": "failed",
-          "durationMs": 85956,
+          "durationMs": 62460,
           "error": "exit=2 signal=none"
         },
         {
           "status": "failed-phase",
           "phase": "Referencias costeras, agua, visibilidad y capturas de entorno",
           "result": "failed",
-          "durationMs": 462406,
+          "durationMs": 281503,
           "error": "exit=1 signal=none"
         },
         {
           "status": "failed-phase",
           "phase": "Inventario completo, identidades y cámaras desde el agua",
           "result": "timed_out",
-          "durationMs": 1207099,
+          "durationMs": 1207108,
           "error": "Exceeded phase timeout of 1200000 ms. The child did not close after SIGKILL."
         },
         {
           "status": "failed-phase",
           "phase": "Lámina de referencias costeras",
           "result": "failed",
-          "durationMs": 44,
+          "durationMs": 33,
           "error": "exit=1 signal=none"
         },
         {
@@ -294,4 +294,4 @@
     "Unavailable metrics remain unknown; they are never fabricated as zero.",
     "The specialist rules are not LLM agents. A model-backed external agent requires a separately configured provider credential and an approved usage budget."
   ]
-}
+}\n
