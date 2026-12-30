@@ -42,6 +42,16 @@
       "exitCode": 1,
       "error": "exit=1 signal=none",
       "finishedAt": "2026-12-30T03:01:10.380Z"
+    },
+    {
+      "name": "Inventario completo, identidades y cámaras desde el agua",
+      "script": "scripts/custom-scene-capture.mjs",
+      "startedAt": "2026-12-30T03:01:10.382Z",
+      "status": "timed_out",
+      "durationMs": 1207112,
+      "exitCode": null,
+      "error": "Exceeded phase timeout of 1200000 ms. The child did not close after SIGKILL.",
+      "finishedAt": "2026-12-30T03:21:17.494Z"
     }
   ],
   "finishedAt": null
