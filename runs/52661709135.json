@@ -37,10 +37,21 @@
       "name": "Referencias costeras, agua, visibilidad y capturas de entorno",
       "script": "scripts/coastal-reference.mjs",
       "startedAt": "2026-12-30T02:26:13.350Z",
-      "status": "running",
-      "durationMs": null,
+      "status": "failed",
+      "durationMs": 77371,
+      "exitCode": 1,
+      "error": "exit=1 signal=none",
+      "finishedAt": "2026-12-30T02:27:30.722Z"
+    },
+    {
+      "name": "Inventario completo, identidades y cámaras desde el agua",
+      "script": "scripts/custom-scene-capture.mjs",
+      "startedAt": "2026-12-30T02:27:30.723Z",
+      "status": "timed_out",
+      "durationMs": 1207106,
       "exitCode": null,
-      "error": null
+      "error": "Exceeded phase timeout of 1200000 ms. The child did not close after SIGKILL.",
+      "finishedAt": "2026-12-30T02:47:37.830Z"
     }
   ],
   "finishedAt": null
