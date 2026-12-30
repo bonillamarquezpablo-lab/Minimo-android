@@ -1237,6 +1237,9 @@
         :'';
     }
     if(!host)return;
+    const signature=hasCaptures?String(data?.runId||'')+'|'+String(data?.generatedAt||'')+'|'+captures.map(item=>item.safeUrl).join('|'):'none';
+    if(host.dataset.coastalSignature===signature)return;
+    host.dataset.coastalSignature=signature;
     if(!hasCaptures){
       host.innerHTML='<section class="coastal-diagnostic-panel"><header><div><span class="capture-lab-kicker">DIAGNÓSTICO COSTERO</span><h3>Capturas a ras de arena</h3></div><span class="coastal-diagnostic-status is-pending">Buscando evidencias</span></header><p class="coastal-diagnostic-empty">Las imágenes aparecerán aquí cuando una inspección costera las publique en el historial del Inspector.</p></section>';
       return;
