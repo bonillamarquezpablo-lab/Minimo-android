@@ -328,10 +328,21 @@ assert.ok(app.includes("fetchCoastalDiagnosticIndex") &&
 assert.ok(app.includes("startsWith(RAW+'/runs/'+runId+'/coastal-diagnostics/')") &&
   app.includes("url.toLowerCase().endsWith('.png')"),
   "Coastal gallery images must be restricted to the selected run published PNG paths.");
-assert.ok(coastalStatusPublisher.includes("stateVerified:row.stateVerified!==false") &&
+assert.ok(coastalStatusPublisher.includes("const hasVerifiedCaptureState=") &&
+  coastalStatusPublisher.includes("row.validationError") &&
+  coastalStatusPublisher.includes("stateVerified,") &&
   coastalStatusPublisher.includes("recoveryFrameCount") &&
   coastalStatusPublisher.includes("published.every(item=>item.stateVerified)"),
-  "The published coastal index must distinguish verified isolation frames from recovery images.");
+  "The published coastal index must count only captures with valid isolation state and no validation error.");
+assert.ok(coastalStatusPublisher.includes("const diagnosticValidationFailures=") &&
+  coastalStatusPublisher.includes("const atmosphereFailures=") &&
+  coastalStatusPublisher.includes("diagnosticValidationFailures.length===0&&atmosphereFailures.length===0") &&
+  coastalStatusPublisher.includes("const complete=pngsComplete&&checksComplete") &&
+  coastalStatusPublisher.includes("status:complete?'complete':published.length?'partial':'failed'"),
+  "A full PNG set must remain partial whenever any coastal, atmospheric or PNG validation fails.");
+const coastalWorkflow=fs.readFileSync(".github/workflows/coastal-reference.yml","utf8");
+assert.match(coastalWorkflow,/unified-inspector:\\s*needs:\\s*\\[coastal-evidence\\]\\s*if:\\s*always\\(\\)\\s*&&\\s*!cancelled\\(\\)/,
+  "The unified Inspector must wait for the independent coastal publisher to prevent concurrent writes to inspector-status.");
 assert.ok(app.includes("recoveryFrameCount") && app.includes("stateVerified!==false") &&
   app.includes("capturas de recuperación no verificadas"),
   "Inspector Center must label recovered PNGs and never present them as verified A/B evidence.");
