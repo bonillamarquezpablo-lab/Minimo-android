@@ -47,10 +47,50 @@
       "name": "Inventario completo, identidades y cámaras desde el agua",
       "script": "scripts/custom-scene-capture.mjs",
       "startedAt": "2026-12-30T02:18:57.447Z",
+      "status": "timed_out",
+      "durationMs": 1207108,
+      "exitCode": null,
+      "error": "Exceeded phase timeout of 1200000 ms. The child did not close after SIGKILL.",
+      "finishedAt": "2026-12-30T02:39:04.556Z"
+    },
+    {
+      "name": "Capturas visuales y diagnóstico de fauna terrestre",
+      "script": "scripts/fauna-visual-capture.mjs",
+      "startedAt": "2026-12-30T02:39:04.557Z",
+      "status": "passed",
+      "durationMs": 190601,
+      "exitCode": 0,
+      "error": null,
+      "finishedAt": "2026-12-30T02:42:15.158Z"
+    },
+    {
+      "name": "Lámina e informe visual de fauna",
+      "script": "scripts/create_fauna_contact_sheet.py",
+      "startedAt": "2026-12-30T02:42:15.159Z",
+      "status": "passed",
+      "durationMs": 520,
+      "exitCode": 0,
+      "error": null,
+      "finishedAt": "2026-12-30T02:42:15.679Z"
+    },
+    {
+      "name": "Informe visual unificado de estructuras",
+      "script": "scripts/create_scene_capture_contact_sheet.py",
+      "startedAt": "2026-12-30T02:42:15.679Z",
       "status": "running",
       "durationMs": null,
       "exitCode": null,
       "error": null
+    },
+    {
+      "name": "Lámina de referencias costeras",
+      "script": "scripts/create_coastal_contact_sheet.py",
+      "startedAt": "2026-12-30T02:42:15.683Z",
+      "status": "failed",
+      "durationMs": 38,
+      "exitCode": 1,
+      "error": "exit=1 signal=none",
+      "finishedAt": "2026-12-30T02:42:15.721Z"
     }
   ],
   "finishedAt": null
