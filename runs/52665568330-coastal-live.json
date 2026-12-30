@@ -1,12 +1,12 @@
 {
   "schema": 1,
   "runId": "52665568330",
-  "status": "running",
+  "status": "failed",
   "build": "0.6.404",
   "renderer": "Chromium headless + ANGLE SwiftShader",
   "startedAt": "2026-12-30T02:49:01.480Z",
-  "updatedAt": "2026-12-30T02:58:54.198Z",
-  "finishedAt": null,
+  "updatedAt": "2026-12-30T02:58:57.863Z",
+  "finishedAt": "2026-12-30T02:58:57.863Z",
   "expectedCount": 72,
   "progress": {
     "expected": 72,
@@ -45,5 +45,5 @@
     "capturedCount": 72,
     "stateVerified": true
   },
-  "failure": null
+  "failure": "AssertionError [ERR_ASSERTION]: Request 100 analytic vertex samples\n\n0 !== 100\n\n    at main (file:///home/runner/work/Minimo-android/Minimo-android/scripts/coastal-reference.mjs:838:18)"
 }
