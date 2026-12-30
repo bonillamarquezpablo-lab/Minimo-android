@@ -7,6 +7,16 @@
       "name": "Arranque del juego y modelo vikingo real",
       "script": "scripts/player-startup-smoke.mjs",
       "startedAt": "2026-12-30T03:50:06.125Z",
+      "status": "passed",
+      "durationMs": 220899,
+      "exitCode": 0,
+      "error": null,
+      "finishedAt": "2026-12-30T03:53:47.025Z"
+    },
+    {
+      "name": "Texturas, carga y preparación de cámara",
+      "script": "scripts/texture-readiness-smoke.mjs",
+      "startedAt": "2026-12-30T03:53:47.026Z",
       "status": "running",
       "durationMs": null,
       "exitCode": null,
