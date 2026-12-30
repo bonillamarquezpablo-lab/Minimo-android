@@ -306,7 +306,7 @@
   }
   async function fetchCoastalDiagnosticIndex(run,force=false){
     const runId=String(run?.id||'');
-    if(!/^\\d+$/.test(runId))return null;
+    if(!/^\d+$/.test(runId))return null;
     const now=Date.now();
     if(!force&&coastalDiagnosticRunId===runId&&now-lastCoastalDiagnosticLookupAt<20000)return coastalDiagnosticData;
     lastCoastalDiagnosticLookupAt=now;
@@ -333,7 +333,7 @@
     return String(item.variant||item.disabledSource||'Aislamiento')
       .replace(/^no-/,'Sin ')
       .replaceAll('-',' ')
-      .replace(/\\b\\w/g,char=>char.toUpperCase());
+      .replace(/\b\w/g,char=>char.toUpperCase());
   }
   function renderCoastalDiagnosticGallery(data,run){
     const meta=$('coastalDiagnosticMeta'),status=$('coastalDiagnosticStatus'),grid=$('coastalDiagnosticCameras'),indexLink=$('coastalDiagnosticIndexLink');
@@ -350,7 +350,7 @@
     }
     const captures=(Array.isArray(data.captures)?data.captures:[]).filter(item=>{
       const url=String(item?.url||'');
-      return /^https:\\/\\/raw\\.githubusercontent\\.com\\//.test(url)&&
+      return /^https:\/\/raw\.githubusercontent\.com\//.test(url)&&
         url.startsWith(RAW+'/runs/'+runId+'/coastal-diagnostics/')&&
         url.toLowerCase().endsWith('.png');
     });
