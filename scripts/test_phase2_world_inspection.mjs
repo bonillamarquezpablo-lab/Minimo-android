@@ -141,6 +141,26 @@ const truncated = capture({
   land: [], player: null, villages: [], enemies: [], campGuards: [], companions: [], ambientFauna: [], ambientPeople: [],
   worldColliders: [], habitableStructureRegistry: [], lastHabitableStructureAudit: null
 }, { maxMeshes: 100 });
+const manyMeshes = Array.from({ length: 5139 }, (_, index) => ({
+  ...mesh, uniqueId: 1000 + index, name: 'InventoryMesh_' + index, id: 'inventory-mesh-' + index
+}));
+const completeDefaultInventory = capture({
+  scene: {
+    meshes: manyMeshes, transformNodes: [], materials: [], textures: [],
+    animationGroups: [], collisionsEnabled: false,
+    getActiveMeshes: () => ({ length: manyMeshes.length }),
+    getTotalVertices: () => manyMeshes.length * 24
+  },
+  land: [], player: null, villages: [], enemies: [], campGuards: [], companions: [],
+  ambientFauna: [], ambientPeople: [], ambientBirds: [], enemyShips: [],
+  worldColliders: [], habitableStructureRegistry: [], lastHabitableStructureAudit: null
+});
+assert.equal(completeDefaultInventory.meshes.count, 5139);
+assert.equal(completeDefaultInventory.meshes.returned, 5139,
+  'The default world inspection must include the complete current-size scene mesh inventory.');
+assert.equal(completeDefaultInventory.meshes.truncated, 0);
+assert.equal(completeDefaultInventory.captureLimits.maxMeshes, 10000);
+assert.equal(completeDefaultInventory.dataQuality.fullMeshInventory, true);
 assert.equal(truncated.islands.complete, false);
 assert.equal(analyzeWorldInspectionSnapshot(truncated).status, 'findings');
 assert.equal(analyzeWorldInspectionSnapshot(null).status, 'unavailable');
