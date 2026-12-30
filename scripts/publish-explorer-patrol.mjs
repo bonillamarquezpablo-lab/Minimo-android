@@ -16,7 +16,7 @@ const headers = {
 };
 async function put(relativePath, content, message, latestRunId = null) {
   const endpoint = api + relativePath.split('/').map(encodeURIComponent).join('/');
-  for (let attempt = 1; attempt <= 4; attempt++) {
+  for (let attempt = 1; attempt <= 12; attempt++) {
     const lookup = await fetch(endpoint + '?ref=' + encodeURIComponent(branch), { headers, cache: 'no-store' });
     let sha = null;
     if (lookup.ok) {
@@ -47,8 +47,10 @@ async function put(relativePath, content, message, latestRunId = null) {
       return;
     }
     const detail = (await response.text()).slice(0, 500);
-    if (response.status === 409 && attempt < 4) {
-      await new Promise(resolve => setTimeout(resolve, 120 * attempt));
+    if (response.status === 409 && attempt < 12) {
+      const waitMs = Math.min(8000, 250 * attempt * attempt) + Math.floor(Math.random() * 250);
+      console.warn('[EXPLORER_PATROL_PUBLISH_RETRY] ' + JSON.stringify({ relativePath, attempt, waitMs }));
+      await new Promise(resolve => setTimeout(resolve, waitMs));
       continue;
     }
     throw new Error('Could not publish ' + relativePath + ': HTTP ' + response.status + ' ' + detail);
