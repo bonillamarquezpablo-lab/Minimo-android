@@ -62,6 +62,16 @@
       "exitCode": 0,
       "error": null,
       "finishedAt": "2026-12-30T06:27:14.987Z"
+    },
+    {
+      "name": "Lámina e informe visual de fauna",
+      "script": "scripts/create_fauna_contact_sheet.py",
+      "startedAt": "2026-12-30T06:27:14.989Z",
+      "status": "passed",
+      "durationMs": 457,
+      "exitCode": 0,
+      "error": null,
+      "finishedAt": "2026-12-30T06:27:15.446Z"
     }
   ],
   "finishedAt": null
