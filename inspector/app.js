@@ -24,6 +24,7 @@
   const formatElapsed=ms=>{if(!Number.isFinite(ms)||ms<0)return '—';const s=Math.round(ms/1000);if(s<60)return s+' s';const m=Math.floor(s/60),r=s%60;return m+' min '+String(r).padStart(2,'0')+' s';};
   let chosenLevel='quick',activeRun=null,progressData=null,jobsData=null,activePhase='dawn',activeCompareZone='',comparePosition=50,differenceVisible=false,comparisonMode='wipe',radarData=null,selectedIsland=null,selectedStructure=null;
   let publishedComparisonData=null,publishedComparisonRun=null,lastPublishedComparisonLookupAt=0;
+  let coastalDiagnosticData=null,coastalDiagnosticRunId='',lastCoastalDiagnosticLookupAt=0;
   let originalComparisonData=null,focusedComparisonData=null,recentComparisonData=null,latestComparisonData=null,historyComparisonData=[],historyCatalogLoaded=false,comparisonCatalog=null,lastCatalogLookupAt=0,comparisonCatalogWarning='';
   let importedComparison=null;
   const importedComparisonObjectUrls=new Set();
@@ -302,6 +303,89 @@
     }catch(_){}
     finally{window.clearTimeout(timeout);}
     return null;
+  }
+  async function fetchCoastalDiagnosticIndex(run,force=false){
+    const runId=String(run?.id||'');
+    if(!/^\\d+$/.test(runId))return null;
+    const now=Date.now();
+    if(!force&&coastalDiagnosticRunId===runId&&now-lastCoastalDiagnosticLookupAt<20000)return coastalDiagnosticData;
+    lastCoastalDiagnosticLookupAt=now;
+    const controller=new AbortController();
+    const timeout=window.setTimeout(()=>controller.abort(),6000);
+    try{
+      const response=await fetch(RAW+'/runs/'+runId+'-coastal.json?cache='+now,{
+        method:'GET',mode:'cors',credentials:'omit',cache:'no-store',signal:controller.signal
+      });
+      if(!response.ok){
+        if(response.status===404){coastalDiagnosticRunId=runId;coastalDiagnosticData=null;}
+        return null;
+      }
+      const data=await response.json();
+      if(String(data?.runId||'')!==runId||!Array.isArray(data.captures))return null;
+      coastalDiagnosticData=data;
+      coastalDiagnosticRunId=runId;
+      return data;
+    }catch(_){return null;}
+    finally{window.clearTimeout(timeout);}
+  }
+  function coastalVariantLabel(item){
+    if(item.variant==='baseline')return 'Base';
+    return String(item.variant||item.disabledSource||'Aislamiento')
+      .replace(/^no-/,'Sin ')
+      .replaceAll('-',' ')
+      .replace(/\\b\\w/g,char=>char.toUpperCase());
+  }
+  function renderCoastalDiagnosticGallery(data,run){
+    const meta=$('coastalDiagnosticMeta'),status=$('coastalDiagnosticStatus'),grid=$('coastalDiagnosticCameras'),indexLink=$('coastalDiagnosticIndexLink');
+    if(!meta||!status||!grid)return;
+    const runId=String(run?.id||data?.runId||'');
+    if(!data||String(data.runId||'')!==runId){
+      meta.textContent='Esperando capturas verificadas';
+      status.textContent=run?.status==='in_progress'
+        ?'La inspección sigue trabajando. Las imágenes aparecerán aquí cuando se publiquen.'
+        :'Esta ejecución todavía no tiene una galería costera publicada.';
+      grid.innerHTML='<div class="coastal-diagnostic-empty">No hay capturas costeras disponibles para esta ejecución todavía.</div>';
+      if(indexLink){indexLink.hidden=true;indexLink.removeAttribute('href');}
+      return;
+    }
+    const captures=(Array.isArray(data.captures)?data.captures:[]).filter(item=>{
+      const url=String(item?.url||'');
+      return /^https:\\/\\/raw\\.githubusercontent\\.com\\//.test(url)&&
+        url.startsWith(RAW+'/runs/'+runId+'/coastal-diagnostics/')&&
+        url.toLowerCase().endsWith('.png');
+    });
+    const expected=Number(data.expectedDiagnosticCount)||72;
+    const recorded=Number(data.recordedDiagnosticCount)||0;
+    const published=Number(data.publishedDiagnosticCount)||captures.length;
+    meta.textContent=published+' / '+expected+' PNG publicados · '+recorded+' registros';
+    status.textContent=data.status==='complete'&&published===expected
+      ?'Las 72 comparativas están publicadas. Abre «Macro a 55 cm» para examinar la unión arena-agua y despliega las demás cámaras para comparar cada capa.'
+      :'Galería parcial: '+published+' imágenes publicadas de '+expected+'. '+(Number(data.validationFailureCount)?data.validationFailureCount+' comprobaciones de diagnóstico quedaron anotadas.':'');
+    const order=['shoreline-macro','shoreline-eye','shore-1m','lod-90m'];
+    const labels={'shoreline-macro':'Macro a 55 cm','shoreline-eye':'Línea costera a 2,1 m','shore-1m':'Orilla a 1 m','lod-90m':'Referencia LOD a 90 m'};
+    const groups=order.map(camera=>({camera,label:labels[camera],items:captures.filter(item=>item.camera===camera)})).filter(group=>group.items.length);
+    if(!groups.length){
+      grid.innerHTML='<div class="coastal-diagnostic-empty">El manifiesto existe, pero no contiene archivos PNG válidos publicados.</div>';
+    }else{
+      grid.innerHTML=groups.map(group=>{
+        const cards=group.items.map(item=>{
+          const url=String(item.url);
+          const safeUrl=url.startsWith(RAW+'/runs/'+runId+'/coastal-diagnostics/')?url:'';
+          if(!safeUrl)return '';
+          const label=coastalVariantLabel(item);
+          return '<a class="coastal-diagnostic-card" href="'+esc(safeUrl)+'" target="_blank" rel="noopener" title="'+esc(label)+' · '+esc(group.label)+'">'+
+            '<img src="'+esc(safeUrl)+'" alt="'+esc(group.label)+' · '+esc(label)+'" loading="lazy" decoding="async">'+
+            '<span><strong>'+esc(label)+'</strong><small>'+esc(item.width||'—')+' × '+esc(item.height||'—')+' · '+esc(item.variant||'captura')+'</small></span></a>';
+        }).join('');
+        return '<details class="coastal-diagnostic-camera"'+(group.camera==='shoreline-macro'?' open':'')+'>'+
+          '<summary><strong>'+esc(group.label)+'</strong><span>'+group.items.length+' / 18 capturas</span></summary>'+
+          '<div class="coastal-diagnostic-grid">'+cards+'</div></details>';
+      }).join('');
+    }
+    if(indexLink){
+      indexLink.hidden=!data.indexUrl;
+      if(data.indexUrl)indexLink.href=data.indexUrl;
+    }
   }
   async function fetchLiveCaptureProgress(run,force=false){
     const runId=String(run?.id||'');
@@ -726,6 +810,8 @@
       renderCompare(displayManifest);
       renderRadar(displayManifest);
       renderTelemetry(displayManifest);
+      const coastalIndex=await fetchCoastalDiagnosticIndex(run,force);
+      renderCoastalDiagnosticGallery(coastalIndex,run);
       const liveCapture=await liveCapturePromise;
       if(liveCapture)renderLiveCapturePreview();
       if(liveCapture?.status==='running'&&liveCapture.progress){
