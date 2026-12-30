@@ -5,16 +5,16 @@
   "build": "0.6.404",
   "renderer": "Chromium headless + ANGLE SwiftShader",
   "startedAt": "2026-12-30T02:49:01.480Z",
-  "updatedAt": "2026-12-30T02:57:13.207Z",
+  "updatedAt": "2026-12-30T02:57:26.766Z",
   "finishedAt": null,
   "expectedCount": 72,
   "progress": {
     "expected": 72,
-    "captured": 60,
-    "verified": 60,
-    "percent": 83,
+    "captured": 62,
+    "verified": 62,
+    "percent": 86,
     "currentCamera": "lod-90m",
-    "currentVariant": "no-continuous-shore-foam",
+    "currentVariant": "no-ocean-depth-alpha",
     "cameraProgress": {
       "shore-1m": {
         "captured": 18,
@@ -32,8 +32,8 @@
         "expected": 18
       },
       "lod-90m": {
-        "captured": 6,
-        "verified": 6,
+        "captured": 8,
+        "verified": 8,
         "expected": 18
       }
     }
