@@ -238,7 +238,7 @@ async function publishCoastalDiagnosticCaptures(){
     published.push({
       file:filename,camera:row.camera||'unknown',variant:row.variant||'unknown',
       disabledSource:row.disabledSource||null,
-      cameraHeightMeters:row.camera==='shoreline-macro'?.55:null,
+      cameraHeightMeters:row.camera==='shoreline-macro' ? 0.55 : null,
       timeSeconds:row.timeSeconds??37,tide:row.tide||'natural',
       width,height,bytes:bytes.length,sha256,
       url:'https://raw.githubusercontent.com/'+REPOSITORY+'/'+BRANCH+'/'+relative,
@@ -248,7 +248,7 @@ async function publishCoastalDiagnosticCaptures(){
   const cameraOrder=['shore-1m','shoreline-eye','shoreline-macro','lod-90m'];
   const cameras=cameraOrder.map(id=>({
     id,label:id==='shoreline-macro'?'Macro a 55 cm':id==='shoreline-eye'?'Línea de costa a ras de vista':id==='shore-1m'?'Orilla a 1 m':'LOD a 90 m',
-    heightMeters:id==='shoreline-macro'?.55:null,
+    heightMeters:id==='shoreline-macro' ? 0.55 : null,
     captures:published.filter(item=>item.camera===id).length
   }));
   const index={
