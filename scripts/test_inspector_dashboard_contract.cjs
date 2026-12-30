@@ -19,11 +19,12 @@ for(const id of new Set(referencedIds))assert.ok(html.includes('id=\"'+id+'\"'),
 for(const marker of [
  'Rápido','Completo','Profundo','data-level="quick" aria-pressed="true"','data-level="deep" aria-pressed="false"','id="launchButton"','id="githubToken"',
  'id="compareRange"','id="differenceToggle"','id="radarSvg"','id="telemetryGrid"',
- 'id="technicalJson"','id="guideFab"','id="lastGoodNotice"','id="lastGoodTitle"','id="lastGoodDescription"','id="lastGoodRun"','id="tokenSettingsButton"','id="fpsGaugeArc"','id="fpsGaugeNeedle"','id="frameGaugeArc"','id="worldCpuGaugeArc"','id="renderCpuGaugeArc"','id="guidePanel"','id="guideStepTitle"','id="guideNext"','id="guidePrev"','id="guideClose"','id="guideFinish"','id="runPhaseStatus"','id="evidenceGrid"','id="evidenceStatus"','id="performanceChart"','id="memoryChart"','id="performanceSummary"','id="memorySummary"','style.css','app.js'
+ 'id="technicalJson"','id="guideFab"','id="lastGoodNotice"','id="lastGoodTitle"','id="lastGoodDescription"','id="lastGoodRun"','id="tokenSettingsButton"','id="fpsGaugeArc"','id="fpsGaugeNeedle"','id="frameGaugeArc"','id="worldCpuGaugeArc"','id="renderCpuGaugeArc"','id="guidePanel"','id="guideStepTitle"','id="guideNext"','id="guidePrev"','id="guideClose"','id="guideFinish"','id="runPhaseStatus"','id="evidenceGrid"','id="evidenceStatus"','id="captureRecentEvidenceSlot"','id="coastalDiagnosticNotice"','id="coastalDiagnosticNoticeText"','id="coastalDiagnosticOpenEvidence"','id="performanceChart"','id="memoryChart"','id="performanceSummary"','id="memorySummary"','style.css','app.js'
 ])assert.ok(html.includes(marker),'Missing Inspector Center UI element: '+marker);
 for(const marker of [
  "actions/workflows/'+WORKFLOW+'/dispatches","workflow_dispatch","sessionStorage.setItem",
  "inspector-status","clipPath","differenceImage","medianFps","medianWorldUpdateCpuMs","GITHUB_WORKFLOW","openGithubWorkflow","renderEvidence","evidenceGrid","safeEvidenceUrl","phaseGuide",
+ "function fetchCoastalDiagnosticIndex","function loadPublishedCoastalDiagnostics","function renderCoastalDiagnostics","host.dataset.coastalSignature===signature","contents/runs?ref='+STATUS_BRANCH","entry?.type==='file'","publishedDiagnosticCount","coastal-diagnostic-camera","coastalValidationLabel",
  "renderRadar","custom?.structures","bottomAboveTerrainMeters","habitableStructures",
  "Amanecer","Mediodía","Atardecer","Noche","renderPerformanceGraph","renderMemoryGraph","heapUsedMB","structures.length+' edificios · '+candidates.length+' candidatos'"
 ])assert.ok(app.includes(marker),'Missing Inspector Center application feature: '+marker);
@@ -47,7 +48,7 @@ assert.ok(app.includes("window.addEventListener('pageshow',()=>{if(document.visi
 assert.ok(app.includes("function readApiCache(url)")&&app.includes("sessionStorage.setItem(API_CACHE_PREFIX+url"),'A recent public run list must be reusable after a page reload.');
 assert.ok(app.includes("const metadataInterval=activeRun?.status==='in_progress'?(listCache?45000:60000):activeRun?.status==='queued'?90000:(listCache?120000:180000)")&&app.includes("const jobsInterval=run.status==='in_progress'?(jobsCache?45000:60000):run.status==='queued'?90000:180000"),'Run metadata and job details must use state-aware refresh intervals to limit public API traffic.');
 assert.ok(app.includes("setTimeout(()=>controller.abort(),6000)")&&app.includes("const candidates=(latestRuns||[]).filter")&&app.includes(".slice(0,5)"),'Progress-manifest fallbacks must be bounded and must not stall the dashboard refresh.');
-assert.ok(html.includes('app.js?v=20261228.1'),'The dashboard JavaScript cache key must advance when the connection logic changes.');
+assert.ok(html.includes('app.js?v=20261230.1'),'The dashboard JavaScript cache key must advance when the connection logic changes.');
 assert.ok(app.includes("$('progressValue').textContent=queued?'—':indeterminate?'↻':percent===null?'—':percent+'%'"),'The progress ring must distinguish queued, indeterminate and measured progress without showing a false zero.');
 assert.ok(app.includes("runningGuide.title")&&app.includes("runningGuide.detail")&&app.includes('Tiempo en esta fase'),'The status panel must explain the active phase and elapsed time.');
 assert.ok(app.includes("v!==null&&v!==undefined&&v!==''")&&app.includes("raw===null||raw===undefined||raw===''"),'Missing telemetry values must remain unavailable, never be plotted as zero.');

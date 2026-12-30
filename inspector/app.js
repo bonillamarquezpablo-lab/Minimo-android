@@ -34,6 +34,7 @@
   const API_CACHE_PREFIX='elsn-inspector-public-api:';
   const apiResponseCache=new Map();
   let lastGoodManifest=null,lastGoodRun=null,lastGoodLookupAt=0;
+  let publishedCoastalData=null,publishedCoastalRun=null,lastCoastalLookupAt=0;
 
   function setConnection(text,online,detail=''){$('connection').textContent=text;$('connection').classList.toggle('online',!!online);$('connection').title=detail;$('connection').setAttribute('aria-label',detail?text+'. '+detail:text);}
   function setMessage(text,type=''){const node=$('launchMessage');node.textContent=text;node.className='inline-state'+(type?' '+type:'');}
@@ -250,7 +251,7 @@
     apiResponseCache.set(url,cached);
     // Keep only the public run list between visits. Job details remain in memory
     // to avoid growing session storage with large workflow payloads.
-    if(url.endsWith('/actions/runs?per_page=100')){
+    if(url.endsWith('/actions/runs?per_page=100')||url===API+'/contents/runs?ref='+STATUS_BRANCH){
       try{
         const serialized=JSON.stringify(cached);
         if(serialized.length<1800000)sessionStorage.setItem(API_CACHE_PREFIX+url,serialized);
@@ -677,6 +678,8 @@
         (run?.status==='completed'&&String(publishedComparisonRun?.id)!==String(run.id))||
         Date.now()-lastPublishedComparisonLookupAt>120000;
       await loadPublishedComparison(run,comparisonNeedsRefresh);
+      await loadPublishedCoastalDiagnostics(force);
+      renderCoastalDiagnostics(publishedCoastalData);
       if(!run){
         await loadLastGoodManifest(null,force&&!lastGoodManifest);
         const display=composeDisplayManifest(null,lastGoodManifest);renderLastGoodNotice(display);
@@ -1144,6 +1147,181 @@
     grid.querySelectorAll('img[data-evidence-image]').forEach(validateImage);
     updateCounts();
   }
+
+  async function fetchCoastalDiagnosticIndex(runId){
+    const id=String(runId||'');
+    if(!/^\d+$/.test(id))return null;
+    const controller=new AbortController();
+    const timeout=window.setTimeout(()=>controller.abort(),9000);
+    try{
+      const response=await fetch(RAW+'/runs/'+id+'-coastal.json?cache='+Date.now(),{
+        method:'GET',mode:'cors',credentials:'omit',cache:'no-store',signal:controller.signal
+      });
+      if(!response.ok)return null;
+      const data=await response.json();
+      if(data?.schema!==1||String(data.runId)!==id||!Array.isArray(data.captures))return null;
+      return data;
+    }catch(_){return null;}
+    finally{window.clearTimeout(timeout);}
+  }
+  async function loadPublishedCoastalDiagnostics(force=false){
+    if(!force&&publishedCoastalData&&Date.now()-lastCoastalLookupAt<120000)return publishedCoastalData;
+    lastCoastalLookupAt=Date.now();
+    let candidateIds=[];
+    try{
+      // The global Actions feed is capped at 100 runs and can drop older coastal runs
+      // when other repository workflows are busy. The status-branch index is the
+      // durable source of truth for every coastal report already published.
+      const entries=await apiGet(API+'/contents/runs?ref='+STATUS_BRANCH);
+      candidateIds=(Array.isArray(entries)?entries:[])
+        .filter(entry=>entry?.type==='file'&&/^\d+-coastal\.json$/.test(String(entry.name||'')))
+        .map(entry=>String(entry.name).replace(/-coastal\.json$/,''))
+        .sort((a,b)=>Number(b)-Number(a))
+        .slice(0,12);
+    }catch(_){}
+    if(!candidateIds.length){
+      candidateIds=(latestRuns||[])
+        .filter(run=>String(run.path||'').endsWith('/coastal-reference.yml'))
+        .sort((a,b)=>(Date.parse(b.created_at)||0)-(Date.parse(a.created_at)||0))
+        .map(run=>String(run.id))
+        .slice(0,10);
+    }
+    if(!candidateIds.length)return publishedCoastalData;
+    const records=await Promise.all(candidateIds.map(async id=>{
+      const data=await fetchCoastalDiagnosticIndex(id);
+      return {run:{id,html_url:'https://github.com/'+OWNER+'/'+REPO+'/actions/runs/'+id},data};
+    }));
+    const available=records.filter(item=>item.data&&
+      (Number(item.data.publishedDiagnosticCount)||item.data.captures.length)>0)
+      .sort((a,b)=>(Date.parse(b.data.generatedAt||'')||0)-
+                   (Date.parse(a.data.generatedAt||'')||0));
+    if(available.length){
+      publishedCoastalData=available[0].data;
+      publishedCoastalRun=available[0].run;
+    }
+    return publishedCoastalData;
+  }
+  function coastalVariantLabel(value){
+    const labels={
+      baseline:'Escena completa · referencia',
+      'no-shorebreaker-wash':'Sin lavado de rompiente',
+      'no-volumetric-shore-breaker':'Sin rompiente volumétrica',
+      'no-living-beach-layer':'Sin capa de playa dinámica',
+      'no-submerged-sand':'Sin arena sumergida',
+      'no-continuous-shore-foam':'Sin espuma continua de costa',
+      'previous-ocean-normal':'Normal del océano anterior',
+      'no-ocean-depth-alpha':'Sin alfa de profundidad del océano',
+      'no-ocean-vertex-alpha':'Sin alfa de vértices del océano',
+      'no-ground-vertex-alpha':'Sin alfa de vértices del terreno',
+      'no-ocean-normal-map':'Sin mapa normal del océano',
+      'no-ocean-specular':'Sin reflejo especular del océano',
+      'no-short-vertex-waves':'Sin ondas cortas de vértices',
+      'no-ocean-depth-tint':'Sin tinte por profundidad',
+      'no-near-water-detail':'Sin detalle de agua cercana',
+      'no-island-heightfield':'Sin altura de isla',
+      'no-shore-foundation':'Sin cimentación de costa',
+      'no-village-buildings':'Sin edificios del poblado'
+    };
+    return labels[String(value||'')]||String(value||'Variación').replace(/^no-/,'Sin ').replace(/-/g,' ');
+  }
+  function coastalValidationLabel(value){
+    const message=String(value||'').replace(/\s+/g,' ').trim();
+    if(/Visible foam may not extend more than/i.test(message))
+      return 'La espuma visible supera el límite de 0,8 m mar adentro.';
+    if(/At midnight the sun must be off and moonlight must be active/i.test(message))
+      return 'En la captura de medianoche, el sol seguía activo o faltaba la luz lunar.';
+    if(/Request 100 analytic vertex samples/i.test(message))
+      return 'La prueba no completó las 100 muestras analíticas de vértices.';
+    const assertion=message.match(/AssertionError(?:\s*\[[^\]]+\])?:\s*([^:]+)(?::|$)/i);
+    return (assertion?.[1]||message).slice(0,180)||'Validación pendiente.';
+  }
+  function renderCoastalDiagnostics(data=publishedCoastalData){
+    const host=$('captureRecentEvidenceSlot');
+    const notice=$('coastalDiagnosticNotice');
+    const noticeText=$('coastalDiagnosticNoticeText');
+    const allCaptures=Array.isArray(data?.captures)?data.captures:[];
+    const captures=allCaptures.map(item=>({...item,safeUrl:safeComparisonUrl(item?.url)}))
+      .filter(item=>item.safeUrl);
+    const hasCaptures=captures.length>0;
+    const expected=Math.max(0,Number(data?.expectedDiagnosticCount)||allCaptures.length);
+    const published=Math.max(0,Number(data?.publishedDiagnosticCount)||captures.length);
+    const failures=Math.max(0,Number(data?.validationFailureCount)||0);
+    if(notice){
+      notice.hidden=!hasCaptures;
+      if(noticeText)noticeText.textContent=hasCaptures
+        ?published+' capturas de diagnóstico costero publicadas'+(failures?' · '+failures+' comprobaciones necesitan revisión':'')+'. No son parejas ANTES/DESPUÉS.'
+        :'';
+    }
+    if(!host)return;
+    const signature=hasCaptures?String(data?.runId||'')+'|'+String(data?.generatedAt||'')+'|'+captures.map(item=>item.safeUrl).join('|'):'none';
+    if(host.dataset.coastalSignature===signature)return;
+    host.dataset.coastalSignature=signature;
+    if(!hasCaptures){
+      host.innerHTML='<section class="coastal-diagnostic-panel"><header><div><span class="capture-lab-kicker">DIAGNÓSTICO COSTERO</span><h3>Capturas a ras de arena</h3></div><span class="coastal-diagnostic-status is-pending">Buscando evidencias</span></header><p class="coastal-diagnostic-empty">Las imágenes aparecerán aquí cuando una inspección costera las publique en el historial del Inspector.</p></section>';
+      return;
+    }
+    const cameras=Array.isArray(data.cameras)?data.cameras:[];
+    const cameraIds=[...cameras.map(item=>String(item.id||'')),...new Set(captures.map(item=>String(item.camera||'')))];
+    const uniqueCameraIds=[...new Set(cameraIds)].filter(Boolean);
+    const warnings=[];
+    (Array.isArray(data.atmosphereFailures)?data.atmosphereFailures:[]).forEach(item=>warnings.push(coastalValidationLabel(item)));
+    captures.filter(item=>item.validationError).forEach(item=>warnings.push(coastalValidationLabel(item.validationError)));
+    const uniqueWarnings=[...new Set(warnings)];
+    if(failures&&!uniqueWarnings.length)uniqueWarnings.push(failures+' comprobaciones de la inspección necesitan revisión.');
+    const complete=data.status==='complete'&&failures===0&&published>=expected&&captures.length>=expected;
+    const groups=uniqueCameraIds.map((cameraId,index)=>{
+      const camera=cameras.find(item=>String(item.id)===cameraId)||{};
+      const rows=captures.filter(item=>String(item.camera||'')===cameraId);
+      if(!rows.length)return '';
+      const stateCount=rows.filter(item=>item.stateVerified===true&&!item.validationError).length;
+      const title=String(camera.label||cameraId);
+      const height=camera.heightMeters!==null&&camera.heightMeters!==undefined&&Number.isFinite(Number(camera.heightMeters))
+        ?' · Cámara a '+number(camera.heightMeters,2)+' m':'';
+      const cards=rows.map(capture=>{
+        const variant=coastalVariantLabel(capture.variant);
+        const validation=capture.validationError?coastalValidationLabel(capture.validationError)
+          :capture.stateVerified===true?'Estado de la escena confirmado':'Imagen publicada · validación no confirmada';
+        const warning=!!capture.validationError||capture.stateVerified===false;
+        const time=Number.isFinite(Number(capture.timeSeconds))?'t = '+number(capture.timeSeconds,0)+' s':'Tiempo no indicado';
+        const tide=String(capture.tide||'marea no indicada');
+        const resolution=Number(capture.width)>0&&Number(capture.height)>0
+          ?Number(capture.width)+' × '+Number(capture.height):'Resolución no indicada';
+        return '<article class="coastal-diagnostic-card'+(warning?' is-warning':'')+'">'+
+          '<a class="coastal-diagnostic-image" href="'+esc(capture.safeUrl)+'" target="_blank" rel="noopener">'+
+          '<img data-coastal-image="true" src="'+esc(capture.safeUrl)+'" alt="'+esc(title+' · '+variant+' · '+time)+'" loading="lazy" decoding="async">'+
+          '<span>'+(capture.variant==='baseline'?'REFERENCIA':'AISLAMIENTO')+'</span></a>'+
+          '<div class="coastal-diagnostic-copy"><strong>'+esc(variant)+'</strong>'+
+          '<small>'+esc(time)+' · '+esc(tide)+' · '+esc(resolution)+'</small>'+
+          '<small class="coastal-diagnostic-validation">'+esc(validation)+'</small></div></article>';
+      }).join('');
+      return '<details class="coastal-diagnostic-camera" '+(index===0?'open':'')+'><summary><span><strong>'+esc(title)+'</strong><small>'+rows.length+' imágenes'+esc(height)+'</small></span><b>'+stateCount+'/'+rows.length+' estados confirmados</b></summary><div class="coastal-diagnostic-grid">'+cards+'</div></details>';
+    }).join('');
+    const ungrouped=captures.filter(item=>!uniqueCameraIds.includes(String(item.camera||'')));
+    const date=data.generatedAt?niceDate(data.generatedAt):'Fecha no disponible';
+    const runId=String(data.runId||publishedCoastalRun?.id||'');
+    const reportUrl=runId?RAW+'/runs/'+encodeURIComponent(runId)+'-coastal.json':'';
+    const runUrl=publishedCoastalRun?.html_url||'';
+    const warningMarkup=uniqueWarnings.length
+      ?'<aside class="coastal-diagnostic-warnings"><strong>'+failures+' comprobaciones con avisos</strong><ul>'+uniqueWarnings.map(item=>'<li>'+esc(item)+'</li>').join('')+'</ul><p>Las imágenes se conservan para investigar el problema; estos avisos no se presentan como una validación correcta.</p></aside>'
+      :'';
+    host.innerHTML='<section class="coastal-diagnostic-panel">'+
+      '<header><div><span class="capture-lab-kicker">DIAGNÓSTICO COSTERO · ISLA 1</span><h3>Capturas a ras de arena</h3><p>Lote #'+esc(runId)+' · '+esc(date)+' · versión '+esc(data.build||'—')+'</p></div>'+
+      '<span class="coastal-diagnostic-status '+(complete?'is-complete':'is-warning')+'">'+(complete?'Completa · sin avisos':'Publicada · con avisos')+'</span></header>'+
+      '<div class="coastal-diagnostic-summary"><strong>'+captures.length+' imágenes accesibles</strong><span>'+published+' publicadas de '+expected+' previstas · '+failures+' validaciones con avisos</span></div>'+
+      warningMarkup+
+      '<div class="coastal-diagnostic-camera-list">'+groups+'</div>'+
+      (ungrouped.length?'<div class="coastal-diagnostic-grid">'+ungrouped.map(item=>'<a href="'+esc(item.safeUrl)+'" target="_blank" rel="noopener"><img src="'+esc(item.safeUrl)+'" alt="Captura costera" loading="lazy"></a>').join('')+'</div>':'')+
+      '<footer>'+(reportUrl?'<a href="'+esc(reportUrl)+'" target="_blank" rel="noopener">Abrir informe completo</a>':'')+
+      (runUrl?'<a href="'+esc(runUrl)+'" target="_blank" rel="noopener">Ver ejecución de GitHub Actions</a>':'')+
+      '</footer></section>';
+    host.querySelectorAll('img[data-coastal-image]').forEach(image=>{
+      image.addEventListener('error',()=>{
+        const card=image.closest('.coastal-diagnostic-card');
+        if(card){card.classList.add('is-image-missing');const status=card.querySelector('.coastal-diagnostic-validation');if(status)status.textContent='El índice existe, pero esta imagen no responde ahora mismo.';}
+      },{once:true});
+    });
+  }
+
   function safeComparisonUrl(value){
     if(typeof value==='string'&&importedComparisonObjectUrls.has(value))return value;
     const prefix=RAW+'/';
@@ -2614,6 +2792,10 @@
   function bindEvents(){
     $('refreshNow').addEventListener('click',()=>refreshDashboard(true));
     $('artifactsLink').addEventListener('click',()=>{if(activeRun?.html_url)window.open(activeRun.html_url+'#artifacts','_blank','noopener');});
+    $('coastalDiagnosticOpenEvidence')?.addEventListener('click',()=>{
+      $('captureTabEvidence')?.click();
+      $('captureRecentEvidenceSlot')?.scrollIntoView({behavior:'smooth',block:'start'});
+    });
   }
   const DASHBOARD_REFRESH_INTERVAL_MS=15000;
   loadSessionToken();setLevel('quick');bindEvents();refreshDashboard(true);restoreSavedComparison();
