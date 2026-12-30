@@ -119,14 +119,30 @@
       "exitCode": null,
       "error": "Not required by complete inspection level.",
       "finishedAt": "2026-12-30T02:44:39.475Z"
+    },
+    {
+      "name": "Guardar capturas costeras en el Centro de Inspección",
+      "script": "scripts/publish-inspector-status.mjs",
+      "startedAt": "2026-12-30T02:44:53.289Z",
+      "finishedAt": "2026-12-30T02:44:53.289Z",
+      "status": "failed",
+      "durationMs": 0,
+      "exitCode": 1,
+      "error": "No se pudo publicar ninguna captura costera."
     }
   ],
   "capturePersistence": {
     "status": "not-required",
+    "runId": "52660779347",
+    "branch": "inspector-status",
+    "historyPath": "runs/52660779347/previews/",
+    "historyUrl": "https://github.com/bonillamarquezpablo-lab/Minimo-android/tree/inspector-status/runs/52660779347/previews",
     "zones": 0,
     "assets": 0,
     "previews": {},
-    "reason": "La comparación A/B solo se genera en el nivel Profundo."
+    "error": null,
+    "complete": true,
+    "completeness": "complete"
   },
   "results": {
     "player": {
@@ -162880,5 +162896,48 @@
     "custom-scene-captures/inspection-report.md",
     "custom-scene-captures/contact-sheet.png",
     "custom-scene-captures/vision-review-index.json"
-  ]
+  ],
+  "coastalDiagnosticPersistence": {
+    "status": "failed",
+    "runId": "52660779347",
+    "branch": "inspector-status",
+    "indexPath": "runs/52660779347-coastal.json",
+    "indexUrl": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52660779347-coastal.json",
+    "historyPath": "runs/52660779347/coastal-diagnostics/",
+    "historyUrl": "https://github.com/bonillamarquezpablo-lab/Minimo-android/tree/inspector-status/runs/52660779347/coastal-diagnostics/",
+    "expected": 72,
+    "recorded": 0,
+    "assets": 0,
+    "complete": false,
+    "failures": [],
+    "validationFailureCount": 0,
+    "error": "No se pudo publicar ninguna captura costera."
+  },
+  "reportUrl": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52660779347/inspection-report.md",
+  "statusPublication": {
+    "status": "published",
+    "runId": "52660779347",
+    "branch": "inspector-status",
+    "publishedAt": "2026-12-30T02:44:54.592Z",
+    "comparisonCatalog": {
+      "status": "not-required",
+      "path": null
+    },
+    "coastalDiagnostics": {
+      "status": "failed",
+      "runId": "52660779347",
+      "branch": "inspector-status",
+      "indexPath": "runs/52660779347-coastal.json",
+      "indexUrl": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52660779347-coastal.json",
+      "historyPath": "runs/52660779347/coastal-diagnostics/",
+      "historyUrl": "https://github.com/bonillamarquezpablo-lab/Minimo-android/tree/inspector-status/runs/52660779347/coastal-diagnostics/",
+      "expected": 72,
+      "recorded": 0,
+      "assets": 0,
+      "complete": false,
+      "failures": [],
+      "validationFailureCount": 0,
+      "error": "No se pudo publicar ninguna captura costera."
+    }
+  }
 }
