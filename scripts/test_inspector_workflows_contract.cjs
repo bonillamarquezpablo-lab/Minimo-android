@@ -42,6 +42,7 @@ assert.ok(workflow.includes("github.event_name == 'schedule' && github.event.sch
 assert.match(mainTriggers,/schedule:/,'The Inspector must run on its unattended schedule.');
 assert.match(workflow,/timezone: 'Europe\/Madrid'/,'Nightly runs must follow the Madrid time zone.');
 assert.ok(workflow.includes("INSPECTOR_LEVEL: ${{ inputs.inspection_level || (github.event_name == 'pull_request' && 'complete') || ((github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') && 'deep') || (github.event_name == 'schedule' && 'complete') || (github.event_name == 'push' && 'complete') || 'quick' }}"),'Manual runs default to Quick, coastal repair PRs and scoped Inspector/capture pushes to Complete, and Sunday runs to Deep.');
+assert.equal(workflow.split("INSPECTOR_LEVEL: ${{ inputs.inspection_level || (github.event_name == 'pull_request' && 'complete')").length-1,2,'Both server setup and actual unified Inspector must use Complete on coastal PRs.');
 assert.match(workflow,/git fetch --no-tags origin "\$BASE_REF"/);
 assert.match(workflow,/git rev-parse "\$GITHUB_SHA\^"/);
 assert.match(workflow,/for attempt in \$\(seq 1 32\); do/);
