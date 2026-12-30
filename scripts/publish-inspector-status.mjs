@@ -32,7 +32,7 @@ async function readPublishedJson(relativePath){
 async function putFile(relativePath,bytes,message){
   const endpoint=API+relativePath;
   const content=Buffer.from(bytes).toString('base64');
-  const maxAttempts=8;
+  const maxAttempts=24;
   for(let attempt=1;attempt<=maxAttempts;attempt++){
     const existing=await fetch(endpoint+'?ref='+encodeURIComponent(BRANCH),{headers:HEADERS,cache:'no-store'});
     const payload={message,content,branch:BRANCH};
@@ -42,7 +42,7 @@ async function putFile(relativePath,bytes,message){
     }else if(existing.status!==404){
       const detail=(await existing.text()).slice(0,500);
       if([409,502,503,504].includes(existing.status)&&attempt<maxAttempts){
-        const waitMs=Math.min(250*attempt*attempt,4000);
+        const waitMs=Math.min(100+Math.floor(Math.random()*700)+200*attempt*attempt,6000);
         console.warn('[INSPECTOR_STATUS_READ_RETRY] '+JSON.stringify({path:relativePath,attempt,status:existing.status,waitMs}));
         await new Promise(resolve=>setTimeout(resolve,waitMs));
         continue;
@@ -59,7 +59,7 @@ async function putFile(relativePath,bytes,message){
     }
     const detail=(await response.text()).slice(0,500);
     if([409,502,503,504].includes(response.status)&&attempt<maxAttempts){
-      const waitMs=Math.min(250*attempt*attempt,4000);
+      const waitMs=Math.min(100+Math.floor(Math.random()*700)+200*attempt*attempt,6000);
       console.warn('[INSPECTOR_STATUS_WRITE_RETRY] '+JSON.stringify({path:relativePath,attempt,status:response.status,waitMs}));
       await new Promise(resolve=>setTimeout(resolve,waitMs));
       continue;
