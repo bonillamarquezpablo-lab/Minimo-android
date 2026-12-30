@@ -361,7 +361,7 @@ async function main(){
   const failures=phases.filter(row=>row.status!=='passed'&&row.status!=='skipped');
   console.log('\n[UNIFIED_INSPECTOR_RESULT] '+JSON.stringify({verdict:failures.length?'issues-found':'pass',passed:phases.filter(row=>row.status==='passed').length,skipped:phases.filter(row=>row.status==='skipped').length,failed:failures.length,structures:custom?.structures?.length??null,captures:custom?.shots??null}));
   await progressQueue;
-  if(STATUS_TOKEN&&STATUS_REPOSITORY&&STATUS_RUN_ID){
+  if(STATUS_TOKEN&&STATUS_REPOSITORY&&STATUS_RUN_ID&&process.env.GITHUB_EVENT_NAME!=='pull_request'){
     const publisher=spawn(process.execPath,['scripts/publish-inspector-status.mjs'],{
       cwd:ROOT,
       env:{...process.env,INSPECTOR_GITHUB_TOKEN:STATUS_TOKEN,GITHUB_REPOSITORY:STATUS_REPOSITORY,GITHUB_RUN_ID:STATUS_RUN_ID,INSPECTOR_STATUS_BRANCH:STATUS_BRANCH},
@@ -376,6 +376,8 @@ async function main(){
       console.error('[INSPECTOR_STATUS_PUBLISH_FAILED] '+JSON.stringify(publication));
       process.exitCode=2;
     }
+  }else if(process.env.GITHUB_EVENT_NAME==='pull_request'){
+    console.log('[INSPECTOR_STATUS_PUBLISH_DEFERRED] The dedicated coastal-evidence job publishes the coast gallery for this pull request.');
   }else{
     console.warn('[INSPECTOR_STATUS_PUBLISH_SKIPPED] GitHub write credentials are unavailable; Actions artifacts remain the only capture destination.');
   }
