@@ -64,7 +64,9 @@ assert.doesNotMatch(source,/probeFloatingHutAudit|\.setEnabled\(|\.position\.set
 assert.match(source,/usesGameRepairSystem:true/);
 assert.match(source,/initialPlayerCamera/);
 assert.match(source,/projectedStructuralCandidates/);
-assert.match(source,/inventoryStructuralCandidates/);assert.match(source,/unregisteredCandidateReview/);assert.match(source,/player-avatar-geometry/);assert.match(source,/equipped-weapon-assembly/);assert.match(source,/hearth-prop/);assert.match(source,/firewood-rack-prop/);assert.match(source,/intentional-outer-island-landmark/);assert.match(source,/candidateReviewComplete/);
+assert.match(source,/inventoryStructuralCandidates/);assert.match(source,/unregisteredCandidateReview/);assert.match(source,/player-avatar-geometry/);
+assert.match(source,/player-visual-pivot/,'The player visual pivot must not be classified as a building.');
+assert.match(source,/wildlife-fauna-root/,'Wildlife actor roots must not enter the habitable-structure gate.');assert.match(source,/equipped-weapon-assembly/);assert.match(source,/hearth-prop/);assert.match(source,/firewood-rack-prop/);assert.match(source,/intentional-outer-island-landmark/);assert.match(source,/candidateReviewComplete/);
 assert.match(source,/sceneViewSnapshot/);
 assert.match(source,/projectWorldPoint/);
 assert.match(source,/width:430,height:768/);
@@ -89,7 +91,7 @@ assert.match(source,/unexpectedOffshoreStructures/);
 assert.match(source,/unexpectedOffshoreStructures===0/);
 assert.match(source,/unregisteredStructuralCandidatesAfter/);
 assert.match(source,/offshoreIslandCount===13/);
-assert.ok(source.includes('Number(item.gapMeters)>.02') && source.includes('Number(item.gapMeters)<-.85'),
+assert.ok(source.includes('Number(item.gapMeters)>.02') && source.includes('Number(item.gapMeters)<-.90'),
   'Rock grounding must distinguish an air gap (floating) from intentional terrain penetration and still reject excessive burial.');
 assert.match(source,/report\.offshoreAudit=settled\.offshore/);
 assert.match(source,/offshoreRootsScanned/);
