@@ -561,12 +561,32 @@ try{
   await precision.locator('[data-pan]').click();
   const precisionStageBox=await remotePage.locator('#compareStage').boundingBox();
   const transformBeforePan=await remotePage.locator('#beforeImage').evaluate(el=>getComputedStyle(el).transform);
+  await remotePage.evaluate(()=>{
+    window.__elsnPanTrace=[];
+    const trace=event=>window.__elsnPanTrace.push({
+      type:event.type,pointerType:event.pointerType||null,isPrimary:event.isPrimary??null,
+      button:event.button??null,buttons:event.buttons??null,pointerId:event.pointerId??null,
+      x:event.clientX??null,y:event.clientY??null,defaultPrevented:event.defaultPrevented
+    });
+    for(const type of ['pointerdown','pointermove','pointerup','mousedown','mousemove','mouseup'])
+      document.addEventListener(type,trace,true);
+  });
   await remotePage.mouse.move(precisionStageBox.x+precisionStageBox.width*.5,precisionStageBox.y+precisionStageBox.height*.5);
   await remotePage.mouse.down();
   await remotePage.mouse.move(precisionStageBox.x+precisionStageBox.width*.57,precisionStageBox.y+precisionStageBox.height*.55,{steps:5});
   await remotePage.mouse.up();
+  const panDiagnostics=await remotePage.evaluate(()=>{
+    const stage=document.getElementById('compareStage'),before=document.getElementById('beforeImage');
+    const button=document.querySelector('[data-pan]');
+    return {
+      stageClasses:stage?.className,stageRect:(()=>{const r=stage?.getBoundingClientRect();return r?{x:r.x,y:r.y,width:r.width,height:r.height}:null;})(),
+      panPressed:button?.getAttribute('aria-pressed'),inlineTransform:before?.style.transform,
+      computedTransform:before?getComputedStyle(before).transform:null,
+      trace:window.__elsnPanTrace||[]
+    };
+  });
   const transformAfterPan=await remotePage.locator('#beforeImage').evaluate(el=>getComputedStyle(el).transform);
-  assert.notEqual(transformAfterPan,transformBeforePan,'Pan mode must move the synchronized image layers together.');
+  assert.notEqual(transformAfterPan,transformBeforePan,'Pan mode must move the synchronized image layers together: '+JSON.stringify({transformBeforePan,transformAfterPan,panDiagnostics}));
   await precision.locator('[data-loupe]').click();
   await remotePage.mouse.move(precisionStageBox.x+precisionStageBox.width*.45,precisionStageBox.y+precisionStageBox.height*.45);
   const loupeState=await remotePage.locator('.capture-ab-loupe').evaluate(el=>({hidden:el.hidden,before:getComputedStyle(el.querySelector('.capture-loupe-before')).backgroundImage,after:getComputedStyle(el.querySelector('.capture-loupe-after')).backgroundImage}));
