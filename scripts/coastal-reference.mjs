@@ -416,6 +416,10 @@ async function main() {
     };
     assert.equal(beachWarmup.workComplete, true,
       'La actualización progresiva de la lámina no terminó antes de medir sus vértices: ' + JSON.stringify(manifest.beachWarmup));
+    assert.ok(beachWarmup.totalColumns > 0,
+      'La sonda de la lámina no informó ninguna columna angular de espuma.');
+    assert.equal(beachWarmup.updatedColumns, beachWarmup.totalColumns,
+      'La pasada debe procesar todas las columnas angulares, incluida la columna duplicada que cierra la costura: ' + JSON.stringify(manifest.beachWarmup));
     assert.ok(beachWarmup.submergedVertices > 0,
       'La sonda completa de la lámina no encontró vértices sumergidos más de 3 cm; profundidad máxima medida: ' +
       String(beachWarmup.maxSampledDepthMeters) + ' m.');
