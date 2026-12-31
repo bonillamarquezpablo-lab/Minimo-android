@@ -206,13 +206,20 @@ function buildCaptureReview(comparison){
   const after=comparison?.builds?.after||{};
   const baselineRevision=String(before.revision||'');
   const candidateRevision=String(after.revision||'');
-  if(before.build!=='0.6.404'||after.build!=='0.6.409'||
-     baselineRevision!=='c6fc592095ffd453dfbf7830421a5d7087391fc5'||
-     !/^[a-f0-9]{40}$/.test(candidateRevision)){
-    throw new Error('La revisión R04 exige exactamente 0.6.404 → 0.6.409, con ambos commits identificados.');
+  const expectedBeforeBuild=String(process.env.INSPECTOR_CAPTURE_REVIEW_BEFORE_BUILD||'0.6.404');
+  const expectedAfterBuild=String(process.env.INSPECTOR_CAPTURE_REVIEW_AFTER_BUILD||'0.6.409');
+  const expectedBaselineRevision=String(process.env.INSPECTOR_CAPTURE_REVIEW_BEFORE_REVISION||'c6fc592095ffd453dfbf7830421a5d7087391fc5');
+  const expectedCandidateRevision=String(process.env.INSPECTOR_CAPTURE_REVIEW_AFTER_REVISION||'');
+  const reviewRevision=String(process.env.INSPECTOR_CAPTURE_REVIEW_CODE||(expectedAfterBuild==='0.6.410'?'R05':'R04'));
+  if(before.build!==expectedBeforeBuild||after.build!==expectedAfterBuild||
+     baselineRevision!==expectedBaselineRevision||
+     !/^[a-f0-9]{40}$/.test(candidateRevision)||
+     (expectedCandidateRevision&&candidateRevision!==expectedCandidateRevision)){
+    throw new Error('La revisión '+reviewRevision+' exige '+expectedBeforeBuild+' → '+expectedAfterBuild+
+      ' y los commits exactos de la compilación base y candidata.');
   }
   if(!['same-runtime-camera-replay','exact-original-camera-readback'].includes(String(comparison?.capturePlan?.cameraMatching||''))){
-    throw new Error('La revisión R04 no declara una política válida de repetición de cámaras.');
+    throw new Error('La revisión '+reviewRevision+' no declara una política válida de repetición de cámaras.');
   }
   const macroZones=Array.isArray(comparison?.zones)?comparison.zones:[];
   const macroCameraValid=zone=>{
@@ -230,10 +237,10 @@ function buildCaptureReview(comparison){
       Math.abs(Number(zone?.cameraGeometry?.shorelineResidualMeters))<=.05;
   };
   if(macroZones.length!==6||macroZones.some(zone=>!macroCameraValid(zone))){
-    throw new Error('La revisión R04 exige seis cámaras situadas a 0,55 m sobre arena renderizada y apuntando a la intersección agua/terreno medida.');
+    throw new Error('La revisión '+reviewRevision+' exige seis cámaras situadas a 0,55 m sobre arena renderizada y apuntando a la intersección agua/terreno medida.');
   }
   return {
-    id,title,label:'REV R04 · ISLA 1 · MACRO 55 CM SOBRE ARENA',
+    id,title,label:'REV '+reviewRevision+' · ISLA 1 · MACRO 55 CM SOBRE ARENA',
     runId:RUN_ID,createdAt:new Date().toISOString(),status:'pendiente de revisión visual',
     scope:'island-coast-closeup-24',island:1,pairCount:24,cameraHeightMeters:0.55,
     baseline:{version:before.build,revision:baselineRevision},
@@ -450,7 +457,7 @@ async function main(){
       const catalog={...existingCatalog,schema:1,updatedAt:new Date().toISOString(),history,latest};
       if(preservedRecent)catalog.recent=preservedRecent;
       await putFile('comparison-catalog.json',Buffer.from(JSON.stringify(catalog,null,2)+'\n'),
-        'Append R04 ground-relative 55 cm macro batch while retaining R03 as RECENT and R01/R02 in historical gallery');
+        'Append '+(process.env.INSPECTOR_CAPTURE_REVIEW_CODE||'R04')+' ground-relative 55 cm macro batch while retaining the historical gallery');
       comparisonCatalogStatus={status:'published',path:'comparison-catalog.json',
         originalRunId:catalog.original.runId,focusedRunId:catalog.focused.runId,
         recentRunId:catalog.recent?.runId||null,latestRunId:catalog.latest.runId,
