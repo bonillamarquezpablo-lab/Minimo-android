@@ -785,7 +785,7 @@ async function main() {
         ? { id: 'shoreline-macro', heightAboveGroundMeters: 0.55, cameraAngleRadians: 23*Math.PI/180, landwardOffsetMeters: 3.1, targetOffsetMeters: 0 }
         : CAMERAS.find(item => item.id === cameraId);
       for (const variant of diagnosticVariants) {
-        const diagnostic = await page.evaluate(({ cameraCase, variant, island, shoreRadius }) => {
+        const diagnostic = await page.evaluate(async ({ cameraCase, variant, island, shoreRadius }) => {
           const api = window.__ELSN_TEST__;
           const ridge = cameraCase.side === 'ridge';
           const shorelineRadius = island.r * 1.085;
@@ -813,6 +813,8 @@ async function main() {
           const cameraBeforeFrame = api.getCaptureCameraReadback();
           // Ensure lazily-created coast meshes exist before snapshotting their original state.
           api.setWaterState({ time: 37, tide: 'natural' });
+          const waterReflection = await api.waitForWaterReflectionReady({timeoutMs:30000});
+          if(!waterReflection?.ready)throw new Error('The active-island water mirror is missing required sky/solar meshes: '+JSON.stringify(waterReflection));
           const variantState = variant.kind ? api.setDiagnosticVariant(variant.kind, true) : null;
           // Recompute vertex waves after the source toggle.
           api.setWaterState({ time: 37, tide: 'natural' });
@@ -825,7 +827,7 @@ async function main() {
           api.setWaterState({ time: 37, tide: 'natural' });
           api.render();
           return { rendered:true,cameraRequest,cameraBeforeFrame,cameraAfterFrame,cameraAnchor:macroAnchor,
-            sheetOpacity,diagnostics,canvasPng,variantState,restoredVariantState };
+            waterReflection,sheetOpacity,diagnostics,canvasPng,variantState,restoredVariantState };
         }, { cameraCase, variant, island: mainIsland, shoreRadius });
         diagnostic.cameraReadback = assertLockedCameraCapture(diagnostic, cameraId + '/' + variant.id);
         if(cameraId==='shoreline-macro'){
@@ -863,6 +865,13 @@ async function main() {
             'The original transparent water-film depth-write setting must be restored after the isolation frame.');
         }
         if (variant.id === 'baseline') {
+          const waterReflection=diagnostic.waterReflection;
+          assert.equal(waterReflection?.ready,true,'The baseline must retain all visible sky and solar reflection meshes: '+JSON.stringify(waterReflection));
+          assert.ok(waterReflection.requiredMeshNames?.length>=1,'At least the sky must be included in the water reflection list: '+JSON.stringify(waterReflection));
+          assert.deepEqual(waterReflection.missingRequiredMeshNames,[],'No visible essential sky/solar reflection mesh may be omitted.');
+          assert.ok(waterReflection.renderListCount>0&&waterReflection.renderListCount<=180,'Water reflections must stay within the existing 180-mesh budget.');
+          manifest.waterReflectionByCamera=manifest.waterReflectionByCamera||{};
+          manifest.waterReflectionByCamera[cameraId]=waterReflection;
           const depth = diagnostic.sheetOpacity;
           assert.equal(depth?.thresholdDepthMeters, 0.03,
             'The film diagnostic must use the requested 3 cm depth threshold: ' + JSON.stringify(depth));

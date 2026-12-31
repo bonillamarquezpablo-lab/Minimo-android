@@ -299,7 +299,8 @@ assert.match(html, /coastalDiagnosticOverrides=\{disableShortVertexWaves:false,d
 assert.match(html, /if\(coastalDiagnosticOverrides.disableNearWaterDetail\)return 0/);
 assert.match(html, /diagnosticOceanDepthTintColors=oceanDepthVertexColors.slice\(\)/);
 assert.match(captureRunner, /Ensure lazily-created coast meshes exist before snapshotting their original state/);
-assert.match(captureRunner, /api\.setWaterState\(\{ time: 37, tide: 'natural' \}\);\s*const variantState = variant\.kind \? api\.setDiagnosticVariant\(variant\.kind, true\) : null;\s*\/\/ Recompute vertex waves after the source toggle/);
+assert.match(captureRunner, /const waterReflection = await api\.waitForWaterReflectionReady/);
+assert.match(captureRunner, /api\.setWaterState\(\{ time: 37, tide: 'natural' \}\);[\s\S]{0,600}?const variantState = variant\.kind \? api\.setDiagnosticVariant\(variant\.kind, true\) : null;\s*\/\/ Recompute vertex waves after the source toggle/);
 assert.match(captureRunner, /const restoredVariantState = variant\.kind \? api\.setDiagnosticVariant\(variant\.kind, false\) : null;/,
   'Diagnostic variants must be restored after the isolated frame.');
 assert.match(captureRunner, /diagnosticCaptures\.length, 66/,

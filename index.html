@@ -9868,6 +9868,10 @@ function createRealWeapon(type='axe'){
   // below 1 FPS; waiting on requestAnimationFrame couples every batch to FPS.
   return new Promise(resolve=>setTimeout(resolve,0));
  }
+ let lastWaterReflectionDiagnostics={
+  islandIndex:-2,renderListCount:0,budget:180,requiredMeshNames:[],includedRequiredMeshNames:[],
+  missingRequiredMeshNames:[],candidateMeshCount:0,discardedCandidates:0,nearestCameraSelection:true,durationMs:null
+ };
  function syncNordicWaterReflectionIsland(){
   if(!nordicWaterMirror||isPerformanceMode)return Promise.resolve(false);
   const islandIndex=activeBeachIslandIndex;
@@ -9885,17 +9889,18 @@ function createRealWeapon(type='axe'){
   const generation=++waterReflectionBuildGeneration;
   requestedWaterReflectionIslandIndex=islandIndex;
   const meshSnapshot=scene.meshes.slice();
-  const nextRenderList=[];
   const MAX_WATER_REFLECTION_MESHES=180;
-  let reflectionLimitDiscardedMeshCount=0;
-  const appendWaterReflectionMesh=mesh=>{
-   if(nextRenderList.length>=MAX_WATER_REFLECTION_MESHES){reflectionLimitDiscardedMeshCount++;return false;}
-   nextRenderList.push(mesh);
-   return true;
-  };
   const island=islandIndex>=0?land[islandIndex]:null;
-  // Inspect the whole active island in short batches, but keep the actual mirror list bounded.
-  // The hard cap includes sky and sun meshes, preventing an oversized off-screen reflection pass.
+  // Reserve the sky and visible solar elements before considering ordinary scene meshes.
+  // They are created late in scene construction, so a plain first-180 scan could drop them.
+  const essentialReflectionMeshes=[skyDome,sunHalo,sunDisc].filter(mesh=>mesh&&mesh.isVisible!==false&&mesh.visibility!==0);
+  const nextRenderList=essentialReflectionMeshes.slice();
+  const nextRenderSet=new Set(nextRenderList);
+  const candidateReflectionMeshes=[];
+  let reflectionLimitDiscardedMeshCount=0;
+  // Keep the reflection budget fixed, but spend the remaining slots on the island meshes
+  // nearest the active camera instead of depending on scene insertion order.
+  const reflectionFocus=camera&&camera.position?camera.position:(island||{x:0,z:0});
   const batchSize=isTouchDevice?24:40;
   const startedAt=performance.now();
   const build=async()=>{
@@ -9908,7 +9913,7 @@ function createRealWeapon(type='axe'){
       if(!mesh||mesh===ground||mesh===vesselSprayMesh||mesh.material===M.water)continue;
       if(mesh.name&&(/^(VesselWaterSprayBatch|DrakkarWake_)/.test(mesh.name)))continue;
       if(mesh.isVisible===false||mesh.visibility===0)continue;
-      if(mesh===skyDome||mesh===sunHalo||mesh===sunDisc){appendWaterReflectionMesh(mesh);continue;}
+      if(mesh===skyDome||mesh===sunHalo||mesh===sunDisc)continue;
       if(!island)continue;
       try{
        if(typeof mesh.computeWorldMatrix==='function')mesh.computeWorldMatrix(false);
@@ -9916,19 +9921,39 @@ function createRealWeapon(type='axe'){
        const center=bounds&&bounds.boundingBox?bounds.boundingBox.centerWorld:(mesh.getAbsolutePosition&&mesh.getAbsolutePosition());
        if(!center)continue;
        const dx=center.x-island.x,dz=center.z-island.z,reach=island.r+26;
-       if(dx*dx+dz*dz<reach*reach)appendWaterReflectionMesh(mesh);
+       if(dx*dx+dz*dz<reach*reach&&!nextRenderSet.has(mesh)){
+        const focusDx=center.x-reflectionFocus.x,focusDz=center.z-reflectionFocus.z;
+        candidateReflectionMeshes.push({mesh,distanceSquared:focusDx*focusDx+focusDz*focusDz,order:meshIndex});
+        nextRenderSet.add(mesh);
+       }
       }catch(_){}
      }
      await yieldWaterReflectionBuildFrame();
     }
     if(generation!==waterReflectionBuildGeneration||!nordicWaterMirror)return false;
+    candidateReflectionMeshes.sort((a,b)=>a.distanceSquared-b.distanceSquared||a.order-b.order);
+    const availableSlots=Math.max(0,MAX_WATER_REFLECTION_MESHES-nextRenderList.length);
+    const selectedCandidateCount=Math.min(availableSlots,candidateReflectionMeshes.length);
+    for(let i=0;i<selectedCandidateCount;i++)nextRenderList.push(candidateReflectionMeshes[i].mesh);
+    reflectionLimitDiscardedMeshCount=Math.max(0,candidateReflectionMeshes.length-selectedCandidateCount);
+    const missingRequiredReflectionMeshes=essentialReflectionMeshes.filter(mesh=>!nextRenderList.includes(mesh));
     nordicWaterMirror.renderList=nextRenderList;
     activeWaterReflectionIslandIndex=islandIndex;
     requestedWaterReflectionIslandIndex=-2;
+    lastWaterReflectionDiagnostics={
+     islandIndex,renderListCount:nextRenderList.length,budget:MAX_WATER_REFLECTION_MESHES,
+     requiredMeshNames:essentialReflectionMeshes.map(mesh=>String(mesh.name||'unnamed')),
+     includedRequiredMeshNames:essentialReflectionMeshes.filter(mesh=>nextRenderList.includes(mesh)).map(mesh=>String(mesh.name||'unnamed')),
+     missingRequiredMeshNames:missingRequiredReflectionMeshes.map(mesh=>String(mesh.name||'unnamed')),
+     candidateMeshCount:candidateReflectionMeshes.length,discardedCandidates:reflectionLimitDiscardedMeshCount,
+     nearestCameraSelection:true,durationMs:Number((performance.now()-startedAt).toFixed(1))
+    };
     console.info('Nordic water reflection island updated',{
-     islandIndex,reflectedMeshes:nextRenderList.length,
-     scannedMeshes:meshSnapshot.length,reflectionLimitDiscardedMeshCount,durationMs:Number((performance.now()-startedAt).toFixed(1)),
-     mode:'time-sliced-180-mesh-cap'
+     islandIndex,reflectedMeshes:nextRenderList.length,scannedMeshes:meshSnapshot.length,
+     requiredReflectionMeshes:lastWaterReflectionDiagnostics.includedRequiredMeshNames,
+     candidateMeshCount:candidateReflectionMeshes.length,reflectionLimitDiscardedMeshCount,
+     durationMs:lastWaterReflectionDiagnostics.durationMs,
+     mode:'time-sliced-180-mesh-cap-essential-sky-nearest-camera'
     });
     return true;
    }catch(error){
@@ -16066,6 +16091,33 @@ function update(dt){
    setCoastalInspectionIsland:(index)=>setCoastalInspectionIsland(index),
    prepareCoastalBeachState:(options)=>prepareCoastalBeachStateForInspection(options),
    getCaptureCameraReadback:()=>readCaptureCameraState(),
+   getWaterReflectionDiagnostics:()=>{
+    const list=nordicWaterMirror?.renderList||[];
+    const required=[skyDome,sunHalo,sunDisc].filter(mesh=>mesh&&mesh.isVisible!==false&&mesh.visibility!==0);
+    const requiredMeshNames=required.map(mesh=>String(mesh.name||'unnamed'));
+    const includedRequiredMeshNames=required.filter(mesh=>list.includes(mesh)).map(mesh=>String(mesh.name||'unnamed'));
+    const missingRequiredMeshNames=required.filter(mesh=>!list.includes(mesh)).map(mesh=>String(mesh.name||'unnamed'));
+    const reflectionEnabled=!!(nordicWaterMirror&&M.water.reflectionTexture===nordicWaterMirror);
+    const pending=requestedWaterReflectionIslandIndex!==-2||!!nordicWaterReflectionBuildPromise;
+    return {
+     ready:reflectionEnabled&&activeWaterReflectionIslandIndex===activeBeachIslandIndex&&!pending&&list.length>0&&missingRequiredMeshNames.length===0,
+     enabled:reflectionEnabled,activeIslandIndex:activeWaterReflectionIslandIndex,expectedIslandIndex:activeBeachIslandIndex,
+     pending,renderListCount:list.length,budget:180,requiredMeshNames,includedRequiredMeshNames,missingRequiredMeshNames,
+     discardedCandidates:lastWaterReflectionDiagnostics.discardedCandidates,
+     candidateMeshCount:lastWaterReflectionDiagnostics.candidateMeshCount,
+     nearestCameraSelection:lastWaterReflectionDiagnostics.nearestCameraSelection
+    };
+   },
+   waitForWaterReflectionReady:async({timeoutMs=30000}={})=>{
+    const started=performance.now(),budget=Math.max(1000,Math.min(120000,Number(timeoutMs)||30000));
+    while(performance.now()-started<budget){
+     await syncNordicWaterReflectionIsland();
+     const state=window.__ELSN_TEST__?.getWaterReflectionDiagnostics?.();
+     if(state?.ready)return state;
+     await new Promise(resolve=>setTimeout(resolve,16));
+    }
+    return {...(window.__ELSN_TEST__?.getWaterReflectionDiagnostics?.()||{}),ready:false,timeout:true};
+   },
    restoreCaptureCamera:()=>restoreCaptureCameraState(),
    setCamera:({x,y,z,targetX,targetY,targetZ})=>{
     if(!testModeEnabled)throw new Error('Camera override is available only in test mode.');
