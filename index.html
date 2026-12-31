@@ -3352,6 +3352,7 @@ const texBark=makePatternTexture('Rough tree bark','#59402d',['#8b6540','#382a22
  for(let i=0;i<waterNormals.length;i+=3)waterNormals[i+1]=1;
  // One canonical nine-wave spectrum feeds buoyancy, near/far LODs, compression-driven whitecaps and coastal caps.
  // [island-closeup-24-captures] Deep A/B acceptance: validate the expanded nine-wave ocean, whitecaps and reserved sky/moon reflections.
+ // [coast-diagnostic-only] Run the 66 same-state water/coastal source-isolation frames on the expanded ocean candidate.
  const WATER_WAVE_PARAMETERS=Object.freeze({
   components:Object.freeze([
    // Long swells remain, but their crests are closer and steeper so the sea reads at human scale.
