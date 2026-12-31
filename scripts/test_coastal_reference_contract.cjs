@@ -324,7 +324,10 @@ assert.match(contactSheet, /no-continuous-shore-foam/);
 assert.match(contactSheet, /ridge-occlusion__t037__natural__no-island-shadows\.png/, 'The contact sheet must include a shadow-isolation A/B panel.');
 assert.match(captureRunner, /setIslandShadowReceiving\(false\)/, 'The ridge A/B frame must isolate the main-island shadow receiver.');
 assert.match(html, /setIslandShadowReceiving:\(enabled\)=>/, 'Shadow isolation must remain available only through the test-mode hook.');
-assert.match(workflow,/feat\/r05-nordic-ocean-optics/);
+assert.match(workflow,/pull_request:[\\s\\S]*?feat\\/r05-nordic-ocean-optics/);
+assert.match(workflow,/github.event.pull_request.head.ref == 'feat\\/r05-nordic-ocean-optics'/);
+assert.match(workflow,/INSPECTOR_CAPTURE_REVIEW_ID: ELSN-ISLA1-06409-06410-R05/);
+assert.match(workflow,/feat\\/r05-nordic-ocean-optics/);
 assert.match(workflow,/BASELINE_COMMIT_SHA="7044b3dd85557ae8b88551ba92e1217061257d02"/,
   'R05 visual comparisons must use the exact R04 parent as ANTES.');
 assert.match(workflow,/ELSN-ISLA1-06409-06410-R05/);
