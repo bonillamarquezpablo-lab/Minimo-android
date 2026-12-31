@@ -500,16 +500,23 @@ assert.match(workflow,/required_frame_flags = \("sceneReadyWaitMs", "frameEndSig
   'A stale baseline capture API must be replaced with the scene-ready reflection-safe implementation.');
 
 
-// A verified UI/camera test pass permits the bounded Island 1 shoreline recapture.
-// The focused capture batch must see the sand and foam at inspection distance.
-assert.match(capture,/\{id:'surf-foam'[^\n]*closeupCameraOffsetMeters:-3\.2,closeupTargetOffsetMeters:0\.6,closeupCameraHeight:1\.05,macroCameraHeight:0\.55/,
-  'Foam comparison must use the lower, closer shoreline framing so the sand and break are inspectable.');
-assert.match(capture,/\{id:'wet-dry-transition'[^\n]*closeupCameraOffsetMeters:-2\.8,closeupTargetOffsetMeters:0\.15,closeupCameraHeight:1\.0,macroCameraHeight:0\.55/,
-  'Wet/dry comparison must frame the real wet/dry seam more closely from the landward side.');
-assert.match(capture,/const macro55Mode=captureScope==='island-coast-closeup-24'/,'Only the dedicated 24-pair Island 1 comparison may use the 55 cm macro camera.');
-assert.match(capture,/y:macro55Mode\?profile\.macroCameraHeight/,'The R03 comparison must place both coastal cameras at exactly 0.55 m without changing other capture modes.');
-assert.match(capture,/MACRO 55 cm/,'Every R03 comparison zone must be visibly labelled as a 55 cm macro view.');
-assert.match(capture,/cameraHeightMeters:Number\(camera\.y\)/,'The published capture plan must retain the actual camera height for review.');
+// R04 must solve a real rendered-ground/water intersection, then place the camera 55 cm above that ground.
+assert.match(capture,/macroLandwardOffsetMeters:3\.1,macroTargetOffsetMeters:0\.25/);
+assert.match(capture,/macroLandwardOffsetMeters:2\.8,macroTargetOffsetMeters:0/);
+assert.match(capture,/resolveCoastalCameraAnchor\(\{islandIndex,angle,time:37,landwardOffsetMeters,targetOffsetMeters,eyeHeightMeters:\.55\}\)/,
+  'The macro camera must be anchored to the measured shoreline intersection, not a guessed island radius.');
+assert.match(capture,/cameraSurfaceClearanceMeters/);
+assert.match(capture,/cameraGroundY/);
+assert.match(capture,/cameraHeightReference:macro55Mode\?'rendered-ground-mesh'/);
+assert.doesNotMatch(capture,/macroCameraHeight:0\.55|y:macro55Mode\?profile\.macroCameraHeight/,
+  'A world-space Y value of 0.55 must never be treated as 55 cm above the sand.');
+assert.match(capture,/cameraGroundY=macroAnchor\?Number\(macroAnchor\.cameraGroundY\):null/);
+assert.match(capture,/shorelineRadiusMeters=macroAnchor\?Number\(macroAnchor\.shorelineRadiusMeters\)/);
+assert.match(capture,/direction:'land-to-sea'/);
+assert.match(capture,/cameraHeightMeters:shot\.cameraHeightMeters,cameraGroundY:shot\.cameraGroundY/);
+assert.match(capture,/cameraSurfaceClearanceMeters:shot\.cameraSurfaceClearanceMeters/);
+assert.match(capture,/const macro55Mode=captureScope==='island-coast-closeup-24'/);
+assert.match(capture,/cameraReplayContract:'sha256-live-camera-readback-v1'/);
 assert.match(capture,/const shoreRadius=island\.r\*\.92/);
 assert.match(capture,/targetRadialDistance=closeupMode\?shoreRadius\+profile\.closeupTargetOffsetMeters/);
 assert.match(capture,/cameraRadialDistance=closeupMode\?shoreRadius\+profile\.closeupCameraOffsetMeters/);
