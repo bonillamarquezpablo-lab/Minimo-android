@@ -499,14 +499,14 @@ async function captureZoneFrameWithRetry(page,shot,phase,label){
 }
 
 async function buildComparisonShots(page) {
-  const runtime = await page.evaluate(() => {
+  const runtime = await page.evaluate((requestedScope) => {
     const api=window.__ELSN_TEST__;
     if(!api||!Array.isArray(api.islands))throw new Error('El juego no publicó el inventario real de islas.');
-    if(captureScope==='island-coast-closeup-24'&&typeof api.resolveCoastalCameraAnchor!=='function'){
+    if(requestedScope==='island-coast-closeup-24'&&typeof api.resolveCoastalCameraAnchor!=='function'){
       throw new Error('El juego no expone el anclaje de cámara sobre la arena renderizada.');
     }
     return {islands:api.islands.map(island=>({name:island.name,x:Number(island.x),z:Number(island.z),r:Number(island.r)}))};
-  });
+  },captureScope);
   const planPath=path.resolve('scripts/scene-capture-plan.json');
   const sourcePlan=JSON.parse(fs.readFileSync(planPath,'utf8'));
   const expanded=expandCapturePlan(sourcePlan);
@@ -1169,9 +1169,9 @@ try {
     sourceOriginalRunId:comparisonPlan.sourceOriginalRunId||null,
     cameraMatching:comparisonPlan.sourceOriginalRunId?'exact-original-camera-readback':'same-runtime-camera-replay',
     cameraReplayContract:'sha256-live-camera-readback-v1',cameraPositionToleranceMeters:0.01,
-    cameraHeightReference:macro55Mode?'rendered-ground-mesh':'world-y',
-    cameraHeightMeters:macro55Mode?0.55:null,
-    cameraTargetReference:macro55Mode?'measured-terrain-water-intersection':null,
+    cameraHeightReference:captureScope==='island-coast-closeup-24'?'rendered-ground-mesh':'world-y',
+    cameraHeightMeters:captureScope==='island-coast-closeup-24'?0.55:null,
+    cameraTargetReference:captureScope==='island-coast-closeup-24'?'measured-terrain-water-intersection':null,
     distinctCameraPresets:new Set(comparisonPlan.zones.map(zone=>zone.cameraFingerprint).filter(Boolean)).size,
     zones: comparisonPlan.zones.length,
     islandCount: comparisonPlan.islands.length,
