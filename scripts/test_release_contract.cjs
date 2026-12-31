@@ -469,3 +469,8 @@ assert.ok(unifiedInspectorHtml.includes('diagnostic-triage-core.js?v=1') &&
   unifiedInspectorHtml.includes('unified-workbench.css?v=30') &&
   unifiedInspectorHtml.includes('unified-workbench.js?v=30'),
   "The Inspector must load the shared triage core before its agents and use current versioned assets.");
+
+assert.ok(validator.includes("const fallbackShorelineRadius=(island,sample)=>{") &&
+          validator.includes("initialShorelines[col]=fallbackShorelineRadius(island,sample);") &&
+          validator.includes("const radius=island.r*(.70+.385*step/48),delta=sample(radius);"),
+  "Release validation must require measured per-angle shoreline recovery and reject fixed-radius foam placement.");
