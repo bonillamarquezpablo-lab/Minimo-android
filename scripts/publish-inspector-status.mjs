@@ -257,6 +257,7 @@ function buildPublishedComparisonIndex(comparison,persistence){
     baselineCameraGroundY:Number.isFinite(Number(zone.baselineCameraGroundY))?Number(zone.baselineCameraGroundY):null,
     baselineCameraSurfaceClearanceMeters:Number.isFinite(Number(zone.baselineCameraSurfaceClearanceMeters))?Number(zone.baselineCameraSurfaceClearanceMeters):null,
     baselineCameraSurfaceVerified:zone.baselineCameraSurfaceVerified===true,
+    baselineCameraSurfaceVerified:zone.baselineCameraSurfaceVerified===true,
     cameraSurfaceClearanceMeters:Number.isFinite(Number(zone.cameraSurfaceClearanceMeters))?Number(zone.cameraSurfaceClearanceMeters):null,
     shorelineRadiusMeters:Number.isFinite(Number(zone.shorelineRadiusMeters))?Number(zone.shorelineRadiusMeters):null,
     cameraGeometry:zone.cameraGeometry||null,
