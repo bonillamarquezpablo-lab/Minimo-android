@@ -13,6 +13,8 @@ const opticalTintSource=coastalOptics.slice(opticalTintStart,opticalTintEnd);
 assert.match(coastalOptics,/absorptionPerMeter:Object\.freeze\(\[0\.09,0\.045,0\.02\]\)/,
   'Red absorption must remain stronger than green and blue for a naturally blue-green deep ocean.');
 assert.match(coastalOptics,/volumeScatteringColor:Object\.freeze\(\[0\.52,0\.68,0\.78\]\)/,
+assert.match(coastalOptics,/maxDepthMeters:18/,
+  'Optical absorption must use the measured 18 m bathymetric depth limit.');
   'The volumetric scattering floor must remain non-zero in every channel so deep water cannot collapse to black.');
 assert.match(opticalTintSource,/target\[offset\]\s*=/);
 assert.match(opticalTintSource,/target\[offset\s*\+\s*1\]\s*=/);
