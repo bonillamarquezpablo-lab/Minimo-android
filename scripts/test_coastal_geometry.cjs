@@ -147,7 +147,7 @@ assert.ok(html.includes('initialShorelines[col]=fallbackShorelineRadius(island,s
   'When every ray misses initially, recover each angle from its measured terrain/water crossing or fail explicitly; never insert a guessed offshore ring.');
 assert.ok(html.includes('allowFallback?fallbackShorelineRadius(island,sample):NaN') &&
           html.includes("initial-fallback-scan") &&
-          html.includes("function fallbackShorelineRadius(island,sample)"),
+          html.includes("const fallbackShorelineRadius=(island,sample)=>{"),
   'The shoreline solver must distinguish a measured root from its bounded rendered-terrain fallback scan.');
 assert.ok(html.includes('let lo=island.r*.70,hi=island.r*1.085,loDelta=sample(lo),hiDelta=sample(hi);') &&
           html.includes('if(dx*dx+dz*dz>limit*limit)continue;'),
