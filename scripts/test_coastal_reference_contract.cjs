@@ -66,6 +66,12 @@ assert.match(html, /kind==='ocean-surface'/,
   'The full ocean sheet must be independently hideable to determine whether it causes the black shoreline band.');
 assert.match(html, /resolveCoastalCameraAnchor:\(\{islandIndex,angle,time=37/);
 assert.match(html, /cameraSurfaceClearanceMeters:Number\(measuredClearance\.toFixed\(4\)\)/);
+assert.match(captureRunner,/cameraId==='shoreline-macro'/);
+assert.match(captureRunner,/cameraSurfaceClearanceMeters\)-\.55\)<=\.001/);
+assert.match(captureRunner,/shorelineResidualMeters\)\)<=\.05/);
+assert.match(captureRunner,/no-ocean-surface/);
+assert.match(captureRunner,/diagnosticCaptures\.length, 60/);
+assert.match(contactSheet,/no-ocean-surface/);
 assert.match(html, /kind==='volumetric-shore-breaker'/,
   'The translucent VolumetricShoreBreaker mesh must have its own test-only isolation switch.');
 assert.match(html, /diagnosticWashNormalMaps=new WeakMap\(\)/);
@@ -275,13 +281,13 @@ assert.match(captureRunner, /Ensure lazily-created coast meshes exist before sna
 assert.match(captureRunner, /api\.setWaterState\(\{ time: 37, tide: 'natural' \}\);\s*const variantState = variant\.kind \? api\.setDiagnosticVariant\(variant\.kind, true\) : null;\s*\/\/ Recompute vertex waves after the source toggle/);
 assert.match(captureRunner, /const restoredVariantState = variant\.kind \? api\.setDiagnosticVariant\(variant\.kind, false\) : null;/,
   'Diagnostic variants must be restored after the isolated frame.');
-assert.match(captureRunner, /diagnosticCaptures\.length, 57/,
+assert.match(captureRunner, /diagnosticCaptures\.length, 60/,
   'Three cameras must capture the baseline and eighteen independent A/B variants, including water reflection.');
 assert.match(captureRunner, /no-island-heightfield/);
 assert.match(captureRunner, /auditIslandGeometry/);
 assert.match(captureRunner, /geometry-audit\.json/);
 assert.match(contactSheet, /DIAGNOSTIC_VARIANTS/);
-assert.ok(contactSheet.includes('36 CAPTURES + 57 DIAGNOSTIC A/B'),
+assert.ok(contactSheet.includes('36 CAPTURES + 60 DIAGNOSTIC A/B'),
   'The contact sheet must label all 36 baseline frames and 57 diagnostic A/B captures.');
 assert.match(contactSheet, /ridge-occlusion/, 'The contact sheet must include the direct mountain-occlusion views.');
 assert.match(contactSheet, /36 CAPTURES/, 'The contact sheet must label all 36 frames.');
