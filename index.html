@@ -16331,7 +16331,7 @@ function update(dt){
     return {island:village.name,islandIndex:village.landIndex,outpostX:root?Number(root.x.toFixed(2)):null,outpostZ:root?Number(root.z.toFixed(2)):null,outpostErrorMeters:Number(outpostErrorMeters.toFixed(4)),guardErrorMeters:Number(guardErrorMeters.toFixed(4)),flagErrorMeters:Number(flagErrorMeters.toFixed(4)),maximumAnchorErrorMeters:Number(Math.max(outpostErrorMeters,guardErrorMeters,flagErrorMeters).toFixed(4))};
    }),
    sheetOpacityDepth:()=>getSheetOpacityDepthDiagnostics(),
-   // Test-only deterministic pump for the existing frame-sliced shoreline update. It advances one bounded slice without waiting for a browser render-loop callback.
+   // Test-only deterministic pump for the existing frame-sliced shoreline update. The Inspector calls it once per RAF so every remaining column gets a bounded turn even when the browser's main render callback is delayed.
    advanceWaterWork:()=>{
     if(!testModeEnabled)throw new Error('El avance manual del agua solo está disponible en modo de inspección.');
     const activeFoam=tidalFoamMeshes.find(foam=>foam.index===activeTidalFoamIslandIndex)||null;
