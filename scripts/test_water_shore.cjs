@@ -15,6 +15,8 @@ assert.match(opticalTintSource,/target\[offset\s*\+\s*1\]\s*=/);
 assert.match(opticalTintSource,/target\[offset\s*\+\s*2\]\s*=/);
 assert.doesNotMatch(opticalTintSource,/target\[offset\s*\+\s*3\]\s*=/,
   'Optical absorption must never overwrite the independent shoreline alpha channel.');
+assert.match(html,/const shallowAlpha=window\.NorseCoastalInteraction\.waterOpacity\(physicalDepth\)/,
+  'Shoreline transparency must continue to come from the separate depth-opacity curve.');
 
 
 const beachShaderStart=html.indexOf("B.Effect.ShadersStore.norseLivingBeachPixelShader=`");
