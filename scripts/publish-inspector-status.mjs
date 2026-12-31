@@ -216,11 +216,15 @@ function buildCaptureReview(comparison){
   }
   const macroZones=Array.isArray(comparison?.zones)?comparison.zones:[];
   const macroCameraValid=zone=>{
-    const groundY=Number(zone?.cameraGroundY),cameraY=Number(zone?.camera?.y);
+    const groundY=Number(zone?.cameraGroundY),baselineGroundY=Number(zone?.baselineCameraGroundY),cameraY=Number(zone?.camera?.y);
     const height=Number(zone?.cameraSurfaceClearanceMeters??zone?.cameraHeightMeters);
+    const baselineHeight=Number(zone?.baselineCameraSurfaceClearanceMeters);
     const shoreline=Number(zone?.shorelineRadiusMeters);
-    return Number.isFinite(groundY)&&Number.isFinite(cameraY)&&Number.isFinite(height)&&
+    return Number.isFinite(groundY)&&Number.isFinite(baselineGroundY)&&Number.isFinite(cameraY)&&
+      Number.isFinite(height)&&Number.isFinite(baselineHeight)&&
       Math.abs(height-.55)<=.001&&Math.abs((cameraY-groundY)-.55)<=.001&&
+      Math.abs(baselineHeight-.55)<=.01&&Math.abs((cameraY-baselineGroundY)-.55)<=.01&&
+      zone?.baselineCameraSurfaceVerified===true&&
       Number.isFinite(shoreline)&&shoreline>0&&zone?.cameraGeometry?.direction==='land-to-sea'&&
       Number.isFinite(Number(zone?.cameraGeometry?.shorelineResidualMeters))&&
       Math.abs(Number(zone?.cameraGeometry?.shorelineResidualMeters))<=.05;
@@ -250,6 +254,9 @@ function buildPublishedComparisonIndex(comparison,persistence){
     cameraProfile:zone.capturePurpose||null,
     cameraHeightMeters:Number.isFinite(Number(zone.cameraSurfaceClearanceMeters??zone.cameraHeightMeters))?Number(zone.cameraSurfaceClearanceMeters??zone.cameraHeightMeters):null,
     cameraGroundY:Number.isFinite(Number(zone.cameraGroundY))?Number(zone.cameraGroundY):null,
+    baselineCameraGroundY:Number.isFinite(Number(zone.baselineCameraGroundY))?Number(zone.baselineCameraGroundY):null,
+    baselineCameraSurfaceClearanceMeters:Number.isFinite(Number(zone.baselineCameraSurfaceClearanceMeters))?Number(zone.baselineCameraSurfaceClearanceMeters):null,
+    baselineCameraSurfaceVerified:zone.baselineCameraSurfaceVerified===true,
     cameraSurfaceClearanceMeters:Number.isFinite(Number(zone.cameraSurfaceClearanceMeters))?Number(zone.cameraSurfaceClearanceMeters):null,
     shorelineRadiusMeters:Number.isFinite(Number(zone.shorelineRadiusMeters))?Number(zone.shorelineRadiusMeters):null,
     cameraGeometry:zone.cameraGeometry||null,
@@ -289,6 +296,7 @@ function buildPublishedComparisonIndex(comparison,persistence){
       cameraHeightReference:comparison?.capturePlan?.cameraHeightReference||null,
       cameraHeightMeters:comparison?.capturePlan?.cameraHeightMeters??null,
       cameraTargetReference:comparison?.capturePlan?.cameraTargetReference||null,
+      baselineCameraSurfaceToleranceMeters:comparison?.capturePlan?.baselineCameraSurfaceToleranceMeters??null,
       framesPerBuild:comparison?.capturePlan?.framesPerBuild??null
     },
     builds:{
