@@ -3350,7 +3350,7 @@ const texBark=makePatternTexture('Rough tree bark','#59402d',['#8b6540','#382a22
   }
  }
  for(let i=0;i<waterNormals.length;i+=3)waterNormals[i+1]=1;
- // One canonical wave definition feeds the analytic solver and both rendered LOD paths.
+ // One canonical nine-wave spectrum feeds buoyancy, near/far LODs, compression-driven whitecaps and coastal caps.
  const WATER_WAVE_PARAMETERS=Object.freeze({
   components:Object.freeze([
    // Long swells remain, but their crests are closer and steeper so the sea reads at human scale.
