@@ -118,14 +118,14 @@ assert.match(dashboard,/El Centro está guardando las imágenes verificadas/);
 const nextWorkflowStep=String.fromCharCode(10)+'      - name:';
 const captureReviewPublisherStep=publisherJob.split('- name: Publish final inspection manifest and verified capture gallery')[1]?.split(nextWorkflowStep)[0]||'';
 const autonomousAgentStep=workflow.split('- name: Run autonomous specialist NPCs')[1]?.split(nextWorkflowStep)[0]||'';
-assert.ok(captureReviewPublisherStep.includes('INSPECTOR_CAPTURE_REVIEW_ID: ELSN-ISLA1-06404-06409-R03') &&
-          captureReviewPublisherStep.includes('INSPECTOR_CAPTURE_REVIEW_TITLE: Isla 1 · Macro a 55 cm · comparación 0.6.404 → 0.6.409 · R03'),
-  'The R03 macro review identity must be passed to the actual verified-capture publisher job, not to an unrelated workflow step.');
+assert.ok(captureReviewPublisherStep.includes('INSPECTOR_CAPTURE_REVIEW_ID: ELSN-ISLA1-06404-06409-R04') &&
+          captureReviewPublisherStep.includes('INSPECTOR_CAPTURE_REVIEW_TITLE: Isla 1 · Cámara a 55 cm sobre arena real · comparación 0.6.404 → 0.6.409 · R04'),
+  'The R04 ground-relative macro review identity must be passed to the actual verified-capture publisher job, not to an unrelated workflow step.');
 assert.ok(!autonomousAgentStep.includes('INSPECTOR_CAPTURE_REVIEW_ID'),
   'The R01 review identity must not be assigned to the autonomous NPC agent step.');
 assert.ok(publisher.includes('function buildCaptureReview(comparison)') &&
-          publisher.includes("baselineRevision!=='c6fc592095ffd453dfbf7830421a5d7087391fc5'"),
-  'The R03 publisher must enforce the immutable installed 0.6.404 baseline and exact 55 cm camera height.');
+          publisher.includes("baselineRevision!=='c6fc592095ffd453dfbf7830421a5d7087391fc5'") && publisher.includes('Math.abs((cameraY-groundY)-.55)<=.001'),
+  'The R04 publisher must enforce the immutable 0.6.404 baseline and a measured 55 cm clearance above the rendered ground.');
 
 console.log('Automatic Inspector history publication contract: OK');
 
