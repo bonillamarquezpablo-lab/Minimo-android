@@ -538,9 +538,14 @@ async function main() {
             const api = window.__ELSN_TEST__;
             const ridge = cameraCase.side === 'ridge';
             const shorelineRadius = island.r * 1.085;
+            const macroAnchor = cameraCase.heightAboveGroundMeters
+              ? api.resolveCoastalCameraAnchor({islandIndex:0,angle:Math.PI/2,time:37,
+                  landwardOffsetMeters:cameraCase.landwardOffsetMeters,targetOffsetMeters:cameraCase.targetOffsetMeters,
+                  eyeHeightMeters:cameraCase.heightAboveGroundMeters})
+              : null;
             const targetX = ridge ? island.x - 25 : island.x + (cameraCase.side === 'sea' ? shorelineRadius + cameraCase.targetOffset : shoreRadius + cameraCase.targetOffset);
             const targetZ = ridge ? island.z - 22 : island.z;
-            const cameraRequest = api.setCamera({
+            const cameraRequest = api.setCamera(macroAnchor ? macroAnchor.camera : {
               x: ridge ? island.x + 75 : island.x + (cameraCase.side === 'sea' ? shorelineRadius + cameraCase.distance : shoreRadius - cameraCase.distance),
               y: cameraCase.height,
               z: ridge ? island.z - 22 : island.z,
