@@ -7,7 +7,7 @@
 // [workflow-timeout-contract] Revalidate the exact main-versus-candidate build using the current workflow safety ceiling.
 // [requested-2026-12-22] Regenerate Island 1's 24 BEFORE/AFTER pairs from identical camera poses and publish the verified gallery.
 // [island-closeup-24-captures] Repeat all 24 paired Island 1 close-ups after the camera-locked smoke check passed.
-// [island-closeup-24-captures] R03: verified Island 1 macro A/B at 0.55 m in BOTH builds, pinned 0.6.404 → 0.6.409; keep R01/R02 in history.
+// [island-closeup-24-captures] R04: true 0.55 m above rendered sand at measured waterline in BOTH builds; pinned 0.6.404 → 0.6.409, preserve R01/R02.
 // [island-closeup-24-captures] Keep the 0.6.404 -> 0.6.409 close-up run pinned to Isla 1, all four phases and both shoreline profiles.
 // The game-side inspection hold prevents its live simulation from re-queuing beach work during a still capture.
 import fs from 'node:fs';
