@@ -346,6 +346,10 @@ assert.doesNotMatch(captureRunner,/assert\.equal\(agreement\?\.requested,\s*100/
   'Do not reintroduce a CPU readback assertion after moving ocean displacement to the GPU vertex shader.');
 assert.match(html,/workComplete:!!activeFoam&&!tidalFoamWorkPending&&activeFoam\._norseUpdateColumn===0/,
   'The sheet alpha probe must expose when every progressive angular slice has finished.');
+assert.match(html,/const totalColumns=activeFoam\?activeFoam\.segments\+1:0/,
+  'The progress counter must include the duplicated 2π column that closes the polar foam seam.');
+assert.match(html,/const updatedColumns=activeFoam&&columnIndex!==null\?\(workComplete\?totalColumns:Math\.max\(0,Math\.min\(columnIndex,totalColumns\)\)\):0/,
+  'Completed foam work must report all segments plus the duplicated seam column.');
 assert.match(captureRunner,/diagnostics\.workComplete !== true[\s\S]*?requestAnimationFrame/,
   'The coastal probe must yield frames until the sheet update is complete before evaluating submerged alpha.');
 assert.match(captureRunner, /dynamicPositionUploads/);
