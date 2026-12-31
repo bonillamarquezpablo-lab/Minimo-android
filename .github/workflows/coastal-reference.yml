@@ -49,17 +49,6 @@ on:
       - 'scripts/test_coastal_reference_contract.cjs'
       - 'scripts/test_coastal_structure_grounding_contract.cjs'
       - 'scripts/test_startup_guard.cjs'
-  # Run the R05 candidate through the same deep A/B lab on PR updates, against its exact R04 base.
-  pull_request:
-    branches:
-      - fix/isla1-shoreline-seam-r04
-    paths:
-      - 'VERSION'
-      - 'index.html'
-      - 'scripts/build_site.py'
-      - 'scripts/nordic/coastal-interaction.js'
-      - 'scripts/test_coastal_interaction.cjs'
-      - 'scripts/test_water_shore.cjs'
   # Runs the complete cloud lab nightly and a deep A/B pass every Sunday.
   schedule:
     - cron: '17 2 * * *'
