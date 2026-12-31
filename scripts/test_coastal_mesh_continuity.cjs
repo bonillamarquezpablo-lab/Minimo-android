@@ -64,4 +64,16 @@ assert.ok(build.includes('const direct=renderedIslandHeightAt(index,x,z);') &&
   build.includes('pair.missingHeightA++') && build.includes('pair.missingHeightB++'),
   'The coastal audit must use the exact heightfield and report which side of a sample is missing.');
 
+assert.ok(runtime.includes('const skirtBlend=smooth01((coastDistance/is.r-1.04)/.045);'),
+  'The submerged IslandHeightfield skirt must blend gradually across the coastal transition instead of switching at one radial threshold.');
+assert.ok(runtime.includes('const submergedTarget=Math.min(analyticalHeight,seabedY-underwaterSkirtClearanceMeters);') &&
+  runtime.includes('const h=analyticalHeight+(submergedTarget-analyticalHeight)*skirtBlend;'),
+  'Only the underwater skirt may move toward the seabed, with a continuous blend that preserves the dry terrain.');
+assert.ok(!runtime.includes('const underwaterSkirt=coastDistance>is.r*1.085;'),
+  'A binary 1.085R height switch can create a camera-facing wall or black shoreline seam.');
+const smooth01=value=>{const t=Math.max(0,Math.min(1,value));return t*t*(3-2*t);};
+const skirtBlendAt=ratio=>smooth01((ratio-1.04)/.045);
+assert.equal(skirtBlendAt(1.04),0,'The skirt blend must begin at 1.04R with no terrain displacement.');
+assert.ok(skirtBlendAt(1.0625)>0&&skirtBlendAt(1.0625)<1,'The skirt blend must interpolate continuously inside its transition band.');
+assert.equal(skirtBlendAt(1.085),1,'The seabed clearance must be fully applied by 1.085R.');
 console.log('COASTAL MESH CONTINUITY CONTRACT OK: single seabed profile, 5 cm seam audit, GPU ocean and centralized release version.');

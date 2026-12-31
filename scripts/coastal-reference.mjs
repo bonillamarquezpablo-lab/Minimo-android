@@ -540,7 +540,7 @@ async function main() {
             const ridge = cameraCase.side === 'ridge';
             const shorelineRadius = island.r * 1.085;
             const macroAnchor = cameraCase.heightAboveGroundMeters
-              ? api.resolveCoastalCameraAnchor({islandIndex:0,angle:Math.PI/2,time:37,
+              ? api.resolveCoastalCameraAnchor({islandIndex:0,angle:cameraCase.cameraAngleRadians,time:37,
                   landwardOffsetMeters:cameraCase.landwardOffsetMeters,targetOffsetMeters:cameraCase.targetOffsetMeters,
                   eyeHeightMeters:cameraCase.heightAboveGroundMeters})
               : null;
@@ -782,17 +782,17 @@ async function main() {
     let foamCorridorResult = null;
     for (const cameraId of ['shore-1m', 'shoreline-macro', 'lod-90m']) {
       const cameraCase = cameraId === 'shoreline-macro'
-        ? { id: 'shoreline-macro', heightAboveGroundMeters: 0.55, landwardOffsetMeters: 2.8, targetOffsetMeters: 0 }
+        ? { id: 'shoreline-macro', heightAboveGroundMeters: 0.55, cameraAngleRadians: 23*Math.PI/180, landwardOffsetMeters: 3.1, targetOffsetMeters: 0 }
         : CAMERAS.find(item => item.id === cameraId);
       for (const variant of diagnosticVariants) {
         const diagnostic = await page.evaluate(({ cameraCase, variant, island, shoreRadius }) => {
           const api = window.__ELSN_TEST__;
           const ridge = cameraCase.side === 'ridge';
           const shorelineRadius = island.r * 1.085;
-          // The macro diagnostic must replay the same ground-relative anchor used by the R03 A/B captures.
+          // Match R03/R04 Isla 1 · surf-foam · encuadre 1/3 exactly: 23 degrees and 3.1 m landward, 55 cm above rendered sand.
           const macroAnchor = cameraCase.heightAboveGroundMeters
             ? api.resolveCoastalCameraAnchor({
-                islandIndex:0,angle:Math.PI/2,time:37,
+                islandIndex:0,angle:cameraCase.cameraAngleRadians,time:37,
                 landwardOffsetMeters:cameraCase.landwardOffsetMeters,
                 targetOffsetMeters:cameraCase.targetOffsetMeters,
                 eyeHeightMeters:cameraCase.heightAboveGroundMeters

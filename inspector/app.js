@@ -1858,6 +1858,41 @@
     filterZonePickerOptions();
   }
 
+  function renderCameraLocationMap(zone){
+    const panel=$('compareZoneMap');
+    if(!panel)return;
+    const camera=zone?.cameraPose||null,island=zone?.islandGeometry||null;
+    const fields=['x','y','z','targetX','targetY','targetZ'];
+    const valid=!!(camera&&island&&fields.every(key=>Number.isFinite(Number(camera[key])))&&
+      [island.x,island.z,island.radius].every(value=>Number.isFinite(Number(value)))&&Number(island.radius)>0);
+    if(!valid){panel.hidden=true;panel.replaceChildren();return;}
+    const radius=Number(island.radius),scale=33/radius,clamp=value=>Math.max(7,Math.min(93,value));
+    const cameraX=clamp(50+(Number(camera.x)-Number(island.x))*scale);
+    const cameraY=clamp(50-(Number(camera.z)-Number(island.z))*scale);
+    const targetX=clamp(50+(Number(camera.targetX)-Number(island.x))*scale);
+    const targetY=clamp(50-(Number(camera.targetZ)-Number(island.z))*scale);
+    const height=Number(zone.cameraSurfaceClearanceMeters??zone.cameraHeightMeters);
+    const heightLabel=Number.isFinite(height)?Math.round(height*100)+' cm':'altura no registrada';
+    const bearing=Number(zone.cameraAngleDegrees);
+    const bearingLabel=Number.isFinite(bearing)?Math.round((bearing+360)%360)+'°':'orientación no registrada';
+    const profile=zonePickerProfile(zone);
+    const islandLabel='ISLA '+String(Number(zone.islandIndex)+1).padStart(2,'0');
+    panel.hidden=false;
+    panel.innerHTML='<div class="capture-camera-map-visual"><svg viewBox="0 0 100 100" role="img" aria-label="'+esc(islandLabel+'; cámara '+heightLabel+'; flecha hacia el mar')+'">'+
+      '<defs><marker id="captureCameraArrow" markerWidth="5" markerHeight="5" refX="4" refY="2.5" orient="auto"><path d="M0 0 L5 2.5 L0 5Z" fill="#f3cf75"/></marker></defs>'+
+      '<circle cx="50" cy="50" r="44" fill="#17384b" stroke="#42657a" stroke-width="1.5"/>'+
+      '<circle cx="50" cy="50" r="35.5" fill="#a69a72" stroke="#e1cf9c" stroke-width="2"/>'+
+      '<circle cx="50" cy="50" r="28" fill="none" stroke="#6e815a" stroke-width="1" stroke-dasharray="2 2"/>'+
+      '<path d="M'+cameraX.toFixed(2)+' '+cameraY.toFixed(2)+' L'+targetX.toFixed(2)+' '+targetY.toFixed(2)+'" stroke="#f3cf75" stroke-width="2" marker-end="url(#captureCameraArrow)"/>'+
+      '<circle cx="'+cameraX.toFixed(2)+'" cy="'+cameraY.toFixed(2)+'" r="5.2" fill="#f3cf75" stroke="#111923" stroke-width="2"/>'+
+      '<circle cx="50" cy="50" r="2" fill="#e6d9ac"/>'+
+      '<text x="50" y="52" text-anchor="middle" fill="#536443" font-size="5">ISLA</text>'+
+      '<text x="50" y="94" text-anchor="middle" fill="#c6d9e3" font-size="5">COSTA</text></svg></div>'+
+      '<div class="capture-camera-map-copy"><span>UBICACIÓN DE LA TOMA</span><strong>'+esc(islandLabel)+' · '+esc(profile)+'</strong>'+
+      '<small>Cámara a '+esc(heightLabel)+' · sector '+esc(bearingLabel)+' · dirección tierra → mar.</small>'+
+      '<small>El punto indica la cámara; la flecha señala dónde está mirando.</small></div>';
+  }
+
   function setCompareControlsEnabled(enabled,hasDifference=false){
     const range=$('compareRange'),reset=$('compareReset'),fullscreen=$('compareFullscreen'),difference=$('differenceToggle');
     if(range)range.disabled=!enabled||comparisonMode==='side-by-side';
@@ -1945,7 +1980,9 @@
       renderZonePicker(zones,selectedZone);
       renderIslandGallery(data);
       const island=Number.isInteger(selectedZone.islandIndex)?' · Isla '+(selectedZone.islandIndex+1):'';
-      $('compareZoneMeta').textContent=(selectedZone.label||selectedZone.id)+island+' · hora registrada y cámara comprobada frente a la solicitud';
+      const cameraHeight=Number(selectedZone.cameraSurfaceClearanceMeters??selectedZone.cameraHeightMeters);
+      $('compareZoneMeta').textContent=(selectedZone.label||selectedZone.id)+island+(Number.isFinite(cameraHeight)?' · cámara a '+Math.round(cameraHeight*100)+' cm sobre arena':'')+(selectedZone.cameraGeometry?.direction==='land-to-sea'?' · dirección tierra → mar':'');
+      renderCameraLocationMap(selectedZone);
       const phaseRows=selectedZone.phases||selectedPreviews?.phases||[];
       const usablePhase=row=>!!(row?.before?.cameraVerified&&row?.after?.cameraVerified&&
         getPhaseCaptureUrl(selectedPreviews,'before',row.id)&&getPhaseCaptureUrl(selectedPreviews,'after',row.id));
@@ -2072,7 +2109,11 @@
       $('afterTag').textContent='DESPUÉS · '+(data?.builds?.after?.build||'candidata');
       const phaseSummaryComparison=selectedPhase?.comparison;
       const changed=phaseSummaryComparison?.changedPixelRatio;
-      $('phaseMeta').textContent='Zona '+(zones.findIndex(zone=>zone.id===selectedZone.id)+1)+' / '+zones.length+' · '+(changed!=null?number(changed*100,1)+'% de píxeles distintos':availablePhases+' horas capturadas');
+      const selectedGroup=zonePickerGroup(selectedZone);
+      const islandViews=zones.filter(zone=>zonePickerGroup(zone).key===selectedGroup.key&&zone.islandIndex===selectedZone.islandIndex);
+      const viewPosition=Math.max(1,islandViews.findIndex(zone=>zone.id===selectedZone.id)+1);
+      const viewTotal=islandViews.length||zones.length;
+      $('phaseMeta').textContent='Encuadre '+viewPosition+' / '+viewTotal+' · '+(changed!=null?number(changed*100,1)+'% de píxeles distintos':availablePhases+' horas capturadas');
       updateCompareOverlay();
       return;
     }
