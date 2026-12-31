@@ -57,8 +57,13 @@ assert.match(html,/seaGradient\.addColorStop\(\.72,'#163741'\)/,
   'Deep troughs must remain blue-green without collapsing to a near-black albedo.');
 assert.match(html,/const OCEAN_WATER_REFRACTIVE_INDEX=1\.333,OCEAN_WATER_F0=Math\.pow\(\(OCEAN_WATER_REFRACTIVE_INDEX-1\)\/\(OCEAN_WATER_REFRACTIVE_INDEX\+1\),2\)/,
   'The water Fresnel baseline must use the 1.333 refractive index and its normal-incidence reflectance.');
-assert.match(html,/M\.water\.reflectionFresnelParameters\.bias=OCEAN_WATER_F0/);
-assert.match(html,/M\.water\.diffuseFresnelParameters\.bias=OCEAN_WATER_F0/);
+assert.match(html,/M\.water\.reflectionFresnelParameters\.leftColor=new B\.Color3\(\.88,\.95,\.98\)/,
+  'Reflection should approach a bright sky colour at grazing angles.');
+assert.match(html,/M\.water\.reflectionFresnelParameters\.rightColor=new B\.Color3\(OCEAN_WATER_F0,OCEAN_WATER_F0,OCEAN_WATER_F0\)/,
+  'Normal-incidence reflection should use the measured dielectric F0.');
+assert.match(html,/M\.water\.reflectionFresnelParameters\.bias=0;M\.water\.reflectionFresnelParameters\.power=5/);
+assert.match(html,/M\.water\.diffuseFresnelParameters\.bias=\.075/,
+  'Diffuse colour shaping must not misuse the dielectric F0 parameter.');
 assert.match(html,/M\.water\.emissiveColor=new B\.Color3\(\.038,\.073,\.086\)/,
   'The deep-water body must retain a small cool radiance floor.');
 assert.match(html,/window\.NorseCoastalInteraction\.writeWaterOpticalTint\(physicalDepth,oceanDepthVertexColors,index,transition\)/,
