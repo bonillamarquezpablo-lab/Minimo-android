@@ -92,6 +92,7 @@ async function captureAtmospherePng(page, phaseId) {
   throw new Error('No valid PNG could be captured for ' + phaseId + ': ' + JSON.stringify(attempts));
 }
 
+// [R04-55CM] Re-run exact 0.6.409 coastal layer isolation against the current 55 cm macro camera and retain all source-layer variants.
 const CAMERAS = [
   // The close view stands one metre inland and looks out across the wet sand into the sea.
   // The two wider views remain offshore and look back toward the island.
