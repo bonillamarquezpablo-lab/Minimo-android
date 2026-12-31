@@ -66,6 +66,8 @@ assert.match(html, /kind==='ocean-surface'/,
   'The full ocean sheet must be independently hideable to determine whether it causes the black shoreline band.');
 assert.match(html, /resolveCoastalCameraAnchor:\(\{islandIndex,angle,time=37/);
 assert.match(html, /cameraSurfaceClearanceMeters:Number\(measuredClearance\.toFixed\(4\)\)/);
+assert.match(html,/const island=land\[index\],dx=Math\.sin\(heading\),dz=Math\.cos\(heading\)/,'The measured camera anchor must use the exact camera azimuth convention from the A/B plan.');
+assert.match(html,/const solverAngle=Math\.atan2\(dz,dx\)/,'The shoreline solver must use the correct direction vector for the capture angle.');
 assert.match(captureRunner,/cameraId==='shoreline-macro'/);
 assert.match(captureRunner,/cameraSurfaceClearanceMeters\)-\.55\)<=\.001/);
 assert.match(captureRunner,/shorelineResidualMeters\)\)<=\.05/);
