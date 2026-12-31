@@ -88,6 +88,8 @@ async function capturePng(page,afterFailure=false,preferCdp=false){
 function classifyUnregisteredCandidate(item){
  const name=String(item?.name||'');
  if(/^PabloTheNameless(?:Body)?$/.test(name))return {classification:'player-avatar-geometry',disposition:'not-a-building'};
+ if(name==='RealVikingVisualOrientationPivot')return {classification:'player-visual-pivot',disposition:'not-a-building'};
+ if(/^WildlifeActor_(?:deer|stag|wolf)_\d+$/.test(name))return {classification:'wildlife-fauna-root',disposition:'not-a-building'};
  if(name==='RealVikingRightHandWeaponAnchor')return {classification:'equipped-weapon-assembly',disposition:'not-a-building'};
  if(name==='DetailedNorseHearth')return {classification:'hearth-prop',disposition:'decorative-prop'};
  if(/^FirewoodRack_\d+$/.test(name))return {classification:'firewood-rack-prop',disposition:'decorative-prop'};

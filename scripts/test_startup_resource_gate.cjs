@@ -107,7 +107,9 @@ assert.ok(html.includes("glbTimings:glbTimingRecords.slice(-40)") &&
   html.includes("instanciación y montaje"),
   'Startup diagnostics must expose bounded per-model humanoid import/rig timings without running the Inspector.');
 assert.ok(html.includes("setWaterState:({time,tide})=>") &&
-  html.includes("tidalFoamAccumulator=Math.max(tidalFoamAccumulator,TIDAL_FOAM_UPDATE_STEP)") &&
+  html.includes("tidalFoamWorkPending=true;tidalFoamWorkElapsed=0") &&
+  html.includes("for(const foam of tidalFoamMeshes)foam._norseUpdateColumn=0") &&
+  html.includes("while(tidalFoamWorkPending&&foamStateSlices<256){animateWater(0);foamStateSlices++;}") &&
   html.includes("animateWater(0)"),
   'The island inspector must set the GPU water clock through the current shoreline update path.');
 for (const legacyWaterSymbol of [
@@ -181,8 +183,8 @@ assert.ok(html.includes("window.__ELSN_OPTIONAL_NPC_MODELS__={state:'ready-befor
   html.includes("preloadNearbyNpcVisualUpgradesBeforeEntry")&&
   html.includes("if(!coastalReferenceMode && window.__elSinNombreBackgroundModelTasks?.fauna!=='ready-before-entry')"),
   'NPC models must be marked ready before entry; the old post-entry wildlife route may only act as a recovery when preloading did not complete.');
-assert.ok(html.includes("if(window.__elSinNombreBackgroundModelTasks && window.__elSinNombreBackgroundModelTasks.fauna!=='ready-before-entry')")&&
-  html.includes("faunaBackgroundLoad:window.__elSinNombreBackgroundModelTasks&&window.__elSinNombreBackgroundModelTasks.fauna||'not-started'"),
+assert.match(html,/if\(window\.__elSinNombreBackgroundModelTasks&&!coastalReferenceMode\s*&&\s*window\.__elSinNombreBackgroundModelTasks\.fauna!=='ready-before-entry'\)\{\s*window\.__elSinNombreBackgroundModelTasks\.fauna='queued-after-entry';\s*\}/);
+assert.ok(html.includes("faunaBackgroundLoad:window.__elSinNombreBackgroundModelTasks&&window.__elSinNombreBackgroundModelTasks.fauna||'not-started'"),
   'A successful pre-entry fauna load must never be reset to queued-after-entry, and diagnostics must report the actual state.');
 assert.ok(html.includes("await loadWildlifeModels();")&&html.includes("await loadRiggedCoastalGulls();"),
   'The wildlife and gull importers must remain available to the mandatory pre-entry loader.');

@@ -493,20 +493,43 @@ async function publishStatus(report) {
   };
   const writeReport = async (relative, message) => {
     const endpoint = 'https://api.github.com/repos/' + repository + '/contents/' + relative;
-    const existing = await fetch(endpoint + '?ref=' + encodeURIComponent(branch), { headers });
-    const payload = {
-      message,
-      content: Buffer.from(JSON.stringify(report, null, 2) + '\n').toString('base64'),
-      branch
-    };
-    if (existing.ok) {
-      const previous = await existing.json();
-      if (previous.sha) payload.sha = previous.sha;
-    } else if (existing.status !== 404) {
-      throw new Error('Could not inspect status branch path ' + relative + ': HTTP ' + existing.status);
+    const isLatest = relative === 'latest-agents.json';
+    const incomingRunId = Number(report.run?.id || runId);
+    for (let attempt = 1; attempt <= 12; attempt++) {
+      const existing = await fetch(endpoint + '?ref=' + encodeURIComponent(branch), { headers, cache: 'no-store' });
+      const payload = {
+        message,
+        content: Buffer.from(JSON.stringify(report, null, 2) + '\\n').toString('base64'),
+        branch
+      };
+      if (existing.ok) {
+        const previous = await existing.json();
+        if (previous.sha) payload.sha = previous.sha;
+        if (isLatest && previous.content) {
+          try {
+            const previousReport = JSON.parse(Buffer.from(previous.content, 'base64').toString('utf8'));
+            const previousRunId = Number(previousReport.run?.id);
+            if (Number.isSafeInteger(previousRunId) && previousRunId > incomingRunId) {
+              console.log('[AUTONOMOUS_AGENT_PUBLISH_SKIPPED] newer run ' + previousRunId + ' already owns latest-agents.json');
+              return;
+            }
+          } catch (_) {}
+        }
+      } else if (existing.status !== 404) {
+        throw new Error('Could not inspect status branch path ' + relative + ': HTTP ' + existing.status);
+      }
+      const response = await fetch(endpoint, { method: 'PUT', headers, body: JSON.stringify(payload) });
+      if (response.ok) return;
+      const detail = (await response.text()).slice(0, 500);
+      if (response.status === 409 && attempt < 12) {
+        const waitMs = Math.min(8000, 250 * attempt * attempt) + Math.floor(Math.random() * 250);
+        console.warn('[AUTONOMOUS_AGENT_PUBLISH_RETRY] ' + JSON.stringify({ relative, attempt, waitMs }));
+        await new Promise(resolve => setTimeout(resolve, waitMs));
+        continue;
+      }
+      throw new Error('Could not publish specialist report ' + relative + ': HTTP ' + response.status + ' ' + detail);
     }
-    const response = await fetch(endpoint, { method: 'PUT', headers, body: JSON.stringify(payload) });
-    if (!response.ok) throw new Error('Could not publish specialist report ' + relative + ': HTTP ' + response.status + ' ' + (await response.text()).slice(0, 500));
+    throw new Error('Could not publish specialist report ' + relative + ': repeated concurrent updates.');
   };
   await writeReport('runs/' + runId + '-agents.json', 'Publish autonomous specialist report for run ' + runId);
   // Stable pointer consumed by Inspector Center; run-specific history remains immutable.

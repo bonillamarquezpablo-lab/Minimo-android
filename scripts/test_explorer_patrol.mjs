@@ -228,6 +228,12 @@ assert.match(workflow, /actions\/upload-artifact@v4/);
 assert.match(publisher, /inspector\/data\/explorer-patrol\/latest\.json/);
 assert.match(publisher, /inspector\/data\/explorer-patrol\/runs\//);
 assert.match(publisher, /inspector-status/);
+assert.match(publisher, /for \(let attempt = 1; attempt <= 12; attempt\+\+\)/,
+  'Concurrent history writers must retry long enough to finish the latest pointer update.');
+assert.match(publisher, /response\.status === 409 && attempt < 12/);
+assert.match(publisher, /Math\.min\(8000, 250 \* attempt \* attempt\)/);
+assert.match(publisher, /Math\.random\(\)/,
+  'Concurrent writers must stagger retries to avoid repeated 409 collisions.');
 
 assert.match(inspectorHtml, /id="patrulla-exploradores"/);
 assert.match(inspectorHtml, /id="patrolAgents"/);

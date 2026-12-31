@@ -4258,3 +4258,35 @@ html.elsn-capture-screen-lock body[data-inspector-screen="capturas"] #comparativ
   width:100%!important;max-width:760px!important;margin:10px auto 8px!important;
   clear:both!important;transform:none!important;inset:auto!important;z-index:auto!important;
 }
+
+/* Published 55 cm shoreline diagnostic gallery. */
+.coastal-diagnostic-gallery{
+  margin:16px 0 12px;padding:14px;border:1px solid rgba(151,177,190,.18);
+  border-radius:16px;background:rgba(12,21,31,.72);
+}
+.coastal-diagnostic-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.coastal-diagnostic-heading h3{margin:3px 0 0;font-size:1rem;letter-spacing:-.02em}
+#coastalDiagnosticMeta{color:#9eafb9;font-size:.7rem;font-variant-numeric:tabular-nums}
+.coastal-diagnostic-status{margin:9px 0 12px;color:#aab8c2;font-size:.76rem;line-height:1.5}
+.coastal-diagnostic-cameras{display:grid;gap:9px}
+.coastal-diagnostic-camera{border:1px solid rgba(151,177,190,.16);border-radius:12px;overflow:hidden;background:rgba(5,12,20,.38)}
+.coastal-diagnostic-camera>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 13px;cursor:pointer;list-style:none}
+.coastal-diagnostic-camera>summary::-webkit-details-marker{display:none}
+.coastal-diagnostic-camera>summary:after{content:"＋";color:#9eafb9;font-size:1rem}
+.coastal-diagnostic-camera[open]>summary:after{content:"−"}
+.coastal-diagnostic-camera>summary strong{font-size:.8rem}
+.coastal-diagnostic-camera>summary span{color:#9eafb9;font-size:.68rem;font-variant-numeric:tabular-nums}
+.coastal-diagnostic-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;padding:0 10px 10px}
+.coastal-diagnostic-card{display:block;min-width:0;overflow:hidden;border:1px solid rgba(151,177,190,.14);border-radius:9px;background:#07101a;color:inherit;text-decoration:none}
+.coastal-diagnostic-card img{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#03080d}
+.coastal-diagnostic-card>span{display:grid;gap:3px;padding:7px 8px}
+.coastal-diagnostic-card strong{font-size:.72rem;line-height:1.3}
+.coastal-diagnostic-card small{color:#8fa2af;font-size:.62rem;line-height:1.3;overflow-wrap:anywhere}
+.coastal-diagnostic-empty{padding:14px;border:1px dashed rgba(151,177,190,.24);border-radius:10px;color:#9eafb9;font-size:.74rem;line-height:1.5}
+.coastal-diagnostic-index-link{display:inline-block;margin-top:11px;color:#b9d1df;font-size:.7rem;text-decoration:underline;text-underline-offset:3px}
+.coastal-diagnostic-index-link[hidden]{display:none}
+@media(max-width:520px){
+  .coastal-diagnostic-gallery{padding:11px;margin:12px 0}
+  .coastal-diagnostic-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:0 7px 8px}
+  .coastal-diagnostic-card>span{padding:6px}
+}

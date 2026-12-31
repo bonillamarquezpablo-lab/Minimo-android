@@ -10,6 +10,11 @@ on:
       - 'scripts/fauna-visual-capture.mjs'
       - 'scripts/create_fauna_contact_sheet.py'
       - 'scripts/run-unified-inspector.mjs'
+      - 'scripts/publish-inspector-status.mjs'
+      - 'inspector/app.js'
+      - 'inspector/index.html'
+      - 'inspector/unified-workbench.css'
+      - 'scripts/test_inspector_capture_gallery_contract.cjs'
       - 'scripts/hrafn-before-after.mjs'
       - 'scripts/create_hrafn_ab_report.py'
       - 'scripts/scene-capture-inspection.mjs'
@@ -21,6 +26,25 @@ on:
       - 'scripts/test_inspector_workflows_contract.cjs'
       - 'scripts/test_texture_readiness_contract.cjs'
       - 'scripts/texture-readiness-smoke.mjs'
+      - '.github/workflows/coastal-reference.yml'
+  # Every coastal/runtime repair PR receives the complete live coastal isolation audit.
+  pull_request:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'scripts/coastal-reference.mjs'
+      - 'scripts/publish-inspector-status.mjs'
+      - 'scripts/run-unified-inspector.mjs'
+      - 'inspector/app.js'
+      - 'inspector/index.html'
+      - 'inspector/unified-workbench.css'
+      - 'scripts/test_inspector_capture_gallery_contract.cjs'
+      - 'scripts/create_coastal_contact_sheet.py'
+      - 'scripts/test_coastal_geometry.cjs'
+      - 'scripts/test_coastal_reference_contract.cjs'
+      - 'scripts/test_capture_reliability_contract.cjs'
+      - 'scripts/test_inspector_workflows_contract.cjs'
+      - 'scripts/test_inspector_capture_skip_contract.cjs'
       - '.github/workflows/coastal-reference.yml'
   # Runs the complete cloud lab nightly and a deep A/B pass every Sunday.
   schedule:
@@ -65,7 +89,74 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  coastal-evidence:
+    name: 'Evidencia costera independiente — cámara a ras de arena'
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout candidate
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Compute asset fingerprint
+        id: assets
+        run: echo "fingerprint=$(python scripts/asset_cache_fingerprint.py)" >> "$GITHUB_OUTPUT"
+      - name: Restore external assets
+        uses: actions/cache@v4
+        with:
+          path: .asset-cache/
+          key: el-sin-nombre-assets-${{ runner.os }}-${{ runner.arch }}-${{ steps.assets.outputs.fingerprint }}-${{ github.run_id }}
+          restore-keys: |
+            el-sin-nombre-assets-${{ runner.os }}-${{ runner.arch }}-${{ steps.assets.outputs.fingerprint }}-
+            el-sin-nombre-assets-${{ runner.os }}-${{ runner.arch }}-
+      - name: Build candidate
+        run: python scripts/build_site.py
+      - name: Install Chromium
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install chromium
+      - name: Start candidate server
+        run: |
+          python3 -m http.server 4175 --directory dist > /tmp/elsn-coastal-evidence-http.log 2>&1 &
+          for attempt in $(seq 1 45); do
+            curl --fail --silent http://127.0.0.1:4175/ > /dev/null && exit 0
+            sleep 1
+          done
+          cat /tmp/elsn-coastal-evidence-http.log
+          exit 1
+      - name: Capture shoreline and isolate coastal layers
+        env:
+          COASTAL_TEST_URL: http://127.0.0.1:4175/
+        run: |
+          node --check scripts/coastal-reference.mjs
+          node scripts/coastal-reference.mjs
+      - name: Publish coastal captures into Inspector Center
+        if: always()
+        env:
+          INSPECTOR_GITHUB_TOKEN: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && github.token || '' }}
+          INSPECTOR_STATUS_BRANCH: inspector-status
+        run: node scripts/publish-inspector-status.mjs --coastal-only
+
+      - name: Publish real coastal evidence even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: el-sin-nombre-coastal-evidence-${{ github.run_id }}
+          path: artifacts/coastal-reference/
+          if-no-files-found: warn
+          retention-days: 30
+          compression-level: 0
+
   unified-inspector:
+    needs: [coastal-evidence]
+    if: always() && !cancelled()
     name: 'Inspector único: todas las pruebas, diagnósticos y capturas'
     runs-on: ubuntu-24.04
     timeout-minutes: 180
@@ -74,7 +165,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
-          fetch-depth: 0
+          fetch-depth: ${{ (github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0' || github.event_name == 'workflow_dispatch' && (inputs.inspection_level == 'deep' || inputs.capture_island_coast_closeup_24)) && '0' || '1' }}
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -171,6 +262,7 @@ jobs:
         run: |
           python scripts/inspect_structure_repair_source.py
           node --check scripts/run-unified-inspector.mjs
+          node --check scripts/publish-inspector-status.mjs
           node --check scripts/hrafn-before-after.mjs
           node scripts/test_hrafn_before_after_contract.cjs
           node scripts/test_inspector_capture_skip_contract.cjs
@@ -188,6 +280,7 @@ jobs:
           node --check scripts/fauna-visual-capture.mjs
           node scripts/test_fauna_visual_capture_contract.cjs
           node scripts/test_inspector_dashboard_contract.cjs
+          node scripts/test_inspector_capture_gallery_contract.cjs
           node scripts/test_inspector_workbench_contract.cjs
           node scripts/test_inspector_workflows_contract.cjs
           node scripts/test_graphics_quality_contract.cjs
@@ -210,7 +303,7 @@ jobs:
 
       - name: Start candidate game server (and baseline only for Deep)
         env:
-          INSPECTOR_LEVEL: ${{ inputs.inspection_level || ((github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') && 'deep') || (github.event_name == 'schedule' && 'complete') || (github.event_name == 'push' && 'complete') || 'quick' }}
+          INSPECTOR_LEVEL: ${{ inputs.inspection_level || (github.event_name == 'pull_request' && 'complete') || ((github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') && 'deep') || (github.event_name == 'schedule' && 'complete') || (github.event_name == 'push' && 'complete') || 'quick' }}
         run: |
           if [ "$INSPECTOR_LEVEL" = "deep" ]; then
             python3 -m http.server 4176 --directory "$RUNNER_TEMP/hrafn-before-dist" > /tmp/elsn-hrafn-before-http.log 2>&1 &
@@ -237,7 +330,7 @@ jobs:
           HRAFN_AFTER_URL: http://127.0.0.1:4175/
           CAPTURE_PLAN_INPUT: ${{ inputs.capture_plan }}
           CAPTURE_SEED: '20261110'
-          INSPECTOR_LEVEL: ${{ inputs.inspection_level || ((github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') && 'deep') || (github.event_name == 'schedule' && 'complete') || (github.event_name == 'push' && 'complete') || 'quick' }}
+          INSPECTOR_LEVEL: ${{ inputs.inspection_level || (github.event_name == 'pull_request' && 'complete') || ((github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') && 'deep') || (github.event_name == 'schedule' && 'complete') || (github.event_name == 'push' && 'complete') || 'quick' }}
           INSPECTOR_GITHUB_TOKEN: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && github.token || '' }}
           INSPECTOR_STATUS_BRANCH: inspector-status
         run: |

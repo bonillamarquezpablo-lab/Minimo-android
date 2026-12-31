@@ -55,8 +55,10 @@ const updateSource=html.slice(updateStart,updateEnd);
 assert.match(updateSource,/livingBeachSurfaceAt\(layer\.island,layer\.index,x,z\)/);
 assert.doesNotMatch(updateSource,/renderedTerrainSurfaceAt\(x,z\)/);
 assert.match(html,/washPositions\[last3\+axis\]=washPositions\[first3\+axis\]/);
-assert.match(runner,/diagnosticCaptures\.length, 54/);
+assert.match(runner,/diagnosticCaptures\.length, 72/);
 assert.match(runner,/geometry-hotspot/);
+assert.match(runner,/shoreline-macro/);
+assert.match(runner,/distance: 0\.35, height: 0\.55, side: 'land', targetOffset: 3\.2, targetY: 0\.10/);
 assert.match(runner,/hotspotCaptures\.length, 5/);
 for (const variant of ['no-island-heightfield','no-submerged-sand','no-living-beach-layer','no-shorebreaker-wash']) {
   assert.ok(runner.includes("id: '" + variant + "'"), 'Missing independent A/B isolation for ' + variant);
@@ -114,3 +116,10 @@ assert.ok(html.includes('habitableColliderBackfillCount'), 'Habitable roots miss
 assert.ok(html.includes('return fallbackShorelineRadius(island);'), 'A failed shoreline solver must preserve a visible coast anchor.');
 assert.ok(html.includes('foamVisibility=Math.max(Math.min(.94,foamStrength/.16),.22,foamBreakStrength*.82)'), 'Foam must remain readable during weak crest/backwash phases.');
 assert.ok(html.includes('emissiveColor=new B.Color3(.12,.15,.16)'), 'White foam must remain legible at night.');
+
+
+const coastalGameSource=fs.readFileSync("index.html","utf8");
+assert.ok(coastalGameSource.includes("Math.max(-1.45,Math.min(.76,requestedRadius-shoreline))") &&
+  coastalGameSource.includes("const profileOffset=radius-breakerRadius;"),
+  "Visible shoreline foam and wash vertices must stay inside the measured -1.45 m / +0.76 m corridor without reducing mesh density.");
+console.log("VISIBLE SHORELINE FOAM CORRIDOR CONTRACT OK");
