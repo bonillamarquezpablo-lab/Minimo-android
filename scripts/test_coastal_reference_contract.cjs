@@ -352,6 +352,8 @@ assert.match(html,/const updatedColumns=activeFoam&&columnIndex!==null\?\(workCo
   'Completed foam work must report all segments plus the duplicated seam column.');
 assert.match(captureRunner,/diagnostics\.workComplete !== true[\s\S]*?requestAnimationFrame/,
   'The coastal probe must yield frames until the sheet update is complete before evaluating submerged alpha.');
+assert.match(captureRunner,/assert\.equal\(beachWarmup\.updatedColumns, beachWarmup\.totalColumns/,
+  'The coastal probe must verify every angular column, including the duplicated polar seam column.');
 assert.match(captureRunner, /dynamicPositionUploads/);
 assert.match(html,/function copyTidalPolarColumn\(values,rows,cols,components=1\)/,
   'Every polar coastal mesh must have an explicit final-column seam copier.');
