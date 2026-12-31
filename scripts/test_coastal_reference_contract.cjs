@@ -62,6 +62,10 @@ assert.match(html, /setDiagnosticMeshVisible=\(mesh,disabled\)=>/);
 for (const kind of ['living-beach-layer','submerged-sand','continuous-shore-foam','island-heightfield']) {
   assert.ok(html.includes(`kind==='${kind}'`), `Missing isolated coastal mesh switch: ${kind}`);
 }
+assert.match(html, /kind==='ocean-surface'/,
+  'The full ocean sheet must be independently hideable to determine whether it causes the black shoreline band.');
+assert.match(html, /resolveCoastalCameraAnchor:\(\{islandIndex,angle,time=37/);
+assert.match(html, /cameraSurfaceClearanceMeters:Number\(measuredClearance\.toFixed\(4\)\)/);
 assert.match(html, /kind==='volumetric-shore-breaker'/,
   'The translucent VolumetricShoreBreaker mesh must have its own test-only isolation switch.');
 assert.match(html, /diagnosticWashNormalMaps=new WeakMap\(\)/);
