@@ -10,10 +10,10 @@ const opticalTintEnd=coastalOptics.indexOf('\n  function waterOpacity(',opticalT
 assert.ok(opticalTintStart>=0&&opticalTintEnd>opticalTintStart,
   'The optical tint function must remain a bounded, independently auditable helper.');
 const opticalTintSource=coastalOptics.slice(opticalTintStart,opticalTintEnd);
-assert.match(opticalTintSource,/target\\[offset\\]\\s*=/);
-assert.match(opticalTintSource,/target\\[offset\\s*\\+\\s*1\\]\\s*=/);
-assert.match(opticalTintSource,/target\\[offset\\s*\\+\\s*2\\]\\s*=/);
-assert.doesNotMatch(opticalTintSource,/target\\[offset\\s*\\+\\s*3\\]\\s*=/,
+assert.match(opticalTintSource,/target\[offset\]\s*=/);
+assert.match(opticalTintSource,/target\[offset\s*\+\s*1\]\s*=/);
+assert.match(opticalTintSource,/target\[offset\s*\+\s*2\]\s*=/);
+assert.doesNotMatch(opticalTintSource,/target\[offset\s*\+\s*3\]\s*=/,
   'Optical absorption must never overwrite the independent shoreline alpha channel.');
 
 
