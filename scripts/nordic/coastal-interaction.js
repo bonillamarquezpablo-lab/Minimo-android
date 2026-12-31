@@ -36,6 +36,34 @@
     return Math.max(0, Math.min(18, waterline - seabed));
   }
 
+  // R05 optical pass: channel-dependent Beer-Lambert attenuation with a non-zero volume-scattering floor.
+  // Red is absorbed fastest; blue persists longest. The floor prevents deep water from
+  // collapsing to black while retaining the cold Nordic blue-green body.
+  const waterOpticalProfile = Object.freeze({
+    model: "beer-lambert-with-volume-scattering",
+    maxDepthMeters: 18,
+    absorptionPerMeter: Object.freeze([0.09, 0.045, 0.02]),
+    surfaceColor: Object.freeze([0.98, 0.995, 1]),
+    volumeScatteringColor: Object.freeze([0.52, 0.68, 0.78])
+  });
+
+  function writeWaterOpticalTint(depthMeters, target, offset = 0, transitionMeters = waterOpticalProfile.maxDepthMeters) {
+    if (!target || !Number.isInteger(offset) || offset < 0 || target.length < offset + 3) {
+      throw new RangeError("writeWaterOpticalTint requires a three-channel target and valid offset.");
+    }
+    const inputDepth = Number(depthMeters);
+    const depth = Number.isFinite(inputDepth) ? Math.max(0, Math.min(waterOpticalProfile.maxDepthMeters, inputDepth)) : 0;
+    const transition = Math.max(2, Number(transitionMeters) || waterOpticalProfile.maxDepthMeters);
+    const opticalDepth = Math.min(waterOpticalProfile.maxDepthMeters, depth / transition * waterOpticalProfile.maxDepthMeters);
+    const absorption = waterOpticalProfile.absorptionPerMeter;
+    const surface = waterOpticalProfile.surfaceColor;
+    const scattering = waterOpticalProfile.volumeScatteringColor;
+    target[offset] = scattering[0] + (surface[0] - scattering[0]) * Math.exp(-absorption[0] * opticalDepth);
+    target[offset + 1] = scattering[1] + (surface[1] - scattering[1]) * Math.exp(-absorption[1] * opticalDepth);
+    target[offset + 2] = scattering[2] + (surface[2] - scattering[2]) * Math.exp(-absorption[2] * opticalDepth);
+    return target;
+  }
+
   function waterOpacity(depthMeters) {
     const depth = Math.max(0, Number(depthMeters) || 0);
     if (depth <= 0) return 0;
@@ -66,5 +94,5 @@
     return clamp01(landward * seaward * breakup);
   }
 
-  return Object.freeze({ seabedHeight, waterDepth, waterOpacity, filmSurfaceHeight, filmCoverage });
+  return Object.freeze({ seabedHeight, waterDepth, waterOpacity, waterOpticalProfile, writeWaterOpticalTint, filmSurfaceHeight, filmCoverage });
 });

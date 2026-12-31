@@ -49,10 +49,27 @@ assert.match(html,/source:'ambientCG Ground 060 2K JPG'/);
 for(const file of ['sand-color.jpg','sand-normal-gl.jpg','sand-roughness.jpg']){
   assert.ok(html.includes('./assets/textures/'+file),'The live beach must load the shipped PBR map '+file);
 }
-assert.match(html,/seaGradient\.addColorStop\(0,'#183b43'\)/,
+assert.match(html,/seaGradient\.addColorStop\(0,'#24515a'\)/,
   'Open water must use the deep blue-green tone from the supplied reference.');
-assert.match(html,/seaGradient\.addColorStop\(\.34,'#102e37'\)/,
+assert.match(html,/seaGradient\.addColorStop\(\.34,'#1a3e49'\)/,
   'The ocean body must retain the darker blue-green trough colour.');
+assert.match(html,/seaGradient\.addColorStop\(\.72,'#163741'\)/,
+  'Deep troughs must remain blue-green without collapsing to a near-black albedo.');
+assert.match(html,/const OCEAN_WATER_REFRACTIVE_INDEX=1\.333,OCEAN_WATER_F0=Math\.pow\(\(OCEAN_WATER_REFRACTIVE_INDEX-1\)\/\(OCEAN_WATER_REFRACTIVE_INDEX\+1\),2\)/,
+  'The water Fresnel baseline must use the 1.333 refractive index and its normal-incidence reflectance.');
+assert.match(html,/M\.water\.reflectionFresnelParameters\.leftColor=new B\.Color3\(\.88,\.95,\.98\)/,
+  'Reflection should approach a bright sky colour at grazing angles.');
+assert.match(html,/M\.water\.reflectionFresnelParameters\.rightColor=new B\.Color3\(OCEAN_WATER_F0,OCEAN_WATER_F0,OCEAN_WATER_F0\)/,
+  'Normal-incidence reflection should use the measured dielectric F0.');
+assert.match(html,/M\.water\.reflectionFresnelParameters\.bias=0;M\.water\.reflectionFresnelParameters\.power=5/);
+assert.match(html,/M\.water\.diffuseFresnelParameters\.bias=\.075/,
+  'Diffuse colour shaping must not misuse the dielectric F0 parameter.');
+assert.match(html,/M\.water\.emissiveColor=new B\.Color3\(\.038,\.073,\.086\)/,
+  'The deep-water body must retain a small cool radiance floor.');
+assert.match(html,/window\.NorseCoastalInteraction\.writeWaterOpticalTint\(physicalDepth,oceanDepthVertexColors,index,transition\)/,
+  'The existing vertex-colour path must apply per-channel depth absorption without altering alpha.');
+assert.match(html,/oceanOptics:\{[\s\S]{0,500}?normalIncidenceReflectance:[\s\S]{0,100}?samples:/,
+  'Water diagnostics must expose the optical model, Fresnel baseline and depth samples.');
 assert.match(html,/len=18\+Math\.random\(\)\*76/,
   'Water albedo must include broader irregular wind-shaped wave shoulders.');
 assert.match(html,/len=24\+Math\.random\(\)\*112/,

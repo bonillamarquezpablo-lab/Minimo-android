@@ -324,6 +324,14 @@ assert.match(contactSheet, /no-continuous-shore-foam/);
 assert.match(contactSheet, /ridge-occlusion__t037__natural__no-island-shadows\.png/, 'The contact sheet must include a shadow-isolation A/B panel.');
 assert.match(captureRunner, /setIslandShadowReceiving\(false\)/, 'The ridge A/B frame must isolate the main-island shadow receiver.');
 assert.match(html, /setIslandShadowReceiving:\(enabled\)=>/, 'Shadow isolation must remain available only through the test-mode hook.');
+assert.ok(workflow.includes("pull_request:"));
+assert.ok(workflow.includes("github.event.pull_request.head.ref == 'feat/r05-nordic-ocean-optics'"));
+assert.match(workflow,/INSPECTOR_CAPTURE_REVIEW_ID: ELSN-ISLA1-06409-06410-R05/);
+assert.match(workflow,/feat\\/r05-nordic-ocean-optics/);
+assert.match(workflow,/BASELINE_COMMIT_SHA="7044b3dd85557ae8b88551ba92e1217061257d02"/,
+  'R05 visual comparisons must use the exact R04 parent as ANTES.');
+assert.match(workflow,/ELSN-ISLA1-06409-06410-R05/);
+assert.match(workflow,/0\.6\.409 → 0\.6\.410 · R05/);
 assert.doesNotMatch(workflow,/^concurrency:|^\s+concurrency:/m,
   'The Inspector must not wait behind a branch concurrency queue before it can clean up stale runs.');
 assert.match(workflow,/name: Protect focused Island 1 capture from superseded general pushes[\s\S]*?CURRENT_RUN_IS_FOCUSED_CAPTURE:[\s\S]*?\[island-closeup-24-captures\][\s\S]*?\[coastal-smoke-4\][\s\S]*?gh run list --workflow coastal-reference\.yml[\s\S]*?gh run cancel/,
