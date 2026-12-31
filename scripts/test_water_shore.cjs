@@ -4,6 +4,19 @@ const assert=require('node:assert/strict');
 const html=fs.readFileSync('index.html','utf8');
 const buildSite=fs.readFileSync('scripts/build_site.py','utf8');
 
+const coastalOptics=fs.readFileSync('scripts/nordic/coastal-interaction.js','utf8');
+const opticalTintStart=coastalOptics.indexOf('function writeWaterOpticalTint(');
+const opticalTintEnd=coastalOptics.indexOf('\n  function waterOpacity(',opticalTintStart);
+assert.ok(opticalTintStart>=0&&opticalTintEnd>opticalTintStart,
+  'The optical tint function must remain a bounded, independently auditable helper.');
+const opticalTintSource=coastalOptics.slice(opticalTintStart,opticalTintEnd);
+assert.match(opticalTintSource,/target\\[offset\\]\\s*=/);
+assert.match(opticalTintSource,/target\\[offset\\s*\\+\\s*1\\]\\s*=/);
+assert.match(opticalTintSource,/target\\[offset\\s*\\+\\s*2\\]\\s*=/);
+assert.doesNotMatch(opticalTintSource,/target\\[offset\\s*\\+\\s*3\\]\\s*=/,
+  'Optical absorption must never overwrite the independent shoreline alpha channel.');
+
+
 const beachShaderStart=html.indexOf("B.Effect.ShadersStore.norseLivingBeachPixelShader=`");
 const beachMaterialStart=html.indexOf("const material=new B.ShaderMaterial('LivingBeachSandMaterial_'",beachShaderStart);
 assert.ok(beachShaderStart>=0&&beachMaterialStart>beachShaderStart,
