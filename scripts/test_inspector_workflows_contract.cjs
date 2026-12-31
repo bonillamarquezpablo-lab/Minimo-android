@@ -88,6 +88,10 @@ assert.match(workflow,/git rev-parse "\$GITHUB_SHA\^"/);
 assert.ok(workflow.includes('if [ "$GITHUB_REF" = "refs/heads/fix/main-sand-v4-06409" ]; then')&&
   workflow.includes('BASE_REF="main"')&&workflow.includes('BASE_SHA="$(git rev-parse FETCH_HEAD)"'),
   'The active candidate must resolve the currently installed main release to an immutable commit before capturing.');
+assert.ok(workflow.includes('BASELINE_COMMIT_SHA="c6fc592095ffd453dfbf7830421a5d7087391fc5"') &&
+  workflow.includes('BASE_REF="0.6.404@R06-$BASELINE_COMMIT_SHA"') &&
+  workflow.includes("BASELINE_COMMIT_SHA=\"c6fc592095ffd453dfbf7830421a5d7087391fc5\""),
+  'The active R06 close-up comparison must resolve the exact installed 0.6.404 commit instead of using the R04 0.6.409 candidate.');
 assert.ok(workflow.includes('BASELINE_COMMIT_SHA="c6fc592095ffd453dfbf7830421a5d7087391fc5"')&&
   workflow.includes('BASE_REF="0.6.404@$BASELINE_COMMIT_SHA"'),
   'Legacy capture branches retain their pinned 0.6.404 baseline without changing the active main baseline.');
