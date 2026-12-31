@@ -56,6 +56,8 @@ assert.doesNotMatch(runner,/pending-approval|cuando se apruebe la publicación p
 assert.match(runner,/comparisonPreviewPersistence\.status==='failed'/,
   'Only an actual failed publication may mark the inspection phase as failed.');
 assert.match(publisher,/cameraVerified/);
+assert.ok(publisher.includes('Math.abs(height-0.55)>0.001')&&publisher.includes('cameraHeightMeters:0.55'),
+  'R03 publication must reject any capture plan whose six Island 1 cameras are not at 55 cm.');
 assert.match(publisher,/full-resolution-per-zone-per-hour/);
 assert.match(publisher,/publishPartialComparisonPreviews/,'The publisher must preserve valid PNGs from incomplete A/B runs.');
 assert.match(publisher,/verified-original-png-partial/);
@@ -116,14 +118,14 @@ assert.match(dashboard,/El Centro está guardando las imágenes verificadas/);
 const nextWorkflowStep=String.fromCharCode(10)+'      - name:';
 const captureReviewPublisherStep=publisherJob.split('- name: Publish final inspection manifest and verified capture gallery')[1]?.split(nextWorkflowStep)[0]||'';
 const autonomousAgentStep=workflow.split('- name: Run autonomous specialist NPCs')[1]?.split(nextWorkflowStep)[0]||'';
-assert.ok(captureReviewPublisherStep.includes('INSPECTOR_CAPTURE_REVIEW_ID: ELSN-ISLA1-06404-06409-R02') &&
-          captureReviewPublisherStep.includes('INSPECTOR_CAPTURE_REVIEW_TITLE: Arena V4 + cielo, estrellas y contraste · nueva tanda R02'),
-  'The R02 review identity must be passed to the actual verified-capture publisher job, not to an unrelated workflow step.');
+assert.ok(captureReviewPublisherStep.includes('INSPECTOR_CAPTURE_REVIEW_ID: ELSN-ISLA1-06404-06409-R03') &&
+          captureReviewPublisherStep.includes('INSPECTOR_CAPTURE_REVIEW_TITLE: Isla 1 · Macro a 55 cm · comparación 0.6.404 → 0.6.409 · R03'),
+  'The R03 macro review identity must be passed to the actual verified-capture publisher job, not to an unrelated workflow step.');
 assert.ok(!autonomousAgentStep.includes('INSPECTOR_CAPTURE_REVIEW_ID'),
   'The R01 review identity must not be assigned to the autonomous NPC agent step.');
 assert.ok(publisher.includes('function buildCaptureReview(comparison)') &&
           publisher.includes("baselineRevision!=='c6fc592095ffd453dfbf7830421a5d7087391fc5'"),
-  'The R02 publisher must enforce the immutable installed 0.6.404 baseline.');
+  'The R03 publisher must enforce the immutable installed 0.6.404 baseline and exact 55 cm camera height.');
 
 console.log('Automatic Inspector history publication contract: OK');
 
