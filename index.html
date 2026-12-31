@@ -3223,6 +3223,7 @@ const texBark=makePatternTexture('Rough tree bark','#59402d',['#8b6540','#382a22
  // [island-closeup-24-captures] Re-run matched R04/R05 close-up captures for the coastal water optics review.
  // [island-closeup-24-captures] Re-run after fixing the strict 1.09r terrain-edge sample.
  // [island-closeup-24-captures] Replace the final all-rays fallback with per-angle measured intersections.
+ // [island-closeup-24-captures] Re-run after the final geometry and optics contract corrections.
  // [island-closeup-24-captures] Revalidate after aligning the R05 capture catalogue contract.
  if(B.FresnelParameters){M.water.reflectionFresnelParameters=new B.FresnelParameters();M.water.reflectionFresnelParameters.isEnabled=true;M.water.reflectionFresnelParameters.leftColor=new B.Color3(.88,.95,.98);M.water.reflectionFresnelParameters.rightColor=new B.Color3(OCEAN_WATER_F0,OCEAN_WATER_F0,OCEAN_WATER_F0);M.water.reflectionFresnelParameters.bias=0;M.water.reflectionFresnelParameters.power=5;}else if(M.water.reflectionFresnelParameters)M.water.reflectionFresnelParameters.isEnabled=false;
   M.windowGlow.emissiveColor=new B.Color3(.8,.38,.10);M.windowGlow.disableLighting=false;M.windowGlow.specularColor=new B.Color3(.2,.12,.04);
