@@ -15950,8 +15950,10 @@ function update(dt){
     if(!Number.isInteger(index)||index<0||index>=land.length||![heading,sampleTime,landward,seaward,clearance].every(Number.isFinite)||landward<=0||clearance<=0){
      throw new Error('Invalid coastal macro camera anchor request.');
     }
-    const island=land[index],dx=Math.cos(heading),dz=Math.sin(heading);
-    const shorelineRadius=shorelineFoamRadius(island,heading,sampleTime,index,dx,dz,false);
+    // Capture-plan angles are measured clockwise from world +Z.
+    const island=land[index],dx=Math.sin(heading),dz=Math.cos(heading);
+    const solverAngle=Math.atan2(dz,dx);
+    const shorelineRadius=shorelineFoamRadius(island,solverAngle,sampleTime,index,dx,dz,false);
     if(!Number.isFinite(shorelineRadius))throw new Error('No measured terrain/water intersection for macro camera on island '+(index+1)+'.');
     const cameraRadius=shorelineRadius-landward,targetRadius=shorelineRadius+seaward;
     const cameraX=island.x+dx*cameraRadius,cameraZ=island.z+dz*cameraRadius;
