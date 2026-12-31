@@ -71,8 +71,8 @@ assert.match(html,/const scanStart=island\.r\*\.55,scanEnd=island\.r\*1\.50/,'Th
 assert.match(html,/previous\.delta>0&&current\.delta<=0/,'The macro camera must select a measured land-to-sea crossing from rendered ground and water heights.');
 assert.match(html,/cameraGroundY<=cameraWaterY/,'The camera must remain on the landward sand side of the waterline.');
 assert.match(html,/Math\.abs\(shorelineResidualMeters\)>.05/,'The camera target must be within 5 cm of the measured water/terrain intersection.');
-assert.match(captureRunner,/id: 'shoreline-macro'[\\s\\S]{0,180}cameraAngleRadians: 23\\*Math\\.PI\\/180/,'The layer-isolation camera must use the exact R03/R04 first surf-foam view on Island 1.');
-assert.match(captureRunner,/islandIndex:0,angle:cameraCase\\.cameraAngleRadians,time:37/,'The macro isolation must replay the same 23-degree sector as the close-up A/B comparison.');
+assert.match(captureRunner,/id: 'shoreline-macro'[\s\S]{0,180}cameraAngleRadians: 23\*Math\.PI\/180/,'The layer-isolation camera must use the exact R03/R04 first surf-foam view on Island 1.');
+assert.match(captureRunner,/islandIndex:0,angle:cameraCase\.cameraAngleRadians,time:37/,'The macro isolation must replay the same 23-degree sector as the close-up A/B comparison.');
 assert.match(captureRunner,/cameraId==='shoreline-macro'/);
 assert.match(captureRunner,/api\.resolveCoastalCameraAnchor\(\{[\s\S]{0,300}eyeHeightMeters:cameraCase\.heightAboveGroundMeters/);
 assert.match(captureRunner,/const cameraPose = macroAnchor \? macroAnchor\.camera/);
