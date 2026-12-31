@@ -92,7 +92,7 @@ async function captureAtmospherePng(page, phaseId) {
   throw new Error('No valid PNG could be captured for ' + phaseId + ': ' + JSON.stringify(attempts));
 }
 
-// [R04-55CM] [coast-diagnostic-only] Retry 02 after synchronizing all coastal diagnostic contracts to 66 captures.
+// [R04-55CM] [coast-diagnostic-only] Retry 03 with live camera/target readbacks separated and the 66-capture contracts aligned.
 const CAMERAS = [
   // The close view stands one metre inland and looks out across the wet sand into the sea.
   // The two wider views remain offshore and look back toward the island.
