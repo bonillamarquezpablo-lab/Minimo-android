@@ -197,8 +197,8 @@ async function publishComparisonPreviews(manifest){
 
 function buildCaptureReview(comparison){
   if(comparison?.capturePlan?.scope!=='island-coast-closeup-24')return null;
-  const id=String(process.env.INSPECTOR_CAPTURE_REVIEW_ID||'ELSN-ISLA1-06404-06409-R03').trim();
-  const title=String(process.env.INSPECTOR_CAPTURE_REVIEW_TITLE||'Isla 1 · Macro a 55 cm · comparación 0.6.404 → 0.6.409 · R03').trim();
+  const id=String(process.env.INSPECTOR_CAPTURE_REVIEW_ID||'ELSN-ISLA1-06404-06409-R04').trim();
+  const title=String(process.env.INSPECTOR_CAPTURE_REVIEW_TITLE||'Isla 1 · Cámara a 55 cm sobre arena real · comparación 0.6.404 → 0.6.409 · R04').trim();
   if(!/^[A-Z0-9._-]{6,64}$/.test(id)||!title||title.length>160){
     throw new Error('La revisión visual necesita un ID válido y un título de hasta 160 caracteres.');
   }
@@ -209,23 +209,32 @@ function buildCaptureReview(comparison){
   if(before.build!=='0.6.404'||after.build!=='0.6.409'||
      baselineRevision!=='c6fc592095ffd453dfbf7830421a5d7087391fc5'||
      !/^[a-f0-9]{40}$/.test(candidateRevision)){
-    throw new Error('La revisión R03 exige exactamente 0.6.404 → 0.6.409, con ambos commits identificados.');
+    throw new Error('La revisión R04 exige exactamente 0.6.404 → 0.6.409, con ambos commits identificados.');
   }
   if(!['same-runtime-camera-replay','exact-original-camera-readback'].includes(String(comparison?.capturePlan?.cameraMatching||''))){
-    throw new Error('La revisión R03 no declara una política válida de repetición de cámaras.');
+    throw new Error('La revisión R04 no declara una política válida de repetición de cámaras.');
   }
-  const macroHeights=(Array.isArray(comparison?.zones)?comparison.zones:[]).map(zone=>Number(zone?.camera?.y));
-  if(comparison?.zones?.length!==6||macroHeights.some(height=>!Number.isFinite(height)||Math.abs(height-0.55)>0.001)){
-    throw new Error('La revisión R03 solo admite las seis cámaras de Isla 1 a 0,55 m del suelo.');
+  const macroZones=Array.isArray(comparison?.zones)?comparison.zones:[];
+  const macroCameraValid=zone=>{
+    const groundY=Number(zone?.cameraGroundY),cameraY=Number(zone?.camera?.y);
+    const height=Number(zone?.cameraSurfaceClearanceMeters??zone?.cameraHeightMeters);
+    const shoreline=Number(zone?.shorelineRadiusMeters);
+    return Number.isFinite(groundY)&&Number.isFinite(cameraY)&&Number.isFinite(height)&&
+      Math.abs(height-.55)<=.001&&Math.abs((cameraY-groundY)-.55)<=.001&&
+      Number.isFinite(shoreline)&&shoreline>0&&zone?.cameraGeometry?.direction==='land-to-sea'&&
+      Number.isFinite(Number(zone?.cameraGeometry?.shorelineResidualMeters));
+  };
+  if(macroZones.length!==6||macroZones.some(zone=>!macroCameraValid(zone))){
+    throw new Error('La revisión R04 exige seis cámaras situadas a 0,55 m sobre arena renderizada y apuntando a la intersección agua/terreno medida.');
   }
   return {
-    id,title,label:'REV R03 · ISLA 1 · MACRO A 55 CM',
+    id,title,label:'REV R04 · ISLA 1 · MACRO 55 CM SOBRE ARENA',
     runId:RUN_ID,createdAt:new Date().toISOString(),status:'pendiente de revisión visual',
     scope:'island-coast-closeup-24',island:1,pairCount:24,cameraHeightMeters:0.55,
     baseline:{version:before.build,revision:baselineRevision},
     candidate:{version:after.build,revision:candidateRevision,branch:process.env.GITHUB_REF_NAME||null},
     cameraMatching:comparison.capturePlan.cameraMatching,
-    cameraPolicy:'Cámaras a 0,55 m del suelo. Cada pareja ANTES/DESPUÉS usa las mismas coordenadas, objetivo, hora, marea, estado del agua y resolución.'
+    cameraPolicy:'Cámara a 0,55 m sobre la superficie de arena renderizada; objetivo en la intersección medida agua/terreno. Cada pareja ANTES/DESPUÉS repite las mismas coordenadas, hora, marea y resolución.'
   };
 }
 
@@ -238,7 +247,11 @@ function buildPublishedComparisonIndex(comparison,persistence){
     sourceOriginalRunId:zone.sourceOriginalRunId||originalRunId,
     sourceOriginalZoneId:zone.sourceOriginalZoneId||zone.id,
     cameraProfile:zone.capturePurpose||null,
-    cameraHeightMeters:Number.isFinite(Number(zone.cameraHeightMeters??zone.camera?.y))?Number(zone.cameraHeightMeters??zone.camera.y):null,
+    cameraHeightMeters:Number.isFinite(Number(zone.cameraSurfaceClearanceMeters??zone.cameraHeightMeters))?Number(zone.cameraSurfaceClearanceMeters??zone.cameraHeightMeters):null,
+    cameraGroundY:Number.isFinite(Number(zone.cameraGroundY))?Number(zone.cameraGroundY):null,
+    cameraSurfaceClearanceMeters:Number.isFinite(Number(zone.cameraSurfaceClearanceMeters))?Number(zone.cameraSurfaceClearanceMeters):null,
+    shorelineRadiusMeters:Number.isFinite(Number(zone.shorelineRadiusMeters))?Number(zone.shorelineRadiusMeters):null,
+    cameraGeometry:zone.cameraGeometry||null,
     cameraAngleDegrees:Number.isFinite(Number(zone.cameraAngleDegrees))?Number(zone.cameraAngleDegrees):null,
     phases:(Array.isArray(zone.phases)?zone.phases:[]).map(phase=>({
       id:phase.id,
@@ -417,7 +430,7 @@ async function main(){
       const catalog={...existingCatalog,schema:1,updatedAt:new Date().toISOString(),history,latest};
       if(preservedRecent)catalog.recent=preservedRecent;
       await putFile('comparison-catalog.json',Buffer.from(JSON.stringify(catalog,null,2)+'\n'),
-        'Append R03 55 cm macro batch while retaining R02 as RECENT and R01 in historical gallery');
+        'Append R04 ground-relative 55 cm macro batch while retaining R03 as RECENT and R01/R02 in historical gallery');
       comparisonCatalogStatus={status:'published',path:'comparison-catalog.json',
         originalRunId:catalog.original.runId,focusedRunId:catalog.focused.runId,
         recentRunId:catalog.recent?.runId||null,latestRunId:catalog.latest.runId,
