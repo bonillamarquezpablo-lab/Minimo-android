@@ -792,4 +792,9 @@ jobs:
           # Preserve the immutable R04 review identity; use the R05 identity only for the R05 candidate.
           INSPECTOR_CAPTURE_REVIEW_ID: ${{ ((github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'feat/r05-nordic-ocean-optics') || github.ref_name == 'feat/r05-nordic-ocean-optics') && 'ELSN-ISLA1-06409-06410-R05' || 'ELSN-ISLA1-06404-06409-R04' }}
           INSPECTOR_CAPTURE_REVIEW_TITLE: ${{ ((github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'feat/r05-nordic-ocean-optics') || github.ref_name == 'feat/r05-nordic-ocean-optics') && 'Isla 1 · Cámara a 55 cm sobre arena real · comparación 0.6.409 → 0.6.410 · R05' || 'Isla 1 · Cámara a 55 cm sobre arena real · comparación 0.6.404 → 0.6.409 · R04' }}
+          INSPECTOR_CAPTURE_REVIEW_CODE: ${{ github.ref_name == 'feat/r05-nordic-ocean-optics' && 'R05' || 'R04' }}
+          INSPECTOR_CAPTURE_REVIEW_BEFORE_BUILD: ${{ github.ref_name == 'feat/r05-nordic-ocean-optics' && '0.6.409' || '0.6.404' }}
+          INSPECTOR_CAPTURE_REVIEW_AFTER_BUILD: ${{ github.ref_name == 'feat/r05-nordic-ocean-optics' && '0.6.410' || '0.6.409' }}
+          INSPECTOR_CAPTURE_REVIEW_BEFORE_REVISION: ${{ github.ref_name == 'feat/r05-nordic-ocean-optics' && '7044b3dd85557ae8b88551ba92e1217061257d02' || 'c6fc592095ffd453dfbf7830421a5d7087391fc5' }}
+          INSPECTOR_CAPTURE_REVIEW_AFTER_REVISION: ${{ github.sha }}
         run: node scripts/publish-inspector-status.mjs
