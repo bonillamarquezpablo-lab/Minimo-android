@@ -801,6 +801,7 @@ jobs:
         env:
           INSPECTOR_GITHUB_TOKEN: ${{ github.token }}
           INSPECTOR_STATUS_BRANCH: inspector-status
-          INSPECTOR_CAPTURE_REVIEW_ID: ELSN-ISLA1-06409-06410-R05
-          INSPECTOR_CAPTURE_REVIEW_TITLE: Isla 1 · Cámara a 55 cm sobre arena real · comparación 0.6.409 → 0.6.410 · R05
+          # Preserve the immutable R04 review identity; use the R05 identity only for the R05 candidate.
+          INSPECTOR_CAPTURE_REVIEW_ID: ${{ ((github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'feat/r05-nordic-ocean-optics') || github.ref_name == 'feat/r05-nordic-ocean-optics') && 'ELSN-ISLA1-06409-06410-R05' || 'ELSN-ISLA1-06404-06409-R04' }}
+          INSPECTOR_CAPTURE_REVIEW_TITLE: ${{ ((github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'feat/r05-nordic-ocean-optics') || github.ref_name == 'feat/r05-nordic-ocean-optics') && 'Isla 1 · Cámara a 55 cm sobre arena real · comparación 0.6.409 → 0.6.410 · R05' || 'Isla 1 · Cámara a 55 cm sobre arena real · comparación 0.6.404 → 0.6.409 · R04' }}
         run: node scripts/publish-inspector-status.mjs
