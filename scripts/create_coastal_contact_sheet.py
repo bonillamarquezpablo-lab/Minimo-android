@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the 36-frame coastal reference, legacy isolation frames, and sixteen same-state diagnostic variants across three cameras."""
+"""Build the 36-frame coastal reference, legacy isolation frames, and twenty same-state diagnostic variants across three cameras."""
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
