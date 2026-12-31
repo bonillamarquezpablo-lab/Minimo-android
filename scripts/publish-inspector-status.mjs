@@ -262,6 +262,12 @@ function buildPublishedComparisonIndex(comparison,persistence){
     shorelineRadiusMeters:Number.isFinite(Number(zone.shorelineRadiusMeters))?Number(zone.shorelineRadiusMeters):null,
     cameraGeometry:zone.cameraGeometry||null,
     cameraAngleDegrees:Number.isFinite(Number(zone.cameraAngleDegrees))?Number(zone.cameraAngleDegrees):null,
+    cameraPose:zone.camera&&['x','y','z','targetX','targetY','targetZ'].every(key=>Number.isFinite(Number(zone.camera[key])))
+      ?Object.fromEntries(['x','y','z','targetX','targetY','targetZ'].map(key=>[key,Number(zone.camera[key])])):null,
+    islandGeometry:Array.isArray(comparison?.islands)&&comparison.islands[zone.islandIndex]
+      ?{name:comparison.islands[zone.islandIndex].name||('Isla '+(Number(zone.islandIndex)+1)),
+        x:Number(comparison.islands[zone.islandIndex].x),z:Number(comparison.islands[zone.islandIndex].z),
+        radius:Number(comparison.islands[zone.islandIndex].r)}:null,
     phases:(Array.isArray(zone.phases)?zone.phases:[]).map(phase=>({
       id:phase.id,
       hour:phase.hour??null,
@@ -300,6 +306,7 @@ function buildPublishedComparisonIndex(comparison,persistence){
       baselineCameraSurfaceToleranceMeters:comparison?.capturePlan?.baselineCameraSurfaceToleranceMeters??null,
       framesPerBuild:comparison?.capturePlan?.framesPerBuild??null
     },
+    islands:(Array.isArray(comparison?.islands)?comparison.islands:[]).map((island,index)=>({index,name:island.name||('Isla '+(index+1)),x:Number(island.x),z:Number(island.z),radius:Number(island.r)})),
     builds:{
       before:{build:builds.before?.build||null,revision:builds.before?.revision||null,buildIdentity:builds.before?.buildIdentity||null},
       after:{build:builds.after?.build||null,revision:builds.after?.revision||null,buildIdentity:builds.after?.buildIdentity||null}
