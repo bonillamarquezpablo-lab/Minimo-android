@@ -1,0 +1,60 @@
+{
+  "schema": 1,
+  "startedAt": "2026-12-31T02:59:59.418Z",
+  "level": "complete",
+  "phases": [
+    {
+      "name": "Comparación gráfica móvil S26 Ultra ANTES/DESPUÉS + FPS — cuatro fases horarias",
+      "script": "scripts/hrafn-before-after.mjs",
+      "startedAt": "2026-12-31T02:59:59.418Z",
+      "status": "skipped",
+      "durationMs": 0,
+      "exitCode": null,
+      "error": "Not required by complete inspection level.",
+      "finishedAt": "2026-12-31T02:59:59.419Z"
+    },
+    {
+      "name": "Informe visual ANTES/DESPUÉS y mapas de diferencias",
+      "script": "scripts/create_hrafn_ab_report.py",
+      "startedAt": "2026-12-31T02:59:59.420Z",
+      "status": "skipped",
+      "durationMs": 0,
+      "exitCode": null,
+      "error": "Not required by complete inspection level.",
+      "finishedAt": "2026-12-31T02:59:59.420Z"
+    },
+    {
+      "name": "Arranque del juego y modelo vikingo real",
+      "script": "scripts/player-startup-smoke.mjs",
+      "startedAt": "2026-12-31T02:59:59.420Z",
+      "status": "running",
+      "durationMs": null,
+      "exitCode": null,
+      "error": null
+    }
+  ],
+  "finishedAt": null,
+  "capturePersistence": {
+    "status": "not-required",
+    "runId": "52890346680",
+    "branch": "inspector-status",
+    "historyPath": "runs/52890346680/previews/",
+    "historyUrl": "https://github.com/bonillamarquezpablo-lab/Minimo-android/tree/inspector-status/runs/52890346680/previews",
+    "zones": 0,
+    "assets": 0,
+    "previews": {},
+    "error": null,
+    "complete": true,
+    "completeness": "complete"
+  },
+  "statusPublication": {
+    "status": "published",
+    "runId": "52890346680",
+    "branch": "inspector-status",
+    "publishedAt": "2026-12-31T03:00:30.086Z",
+    "comparisonCatalog": {
+      "status": "not-required",
+      "path": null
+    }
+  }
+}
