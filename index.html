@@ -4200,8 +4200,11 @@ M.water.diffuseTexture.uOffset=(oceanTime*.010)%1;M.water.diffuseTexture.vOffset
    // below the matching seabed so NordicSubmergedSand becomes the visible underwater bed.
    const underwaterSkirtClearanceMeters=.035;
    const seabedY=window.NorseCoastalInteraction.seabedHeight(d,is.r,analyticalHeight);
-   const underwaterSkirt=coastDistance>is.r*1.085;
-   const h=underwaterSkirt?Math.min(analyticalHeight,seabedY-underwaterSkirtClearanceMeters):analyticalHeight;
+   const skirtBlend=smooth01((coastDistance/is.r-1.04)/.045);
+   const submergedTarget=Math.min(analyticalHeight,seabedY-underwaterSkirtClearanceMeters);
+   // Blend instead of switching whole vertices at a radial threshold: a hard switch
+   // can create a camera-facing wall in the triangulated coastal heightfield.
+   const h=analyticalHeight+(submergedTarget-analyticalHeight)*skirtBlend;
    positions[i+1]=h;
    const slopeX=(terrainHeightOnIsland(is,wx+1,wz)-terrainHeightOnIsland(is,wx-1,wz))*.5;
    const slopeZ=(terrainHeightOnIsland(is,wx,wz+1)-terrainHeightOnIsland(is,wx,wz-1))*.5;
