@@ -344,7 +344,7 @@ assert.match(captureRunner,/agreement\?\.meshVertexCount[\s\S]*?agreement\?\.dyn
   'GPU ocean checks must preserve the complete mesh while requiring zero CPU position/normal uploads.');
 assert.doesNotMatch(captureRunner,/assert\.equal\(agreement\?\.requested,\s*100/,
   'Do not reintroduce a CPU readback assertion after moving ocean displacement to the GPU vertex shader.');
-assert.match(html,/workComplete:!!activeFoam&&!tidalFoamWorkPending&&activeFoam\._norseUpdateColumn===0/,
+assert.match(html,/const workComplete=!!activeFoam&&columnIndex===0&&!tidalFoamWorkPending/,
   'The sheet alpha probe must expose when every progressive angular slice has finished.');
 assert.match(html,/const totalColumns=activeFoam\?activeFoam\.segments\+1:0/,
   'The progress counter must include the duplicated 2π column that closes the polar foam seam.');
