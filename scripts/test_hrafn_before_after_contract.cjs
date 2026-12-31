@@ -507,7 +507,7 @@ assert.match(capture,/resolveCoastalCameraAnchor\(\{islandIndex,angle,time:37,la
   'The macro camera must be anchored to the measured shoreline intersection, not a guessed island radius.');
 assert.match(capture,/cameraSurfaceClearanceMeters/);
 assert.match(capture,/cameraGroundY/);
-assert.match(capture,/cameraHeightReference:macro55Mode\?'rendered-ground-mesh'/);
+assert.match(capture,/cameraHeightReference:captureScope==='island-coast-closeup-24'\?'rendered-ground-mesh'/);
 assert.doesNotMatch(capture,/macroCameraHeight:0\.55|y:macro55Mode\?profile\.macroCameraHeight/,
   'A world-space Y value of 0.55 must never be treated as 55 cm above the sand.');
 assert.match(capture,/cameraGroundY=macroAnchor\?Number\(macroAnchor\.cameraGroundY\):null/);
