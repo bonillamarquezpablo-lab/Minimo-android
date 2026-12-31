@@ -48,7 +48,7 @@ assert.ok(app.includes("window.addEventListener('pageshow',()=>{if(document.visi
 assert.ok(app.includes("function readApiCache(url)")&&app.includes("sessionStorage.setItem(API_CACHE_PREFIX+url"),'A recent public run list must be reusable after a page reload.');
 assert.ok(app.includes("const metadataInterval=activeRun?.status==='in_progress'?(listCache?45000:60000):activeRun?.status==='queued'?90000:(listCache?120000:180000)")&&app.includes("const jobsInterval=run.status==='in_progress'?(jobsCache?45000:60000):run.status==='queued'?90000:180000"),'Run metadata and job details must use state-aware refresh intervals to limit public API traffic.');
 assert.ok(app.includes("setTimeout(()=>controller.abort(),6000)")&&app.includes("const candidates=(latestRuns||[]).filter")&&app.includes(".slice(0,5)"),'Progress-manifest fallbacks must be bounded and must not stall the dashboard refresh.');
-assert.ok(html.includes('app.js?v=20261230.2'),'The dashboard JavaScript cache key must advance when the connection logic changes.');
+assert.ok(html.includes('app.js?v=20261231.1'),'The dashboard JavaScript cache key must advance when the comparison camera-verification logic changes.');
 assert.ok(app.includes("$('progressValue').textContent=queued?'—':indeterminate?'↻':percent===null?'—':percent+'%'"),'The progress ring must distinguish queued, indeterminate and measured progress without showing a false zero.');
 assert.ok(app.includes("runningGuide.title")&&app.includes("runningGuide.detail")&&app.includes('Tiempo en esta fase'),'The status panel must explain the active phase and elapsed time.');
 assert.ok(app.includes("v!==null&&v!==undefined&&v!==''")&&app.includes("raw===null||raw===undefined||raw===''"),'Missing telemetry values must remain unavailable, never be plotted as zero.');
@@ -73,6 +73,14 @@ assert.ok(!html.includes('id="guideStart"')&&!app.includes("$('guideStart').addE
 assert.ok(app.includes("activeRun?.status==='in_progress'?'La prueba aún está trabajando."),'Empty performance charts must explain that the inspection is still running.');
 assert.ok(app.includes("activeRun?.status==='in_progress'") && app.includes("La inspección sigue en curso.") && app.includes("La inspección terminó sin imágenes publicadas."),'An empty comparison must distinguish waiting from a finished run without captures.');
 assert.ok(app.includes("activeRun?.status==='in_progress'?'El inspector aún no ha llegado al inventario del mundo."),'The radar must explain when its data is still being collected.');
+const commonCameraStart=app.indexOf('function hasVerifiedCommonCameraReference(phase){');
+const commonCameraEnd=app.indexOf('\\n  function countVerifiedComparisonPairs',commonCameraStart);
+const commonCameraSource=app.slice(commonCameraStart,commonCameraEnd);
+assert.ok(commonCameraStart>=0&&commonCameraEnd>commonCameraStart,'The comparison must have an explicit common-camera verification gate.');
+assert.ok(commonCameraSource.includes('phase?.before?.referenceCameraVerified===true&&phase?.after?.referenceCameraVerified===true'),
+  'A synchronized-camera badge must require both builds to verify the shared reference camera, not merely two independently valid screenshots.');
+assert.ok(!commonCameraSource.includes('phase?.before?.cameraVerified===true&&phase?.after?.cameraVerified===true&&hasCoordinates(reference)'),
+  'Independent camera capture validity must never be treated as proof of a shared camera pose.');
 assert.ok(app.includes('function hasUsableReport(manifest)')&&app.includes('function loadLastGoodManifest')&&app.includes('function composeDisplayManifest'),'The dashboard must keep the latest finished report while a new run is active.');
 assert.ok(app.includes('renderLastGoodNotice')&&html.includes('id="lastGoodNotice"'),'The dashboard must identify the source of retained data.');
 assert.ok(app.includes('function renderGauge')&&app.includes('function animateChartLines')&&app.includes('function animateCounter'),'The dashboard must animate the measured gauges, lines and counters.');
