@@ -27,6 +27,7 @@ async function main() {
   assert.ok(pushBranchNames.includes('main'), 'Production changes must continue to be validated on main.');
   const unifiedJob=workflow.split('  unified-inspector:')[1]?.split('\n  publish-inspector-status:')[0]||'';
   const publisherJob=workflow.split('  publish-inspector-status:')[1]||'';
+  assert.ok(publisherJob.includes("github.ref_name == 'feat/arena-cinematic-06409'"), 'The cinematic candidate branch must be trusted to publish verified captures to the Inspector gallery.');
   assert.doesNotMatch(workflow,/^concurrency:/m,
     'The full inspection must not wait behind a workflow-wide concurrency queue before it can clean up stale runs.');
   assert.doesNotMatch(unifiedJob,/^\s+concurrency:/m,

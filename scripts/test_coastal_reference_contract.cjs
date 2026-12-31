@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const html = fs.readFileSync('index.html', 'utf8');
 const builder = fs.readFileSync('scripts/build_site.py', 'utf8');
+assert.match(builder,/await ensureIslandTerrain\(index\);[\s\S]{0,240}Full rendered IslandHeightfield unavailable for continuity audit/,'Coastal continuity must explicitly load the full streamed heightfield before measuring mesh seams.');
 const captureRunner = fs.readFileSync('scripts/coastal-reference.mjs', 'utf8');
 const contactSheet = fs.readFileSync('scripts/create_coastal_contact_sheet.py', 'utf8');
 const workflow = fs.readFileSync('.github/workflows/coastal-reference.yml', 'utf8');
@@ -61,9 +62,40 @@ assert.match(html, /setDiagnosticMeshVisible=\(mesh,disabled\)=>/);
 for (const kind of ['living-beach-layer','submerged-sand','continuous-shore-foam','island-heightfield']) {
   assert.ok(html.includes(`kind==='${kind}'`), `Missing isolated coastal mesh switch: ${kind}`);
 }
+assert.match(html, /kind==='ocean-surface'/,
+  'The full ocean sheet must be independently hideable to determine whether it causes the black shoreline band.');
+assert.match(html, /resolveCoastalCameraAnchor:\(\{islandIndex,angle,time=37/);
+assert.match(html, /cameraSurfaceClearanceMeters:Number\(measuredClearance\.toFixed\(4\)\)/);
+assert.match(html,/const island=land\[index\],dx=Math\.sin\(heading\),dz=Math\.cos\(heading\)/,'The measured camera anchor must use the exact camera azimuth convention from the A/B plan.');
+assert.match(html,/const scanStart=island\.r\*\.55,scanEnd=island\.r\*1\.50/,'The macro camera must scan the full radial shoreline band rather than rely on the narrow foam-animation bracket.');
+assert.match(html,/previous\.delta>0&&current\.delta<=0/,'The macro camera must select a measured land-to-sea crossing from rendered ground and water heights.');
+assert.match(html,/cameraGroundY<=cameraWaterY/,'The camera must remain on the landward sand side of the waterline.');
+assert.match(html,/Math\.abs\(shorelineResidualMeters\)>.05/,'The camera target must be within 5 cm of the measured water/terrain intersection.');
+assert.match(captureRunner,/id: 'shoreline-macro'[\s\S]{0,180}cameraAngleRadians: 23\*Math\.PI\/180/,'The layer-isolation camera must use the exact R03/R04 first surf-foam view on Island 1.');
+assert.match(captureRunner,/islandIndex:0,angle:cameraCase\.cameraAngleRadians,time:37/,'The macro isolation must replay the same 23-degree sector as the close-up A/B comparison.');
+assert.match(captureRunner,/cameraId==='shoreline-macro'/);
+assert.match(captureRunner,/api\.resolveCoastalCameraAnchor\(\{[\s\S]{0,300}eyeHeightMeters:cameraCase\.heightAboveGroundMeters/);
+assert.match(captureRunner,/const cameraPose = macroAnchor \? macroAnchor\.camera/);
+assert.match(captureRunner,/cameraAnchor:macroAnchor/);
+assert.match(captureRunner,/readback\.camera\?\.x[\s\S]{0,600}readback\.target\?\.x/,
+  'The 55 cm macro isolation must verify the live camera readback against its resolved ground-relative pose.');
+assert.match(captureRunner,/cameraSurfaceClearanceMeters\)-\.55\)<=\.001/);
+assert.match(captureRunner,/shorelineResidualMeters\)\)<=\.05/);
+assert.match(captureRunner,/no-ocean-surface/);
+assert.match(captureRunner,/no-shorebreaker-fresnel/);
+assert.match(captureRunner,/shorebreaker-depth-write/);
+assert.match(captureRunner,/no-shorebreaker-fresnel/);
+assert.match(captureRunner,/shorebreaker-depth-write/);
+assert.match(captureRunner,/diagnosticCaptures\.length, 66/);
+assert.match(contactSheet,/no-ocean-surface/);
 assert.match(html, /kind==='volumetric-shore-breaker'/,
   'The translucent VolumetricShoreBreaker mesh must have its own test-only isolation switch.');
 assert.match(html, /diagnosticWashNormalMaps=new WeakMap\(\)/);
+assert.match(html, /diagnosticWashMaterialState=new WeakMap\(\)/);
+assert.match(html, /kind==='no-shorebreaker-fresnel'/);
+assert.match(html, /kind==='shorebreaker-depth-write'/);
+assert.match(html, /shoreBreakerWashFresnelEnabled:/);
+assert.match(html, /shoreBreakerWashDepthWriteEnabled:/);
 assert.match(html, /diagnosticWashSpeculars=new WeakMap\(\)/);
 assert.match(html, /rememberDiagnosticWashMesh\(foam\)/,
   'Lazily-created shoreline meshes must be saved by identity before isolation.');
@@ -139,12 +171,14 @@ assert.match(sandMicroSource,/height-\.5\)\*176/,'The mineral albedo must retain
 assert.match(sandMicroSource,/dx\*7\.8/,'The packed tangent normal must preserve visible grain relief.');
 assert.match(html,/detailUvA=rotateUv\(warpedXZ\*\.82/);
 assert.match(html,/detailUvB=rotateUv\(warpedXZ\*\.61/);
-assert.match(html,/sandDetailAlbedo-\.5\)\*1\.05\*dryDetailFade/,
+assert.match(html,/sandDetailAlbedo-\.5\)\*1\.16\*dryDetailFade/,
   'The close-up beach shader must expose the mineral albedo variation.');
 assert.match(html,/sandDetailRoughness,\.38\*sandDetailFade/,
   'The mineral grains must modulate the visible roughness.');
 assert.match(html,/sandDetailNormal\*1\.18\*dryDetailFade/,
   'The close-up beach shader must retain a visible micro-normal contribution.');
+assert.match(html,/quartzGlint=smoothstep\(\.72,\.93,sandDetailAlbedo\)/,'Close sand must preserve subtle mineral glints.');
+assert.match(html,/vec3 wetColor=dryColor\*vec3\(\.76,\.78,\.79\)/,'Wet sand must remain darker and cooler than dry sand.');
 assert.match(html,/if\(detailDistance<54\.0\)/,
   'The higher-detail effect must stay distance-gated rather than adding global shader cost.');
 
@@ -205,6 +239,27 @@ assert.match(captureRunner,/setPackedTrailVisible\(false\)/, 'The coast capture 
 assert.match(captureRunner,/no-packed-trails\.png/, 'The no-trail comparison image must be included in the reference artifact.');
 assert.match(captureRunner, /expectedCaptureCount: 36/,
   'The coastal reference must include 27 coast states plus nine mountain-occlusion states.');
+
+assert.match(html,/await layer\.material\.forceCompilationAsync\(layer\.mesh,\{useInstances:false\}\)/,
+  'The exact live beach material must compile on its island mesh before inspection.');
+assert.doesNotMatch(html,/scene\.forceCompilationAsync\(layer\.mesh/,
+  'The beach shader compile operation belongs to the material, not the scene.');
+assert.match(html,/shader:\{ready:beachShaderReady,materialName:layer\.material\?\.name\|\|null,compileMs:beachShaderCompileMs\}/,
+  'The prepared beach report must expose real shader readiness and compile time.');
+assert.match(captureRunner,/manifest\.beachPreparation = \[\]/,
+  'The coastal capture manifest must retain the per-time/tide sand preflight evidence.');
+assert.match(captureRunner,/api\.prepareCoastalBeachState\(\{ islandIndex, timeoutMs: 120000 \}\)/,
+  'The capture runner must explicitly prepare and validate the photographed island beach.');
+assert.match(captureRunner,/assert\.equal\(beachPreparation\.ready, true/,
+  'A coastal screenshot must be rejected when the visible beach, wet/dry state or foam is not ready.');
+assert.match(captureRunner,/assert\.equal\(beachPreparation\.shader\?\.ready, true/,
+  'A coastal screenshot must be rejected when the actual sand shader has not compiled.');
+assert.match(captureRunner,/requestAnimationFrame\(\(\) => requestAnimationFrame\(resolve\)\)/,
+  'The candidate beach must render two real frames after shader and PBR readiness before any screenshot is accepted.');
+
+assert.match(captureRunner,/for \(const time of TIMES\)[\s\S]*?for \(const tide of TIDES\)[\s\S]*?for \(const cameraCase of CAMERAS\)/,
+  'Four synchronized camera views must reuse one fully prepared beach state per unique time and tide.');
+
 assert.match(captureRunner, /id: 'surf-20m', distance: 20, height: 5\.5, side: 'sea', targetOffset: -2\.5, targetY: 0\.1/,
   'The 20 m surf view must aim just landward of the true 1.085R waterline.');
 assert.match(captureRunner, /const shorelineRadius = island\.r \* 1\.085/);
@@ -230,6 +285,9 @@ assert.match(captureRunner, /assert.equal\(diagnostic.variantState\?\.\[field\],
 assert.match(captureRunner, /assert.ok\(diagnostic.restoredVariantState\?\.\[field\] >= 1/);
 assert.match(captureRunner, /oceanVertexAlphaEnabled/);
 assert.match(captureRunner, /no-ocean-specular/);
+assert.match(captureRunner, /no-ocean-reflection/);
+assert.match(captureRunner, /oceanReflectionEnabled/);
+assert.match(html, /kind==='ocean-reflection'/);
 assert.match(captureRunner, /no-short-vertex-waves/);
 assert.match(captureRunner, /no-ocean-depth-tint/);
 assert.match(captureRunner, /no-near-water-detail/);
@@ -244,16 +302,17 @@ assert.match(captureRunner, /Ensure lazily-created coast meshes exist before sna
 assert.match(captureRunner, /api\.setWaterState\(\{ time: 37, tide: 'natural' \}\);\s*const variantState = variant\.kind \? api\.setDiagnosticVariant\(variant\.kind, true\) : null;\s*\/\/ Recompute vertex waves after the source toggle/);
 assert.match(captureRunner, /const restoredVariantState = variant\.kind \? api\.setDiagnosticVariant\(variant\.kind, false\) : null;/,
   'Diagnostic variants must be restored after the isolated frame.');
-assert.match(captureRunner, /diagnosticCaptures\.length, 54/,
-  'Three cameras must capture the baseline and seventeen independent A/B variants.');
+assert.match(captureRunner, /diagnosticCaptures\.length, 66/,
+  'Three cameras must capture the baseline and eighteen independent A/B variants, including water reflection.');
 assert.match(captureRunner, /no-island-heightfield/);
 assert.match(captureRunner, /auditIslandGeometry/);
 assert.match(captureRunner, /geometry-audit\.json/);
 assert.match(contactSheet, /DIAGNOSTIC_VARIANTS/);
-assert.ok(contactSheet.includes('36 CAPTURES + 54 DIAGNOSTIC A/B'),
-  'The contact sheet must label all 36 baseline frames and 54 diagnostic A/B captures.');
+assert.ok(contactSheet.includes('36 CAPTURES + 66 DIAGNOSTIC A/B'),
+  'The contact sheet must label all 36 baseline frames and 66 diagnostic A/B captures.');
 assert.match(contactSheet, /ridge-occlusion/, 'The contact sheet must include the direct mountain-occlusion views.');
 assert.match(contactSheet, /36 CAPTURES/, 'The contact sheet must label all 36 frames.');
+assert.match(contactSheet, /no-ocean-reflection/, 'The contact sheet must include water reflection isolation.');
 assert.match(contactSheet, /no-volumetric-shore-breaker/,
   'The contact sheet must include the isolated translucent breaker sheet.');
 assert.match(contactSheet, /no-living-beach-layer/);
@@ -274,8 +333,26 @@ assert.match(workflow,/name: Protect focused Island 1 capture from superseded ge
 assert.ok(builder.includes('water_gpu_required_markers') && builder.includes('class NordicWaterGpuPlugin'),
   'The release build must install and validate the GPU ocean path.');
 assert.match(captureRunner, /waterGpu\?\.materialReady/);
+assert.match(captureRunner,/agreement\?\.mode,'gpu-vertex-displacement'/,
+  'Coastal visual tests must validate the production GPU vertex-displacement renderer.');
+assert.match(captureRunner,/agreement\?\.gpuReadback,false[\s\S]*?agreement\?\.requested,0[\s\S]*?agreement\?\.sampled,0/,
+  'GPU-only validation must explicitly avoid synchronous CPU readback instead of expecting CPU vertex samples.');
+assert.match(captureRunner,/agreement\?\.meshVertexCount[\s\S]*?agreement\?\.dynamicPositionUploads,0[\s\S]*?agreement\?\.dynamicNormalUploads,0/,
+  'GPU ocean checks must preserve the complete mesh while requiring zero CPU position/normal uploads.');
+assert.doesNotMatch(captureRunner,/assert\.equal\(agreement\?\.requested,\s*100/,
+  'Do not reintroduce a CPU readback assertion after moving ocean displacement to the GPU vertex shader.');
 assert.match(html,/workComplete:!!activeFoam&&!tidalFoamWorkPending&&activeFoam\._norseUpdateColumn===0/,
   'The sheet alpha probe must expose when every progressive angular slice has finished.');
 assert.match(captureRunner,/diagnostics\.workComplete !== true[\s\S]*?requestAnimationFrame/,
   'The coastal probe must yield frames until the sheet update is complete before evaluating submerged alpha.');
 assert.match(captureRunner, /dynamicPositionUploads/);
+assert.match(html,/function copyTidalPolarColumn\(values,rows,cols,components=1\)/,
+  'Every polar coastal mesh must have an explicit final-column seam copier.');
+assert.match(html,/angleValues\[segments\]=Math\.PI\*2;angleCos\[segments\]=angleCos\[0\];angleSin\[segments\]=angleSin\[0\]/,
+  'The duplicated 360-degree column must use the exact first-column direction.');
+assert.match(html,/function closeTidalFoamPolarSeam\(foam\)[\s\S]*?foam\.waveBodyPositions,waveBodyRows,cols,3[\s\S]*?foam\.washPositions,washRows,cols,3[\s\S]*?foam\.lastShoreline,foam\.retreatResidue,foam\.backwashVelocity,foam\.foamCenter/,
+  'Foam, breaker, wash geometry and shoreline simulation state must share one closed seam.');
+assert.match(html,/closeTidalFoamPolarSeam\(completedFoam\)/,
+  'New coastal meshes must be closed before their initial upload.');
+assert.match(html,/closeTidalFoamPolarSeam\(foam\)/,
+  'Every completed coastal update must close the seam before uploading the three meshes.');

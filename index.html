@@ -2564,7 +2564,7 @@ startupModelPrefetchReport.status='fetching-in-background';
   });
  }
  scene.clearColor=new B.Color4(.42,.57,.65,1);scene.fogMode=B.Scene.FOGMODE_EXP;scene.fogDensity=.00058;scene.fogColor=new B.Color3(.39,.53,.59);
- scene.imageProcessingConfiguration.toneMappingEnabled=!isConstrainedMobile;scene.imageProcessingConfiguration.toneMappingType=B.ImageProcessingConfiguration.TONEMAPPING_ACES;scene.imageProcessingConfiguration.exposure=isConstrainedMobile?1.0:1.08;scene.imageProcessingConfiguration.contrast=isConstrainedMobile?1.0:1.10;
+ scene.imageProcessingConfiguration.toneMappingEnabled=!isConstrainedMobile;scene.imageProcessingConfiguration.toneMappingType=B.ImageProcessingConfiguration.TONEMAPPING_ACES;scene.imageProcessingConfiguration.exposure=isConstrainedMobile?1.0:1.08;scene.imageProcessingConfiguration.contrast=isConstrainedMobile?1.0:1.14;
  const hemi=new B.HemisphericLight('skyLight',new B.Vector3(0,1,0),scene);hemi.intensity=.88;hemi.diffuse=new B.Color3(.72,.82,.92);hemi.groundColor=new B.Color3(.15,.19,.13);
  const sun=new B.DirectionalLight('sun',new B.Vector3(-.42,-1,.22),scene);sun.position=new B.Vector3(-110,160,-75);sun.intensity=1.36;sun.diffuse=new B.Color3(1,.89,.74);sun.specular=new B.Color3(.72,.78,.86);
  // Entorno IBL opcional: mejora reflejos y materiales PBR del vikingo GLB ya usado.
@@ -2797,7 +2797,7 @@ startupModelPrefetchReport.status='fetching-in-background';
    }
   };
   // Dense mineral grains blend quartz, warm sand, shell powder and darker grit.
-  const grainColors=['#d2c2a5','#c1af91','#e1d3b9','#887a65','#756b5a','#b4a58c','#eee2cc'];
+  const grainColors=['#d7c8ad','#c5b396','#e7dac2','#817565','#6d6a61','#b7aa93','#f1e7d4'];
   for(let i=0;i<Math.round(size*size/64);i++){
    const x=random()*size,y=random()*size,rx=.22+random()*.78,ry=.18+random()*.58;
    const color=grainColors[Math.floor(random()*grainColors.length)],alpha=.10+random()*.25,rotation=random()*Math.PI;
@@ -2809,7 +2809,7 @@ startupModelPrefetchReport.status='fetching-in-background';
   // Sparse scattered micro-pebbles and shell fragments add scale without distinct repeated landmarks.
   for(let i=0;i<Math.round(size*.085);i++){
    const x=random()*size,y=random()*size,rx=.85+random()*2.2,ry=rx*(.48+random()*.48),rotation=random()*Math.PI;
-   const color=['#6c685e','#807563','#b8aa91','#d4c7ad','#55564f','#9a8b72'][Math.floor(random()*6)];
+   const color=['#676b67','#817967','#bcb09a','#ded2ba','#515955','#a0947d'][Math.floor(random()*6)];
    repeatMark((px,py)=>{
     ctx.save();ctx.translate(px,py);ctx.rotate(rotation);
     ctx.fillStyle='rgba(53,45,36,.12)';ctx.beginPath();ctx.ellipse(.7,.8,rx*1.1,ry*1.1,0,0,Math.PI*2);ctx.fill();
@@ -3581,14 +3581,14 @@ const texBark=makePatternTexture('Rough tree bark','#59402d',['#8b6540','#382a22
   if(!Number.isFinite(radius))continue;
   const x=active.island.x+Math.cos(angle)*radius,z=active.island.z+Math.sin(angle)*radius;
   const terrainY=renderedTerrainSurfaceAt(x,z);
-  const waterY=(Number(ground.position.y)||0)+waterHeight(x,z,oceanTime);
+  const waterY=coastalWaterHeight(x,z,oceanTime);
   if(!Number.isFinite(terrainY)||!Number.isFinite(waterY))continue;
   const step=Math.abs(terrainY-waterY);
   if(step>maxShoreStepMeters){maxShoreStepMeters=step;peakSample={angleRadians:Number(angle.toFixed(3)),x:Number(x.toFixed(2)),z:Number(z.toFixed(2)),terrainY:Number(terrainY.toFixed(3)),waterY:Number(waterY.toFixed(3))};}
   samples++;
  }
  return {maxShoreStepMeters:samples?Number(maxShoreStepMeters.toFixed(3)):null,samples,peakSample,
-  method:'maximum absolute vertical difference between rendered terrain and animated water at 36 shoreline samples'};
+  method:'maximum absolute vertical difference between rendered terrain and capped coastal water at 36 shoreline samples',terrainSampler:'rendered-GroundMesh',waterSampler:'coastalWaterHeight'};
 }
 function waterSurfaceNormalAt(x,z,t=oceanTime,step=.25,fadeRadius=WATER_DETAIL_RADIUS){
   const dx=(waterHeight(x+step,z,t,waterDetailFadeAt(x+step,z,fadeRadius))-waterHeight(x-step,z,t,waterDetailFadeAt(x-step,z,fadeRadius)))/(2*step);
@@ -3827,6 +3827,8 @@ function waterSurfaceNormalAt(x,z,t=oceanTime,step=.25,fadeRadius=WATER_DETAIL_R
    foam._norseUpdateColumn=col;
    if(col<=segments){foamWorkComplete=false;continue;}
    foam._norseUpdateColumn=0;
+   // Close foam, volumetric breaker, wet film and shoreline state before GPU uploads.
+   closeTidalFoamPolarSeam(foam);
    // Re-close the duplicated angular seam after every water/shore update.
 
   for(let row=0;row<washRows;row++){
@@ -3844,6 +3846,7 @@ function waterSurfaceNormalAt(x,z,t=oceanTime,step=.25,fadeRadius=WATER_DETAIL_R
     if(foam.waveBodyNormalRefreshCounter>=(isTouchDevice?4:2)){
      foam.waveBodyNormalRefreshCounter=0;
      B.VertexData.ComputeNormals(waveBodyPositions,waveBodyIndices,waveBodyNormals);
+     copyTidalPolarColumn(waveBodyNormals,waveBodyRows,cols,3);
      waveBodyMesh.updateVerticesData(B.VertexBuffer.NormalKind,waveBodyNormals,false,false);
     }
     foam.mesh.updateVerticesData(B.VertexBuffer.PositionKind,positions,false,false);
@@ -3919,6 +3922,43 @@ M.water.diffuseTexture.uOffset=(oceanTime*.010)%1;M.water.diffuseTexture.vOffset
   const b=offsets[z1*gridSize+x0]*(1-tx)+offsets[z1*gridSize+x1]*tx;
   return a*(1-tz)+b*tz;
  }
+
+ function renderedIslandHeightAt(index,x,z){
+  const field=terrainDeformationFields[index];
+  if(!field||!field.positions||!field.island||!field.mesh)return null;
+  const island=field.island,positions=field.positions,gridSize=Number(field.gridSize),subdivisions=Number(field.subdivisions),step=Number(field.step);
+  if(!Number.isInteger(gridSize)||!Number.isInteger(subdivisions)||subdivisions<1||gridSize!==subdivisions+1||
+   !Number.isFinite(step)||step<=0||positions.length<gridSize*gridSize*3)return null;
+  const localX=x-island.x,localZ=z-island.z,edgeEpsilon=1e-5;
+  if(!Number.isFinite(localX)||!Number.isFinite(localZ)||
+   localX< -island.r-edgeEpsilon||localX>island.r+edgeEpsilon||
+   localZ< -island.r-edgeEpsilon||localZ>island.r+edgeEpsilon)return null;
+  const columnFloat=(localX+island.r)/step,rowFloat=(island.r-localZ)/step;
+  const column=Math.max(0,Math.min(subdivisions-1,Math.floor(Math.min(subdivisions-1e-8,columnFloat))));
+  const row=Math.max(0,Math.min(subdivisions-1,Math.floor(Math.min(subdivisions-1e-8,rowFloat))));
+  const topLeft=row*gridSize+column,topRight=topLeft+1,bottomLeft=topLeft+gridSize,bottomRight=bottomLeft+1;
+  const meshY=Number(field.mesh.position?.y)||0;
+  const triangleHeight=(ia,ib,ic)=>{
+   const a=ia*3,b=ib*3,c=ic*3;
+   const ax=positions[a],ay=positions[a+1],az=positions[a+2];
+   const bx=positions[b],by=positions[b+1],bz=positions[b+2];
+   const cx=positions[c],cy=positions[c+1],cz=positions[c+2];
+   if(!Number.isFinite(ax+ay+az+bx+by+bz+cx+cy+cz))return null;
+   const denominator=(bz-cz)*(ax-cx)+(cx-bx)*(az-cz);
+   if(Math.abs(denominator)<1e-10)return null;
+   const wa=((bz-cz)*(localX-cx)+(cx-bx)*(localZ-cz))/denominator;
+   const wb=((cz-az)*(localX-cx)+(ax-cx)*(localZ-cz))/denominator;
+   const wc=1-wa-wb,epsilon=1e-5;
+   if(wa< -epsilon||wb< -epsilon||wc< -epsilon||wa>1+epsilon||wb>1+epsilon||wc>1+epsilon)return null;
+   return wa*ay+wb*by+wc*cy+meshY;
+  };
+  // Match CreateGround's actual index order and diagonal.
+  const first=triangleHeight(bottomRight,topRight,topLeft);
+  if(Number.isFinite(first))return first;
+  const second=triangleHeight(bottomLeft,bottomRight,topLeft);
+  return Number.isFinite(second)?second:null;
+ }
+
  function terrainSurfaceAt(x,z){
   for(let index=0;index<land.length;index++){
    const island=land[index],dx=x-island.x,dz=z-island.z,limit=island.r*1.09;
@@ -3938,17 +3978,20 @@ M.water.diffuseTexture.uOffset=(oceanTime*.010)%1;M.water.diffuseTexture.vOffset
  // Find the live point where the moving ocean surface intersects the analytical beach profile.
  // Solving against the current wave height (instead of a frozen sea level) prevents foam decals
  // from remaining visibly stranded on the dry sand when the tide/wave phase changes.
- function shorelineFoamRadius(island,angle,t=oceanTime,islandIndex=land.indexOf(island),dirX=Math.cos(angle),dirZ=Math.sin(angle)){
+ function shorelineFoamRadius(island,angle,t=oceanTime,islandIndex=land.indexOf(island),dirX=Math.cos(angle),dirZ=Math.sin(angle),allowFallback=true){
   const solverStartedAt=coastalDiagnosticsEnabled?performance.now():0;
   // A safeguarded secant converges on the same real terrain/water intersection
   // with far fewer expensive heightfield and wave evaluations than ten bisections.
   const sample=radius=>{
    const x=island.x+dirX*radius,z=island.z+dirZ*radius;
-   const terrainY=terrainHeightOnIsland(island,x,z)+terrainDeformationAt(islandIndex,x,z);
+   // Solve against the same triangulated GroundMesh surface that the camera renders.
+   // The old analytic-only profile could diverge from its interpolated mesh by 0.5 m,
+   // leaving a visible dark gap even though the foam solver itself reported convergence.
+   const terrainY=renderedTerrainSurfaceAt(x,z);
    return terrainY-coastalWaterHeight(x,z,t);
   };
   let lo=island.r*.70,hi=island.r*1.09,loDelta=sample(lo),hiDelta=sample(hi);
-  if(!Number.isFinite(loDelta)||!Number.isFinite(hiDelta)||loDelta<=0||hiDelta>=0){tidalFoamFallbackIntersections++;if(waterDebugSolverStats)recordWaterCoastSolverDiagnostic(null,solverStartedAt,false,false,'initial');return fallbackShorelineRadius(island);}
+  if(!Number.isFinite(loDelta)||!Number.isFinite(hiDelta)||loDelta<=0||hiDelta>=0){tidalFoamFallbackIntersections++;if(waterDebugSolverStats)recordWaterCoastSolverDiagnostic(null,solverStartedAt,false,false,'initial');return allowFallback?fallbackShorelineRadius(island):NaN;}
   const denominator=loDelta-hiDelta;
   let radius=denominator>1e-9?lo+(hi-lo)*loDelta/denominator:(lo+hi)*.5;
   let bestRadius=radius,bestError=Infinity;
@@ -3963,7 +4006,7 @@ M.water.diffuseTexture.uOffset=(oceanTime*.010)%1;M.water.diffuseTexture.vOffset
    radius=Number.isFinite(secant)&&secant>lo+guard&&secant<hi-guard?secant:(lo+hi)*.5;
   }
   if(waterDebugSolverStats)recordWaterCoastSolverDiagnostic(bestError,solverStartedAt,true,bestError<.006,'initial');
-  return bestError<Infinity?bestRadius:(lo+hi)*.5;
+  return bestError<Infinity?bestRadius:(allowFallback?fallbackShorelineRadius(island):NaN);
  }
  // Static coastal terrain is sampled once per shoreline column and reused by every animated layer.
  // The profile spacing follows the sub-metre terrain mesh; no geometry or render density is reduced.
@@ -3972,7 +4015,8 @@ M.water.diffuseTexture.uOffset=(oceanTime*.010)%1;M.water.diffuseTexture.vOffset
   const center=foam.terrainProfileCenters[col],coordinate=(radius-center-FOAM_TERRAIN_PROFILE_MIN_OFFSET)/FOAM_TERRAIN_PROFILE_STEP,last=FOAM_TERRAIN_PROFILE_ROWS-1;
   if(!Number.isFinite(coordinate)||coordinate<0||coordinate>last){
    const angle=foam.angleValues[col];
-   return terrainHeightOnIsland(foam.island,foam.island.x+Math.cos(angle)*radius,foam.island.z+Math.sin(angle)*radius);
+   const x=foam.island.x+Math.cos(angle)*radius,z=foam.island.z+Math.sin(angle)*radius;
+   return renderedTerrainSurfaceAt(x,z)-terrainDeformationAt(foam.index,x,z);
   }
   const low=Math.min(last-1,Math.floor(coordinate)),high=low+1,t=coordinate-low,base=col*FOAM_TERRAIN_PROFILE_ROWS;
   const a=foam.terrainProfile[base+low],b=foam.terrainProfile[base+high];
@@ -3987,13 +4031,14 @@ M.water.diffuseTexture.uOffset=(oceanTime*.010)%1;M.water.diffuseTexture.vOffset
    return sampleTidalFoamTerrainProfile(foam,col,radius)+terrainDeformationAt(index,x,z)-coastalWaterHeight(x,z,t);
   };
   let halfRange=1.6,lo=center-halfRange,hi=center+halfRange,loDelta=sample(lo),hiDelta=sample(hi);
-  if(!Number.isFinite(loDelta)||!Number.isFinite(hiDelta)){tidalFoamFallbackIntersections++;if(waterDebugSolverStats)recordWaterCoastSolverDiagnostic(null,solverStartedAt,false,false,'animated');return fallbackShorelineRadius(island);}
+  if(!Number.isFinite(loDelta)||!Number.isFinite(hiDelta)){tidalFoamFallbackIntersections++;if(waterDebugSolverStats)recordWaterCoastSolverDiagnostic(null,solverStartedAt,false,false,'animated');return center;}
   if(loDelta<=0||hiDelta>=0){
    halfRange=4.8;lo=center-halfRange;hi=center+halfRange;loDelta=sample(lo);hiDelta=sample(hi);
   }
   if(!Number.isFinite(loDelta)||!Number.isFinite(hiDelta)||loDelta<=0||hiDelta>=0){
    if(waterDebugSolverStats)recordWaterCoastSolverDiagnostic(null,solverStartedAt,false,false,'animated');
-   return shorelineFoamRadius(island,angle,t,index,cs,sn);
+   const recovered=shorelineFoamRadius(island,angle,t,index,cs,sn,false);
+   return Number.isFinite(recovered)?recovered:center;
   }
   let bestRadius=center,bestError=Infinity;
   const denominator=loDelta-hiDelta;
@@ -4099,6 +4144,41 @@ M.water.diffuseTexture.uOffset=(oceanTime*.010)%1;M.water.diffuseTexture.vOffset
   return mesh;
  }
 
+ function copyTidalPolarColumn(values,rows,cols,components=1){
+  if(!values||!Number.isInteger(rows)||!Number.isInteger(cols)||rows<1||cols<2)return;
+  const lastColumn=cols-1;
+  for(let row=0;row<rows;row++){
+   const first=(row*cols)*components,last=(row*cols+lastColumn)*components;
+   for(let component=0;component<components;component++)values[last+component]=values[first+component];
+  }
+ }
+ function closeTidalFoamPolarSeam(foam){
+  if(!foam)return;
+  const {cols,segments,rows,waveBodyRows,washRows}=foam;
+  if(!Number.isInteger(cols)||cols!==segments+1)return;
+  copyTidalPolarColumn(foam.positions,rows,cols,3);
+  copyTidalPolarColumn(foam.foamUvs,rows,cols,2);
+  copyTidalPolarColumn(foam.colors,rows,cols,4);
+  copyTidalPolarColumn(foam.foamPattern,rows,cols,1);
+  copyTidalPolarColumn(foam.foamAlphaMask,rows,cols,1);
+  copyTidalPolarColumn(foam.normals,rows,cols,3);
+  copyTidalPolarColumn(foam.waveBodyPositions,waveBodyRows,cols,3);
+  copyTidalPolarColumn(foam.waveBodyNormals,waveBodyRows,cols,3);
+  copyTidalPolarColumn(foam.waveBodyColors,waveBodyRows,cols,4);
+  copyTidalPolarColumn(foam.waveBodyUvs,waveBodyRows,cols,2);
+  copyTidalPolarColumn(foam.washPositions,washRows,cols,3);
+  copyTidalPolarColumn(foam.washNormals,washRows,cols,3);
+  copyTidalPolarColumn(foam.washUvs,washRows,cols,2);
+  copyTidalPolarColumn(foam.washColors,washRows,cols,4);
+  copyTidalPolarColumn(foam.washPattern,washRows,cols,1);
+  copyTidalPolarColumn(foam.washDiagnosticDepths,washRows,cols,1);
+  for(const values of [foam.lastShoreline,foam.retreatResidue,foam.backwashVelocity,foam.foamCenter,foam.angleCos,foam.angleSin,foam.terrainProfileCenters]){
+   if(values&&values.length===cols)values[segments]=values[0];
+  }
+  if(foam.angleValues&&foam.angleValues.length===cols)foam.angleValues[segments]=Math.PI*2;
+  const profileRows=foam.terrainProfile&&cols?Math.floor(foam.terrainProfile.length/cols):0;
+  if(profileRows>0)foam.terrainProfile.set(foam.terrainProfile.subarray(0,profileRows),segments*profileRows);
+ }
  function smooth01(t){t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);}
  function clamp01(value){return Math.max(0,Math.min(1,Number(value)||0));}
  updateOceanDepthGradient();
@@ -4120,8 +4200,11 @@ M.water.diffuseTexture.uOffset=(oceanTime*.010)%1;M.water.diffuseTexture.vOffset
    // below the matching seabed so NordicSubmergedSand becomes the visible underwater bed.
    const underwaterSkirtClearanceMeters=.035;
    const seabedY=window.NorseCoastalInteraction.seabedHeight(d,is.r,analyticalHeight);
-   const underwaterSkirt=coastDistance>is.r*1.085;
-   const h=underwaterSkirt?Math.min(analyticalHeight,seabedY-underwaterSkirtClearanceMeters):analyticalHeight;
+   const skirtBlend=smooth01((coastDistance/is.r-1.04)/.045);
+   const submergedTarget=Math.min(analyticalHeight,seabedY-underwaterSkirtClearanceMeters);
+   // Blend instead of switching whole vertices at a radial threshold: a hard switch
+   // can create a camera-facing wall in the triangulated coastal heightfield.
+   const h=analyticalHeight+(submergedTarget-analyticalHeight)*skirtBlend;
    positions[i+1]=h;
    const slopeX=(terrainHeightOnIsland(is,wx+1,wz)-terrainHeightOnIsland(is,wx-1,wz))*.5;
    const slopeZ=(terrainHeightOnIsland(is,wx,wz+1)-terrainHeightOnIsland(is,wx,wz-1))*.5;
@@ -4246,9 +4329,13 @@ function applyCoastalPbrTexturesToScene(){
  // never fall back to terrainSurfaceAt's generic offshore sentinel.
  function livingBeachSurfaceAt(island,index,x,z){
   const dx=x-island.x,dz=z-island.z,terrain=islandTerrainMeshes[index];
-  if(dx*dx+dz*dz<island.r*island.r&&terrain&&typeof terrain.getHeightAtCoordinates==='function'){
-   const renderedHeight=terrain.getHeightAtCoordinates(x,z);
-   if(Number.isFinite(renderedHeight))return renderedHeight+terrainDeformationAt(index,x,z)+.018;
+  if(dx*dx+dz*dz<island.r*island.r){
+   const exactHeight=renderedIslandHeightAt(index,x,z);
+   if(Number.isFinite(exactHeight))return exactHeight+.018;
+   if(terrain&&typeof terrain.getHeightAtCoordinates==='function'){
+    const renderedHeight=terrain.getHeightAtCoordinates(x,z);
+    if(Number.isFinite(renderedHeight))return renderedHeight+terrainDeformationAt(index,x,z)+.018;
+   }
   }
   return terrainHeightOnIsland(island,x,z)+terrainDeformationAt(index,x,z)+.018;
  }
@@ -4259,7 +4346,8 @@ function applyCoastalPbrTexturesToScene(){
   const coastalState=window.NorseBeachState.createCoastalGrid({radius:island.r,columns:coastColumns,rows:coastRows,innerRatio:.755,outerRatio:1.085});
   const coastalGround=new Float32Array(coastalState.size);
   const coastalStateTexture=B.RawTexture.CreateRGBATexture(coastalState.rgba,coastColumns,coastRows,scene,false,false,B.Texture.BILINEAR_SAMPLINGMODE);
-  coastalStateTexture.wrapU=B.Texture.CLAMP_ADDRESSMODE;coastalStateTexture.wrapV=B.Texture.CLAMP_ADDRESSMODE;
+  // U wraps around the 360-degree shoreline; V clamps along the radial land-to-water axis.
+  coastalStateTexture.wrapU=B.Texture.WRAP_ADDRESSMODE;coastalStateTexture.wrapV=B.Texture.CLAMP_ADDRESSMODE;
   coastalStateTexture.name='BeachStateRGBA_'+index;
   for(let i=0;i<=segments;i++){
    const angle=i/segments*Math.PI*2,cs=Math.cos(angle),sn=Math.sin(angle);
@@ -4334,12 +4422,13 @@ void main(void){
  float shoreNoise=(noise21(worldXZ*.46+vec2(3.1,7.7))-.5)*.14+(noise21(worldXZ*1.7)-.5)*.035;
  float wetEdge=smoothstep(.14+shoreNoise*shorelineSmoothness,.70+shoreNoise*shorelineSmoothness,wet);
  float humidity=clamp(max(wet*.82,wetEdge*.86)*wetSandStrength,0.0,.90);
- vec3 dryColor=sand.rgb*vec3(1.12,1.06,.96);
+ // Cinematic sand V5: cooler quartz highlights and stronger multi-scale mineral separation.
+ vec3 dryColor=sand.rgb*vec3(1.10,1.055,1.015);
  float broadVariation=noise21(worldXZ*.23+vec2(8.2,2.6)),mediumGrain=noise21(worldXZ*2.15+vec2(5.3,11.2)),grainVariation=noise21(worldXZ*6.3+vec2(1.7,5.4)),microGrain=noise21(worldXZ*17.5+vec2(13.1,2.8));
-  dryColor*=1.0+(broadVariation-.5)*.13*drySandStrength+(mediumGrain-.5)*.065*drySandStrength+(grainVariation-.5)*.052*drySandStrength+(microGrain-.5)*.022*drySandStrength;
+  dryColor*=1.0+(broadVariation-.5)*.16*drySandStrength+(mediumGrain-.5)*.085*drySandStrength+(grainVariation-.5)*.068*drySandStrength+(microGrain-.5)*.032*drySandStrength;
  float dryDetailFade=sandDetailFade*(1.0-.28*humidity);
- dryColor*=1.0+(sandDetailAlbedo-.5)*1.05*dryDetailFade;
- vec3 wetColor=dryColor*vec3(.80,.77,.71)+vec3(.008,.009,.010);
+ dryColor*=1.0+(sandDetailAlbedo-.5)*1.16*dryDetailFade;
+ vec3 wetColor=dryColor*vec3(.76,.78,.79)+vec3(.006,.010,.013);
  vec3 color=mix(dryColor,wetColor,humidity);
  // Wind ripples follow one world-space wind axis, not the island radius.
  float windWarp=noise21(rotateUv(worldXZ*.31,-.39)+vec2(2.4,7.1));
@@ -4378,14 +4467,15 @@ void main(void){
  tangentNormal.xy+=sandDetailNormal*1.18*dryDetailFade;
  vec3 referenceTangent=abs(baseNormal.x)<.88?vec3(1.0,0.0,0.0):vec3(0.0,0.0,1.0);
  vec3 tangent=normalize(referenceTangent-baseNormal*dot(referenceTangent,baseNormal)),bitangent=normalize(cross(baseNormal,tangent));
- tangentNormal.xy*=1.08;
+ tangentNormal.xy*=1.15;
  vec3 mappedNormal=normalize(tangent*tangentNormal.x+bitangent*tangentNormal.y+baseNormal*tangentNormal.z);
- vec3 n=normalize(mix(baseNormal,mappedNormal,mix(.80,.54,humidity)));
+ vec3 n=normalize(mix(baseNormal,mappedNormal,mix(.84,.58,humidity)));
  vec3 lightDir=normalize(vec3(-.36,.90,.25)),viewDir=normalize(cameraPos-vWorldPos),halfDir=normalize(lightDir+viewDir);
- float ndl=max(0.0,dot(n,lightDir)),roughness=mix(max(.70,sandRoughness),.31,humidity);
- float specular=pow(max(0.0,dot(n,halfDir)),mix(18.0,112.0,1.0-roughness))*mix(.012,.20,humidity);
+ float ndl=max(0.0,dot(n,lightDir)),roughness=mix(max(.72,sandRoughness),.25,humidity);
+ float specular=pow(max(0.0,dot(n,halfDir)),mix(18.0,112.0,1.0-roughness))*mix(.014,.24,humidity);
  float fresnel=pow(1.0-max(0.0,dot(n,viewDir)),5.0);
- color*=.64+.36*ndl;color+=vec3(.48,.62,.64)*specular+vec3(.18,.29,.31)*fresnel*humidity*.075;
+ float quartzGlint=smoothstep(.72,.93,sandDetailAlbedo)*pow(max(0.0,dot(n,halfDir)),48.0)*.025*dryDetailFade;
+  color*=.62+.38*ndl;color+=vec3(.48,.62,.64)*specular+vec3(.18,.29,.31)*fresnel*humidity*.075+vec3(.95,.90,.77)*quartzGlint;
  gl_FragColor=vec4(color,clamp(vColor.a,0.0,1.0));
 }`;
   }
@@ -4611,7 +4701,7 @@ void main(void){
    const islandIndex=land.indexOf(island),surfaceLimitSq=(island.r*1.09)**2,dirX=Math.cos(angle),dirZ=Math.sin(angle);
    const sample=radius=>{
     const x=island.x+dirX*radius,z=island.z+dirZ*radius,dx=x-island.x,dz=z-island.z;
-    const ground=dx*dx+dz*dz<surfaceLimitSq?terrainHeightOnIsland(island,x,z)+terrainDeformationAt(islandIndex,x,z):.42;
+    const ground=dx*dx+dz*dz<surfaceLimitSq?renderedTerrainSurfaceAt(x,z):.42;
     return ground-waterHeight(x,z,t);
    };
    let lo=island.r*.70,hi=island.r*1.09,loDelta=sample(lo),hiDelta=sample(hi);
@@ -4833,18 +4923,48 @@ void main(void){
   const terrainProfileCenters=new Float32Array(cols),terrainProfile=new Float32Array(cols*FOAM_TERRAIN_PROFILE_ROWS);
   const terrainProfileState={island,index,terrainProfileCenters,terrainProfile,angleValues};
   lastShoreline.fill(NaN);foamCenter.fill(NaN);
+  const initialShorelines=new Float32Array(segments+1);initialShorelines.fill(NaN);
+  for(let col=0;col<segments;col++){
+   const angle=col/segments*Math.PI*2,cs=Math.cos(angle),sn=Math.sin(angle);
+   angleValues[col]=angle;angleCos[col]=cs;angleSin[col]=sn;
+   // Keep failed ray intersections explicit until neighboring valid shoreline samples are known.
+   initialShorelines[col]=shorelineFoamRadius(island,angle,oceanTime,index,cs,sn,false);
+  }
+  angleValues[segments]=Math.PI*2;angleCos[segments]=angleCos[0];angleSin[segments]=angleSin[0];
+  const finiteShorelineColumns=[];
+  for(let col=0;col<segments;col++)if(Number.isFinite(initialShorelines[col]))finiteShorelineColumns.push(col);
+  if(finiteShorelineColumns.length===0){
+   initialShorelines.fill(fallbackShorelineRadius(island));
+  }else if(finiteShorelineColumns.length===1){
+   initialShorelines.fill(initialShorelines[finiteShorelineColumns[0]]);
+  }else{
+   // Interpolate failed angular samples across the nearest valid intersections, including the 0/360° wrap.
+   for(let sample=0;sample<finiteShorelineColumns.length;sample++){
+    const start=finiteShorelineColumns[sample],end=finiteShorelineColumns[(sample+1)%finiteShorelineColumns.length];
+    const span=(end-start+segments)%segments;
+    if(span<=1)continue;
+    const startRadius=initialShorelines[start],endRadius=initialShorelines[end];
+    for(let offset=1;offset<span;offset++){
+     const col=(start+offset)%segments,t=offset/span;
+     initialShorelines[col]=startRadius+(endRadius-startRadius)*t;
+    }
+   }
+  }
+  initialShorelines[segments]=initialShorelines[0];
   const indices=new Uint16Array(segments*(rows-1)*6);let cursor=0;
   for(let col=0;col<=segments;col++){
-   const angle=col/segments*Math.PI*2,cs=Math.cos(angle),sn=Math.sin(angle);angleValues[col]=angle;angleCos[col]=cs;angleSin[col]=sn;
-   // Registrar también las costas lejanas, pero sin mostrar espuma hasta detectar una retirada real.
-   const initialShoreline=shorelineFoamRadius(island,angle,oceanTime,index,cs,sn);
+   const angle=angleValues[col],cs=angleCos[col],sn=angleSin[col];
+   // Build all coastal layers from one angularly continuous shoreline contour.
+   const initialShoreline=initialShorelines[col];
    if(Number.isFinite(initialShoreline)){lastShoreline[col]=initialShoreline;foamCenter[col]=initialShoreline-.10;}
    const profileCenter=Number.isFinite(initialShoreline)?initialShoreline:island.r;
    terrainProfileCenters[col]=profileCenter;
    for(let profileRow=0;profileRow<FOAM_TERRAIN_PROFILE_ROWS;profileRow++){
     const profileRadius=profileCenter+FOAM_TERRAIN_PROFILE_MIN_OFFSET+profileRow*FOAM_TERRAIN_PROFILE_STEP;
     const profileX=island.x+cs*profileRadius,profileZ=island.z+sn*profileRadius;
-    terrainProfile[col*FOAM_TERRAIN_PROFILE_ROWS+profileRow]=terrainHeightOnIsland(island,profileX,profileZ);
+    // Cache the rendered GroundMesh interpolation (without transient foot deformation),
+    // not the analytic height approximation used to build its vertices.
+    terrainProfile[col*FOAM_TERRAIN_PROFILE_ROWS+profileRow]=renderedTerrainSurfaceAt(profileX,profileZ)-terrainDeformationAt(index,profileX,profileZ);
    }
    for(let row=0;row<rows;row++){
     const vertex=row*cols+col,offset=vertex*3,color=vertex*4;
@@ -4882,7 +5002,13 @@ void main(void){
    indices[cursor++]=a;indices[cursor++]=b;indices[cursor++]=c;
    indices[cursor++]=b;indices[cursor++]=d;indices[cursor++]=c;
   }
+  copyTidalPolarColumn(positions,rows,cols,3);
+  copyTidalPolarColumn(foamUvs,rows,cols,2);
+  copyTidalPolarColumn(colors,rows,cols,4);
+  copyTidalPolarColumn(foamPattern,rows,cols,1);
+  copyTidalPolarColumn(foamAlphaMask,rows,cols,1);
   const normals=await computeTidalFoamNormals(positions,indices,generation);if(!normals)return false;
+  copyTidalPolarColumn(normals,rows,cols,3);
   const mesh=new B.Mesh('ContinuousOrganicShoreFoam_'+index,scene),data=new B.VertexData();
   data.positions=positions;data.indices=indices;data.normals=normals;data.uvs=foamUvs;data.colors=colors;data.applyToMesh(mesh,true);
   const material=new B.StandardMaterial('OrganicShoreFoamMaterial_'+index,scene);
@@ -4927,7 +5053,11 @@ void main(void){
    waveBodyIndices[waveBodyCursor++]=a;waveBodyIndices[waveBodyCursor++]=b;waveBodyIndices[waveBodyCursor++]=c;
    waveBodyIndices[waveBodyCursor++]=b;waveBodyIndices[waveBodyCursor++]=d;waveBodyIndices[waveBodyCursor++]=c;
   }
+  copyTidalPolarColumn(waveBodyPositions,waveBodyRows,cols,3);
+  copyTidalPolarColumn(waveBodyUvs,waveBodyRows,cols,2);
+  copyTidalPolarColumn(waveBodyColors,waveBodyRows,cols,4);
   const waveBodyNormals=await computeTidalFoamNormals(waveBodyPositions,waveBodyIndices,generation);if(!waveBodyNormals)return false;
+  copyTidalPolarColumn(waveBodyNormals,waveBodyRows,cols,3);
   const waveBodyMesh=new B.Mesh('VolumetricShoreBreaker_'+index,scene),waveBodyData=new B.VertexData();
   waveBodyData.positions=waveBodyPositions;waveBodyData.indices=waveBodyIndices;waveBodyData.normals=waveBodyNormals;waveBodyData.uvs=waveBodyUvs;waveBodyData.colors=waveBodyColors;waveBodyData.applyToMesh(waveBodyMesh,true);
   const waveBodyMaterial=new B.StandardMaterial('VolumetricShoreBreakerMaterial_'+index,scene);
@@ -4984,7 +5114,12 @@ void main(void){
    washPattern[last]=washPattern[first];
    if(washDiagnosticDepths)washDiagnosticDepths[last]=washDiagnosticDepths[first];
   }
+  copyTidalPolarColumn(washPositions,washRows,cols,3);
+  copyTidalPolarColumn(washUvs,washRows,cols,2);
+  copyTidalPolarColumn(washColors,washRows,cols,4);
+  copyTidalPolarColumn(washPattern,washRows,cols,1);
   const washNormals=await computeTidalFoamNormals(washPositions,washIndices,generation);if(!washNormals)return false;
+  copyTidalPolarColumn(washNormals,washRows,cols,3);
   const washMesh=new B.Mesh('ShoreBreakerWash_'+index,scene),washData=new B.VertexData();
   washData.positions=washPositions;washData.indices=washIndices;washData.normals=washNormals;washData.uvs=washUvs;washData.colors=washColors;washData.applyToMesh(washMesh,true);
   const washMaterial=new B.StandardMaterial('ShoreBreakerWaterFilmMaterial_'+index,scene);
@@ -5007,7 +5142,9 @@ void main(void){
   }
   washMesh.material=washMaterial;washMesh.isPickable=false;washMesh.receiveShadows=false;washMesh.castShadows=false;
   washMesh.hasVertexAlpha=true;washMesh.renderingGroupId=0;
-  tidalFoamMeshes.push({mesh,positions,foamUvs,colors,foamPattern,foamAlphaMask,lastShoreline,retreatResidue,backwashVelocity,foamCenter,angleValues,angleCos,angleSin,island,centerX:island.x,centerZ:island.z,index,segments,rows,cols,radialOffsets,terrainProfileCenters,terrainProfile,waveBodyMesh,waveBodyPositions,waveBodyNormals,waveBodyColors,waveBodyUvs,waveBodyIndices,waveBodyNormalRefreshCounter:0,waveBodyOffsets,waveBodyRows,waveBodyCrestProfile,waveBodyShoulderProfile,waveBodySteepFaceProfile,waveBodyEdgeProfile,waveBodyTerrainSamples,waveBodyWaterSamples,washMesh,washPositions,washUvs,washColors,washPattern,washLeadingCellular,washTrailingProfile,washFilmCoverage,washLipProfile,washFractions,washRows,washDiagnosticDepths});
+  const completedFoam={mesh,positions,foamUvs,colors,foamPattern,foamAlphaMask,normals,lastShoreline,retreatResidue,backwashVelocity,foamCenter,angleValues,angleCos,angleSin,island,centerX:island.x,centerZ:island.z,index,segments,rows,cols,radialOffsets,terrainProfileCenters,terrainProfile,waveBodyMesh,waveBodyPositions,waveBodyNormals,waveBodyColors,waveBodyUvs,waveBodyIndices,waveBodyNormalRefreshCounter:0,waveBodyOffsets,waveBodyRows,waveBodyCrestProfile,waveBodyShoulderProfile,waveBodySteepFaceProfile,waveBodyEdgeProfile,waveBodyTerrainSamples,waveBodyWaterSamples,washMesh,washPositions,washNormals,washUvs,washColors,washPattern,washLeadingCellular,washTrailingProfile,washFilmCoverage,washLipProfile,washFractions,washRows,washDiagnosticDepths};
+  closeTidalFoamPolarSeam(completedFoam);
+  tidalFoamMeshes.push(completedFoam);
  }
  let activeTidalFoamIslandIndex=-2;
  function syncActiveTidalFoamIsland(){
@@ -5119,6 +5256,14 @@ void main(void){
   const integration=setCoastalInspectionIsland(islandIndex);
   const island=land[islandIndex],layer=livingBeachLayers[islandIndex];
   if(!layer||!island)throw new Error('No existe la capa de arena de la isla '+(islandIndex+1)+'.');
+  // A capture is not accepted merely because the beach mesh and texture bindings exist:
+  // compile the exact live material on the exact photographed mesh before measuring wetness.
+  const beachShaderStartedAt=performance.now();
+  if(typeof layer.material?.forceCompilationAsync!=='function')throw new Error('El material de arena no admite compilación explícita del shader.');
+  await layer.material.forceCompilationAsync(layer.mesh,{useInstances:false});
+  const beachShaderReady=typeof layer.material?.isReady==='function'&&layer.material.isReady(layer.mesh);
+  if(!beachShaderReady)throw new Error('El shader de arena no está compilado y listo en la isla '+(islandIndex+1)+'.');
+  const beachShaderCompileMs=Number((performance.now()-beachShaderStartedAt).toFixed(1));
   const budget=Math.max(5000,Math.min(240000,Number(timeoutMs)||120000));
   const deadline=started+budget;
   const countReadyCells=()=>layer.coastalGroundReady.reduce((count,value)=>count+(value===1?1:0),0);
@@ -5184,8 +5329,8 @@ void main(void){
   const foamReady=!!foam&&!!foam.mesh&&foam.mesh.getTotalVertices()>0&&foam.mesh.isVisible&&
    (!foam.mesh.isEnabled||foam.mesh.isEnabled())&&validFoamSegments>0&&activeFoamSegments>0;
   const result={
-   ready:integration.ready&&textureMaps.ready&&stateComplete&&wetDryContrastVerified&&foamReady,
-   islandIndex,meshAndMaterialReady:integration.ready,textureMaps,
+   ready:integration.ready&&beachShaderReady&&textureMaps.ready&&stateComplete&&wetDryContrastVerified&&foamReady,
+   islandIndex,meshAndMaterialReady:integration.ready,shader:{ready:beachShaderReady,materialName:layer.material?.name||null,compileMs:beachShaderCompileMs},textureMaps,
    state:{complete:stateComplete,readyCells:readyCellCount,totalCells,textureUploads:beachStateTextureUploads,
     verticesUpdated:layer.baseY.length,workPending:workState.pending,reused},
    wetDry:{contrastVerified:wetDryContrastVerified,wetSamples:wetSamples.length,drySamples:drySamples.length,
@@ -5219,9 +5364,12 @@ void main(void){
    // GroundMesh.getHeightAtCoordinates accepts WORLD X/Z and already returns WORLD Y.
    // Its height quads describe the rendered triangulated base mesh; add the live
    // footprint deformation field separately because deformation updates the GPU buffer.
+   const exactHeight=renderedIslandHeightAt(index,x,z);
+   if(Number.isFinite(exactHeight))return exactHeight;
    if(terrain&&typeof terrain.getHeightAtCoordinates==='function'){
-    // Babylon GroundMesh expects WORLD X/Z here and transforms them internally
-    // through the inverse world matrix before sampling its local height quads.
+    // GroundMesh.getHeightAtCoordinates expects WORLD X/Z here and transforms them internally.
+    // GroundMesh remains a guarded fallback; the primary path samples the exact
+    // CPU triangle buffer that is uploaded to the rendered, deformable heightfield.
     const renderedHeight=terrain.getHeightAtCoordinates(x,z);
     if(Number.isFinite(renderedHeight))return renderedHeight+terrainDeformationAt(index,x,z);
    }
@@ -15283,12 +15431,14 @@ function update(dt){
   const diagnosticOceanNormal=M.water.bumpTexture;
   const diagnosticOceanNormalSettings=diagnosticOceanNormal?{level:diagnosticOceanNormal.level,uScale:diagnosticOceanNormal.uScale,vScale:diagnosticOceanNormal.vScale}:null;
   const diagnosticOceanSpecular=M.water.specularColor.clone();
+  const diagnosticOceanReflection=M.water.reflectionTexture;
   const diagnosticOceanVertexAlpha=M.water.useVertexAlpha;
   const diagnosticGroundVertexAlpha=ground.hasVertexAlpha;
   const diagnosticOceanDepthTintColors=oceanDepthVertexColors.slice();
   // La costa se crea de forma diferida al entrar en campaña. Guardar por identidad de malla permite aislar y restaurar las mallas que aparecen después de registrar la API.
   const diagnosticWashNormalMaps=new WeakMap();
   const diagnosticWashSpeculars=new WeakMap();
+  const diagnosticWashMaterialState=new WeakMap();
   const diagnosticWashVisibility=new WeakMap();
   const diagnosticWaveBodyVisibility=new WeakMap();
   const diagnosticMeshVisibility=new WeakMap();
@@ -15297,6 +15447,12 @@ function update(dt){
    const mesh=foam.washMesh,material=mesh.material;
    if(!diagnosticWashNormalMaps.has(mesh))diagnosticWashNormalMaps.set(mesh,material?.bumpTexture||diagnosticOceanNormal);
    if(!diagnosticWashSpeculars.has(mesh))diagnosticWashSpeculars.set(mesh,material?.specularColor?.clone?.()||new B.Color3(.58,.69,.73));
+   if(material&&!diagnosticWashMaterialState.has(mesh))diagnosticWashMaterialState.set(mesh,{
+    diffuseFresnelEnabled:material.diffuseFresnelParameters?.isEnabled===true,
+    opacityFresnelEnabled:material.opacityFresnelParameters?.isEnabled===true,
+    disableDepthWrite:material.disableDepthWrite===true,
+    alpha:Number.isFinite(Number(material.alpha))?Number(material.alpha):1
+   });
    if(!diagnosticWashVisibility.has(mesh))diagnosticWashVisibility.set(mesh,{visible:mesh.isVisible,enabled:typeof mesh.isEnabled==='function'?mesh.isEnabled():true});
    const waveBody=foam.waveBodyMesh;
    if(waveBody&&!diagnosticWaveBodyVisibility.has(waveBody))diagnosticWaveBodyVisibility.set(waveBody,{visible:waveBody.isVisible,enabled:typeof waveBody.isEnabled==='function'?waveBody.isEnabled():true});
@@ -15797,6 +15953,73 @@ function update(dt){
    mapTarget:()=>mapTargetWorld?{x:mapTargetWorld.x,z:mapTargetWorld.z}:null,
    measureRenderedFootprint:({islandIndex,x,z,baseY,offsets=[]}={})=>measureRenderedFootprint(islandIndex,Number(x),Number(z),Number(baseY),offsets),
    islands:land.map(({x,z,r,name})=>({x,z,r,name})),
+   resolveCoastalCameraAnchor:({islandIndex,angle,time=37,landwardOffsetMeters=2.8,targetOffsetMeters=0,eyeHeightMeters=.55}={})=>{
+    if(!testModeEnabled)throw new Error('Coastal camera anchoring is available only in test mode.');
+    const index=Number(islandIndex),heading=Number(angle),sampleTime=Number(time);
+    const landward=Number(landwardOffsetMeters),seaward=Number(targetOffsetMeters),clearance=Number(eyeHeightMeters);
+    if(!Number.isInteger(index)||index<0||index>=land.length||![heading,sampleTime,landward,seaward,clearance].every(Number.isFinite)||landward<=0||clearance<=0){
+     throw new Error('Invalid coastal macro camera anchor request.');
+    }
+    // Capture-plan angles are measured clockwise from world +Z. Search the
+    // rendered ground/water crossing across the full shoreline band; the foam
+    // animation solver's narrower 0.70R–1.09R bracket is not a camera locator.
+    const island=land[index],dx=Math.sin(heading),dz=Math.cos(heading);
+    const sample=radius=>{
+     const x=island.x+dx*radius,z=island.z+dz*radius;
+     const groundY=renderedTerrainSurfaceAt(x,z),waterY=coastalWaterHeight(x,z,sampleTime);
+     return {radius,x,z,groundY,waterY,delta:groundY-waterY};
+    };
+    const scanStart=island.r*.55,scanEnd=island.r*1.50,scanSteps=64,stepSize=(scanEnd-scanStart)/scanSteps;
+    let previous=null,bracket=null;
+    for(let i=0;i<=scanSteps;i++){
+     const current=sample(scanStart+i*stepSize);
+     if(!Number.isFinite(current.delta)){previous=null;continue;}
+     if(previous&&previous.delta>0&&current.delta<=0){bracket={lo:previous,hi:current};break;}
+     previous=current;
+    }
+    if(!bracket){
+     const inner=sample(scanStart),outer=sample(scanEnd);
+     throw new Error('No measured terrain/water intersection in the full shoreline scan on island '+(index+1)+': '+JSON.stringify({
+      start:{radius:inner.radius,delta:inner.delta},end:{radius:outer.radius,delta:outer.delta},angle:heading,time:sampleTime
+     }));
+    }
+    let lo=bracket.lo,hi=bracket.hi;
+    for(let i=0;i<24;i++){
+     const middle=sample((lo.radius+hi.radius)*.5);
+     if(!Number.isFinite(middle.delta))break;
+     if(middle.delta>0)lo=middle;else hi=middle;
+    }
+    const crossing=Math.abs(lo.delta)<=Math.abs(hi.delta)?lo:hi;
+    const shorelineRadius=crossing.radius;
+    const cameraRadius=shorelineRadius-landward,targetRadius=shorelineRadius+seaward;
+    const cameraX=island.x+dx*cameraRadius,cameraZ=island.z+dz*cameraRadius;
+    const targetX=island.x+dx*targetRadius,targetZ=island.z+dz*targetRadius;
+    const cameraGroundY=renderedTerrainSurfaceAt(cameraX,cameraZ);
+    const cameraWaterY=coastalWaterHeight(cameraX,cameraZ,sampleTime);
+    const targetGroundY=renderedTerrainSurfaceAt(targetX,targetZ);
+    const targetWaterY=coastalWaterHeight(targetX,targetZ,sampleTime);
+    if(![cameraGroundY,cameraWaterY,targetGroundY,targetWaterY].every(Number.isFinite)){
+     throw new Error('Rendered ground or coastal water surface unavailable at the measured macro camera anchor.');
+    }
+    if(cameraGroundY<=cameraWaterY)throw new Error('The 55 cm macro camera would be over water rather than on the sand.');
+    const shorelineResidualMeters=targetGroundY-targetWaterY;
+    if(Math.abs(shorelineResidualMeters)>.05){
+     throw new Error('The macro camera target is not at the measured water/terrain intersection: '+shorelineResidualMeters+' m.');
+    }
+    const cameraY=cameraGroundY+clearance,measuredClearance=cameraY-cameraGroundY;
+    if(Math.abs(measuredClearance-clearance)>.001||cameraY<=cameraGroundY){
+     throw new Error('Macro camera is not above rendered sand by the requested clearance.');
+    }
+    return {camera:{x:cameraX,y:cameraY,z:cameraZ,targetX,targetY:targetWaterY,targetZ},
+     islandIndex:index,shorelineRadiusMeters:Number(shorelineRadius.toFixed(4)),
+     cameraRadialDistanceMeters:Number(cameraRadius.toFixed(4)),targetRadialDistanceMeters:Number(targetRadius.toFixed(4)),
+     cameraGroundY:Number(cameraGroundY.toFixed(4)),targetGroundY:Number(targetGroundY.toFixed(4)),
+     targetWaterY:Number(targetWaterY.toFixed(4)),cameraWaterY:Number(cameraWaterY.toFixed(4)),
+     cameraHeightMeters:clearance,cameraSurfaceClearanceMeters:Number(measuredClearance.toFixed(4)),
+     shorelineResidualMeters:Number(shorelineResidualMeters.toFixed(4)),
+     shorelineScan:{startMeters:Number(scanStart.toFixed(3)),endMeters:Number(scanEnd.toFixed(3)),steps:scanSteps,iterations:24},
+     direction:'land-to-sea',sampleTimeSeconds:sampleTime};
+   },
    sceneViewSnapshot:()=>{
     const position=playerPos(),cameraPosition=camera.position;
     let target=null;try{const value=camera.getTarget?.();if(value)target={x:Number(value.x.toFixed(3)),y:Number(value.y.toFixed(3)),z:Number(value.z.toFixed(3))};}catch(_){}
@@ -15848,7 +16071,7 @@ function update(dt){
    setPackedTrailVisible:(enabled)=>{const trails=packedTrailMeshes;trails.forEach(mesh=>{mesh.isVisible=!!enabled;if(typeof mesh.setEnabled==='function')mesh.setEnabled(!!enabled);});return {count:trails.length,visible:trails.length>0&&trails.every(mesh=>mesh.isVisible===!!enabled),states:trails.map(mesh=>({name:mesh.name,isVisible:mesh.isVisible,isEnabled:typeof mesh.isEnabled==='function'?mesh.isEnabled():null,disposed:!!mesh.isDisposed?.()}))};},
    setDiagnosticVariant:(kind,enabled)=>{
     const disabled=!!enabled;
-    if(kind==='island-heightfield'){
+    if(kind==='ocean-surface'){setDiagnosticMeshVisible(ground,disabled);}else if(kind==='island-heightfield'){
      setDiagnosticMeshVisible(islandTerrainMeshes[activeBeachIslandIndex],disabled);
     }else if(kind==='shore-foundation'){
      setDiagnosticMeshVisible(shoreFoundationMeshes[activeBeachIslandIndex],disabled);
@@ -15858,6 +16081,10 @@ function update(dt){
      tidalFoamMeshes.forEach(foam=>{rememberDiagnosticWashMesh(foam);const mesh=foam.washMesh,state=diagnosticWashVisibility.get(mesh);mesh.isVisible=disabled?false:state.visible;if(typeof mesh.setEnabled==='function')mesh.setEnabled(disabled?false:state.enabled);});
     }else if(kind==='volumetric-shore-breaker'){
      tidalFoamMeshes.forEach(foam=>{rememberDiagnosticWashMesh(foam);const mesh=foam.waveBodyMesh,state=diagnosticWaveBodyVisibility.get(mesh);mesh.isVisible=disabled?false:state.visible;if(typeof mesh.setEnabled==='function')mesh.setEnabled(disabled?false:state.enabled);});
+    }else if(kind==='no-shorebreaker-fresnel'){
+     tidalFoamMeshes.forEach(foam=>{rememberDiagnosticWashMesh(foam);const material=foam.washMesh.material,state=diagnosticWashMaterialState.get(foam.washMesh);if(material?.diffuseFresnelParameters)material.diffuseFresnelParameters.isEnabled=disabled?false:state.diffuseFresnelEnabled;if(material?.opacityFresnelParameters)material.opacityFresnelParameters.isEnabled=disabled?false:state.opacityFresnelEnabled;});
+    }else if(kind==='shorebreaker-depth-write'){
+     tidalFoamMeshes.forEach(foam=>{rememberDiagnosticWashMesh(foam);const material=foam.washMesh.material,state=diagnosticWashMaterialState.get(foam.washMesh);if(material)material.disableDepthWrite=disabled?false:state.disableDepthWrite;});
     }else if(kind==='living-beach-layer'){
      const layer=livingBeachLayers[activeBeachIslandIndex];setDiagnosticMeshVisible(layer&&layer.mesh,disabled);
     }else if(kind==='submerged-sand'){
@@ -15878,6 +16105,8 @@ function update(dt){
     }else if(kind==='ocean-specular'){
      M.water.specularColor=disabled?new B.Color3(0,0,0):diagnosticOceanSpecular.clone();
      tidalFoamMeshes.forEach(foam=>{rememberDiagnosticWashMesh(foam);const material=foam.washMesh.material;if(material)material.specularColor=disabled?new B.Color3(0,0,0):diagnosticWashSpeculars.get(foam.washMesh).clone();});
+    }else if(kind==='ocean-reflection'){
+     M.water.reflectionTexture=disabled?null:diagnosticOceanReflection;
     }else if(kind==='ocean-depth-tint'){
      for(let offset=0;offset<oceanDepthVertexColors.length;offset+=4){
       oceanDepthVertexColors[offset]=disabled?1:diagnosticOceanDepthTintColors[offset];
@@ -15891,7 +16120,7 @@ function update(dt){
     }else if(kind==='short-vertex-waves'){
      coastalDiagnosticOverrides.disableShortVertexWaves=disabled;
     }else throw new Error('Unknown coastal diagnostic variant: '+kind);
-    return {kind,disabled,islandHeightfieldVisible:islandTerrainMeshes[activeBeachIslandIndex]?.isVisible?1:0,shoreFoundationVisible:shoreFoundationMeshes.filter(mesh=>mesh&&mesh.isVisible).length,villageBuildingGroupsVisible:villages.flatMap(village=>village.houseGroups||[]).filter(group=>group.isVisible!==false&&(!(typeof group.isEnabled==='function')||group.isEnabled())).length,waterNormalMapEnabled:!!M.water.bumpTexture,oceanVertexAlphaEnabled:!!M.water.useVertexAlpha,groundVertexAlphaEnabled:!!ground.hasVertexAlpha,oceanDepthTintEnabled:kind==='ocean-depth-tint'?!disabled:true,nearWaterDetailEnabled:!coastalDiagnosticOverrides.disableNearWaterDetail,waterNormalLevel:M.water.bumpTexture?.level??null,waterNormalUScale:M.water.bumpTexture?.uScale??null,waterNormalVScale:M.water.bumpTexture?.vScale??null,waterSpecularColor:{r:M.water.specularColor.r,g:M.water.specularColor.g,b:M.water.specularColor.b},shortVertexWavesDisabled:coastalDiagnosticOverrides.disableShortVertexWaves,shoreBreakerWashVisible:tidalFoamMeshes.filter(foam=>foam.washMesh.isVisible).length,volumetricShoreBreakerVisible:tidalFoamMeshes.filter(foam=>foam.waveBodyMesh.isVisible).length,livingBeachLayerVisible:livingBeachLayers[activeBeachIslandIndex]?.mesh?.isVisible?1:0,submergedSandVisible:coastalSeabedMeshes[activeBeachIslandIndex]?.isVisible?1:0,continuousShoreFoamVisible:tidalFoamMeshes.filter(foam=>foam.mesh.isVisible).length};
+    return {kind,disabled,islandHeightfieldVisible:islandTerrainMeshes[activeBeachIslandIndex]?.isVisible?1:0,shoreFoundationVisible:shoreFoundationMeshes.filter(mesh=>mesh&&mesh.isVisible).length,oceanSurfaceVisible:ground?.isVisible?1:0,villageBuildingGroupsVisible:villages.flatMap(village=>village.houseGroups||[]).filter(group=>group.isVisible!==false&&(!(typeof group.isEnabled==='function')||group.isEnabled())).length,waterNormalMapEnabled:!!M.water.bumpTexture,oceanVertexAlphaEnabled:!!M.water.useVertexAlpha,groundVertexAlphaEnabled:!!ground.hasVertexAlpha,oceanDepthTintEnabled:kind==='ocean-depth-tint'?!disabled:true,nearWaterDetailEnabled:!coastalDiagnosticOverrides.disableNearWaterDetail,waterNormalLevel:M.water.bumpTexture?.level??null,waterNormalUScale:M.water.bumpTexture?.uScale??null,waterNormalVScale:M.water.bumpTexture?.vScale??null,waterSpecularColor:{r:M.water.specularColor.r,g:M.water.specularColor.g,b:M.water.specularColor.b},oceanReflectionEnabled:!!M.water.reflectionTexture,shortVertexWavesDisabled:coastalDiagnosticOverrides.disableShortVertexWaves,shoreBreakerWashVisible:tidalFoamMeshes.filter(foam=>foam.washMesh.isVisible).length,shoreBreakerWashFresnelEnabled:tidalFoamMeshes.some(foam=>!!(foam.washMesh.material?.diffuseFresnelParameters?.isEnabled||foam.washMesh.material?.opacityFresnelParameters?.isEnabled)),shoreBreakerWashDepthWriteEnabled:tidalFoamMeshes.some(foam=>foam.washMesh.material?.disableDepthWrite===false),volumetricShoreBreakerVisible:tidalFoamMeshes.filter(foam=>foam.waveBodyMesh.isVisible).length,livingBeachLayerVisible:livingBeachLayers[activeBeachIslandIndex]?.mesh?.isVisible?1:0,submergedSandVisible:coastalSeabedMeshes[activeBeachIslandIndex]?.isVisible?1:0,continuousShoreFoamVisible:tidalFoamMeshes.filter(foam=>foam.mesh.isVisible).length};
    },
    auditIslandGeometry:()=>auditIslandGeometry(),
    auditIslandGeometryForIsland:(islandIndex)=>auditIslandGeometryScoped(islandIndex),
@@ -16297,4 +16526,5 @@ body.game-entry-stabilizing #intro .introStory{display:block!important;max-width
 </style>
 
 </body>
+<!-- Targeted coastal seam validation run [coastal-smoke-4], baseline setup verified. -->
 </html>

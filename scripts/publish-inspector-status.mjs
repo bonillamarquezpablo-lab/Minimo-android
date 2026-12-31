@@ -195,6 +195,54 @@ async function publishComparisonPreviews(manifest){
   return result;
 }
 
+function buildCaptureReview(comparison){
+  if(comparison?.capturePlan?.scope!=='island-coast-closeup-24')return null;
+  const id=String(process.env.INSPECTOR_CAPTURE_REVIEW_ID||'ELSN-ISLA1-06404-06409-R04').trim();
+  const title=String(process.env.INSPECTOR_CAPTURE_REVIEW_TITLE||'Isla 1 · Cámara a 55 cm sobre arena real · comparación 0.6.404 → 0.6.409 · R04').trim();
+  if(!/^[A-Z0-9._-]{6,64}$/.test(id)||!title||title.length>160){
+    throw new Error('La revisión visual necesita un ID válido y un título de hasta 160 caracteres.');
+  }
+  const before=comparison?.builds?.before||{};
+  const after=comparison?.builds?.after||{};
+  const baselineRevision=String(before.revision||'');
+  const candidateRevision=String(after.revision||'');
+  if(before.build!=='0.6.404'||after.build!=='0.6.409'||
+     baselineRevision!=='c6fc592095ffd453dfbf7830421a5d7087391fc5'||
+     !/^[a-f0-9]{40}$/.test(candidateRevision)){
+    throw new Error('La revisión R04 exige exactamente 0.6.404 → 0.6.409, con ambos commits identificados.');
+  }
+  if(!['same-runtime-camera-replay','exact-original-camera-readback'].includes(String(comparison?.capturePlan?.cameraMatching||''))){
+    throw new Error('La revisión R04 no declara una política válida de repetición de cámaras.');
+  }
+  const macroZones=Array.isArray(comparison?.zones)?comparison.zones:[];
+  const macroCameraValid=zone=>{
+    const groundY=Number(zone?.cameraGroundY),baselineGroundY=Number(zone?.baselineCameraGroundY),cameraY=Number(zone?.camera?.y);
+    const height=Number(zone?.cameraSurfaceClearanceMeters??zone?.cameraHeightMeters);
+    const baselineHeight=Number(zone?.baselineCameraSurfaceClearanceMeters);
+    const shoreline=Number(zone?.shorelineRadiusMeters);
+    return Number.isFinite(groundY)&&Number.isFinite(baselineGroundY)&&Number.isFinite(cameraY)&&
+      Number.isFinite(height)&&Number.isFinite(baselineHeight)&&
+      Math.abs(height-.55)<=.001&&Math.abs((cameraY-groundY)-.55)<=.001&&
+      Math.abs(baselineHeight-.55)<=.01&&Math.abs((cameraY-baselineGroundY)-.55)<=.01&&
+      zone?.baselineCameraSurfaceVerified===true&&
+      Number.isFinite(shoreline)&&shoreline>0&&zone?.cameraGeometry?.direction==='land-to-sea'&&
+      Number.isFinite(Number(zone?.cameraGeometry?.shorelineResidualMeters))&&
+      Math.abs(Number(zone?.cameraGeometry?.shorelineResidualMeters))<=.05;
+  };
+  if(macroZones.length!==6||macroZones.some(zone=>!macroCameraValid(zone))){
+    throw new Error('La revisión R04 exige seis cámaras situadas a 0,55 m sobre arena renderizada y apuntando a la intersección agua/terreno medida.');
+  }
+  return {
+    id,title,label:'REV R04 · ISLA 1 · MACRO 55 CM SOBRE ARENA',
+    runId:RUN_ID,createdAt:new Date().toISOString(),status:'pendiente de revisión visual',
+    scope:'island-coast-closeup-24',island:1,pairCount:24,cameraHeightMeters:0.55,
+    baseline:{version:before.build,revision:baselineRevision},
+    candidate:{version:after.build,revision:candidateRevision,branch:process.env.GITHUB_REF_NAME||null},
+    cameraMatching:comparison.capturePlan.cameraMatching,
+    cameraPolicy:'Cámara a 0,55 m sobre la superficie de arena renderizada; objetivo en la intersección medida agua/terreno. Cada pareja ANTES/DESPUÉS repite las mismas coordenadas, hora, marea y resolución.'
+  };
+}
+
 function buildPublishedComparisonIndex(comparison,persistence){
   const originalRunId=comparison?.capturePlan?.sourceOriginalRunId||null;
   const zones=(Array.isArray(comparison?.zones)?comparison.zones:[]).map(zone=>({
@@ -204,7 +252,22 @@ function buildPublishedComparisonIndex(comparison,persistence){
     sourceOriginalRunId:zone.sourceOriginalRunId||originalRunId,
     sourceOriginalZoneId:zone.sourceOriginalZoneId||zone.id,
     cameraProfile:zone.capturePurpose||null,
+    cameraHeightMeters:Number.isFinite(Number(zone.cameraSurfaceClearanceMeters??zone.cameraHeightMeters))?Number(zone.cameraSurfaceClearanceMeters??zone.cameraHeightMeters):null,
+    cameraGroundY:Number.isFinite(Number(zone.cameraGroundY))?Number(zone.cameraGroundY):null,
+    baselineCameraGroundY:Number.isFinite(Number(zone.baselineCameraGroundY))?Number(zone.baselineCameraGroundY):null,
+    baselineCameraSurfaceClearanceMeters:Number.isFinite(Number(zone.baselineCameraSurfaceClearanceMeters))?Number(zone.baselineCameraSurfaceClearanceMeters):null,
+    baselineCameraSurfaceVerified:zone.baselineCameraSurfaceVerified===true,
+    baselineCameraSurfaceVerified:zone.baselineCameraSurfaceVerified===true,
+    cameraSurfaceClearanceMeters:Number.isFinite(Number(zone.cameraSurfaceClearanceMeters))?Number(zone.cameraSurfaceClearanceMeters):null,
+    shorelineRadiusMeters:Number.isFinite(Number(zone.shorelineRadiusMeters))?Number(zone.shorelineRadiusMeters):null,
+    cameraGeometry:zone.cameraGeometry||null,
     cameraAngleDegrees:Number.isFinite(Number(zone.cameraAngleDegrees))?Number(zone.cameraAngleDegrees):null,
+    cameraPose:zone.camera&&['x','y','z','targetX','targetY','targetZ'].every(key=>Number.isFinite(Number(zone.camera[key])))
+      ?Object.fromEntries(['x','y','z','targetX','targetY','targetZ'].map(key=>[key,Number(zone.camera[key])])):null,
+    islandGeometry:Array.isArray(comparison?.islands)&&comparison.islands[zone.islandIndex]
+      ?{name:comparison.islands[zone.islandIndex].name||('Isla '+(Number(zone.islandIndex)+1)),
+        x:Number(comparison.islands[zone.islandIndex].x),z:Number(comparison.islands[zone.islandIndex].z),
+        radius:Number(comparison.islands[zone.islandIndex].r)}:null,
     phases:(Array.isArray(zone.phases)?zone.phases:[]).map(phase=>({
       id:phase.id,
       hour:phase.hour??null,
@@ -229,6 +292,7 @@ function buildPublishedComparisonIndex(comparison,persistence){
     schema:1,
     runId:RUN_ID,
     generatedAt:new Date().toISOString(),
+    review:comparison?.captureReview||null,
     sourceOriginalRunId:originalRunId,
     capturePlan:{
       scope:comparison?.capturePlan?.scope||null,
@@ -236,8 +300,13 @@ function buildPublishedComparisonIndex(comparison,persistence){
       selectedProfiles:comparison?.capturePlan?.selectedProfiles||null,
       referenceRunId:originalRunId,
       cameraMatching:comparison?.capturePlan?.cameraMatching||null,
+      cameraHeightReference:comparison?.capturePlan?.cameraHeightReference||null,
+      cameraHeightMeters:comparison?.capturePlan?.cameraHeightMeters??null,
+      cameraTargetReference:comparison?.capturePlan?.cameraTargetReference||null,
+      baselineCameraSurfaceToleranceMeters:comparison?.capturePlan?.baselineCameraSurfaceToleranceMeters??null,
       framesPerBuild:comparison?.capturePlan?.framesPerBuild??null
     },
+    islands:(Array.isArray(comparison?.islands)?comparison.islands:[]).map((island,index)=>({index,name:island.name||('Isla '+(index+1)),x:Number(island.x),z:Number(island.z),radius:Number(island.r)})),
     builds:{
       before:{build:builds.before?.build||null,revision:builds.before?.revision||null,buildIdentity:builds.before?.buildIdentity||null},
       after:{build:builds.after?.build||null,revision:builds.after?.revision||null,buildIdentity:builds.after?.buildIdentity||null}
@@ -283,6 +352,21 @@ async function main(){
   if(persistence.status==='published'&&persistence.completeness==='complete'){
     const sourceComparison=readJson(path.resolve('artifacts/hrafn-before-after/manifest.json'))||
       manifest.results?.beforeAfter||{};
+    sourceComparison.captureReview=buildCaptureReview(sourceComparison);
+    if(sourceComparison.captureReview){
+      console.log('[INSPECTOR_CAPTURE_REVIEW_ATTACHED] '+JSON.stringify({
+        id:sourceComparison.captureReview.id,
+        label:sourceComparison.captureReview.label,
+        reviewType:'VISUAL_AB_COMPARISON',
+        scope:sourceComparison.captureReview.scope,
+        status:sourceComparison.captureReview.status,
+        runId:sourceComparison.captureReview.runId,
+        baseline:sourceComparison.captureReview.baseline,
+        candidate:sourceComparison.captureReview.candidate,
+        cameraMatching:sourceComparison.captureReview.cameraMatching,
+        pairCount:sourceComparison.captureReview.pairCount
+      }));
+    }
     const comparisonIndex=buildPublishedComparisonIndex(sourceComparison,persistence);
     const indexPath='runs/'+RUN_ID+'-comparison.json';
     await putFile(indexPath,Buffer.from(JSON.stringify(comparisonIndex,null,2)),
@@ -334,24 +418,43 @@ async function main(){
       if(captureScope==='island-coast-40'&&verifiedPairs!==40){
         throw new Error('La tanda costera completa no contiene las 40 parejas verificadas esperadas.');
       }
+      const review=comparisonIndex.review||null;
       const latest={
         runId:RUN_ID,indexPath:indexPath,pairCount:verifiedPairs,captureScope,matchedCameras:false,
         selectedIslands:sourceComparison.capturePlan.selectedIslands||[1],
         selectedProfiles:sourceComparison.capturePlan.selectedProfiles||['surf-foam','wet-dry-transition'],
-        label:'Última tanda publicada · '+verifiedPairs+' comparaciones independientes'
+        review,
+        label:review?review.label:('Última tanda publicada · '+verifiedPairs+' comparaciones independientes')
       };
-      const catalog={...existingCatalog,schema:1,updatedAt:new Date().toISOString(),latest};
-      if(captureScope==='island-coast-closeup-24'){
-        catalog.recent={runId:RUN_ID,indexPath:indexPath,pairCount:24,matchedCameras:false,
-          selectedIslands:sourceComparison.capturePlan.selectedIslands||[1],
-          selectedProfiles:sourceComparison.capturePlan.selectedProfiles||['surf-foam','wet-dry-transition'],
-          label:'Primeros planos recientes · 24 comparaciones independientes'};
+      // Preserve the last accepted batch as RECENT and append previous recent/latest batches
+      // to the cumulative history. Never overwrite the 104-pair archive or the 16 matched cameras.
+      const previousLatest=existingCatalog?.latest;
+      const historyByRun=new Map();
+      for(const entry of (Array.isArray(existingCatalog?.history)?existingCatalog.history:[])){
+        if(entry&&/^\d+$/.test(String(entry.runId||''))&&String(entry.runId)!==RUN_ID){
+          historyByRun.set(String(entry.runId),entry);
+        }
       }
+      for(const entry of [existingCatalog?.recent,existingCatalog?.latest]){
+        if(entry&&/^\d+$/.test(String(entry.runId||''))&&String(entry.runId)!==RUN_ID){
+          historyByRun.set(String(entry.runId),entry);
+        }
+      }
+      const history=[...historyByRun.values()]
+        .filter(entry=>String(entry.runId)!==String(existingCatalog.original.runId)&&
+          String(entry.runId)!==String(existingCatalog.focused.runId))
+        .sort((a,b)=>Date.parse(b.generatedAt||b.createdAt||'')-Date.parse(a.generatedAt||a.createdAt||''))
+        .slice(0,100);
+      const preservedRecent=previousLatest&&String(previousLatest.runId)!==RUN_ID
+        ?previousLatest:existingCatalog?.recent;
+      const catalog={...existingCatalog,schema:1,updatedAt:new Date().toISOString(),history,latest};
+      if(preservedRecent)catalog.recent=preservedRecent;
       await putFile('comparison-catalog.json',Buffer.from(JSON.stringify(catalog,null,2)+'\n'),
-        'Preserve 104 original pairs, 16 matched close-ups and publish latest verified coastal batch');
+        'Append R04 ground-relative 55 cm macro batch while retaining R03 as RECENT and R01/R02 in historical gallery');
       comparisonCatalogStatus={status:'published',path:'comparison-catalog.json',
         originalRunId:catalog.original.runId,focusedRunId:catalog.focused.runId,
-        recentRunId:catalog.recent?.runId||null,latestRunId:catalog.latest.runId,latestPairCount:catalog.latest.pairCount};
+        recentRunId:catalog.recent?.runId||null,latestRunId:catalog.latest.runId,
+        latestPairCount:catalog.latest.pairCount,historyCount:history.length};
       console.log('[INSPECTOR_COMPARISON_CATALOG_PUBLISHED] '+JSON.stringify(comparisonCatalogStatus));
     }
   }

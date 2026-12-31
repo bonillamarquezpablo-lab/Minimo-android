@@ -3,11 +3,23 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const workflow=fs.readFileSync('.github/workflows/coastal-reference.yml','utf8');
 const rs=fs.readFileSync('scripts/run-unified-inspector.mjs','utf8');
+const coast=fs.readFileSync('scripts/coastal-reference.mjs','utf8');
 const center=fs.readFileSync('.github/workflows/inspector-center-checks.yml','utf8');
 const hrafn=fs.readFileSync('.github/workflows/hrafn-geometry-measurements.yml','utf8');
 const validate=fs.readFileSync('.github/workflows/validate-pr.yml','utf8');
 const deploy=fs.readFileSync('.github/workflows/deploy-pages.yml','utf8');
 const unifiedJob=workflow.split('  unified-inspector:')[1].split('\n  publish-inspector-status:')[0];
+const coastalIsolationStep=workflow.split('      - name: Run same-state coastal mesh and water-source isolation captures')[1]?.split('\\n\\n      - name: ')[0]||'';
+assert.ok(coastalIsolationStep.includes("contains(github.event.head_commit.message, '[coast-diagnostic-only]')")&&
+  coastalIsolationStep.includes('COASTAL_TEST_URL: http://127.0.0.1:4175/')&&
+  coastalIsolationStep.includes('node scripts/coastal-reference.mjs')&&
+  coastalIsolationStep.includes('40m'),
+  'The candidate workflow must actually execute the isolated coastal diagnostic capture runner and upload its source-by-source images.');
+assert.ok(coast.includes('manifest.diagnosticCaptures.length, 66')&&
+  coast.includes('no-shore-foundation')&&coast.includes('no-island-heightfield')&&
+  coast.includes('no-ocean-depth-alpha')&&coast.includes('no-ocean-vertex-alpha')&&
+  coast.includes('no-ocean-reflection'),
+  'The coastal diagnostic runner must preserve 66 same-state captures, including full ocean-surface isolation, water reflection, seabed, shore foundation, island heightfield and alpha sources.');
 const abCaptureStart=rs.indexOf("await runNodePhase('Comparación gráfica móvil S26 Ultra ANTES/DESPUÉS");
 const abReportStart=rs.indexOf("await runPythonPhase('Informe visual ANTES/DESPUÉS");
 const generalInspectionStart=rs.indexOf("await runNodePhase('Arranque del juego y modelo vikingo real");
@@ -34,13 +46,17 @@ const mainTriggers=workflow.slice(workflow.indexOf('on:\n'),workflow.indexOf('\n
 const pushStart=mainTriggers.indexOf('  push:')+'  push:'.length;
 const pushEnd=mainTriggers.indexOf('  # Runs the complete cloud lab');
 const scopedPush=mainTriggers.slice(pushStart,pushEnd);
-assert.ok(scopedPush.includes('branches: [main, feat/inspector-coastal-texture-ab-capture, feat/sand-v3-microdetail-review, fix/main-sand-v4-06409]')&&scopedPush.includes('paths:'),'Push-triggered Inspector/capture audits must be limited to main and the explicit 0.6.409 installed-versus-candidate branch plus implementation paths.');
+assert.ok(scopedPush.includes('branches: [main, feat/inspector-coastal-texture-ab-capture, feat/sand-v3-microdetail-review, fix/main-sand-v4-06409, feat/arena-cinematic-06409]')&&scopedPush.includes('paths:'),'Push-triggered Inspector/capture audits must be limited to main and the explicit 0.6.409 installed-versus-candidate branch plus implementation paths.');
 for(const file of ['scripts/fauna-visual-capture.mjs','scripts/explorer-patrol.mjs','scripts/validate_explorer_patrol_report.mjs','scripts/test_explorer_patrol.mjs','scripts/test_explorer_patrol_report.mjs','scripts/test_npc_agent_core.cjs','scripts/test_npc_agent_dashboard_contract.cjs','scripts/create_fauna_contact_sheet.py','scripts/player-startup-smoke.mjs','scripts/startup-readiness-core.cjs','scripts/test_fauna_visual_capture_contract.cjs','scripts/publish-inspector-status.mjs','scripts/build_site.py','scripts/validate_release.py','scripts/test_glb_loading.cjs','scripts/test_release_contract.cjs','scripts/test_texture_readiness_contract.cjs','scripts/test_sand_material_v2_contract.cjs','scripts/texture-readiness-smoke.mjs','scripts/coastal-reference.mjs','scripts/coastal-structure-grounding-smoke.mjs','scripts/nordic/atmosphere-system.js','scripts/test_coastal_reference_contract.cjs','scripts/test_coastal_structure_grounding_contract.cjs','scripts/test_startup_guard.cjs','index.html']){
   assert.ok(scopedPush.includes(file),'Missing game-rendering audit path: '+file);
 }
-for(const file of ['scripts/run-unified-inspector.mjs','scripts/create_hrafn_ab_report.py','scripts/test_inspector_capture_skip_contract.cjs','scripts/test_inspector_workflows_contract.cjs','scripts/test_inspector_capture_gallery_contract.cjs','scripts/test_capture_reliability_contract.cjs','scripts/test_session_report_diagnostics.cjs','scripts/test_inspector_status_publication_contract.cjs','inspector/app.js','inspector/index.html','inspector/style.css','inspector/unified-workbench.css']){
+for(const file of ['scripts/create_hrafn_ab_report.py','scripts/test_inspector_capture_skip_contract.cjs','scripts/test_inspector_workflows_contract.cjs','scripts/test_inspector_capture_gallery_contract.cjs','scripts/test_capture_reliability_contract.cjs','scripts/test_session_report_diagnostics.cjs','scripts/test_inspector_status_publication_contract.cjs','inspector/app.js','inspector/index.html','inspector/style.css','inspector/unified-workbench.css']){
   assert.ok(!scopedPush.includes(file),'Capture UI/orchestration changes must not launch the full-world audit: '+file);
 }
+assert.ok(scopedPush.includes('scripts/run-unified-inspector.mjs') &&
+  workflow.includes("contains(github.event.head_commit.message, '[coast-diagnostic-only]') && 'coast-diagnostic'") &&
+  rs.includes("INSPECTOR_CAPTURE_ONLY==='coast-diagnostic'"),
+  'The Inspector runner may trigger only its separately gated coast-diagnostic mode, not the general all-island audit.');
 assert.ok(scopedPush.includes('scripts/test_inspector_dashboard_contract.cjs'),
   'Dashboard cache-key validation must run as an Inspector test without triggering broad game audits.');
 assert.ok(scopedPush.includes('scripts/test_hrafn_before_after_contract.cjs'),'The bounded A/B batch contract must trigger the candidate capture workflow.');
@@ -65,7 +81,7 @@ assert.ok(workflow.includes("github.event_name == 'schedule' && github.event.sch
 assert.match(mainTriggers,/schedule:/,'The Inspector must run on its unattended schedule.');
 assert.match(workflow,/timezone: 'Europe\/Madrid'/,'Nightly runs must follow the Madrid time zone.');
 const candidateDeepRouting=[...workflow.matchAll(/^.*INSPECTOR_LEVEL:.*$/gm)].map(match=>match[0]);
-assert.ok(candidateDeepRouting.some(line=>line.includes("github.ref == 'refs/heads/fix/main-sand-v4-06409'")&&line.includes("contains(github.event.head_commit.message, '[island-closeup-24-captures]')")&&line.includes("&& 'deep'")),'The active 0.6.409 candidate uses Deep only for its explicit 24-pair capture marker.');
+assert.ok(candidateDeepRouting.some(line=>line.includes("github.ref == 'refs/heads/feat/arena-cinematic-06409'")&&line.includes("contains(github.event.head_commit.message, '[island-closeup-24-captures]')")&&line.includes("&& 'deep'")),'The active 0.6.409 Arena V5 candidate uses Deep only for its explicit 24-pair capture marker.');
 assert.ok(candidateDeepRouting.some(line=>line.includes("github.event_name == 'workflow_dispatch'")&&line.includes("&& 'deep'")),'Manual capture requests keep the minimum Deep A/B route while ordinary manual runs retain their selected level.');
 assert.match(workflow,/git fetch --no-tags origin "\$BASE_REF"/);
 assert.match(workflow,/git rev-parse "\$GITHUB_SHA\^"/);
@@ -102,11 +118,18 @@ const specialistTestStep=workflow.split('      - name: Validate autonomous speci
 assert.match(specialistStep,/inputs\.run_specialist_agents == true \|\| github\.event_name != 'workflow_dispatch'/,'Specialist analysis must run on candidate pushes and scheduled inspections, while manual runs remain opt-in.');
 assert.match(specialistTestStep,/inputs\.run_specialist_agents == true \|\| github\.event_name != 'workflow_dispatch'/,'Agent contract tests must run whenever the candidate/scheduled specialist analysis runs.');
 assert.match(workflow,/Run physical specialist patrol across all 13 islands/);
-assert.ok(workflow.includes("inputs.capture_only == true && 'single-view' || 'full'") && workflow.includes("&& 'capture-only' || ''"),'Manual single-view and marked quick batches must use capture-only orchestration.');
-assert.ok(workflow.includes("if: always() && inputs.capture_only != true && inputs.capture_matched_original_16 != true && inputs.capture_island_coast_40 != true && inputs.capture_island_coast_closeup_24 != true && !contains(github.event.head_commit.message, '[quick-16-captures]') && !contains(github.event.head_commit.message, '[matched-original-16]') && !contains(github.event.head_commit.message, '[island-40-captures]') && !contains(github.event.head_commit.message, '[island-closeup-24-captures]') && !contains(github.event.head_commit.message, '[coastal-smoke-4]') && steps.candidate_server.outcome == 'success' && steps.unified_inspector.outcome == 'success'"),'The physical specialist patrol must run after full audits but not manual or marked quick capture batches.');
+const captureModeStart=workflow.indexOf('          INSPECTOR_CAPTURE_ONLY:');
+const captureModeEnd=workflow.indexOf('\n          CAPTURE_PLAN_INPUT:',captureModeStart);
+const captureMode=captureModeStart>=0&&captureModeEnd>captureModeStart?workflow.slice(captureModeStart,captureModeEnd):'';
+assert.ok(workflow.includes("inputs.capture_only == true && 'single-view' || 'full'") &&
+  captureMode.includes("contains(github.event.head_commit.message, '[coast-diagnostic-only]')") &&
+  captureMode.includes("&& 'coast-diagnostic')") &&
+  captureMode.includes("&& 'capture-only')") && captureMode.includes("|| ''"),
+  'Manual single-view and marked quick batches must retain capture-only orchestration while the coast diagnostic has its separate capture-only mode.');
+assert.ok(workflow.includes("if: always() && inputs.capture_only != true && inputs.capture_matched_original_16 != true && inputs.capture_island_coast_40 != true && inputs.capture_island_coast_closeup_24 != true && !contains(github.event.head_commit.message, '[quick-16-captures]') && !contains(github.event.head_commit.message, '[matched-original-16]') && !contains(github.event.head_commit.message, '[island-40-captures]') && !contains(github.event.head_commit.message, '[island-closeup-24-captures]') && !contains(github.event.head_commit.message, '[coastal-smoke-4]') && !contains(github.event.head_commit.message, '[coast-diagnostic-only]') && steps.candidate_server.outcome == 'success' && steps.unified_inspector.outcome == 'success'"),'The physical specialist patrol must run after full audits but not manual, marked quick capture or coast-diagnostic-only runs.');
 assert.match(workflow,/Validate specialist patrol coverage and evidence/);
-assert.match(workflow,/id: physical_patrol[\s\S]*?if: always\(\) && inputs\.capture_only != true && inputs\.capture_matched_original_16 != true && inputs\.capture_island_coast_40 != true && inputs\.capture_island_coast_closeup_24 != true && !contains\(github\.event\.head_commit\.message, '\[quick-16-captures\]'\) && !contains\(github\.event\.head_commit\.message, '\[matched-original-16\]'\) && !contains\(github\.event\.head_commit\.message, '\[island-40-captures\]'\) && !contains\(github\.event\.head_commit\.message, '\[island-closeup-24-captures\]'\) && !contains\(github\.event\.head_commit\.message, '\[coastal-smoke-4\]'\) && steps\.physical_patrol\.outcome == 'success'/,'Patrol report validation only runs after a successful patrol and is skipped in capture-only mode.');
-assert.match(workflow,/id: unified_inspector[\s\S]*?node scripts\/run-unified-inspector\.mjs[\s\S]*?id: physical_patrol[\s\S]*?inputs\.capture_only != true && inputs\.capture_matched_original_16 != true && inputs\.capture_island_coast_40 != true && inputs\.capture_island_coast_closeup_24 != true && !contains\(github\.event\.head_commit\.message, '\[quick-16-captures\]'\) && !contains\(github\.event\.head_commit\.message, '\[matched-original-16\]'\) && !contains\(github\.event\.head_commit\.message, '\[island-40-captures\]'\) && !contains\(github\.event\.head_commit\.message, '\[island-closeup-24-captures\]'\) && !contains\(github\.event\.head_commit\.message, '\[coastal-smoke-4\]'\) && steps\.candidate_server\.outcome == 'success' && steps\.unified_inspector\.outcome == 'success'/,'Physical patrol must wait for the candidate server and successful full inspection, and must be omitted for capture-only runs.');
+assert.match(workflow,/id: physical_patrol[\s\S]*?if: always\(\) && inputs\.capture_only != true && inputs\.capture_matched_original_16 != true && inputs\.capture_island_coast_40 != true && inputs\.capture_island_coast_closeup_24 != true && !contains\(github\.event\.head_commit\.message, '\[quick-16-captures\]'\) && !contains\(github\.event\.head_commit\.message, '\[matched-original-16\]'\) && !contains\(github\.event\.head_commit\.message, '\[island-40-captures\]'\) && !contains\(github\.event\.head_commit\.message, '\[island-closeup-24-captures\]'\) && !contains\(github\.event\.head_commit\.message, '\[coastal-smoke-4\]'\) && !contains\(github\.event\.head_commit\.message, '\[coast-diagnostic-only\]'\) && steps\.physical_patrol\.outcome == 'success'/,'Patrol report validation only runs after a successful patrol and is skipped in capture-only mode.');
+assert.match(workflow,/id: unified_inspector[\s\S]*?node scripts\/run-unified-inspector\.mjs[\s\S]*?id: physical_patrol[\s\S]*?inputs\.capture_only != true && inputs\.capture_matched_original_16 != true && inputs\.capture_island_coast_40 != true && inputs\.capture_island_coast_closeup_24 != true && !contains\(github\.event\.head_commit\.message, '\[quick-16-captures\]'\) && !contains\(github\.event\.head_commit\.message, '\[matched-original-16\]'\) && !contains\(github\.event\.head_commit\.message, '\[island-40-captures\]'\) && !contains\(github\.event\.head_commit\.message, '\[island-closeup-24-captures\]'\) && !contains\(github\.event\.head_commit\.message, '\[coastal-smoke-4\]'\) && !contains\(github\.event\.head_commit\.message, '\[coast-diagnostic-only\]'\) && steps\.candidate_server\.outcome == 'success' && steps\.unified_inspector\.outcome == 'success'/,'Physical patrol must wait for the candidate server and successful full inspection, and must be omitted for capture-only runs.');
 assert.ok(workflow.includes('node scripts/explorer-patrol.mjs'));
 assert.ok(workflow.includes('node scripts/validate_explorer_patrol_report.mjs'));
 assert.ok(workflow.includes('node scripts/test_npc_agent_core.cjs') && workflow.includes('node scripts/test_npc_agent_dashboard_contract.cjs'), 'All four specialist identities, task routing and runtime contracts must be validated.');
@@ -138,13 +161,18 @@ assert.ok(rs.includes("return 3;")&&rs.includes("Informe visual ANTES"),'Deep mu
 assert.ok(rs.includes("['ab-smoke','capture-only'].includes(INSPECTOR_CAPTURE_ONLY)")&&rs.includes('Captura puntual'),'Capture-only requests must bypass unrelated serial world inspections.');
 assert.ok(rs.includes("const captureScope=process.env.HRAFN_CAPTURE_SCOPE||'full'")&&rs.includes("HRAFN_CAPTURE_SCOPE:captureScope"),'The unified inspector must resolve and pass bounded/full capture scope to the A/B worker.');
 assert.ok(workflow.includes("(inputs.capture_only == true || inputs.capture_matched_original_16 == true || inputs.capture_island_coast_40 == true || inputs.capture_island_coast_closeup_24 == true) && 'deep'")&&workflow.includes('el-sin-nombre-baseline-dist-')&&workflow.includes('el-sin-nombre-candidate-dist-'),'Capture-only runs must restore cached exact baseline and candidate builds when available.');
-assert.ok(workflow.includes("inputs.capture_only == true && 'single-view' || 'full'") && workflow.includes("&& 'capture-only' || ''"),'Manual single-view and marked quick batches must use capture-only orchestration.');
+const captureOnlyBinding=workflow.split('\\n').find(line=>line.includes('INSPECTOR_CAPTURE_ONLY:'))||'';
+assert.ok(workflow.includes("inputs.capture_only == true && 'single-view' || 'full'") &&
+  captureOnlyBinding.includes("&& 'capture-only') || ''") &&
+  captureOnlyBinding.includes("[coast-diagnostic-only]") &&
+  captureOnlyBinding.includes("[island-closeup-24-captures]"),
+  'Manual single-view, focused close-up and coast-diagnostic runs must use the dedicated capture-only orchestration.');
 assert.ok(workflow.includes("inputs.capture_only == true && 'single-view' || 'full'") && workflow.includes("inputs.capture_phase || 'dawn'"),'The visual A/B scope remains full by default, while the manual capture input defaults to a single dawn view.');
 assert.ok(rs.includes("captureScope==='island-coast-smoke-4'?25*60*1000")&&rs.includes("captureScope==='island-coast-closeup-24'?60*60*1000")&&rs.includes(":90*60*1000"),
   'The four-pair smoke, 24-pair close-up and full 13-island capture must retain separate, bounded phase deadlines.');
 assert.ok(rs.includes("phaseLevel(name)>LEVEL_RANK[INSPECTOR_LEVEL]"),'The selected inspection level must skip higher-cost phases.');
 assert.ok(rs.includes("child.once('exit'"),'Inspector phases must settle on child exit rather than waiting for inherited stdio close.');
-assert.ok(workflow.includes("fetch-depth: ${{ (github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' || github.ref == 'refs/heads/feat/sand-v3-microdetail-review' || github.ref == 'refs/heads/fix/main-sand-v4-06409') && 1 || 0 }}") &&
+assert.ok(workflow.includes("fetch-depth: ${{ (github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' || github.ref == 'refs/heads/feat/sand-v3-microdetail-review' || github.ref == 'refs/heads/fix/main-sand-v4-06409' || github.ref == 'refs/heads/feat/arena-cinematic-06409') && 1 || 0 }}") &&
   workflow.includes('git fetch --no-tags origin "$BASE_REF"'),
   'Both texture candidate branches use a shallow checkout and fetch the exact older release baseline explicitly; full main/scheduled audits retain complete history.');
 

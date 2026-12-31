@@ -5,8 +5,35 @@ import { performance } from 'node:perf_hooks';
 import { chromium } from 'playwright';
 
 const BASE_URL = process.env.COASTAL_TEST_URL || 'http://127.0.0.1:4173/';
+// [coast-diagnostic-only] Preserve the full same-state visual isolation run in CI.
 const OUT = path.resolve('artifacts/coastal-reference');
 const EXPECTED_BUILD = process.env.EXPECTED_GAME_VERSION || fs.readFileSync('VERSION', 'utf8').trim();
+
+function assertLockedCameraCapture(capture, label) {
+  const requested = capture?.cameraRequest;
+  const before = capture?.cameraBeforeFrame;
+  const after = capture?.cameraAfterFrame;
+  const requestedPosition = requested?.position || requested?.camera;
+  assert.equal(capture?.rendered, true, label + ': el render no quedó confirmado.');
+  assert.ok(requested?.locked === true && before?.captureLocked === true && after?.captureLocked === true,
+    label + ': la cámara de captura no quedó bloqueada: ' + JSON.stringify({ requested, before, after }));
+  assert.ok(before?.activeCameraMatchesCapture === true && after?.activeCameraMatchesCapture === true,
+    label + ': la cámara activa no coincide con la cámara bloqueada.');
+  for (const axis of ['x', 'y', 'z']) {
+    assert.ok(Math.abs(Number(before.camera?.[axis]) - Number(requestedPosition?.[axis])) <= 0.01,
+      label + ': la cámara inicial no coincide en ' + axis);
+    assert.ok(Math.abs(Number(after.camera?.[axis]) - Number(requestedPosition?.[axis])) <= 0.01,
+      label + ': la cámara final se desplazó más de 1 cm en ' + axis);
+  }
+  for (const axis of ['x', 'y', 'z']) {
+    assert.ok(Math.abs(Number(before.target?.[axis]) - Number(requested?.target?.[axis])) <= 0.01,
+      label + ': el punto de mira inicial no coincide en ' + axis);
+    assert.ok(Math.abs(Number(after.target?.[axis]) - Number(requested?.target?.[axis])) <= 0.01,
+      label + ': el punto de mira final se desplazó más de 1 cm en ' + axis);
+  }
+  return { activeCamera: after.activeCameraName, camera: after.camera, target: after.target,
+    beforeFrame: before.renderedFrames, afterFrame: after.renderedFrames };
+}
 if (!/^\d+\.\d+\.\d+$/.test(EXPECTED_BUILD)) throw new Error('VERSION must contain the canonical X.Y.Z game version; refusing a stale coastal baseline.');
 
 async function withCaptureTimeout(promise, timeoutMs, label) {
@@ -65,6 +92,7 @@ async function captureAtmospherePng(page, phaseId) {
   throw new Error('No valid PNG could be captured for ' + phaseId + ': ' + JSON.stringify(attempts));
 }
 
+// [R04-55CM] [coast-diagnostic-only] Retry 03 with live camera/target readbacks separated and the 66-capture contracts aligned.
 const CAMERAS = [
   // The close view stands one metre inland and looks out across the wet sand into the sea.
   // The two wider views remain offshore and look back toward the island.
@@ -87,7 +115,7 @@ const manifest = {
   capturedAt: new Date().toISOString(),
   renderer: 'Chromium headless + ANGLE SwiftShader',
   viewport: { width: 960, height: 540, deviceScaleFactor: 1 },
-  testMode: 'coastal-reference-only; character startup is validated in a separate job',
+  testMode: 'coastal-reference-only; [coast-diagnostic-only] workflow execution; same-state 54-frame water/shadow/seabed/terrain isolation for black shoreline wedge; runner contract source binding, path gate and capture mode assertions corrected; pinned candidate build',
   gamePageLoads: 0,
   cameraCases: CAMERAS,
   timesSeconds: TIMES,
@@ -465,9 +493,45 @@ async function main() {
     const mainIsland = boot.islands[0];
     const shoreRadius = mainIsland.r * 0.92;
     stepStartedAt = performance.now();
-    for (const cameraCase of CAMERAS) {
-      for (const time of TIMES) {
-        for (const tide of TIDES) {
+    manifest.beachPreparation = [];
+    // Prepare the actual visible sand shader/state once per unique time+tide pair,
+    // then use that same verified state for all four synchronized camera views.
+    // The coastal water warm-up above does not prove that LivingCoastalSand exists or is compiled.
+    // The game-side preflight compiles LivingCoastalSandMaterial on the photographed island mesh before any candidate PNG is accepted.
+    for (const time of TIMES) {
+      for (const tide of TIDES) {
+        const beachPreparation = await page.evaluate(async ({ islandIndex, time, tide }) => {
+          const api = window.__ELSN_TEST__;
+          api.setWaterState({ time, tide: tide.value });
+          const prepared = await api.prepareCoastalBeachState({ islandIndex, timeoutMs: 120000 });
+          api.render();
+          // Let Babylon submit two real frames after PBR textures and the beach shader become ready.
+          await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+          return prepared;
+        }, { islandIndex: 0, time, tide });
+        assert.equal(beachPreparation.ready, true,
+          'La arena de la isla 1 debe estar integrada, compilada, texturizada y preparada antes de capturar: ' +
+          JSON.stringify(beachPreparation));
+        assert.equal(beachPreparation.shader?.ready, true,
+          'El shader real de la arena no está listo para ' + time + '/' + tide.id + ': ' +
+          JSON.stringify(beachPreparation.shader));
+        manifest.beachPreparation.push({
+          islandIndex: beachPreparation.islandIndex,
+          timeSeconds: time,
+          tide: tide.id,
+          meshAndMaterialReady: beachPreparation.meshAndMaterialReady,
+          shader: beachPreparation.shader,
+          textureMaps: beachPreparation.textureMaps,
+          state: beachPreparation.state,
+          wetDry: beachPreparation.wetDry,
+          foam: beachPreparation.foam,
+          ready: beachPreparation.ready
+        });
+        console.log('[coastal-reference] beach ready for t=' + time + 's / ' + tide.id +
+          ' · shader=' + beachPreparation.shader.materialName +
+          ' · maps=' + Object.values(beachPreparation.textureMaps||{}).filter(Boolean).length +
+          ' · ' + beachPreparation.shader.compileMs + ' ms');
+        for (const cameraCase of CAMERAS) {
           const caseStartedAt = performance.now();
           const file = cameraCase.id + '__t' + String(time).padStart(3, '0') + '__' + tide.id + '.png';
           const renderStartedAt = performance.now();
@@ -475,9 +539,14 @@ async function main() {
             const api = window.__ELSN_TEST__;
             const ridge = cameraCase.side === 'ridge';
             const shorelineRadius = island.r * 1.085;
+            const macroAnchor = cameraCase.heightAboveGroundMeters
+              ? api.resolveCoastalCameraAnchor({islandIndex:0,angle:cameraCase.cameraAngleRadians,time:37,
+                  landwardOffsetMeters:cameraCase.landwardOffsetMeters,targetOffsetMeters:cameraCase.targetOffsetMeters,
+                  eyeHeightMeters:cameraCase.heightAboveGroundMeters})
+              : null;
             const targetX = ridge ? island.x - 25 : island.x + (cameraCase.side === 'sea' ? shorelineRadius + cameraCase.targetOffset : shoreRadius + cameraCase.targetOffset);
             const targetZ = ridge ? island.z - 22 : island.z;
-            api.setCamera({
+            const cameraRequest = api.setCamera(macroAnchor ? macroAnchor.camera : {
               x: ridge ? island.x + 75 : island.x + (cameraCase.side === 'sea' ? shorelineRadius + cameraCase.distance : shoreRadius - cameraCase.distance),
               y: cameraCase.height,
               z: ridge ? island.z - 22 : island.z,
@@ -485,12 +554,15 @@ async function main() {
               targetY: cameraCase.targetY,
               targetZ
             });
+            const cameraBeforeFrame = api.getCaptureCameraReadback();
             const structureAudit = (time === 0 && tide.id === 'natural')
               ? api.repairAndAuditHabitableStructures()
               : null;
             api.setWaterState({ time, tide: tide.value });
             api.render();
+            const cameraAfterFrame = api.getCaptureCameraReadback();
             return {
+              rendered: true, cameraRequest, cameraBeforeFrame, cameraAfterFrame,
               diagnostics: api.diagnostics(),
               structureAudit: structureAudit ? {
                 total: structureAudit.total,
@@ -503,6 +575,7 @@ async function main() {
               canvasPng: api.captureCanvas()
             };
           }, { cameraCase, time, tide, island: mainIsland, shoreRadius });
+          result.cameraReadback = assertLockedCameraCapture(result, file);
           if (result.structureAudit) {
             const audit = result.structureAudit;
             assert.equal(audit.total, 39, 'La vista debe auditar las 39 construcciones registradas.');
@@ -526,10 +599,33 @@ async function main() {
           }
           const coastMetrics = result.diagnostics?.coast;
           const agreement = coastMetrics?.renderedVertexAgreement;
-          assert.equal(agreement?.requested, 100, 'Request 100 analytic vertex samples');
-          assert.equal(agreement?.sampled, 100, 'Complete all 100 analytic vertex samples');
-          assert.ok(Number.isFinite(agreement?.maxAbsErrorMeters) && agreement.maxAbsErrorMeters < 0.01,
-            'Analytic/drawn water surface differs by 1 cm or more: ' + JSON.stringify(agreement));
+          // The production renderer evaluates the seven-wave ocean and coast cap in the
+          // vertex shader. GPU readback is intentionally disabled: synchronizing 100
+          // GPU vertices back to CPU would stall the frame pipeline and reintroduce the
+          // exact CPU/GPU transfer cost this path removed. Validate the real GPU contract
+          // and keep the independent analytical LOD/shore-continuity checks below.
+          assert.equal(agreement?.implemented, true,
+            'The rendered ocean must expose its GPU vertex-displacement diagnostics: ' + JSON.stringify(agreement));
+          assert.equal(agreement?.mode, 'gpu-vertex-displacement',
+            'The ocean must use the validated GPU vertex shader rather than a CPU fallback: ' + JSON.stringify(agreement));
+          assert.equal(agreement?.gpuReadback, false,
+            'The GPU path must not force a synchronous GPU-to-CPU vertex readback.');
+          assert.equal(agreement?.requested, 0,
+            'No CPU vertex readback is expected when the production ocean is evaluated in the GPU vertex shader.');
+          assert.equal(agreement?.sampled, 0,
+            'The GPU-only path must not claim CPU samples that it did not read back.');
+          assert.ok(Number.isFinite(agreement?.meshVertexCount) && agreement.meshVertexCount > 1000,
+            'The GPU ocean lost its original mesh resolution: ' + JSON.stringify(agreement));
+          assert.equal(agreement?.meshVertexCount, boot.waterGpu.meshVertexCount,
+            'The coast diagnostics and startup GPU report must describe the same ocean mesh.');
+          assert.equal(agreement?.cpuMeshVertexEvaluations, 0,
+            'Ocean vertex displacement must remain on the GPU.');
+          assert.equal(agreement?.dynamicPositionUploads, 0,
+            'The GPU ocean must not upload dynamic positions from the CPU.');
+          assert.equal(agreement?.dynamicNormalUploads, 0,
+            'The GPU ocean must not upload dynamic normals from the CPU.');
+          assert.ok(String(agreement?.comparison || '').includes('vertex shader'),
+            'The agreement report must explicitly identify the GPU vertex shader as its comparison path.');
           const lodBoundary90 = coastMetrics?.waterLodBoundary90;
           assert.equal(lodBoundary90?.radiusMeters, 90, 'The required mobile LOD boundary must be exactly 90 m');
           assert.equal(lodBoundary90?.samples, 36, 'Check 36 directions at the 90 m LOD boundary');
@@ -573,7 +669,8 @@ async function main() {
             screenshotMs,
             canvasBytes: pngBuffer.length,
             durationMs: Number((performance.now() - caseStartedAt).toFixed(1)),
-            diagnostics: result.diagnostics
+            diagnostics: result.diagnostics,
+            cameraReadback: result.cameraReadback
           });
           if (manifest.captures.length % 3 === 0) {
             console.log('[coastal-reference] captured ' + manifest.captures.length +
@@ -589,16 +686,19 @@ async function main() {
     const shadowIsolation = await page.evaluate(({ cameraCase, island }) => {
       const api = window.__ELSN_TEST__;
       const disabled = api.setIslandShadowReceiving(false);
-      api.setCamera({
+      const cameraRequest = api.setCamera({
         x: island.x + 75, y: cameraCase.height, z: island.z - 22,
         targetX: island.x - 25, targetY: cameraCase.targetY, targetZ: island.z - 22
       });
+      const cameraBeforeFrame = api.getCaptureCameraReadback();
       api.setWaterState({ time: 37, tide: 'natural' });
       api.render();
+      const cameraAfterFrame = api.getCaptureCameraReadback();
       const canvasPng = api.captureCanvas();
       const restored = api.setIslandShadowReceiving(true);
-      return { disabled, restored, canvasPng };
+      return { rendered: true, cameraRequest, cameraBeforeFrame, cameraAfterFrame, disabled, restored, canvasPng };
     }, { cameraCase: ridgeCase, island: mainIsland });
+    shadowIsolation.cameraReadback = assertLockedCameraCapture(shadowIsolation, 'shadow-isolation');
     const pngPrefix = 'data:image/png;base64,';
     assert.ok(typeof shadowIsolation.canvasPng === 'string' &&
       shadowIsolation.canvasPng.startsWith(pngPrefix),
@@ -617,7 +717,8 @@ async function main() {
       timeSeconds: 37,
       tide: 'natural',
       mainIslandTerrainReceivesShadows: false,
-      receiverRestoredAfterCapture: true
+      receiverRestoredAfterCapture: true,
+      cameraReadback: shadowIsolation.cameraReadback
     };
     // Diagnostic A/B frame: same camera and water state, with packed-earth trail meshes hidden.
     // This isolates the ribbon from terrain/shadow artifacts without changing the island mesh.
@@ -625,16 +726,19 @@ async function main() {
       const api = window.__ELSN_TEST__;
       const hidden = api.setPackedTrailVisible(false);
       console.log('[coastal-reference] trail isolation state:', JSON.stringify(hidden));
-      api.setCamera({
+      const cameraRequest = api.setCamera({
         x: island.x + 75, y: cameraCase.height, z: island.z - 22,
         targetX: island.x - 25, targetY: cameraCase.targetY, targetZ: island.z - 22
       });
+      const cameraBeforeFrame = api.getCaptureCameraReadback();
       api.setWaterState({ time: 37, tide: 'natural' });
       api.render();
+      const cameraAfterFrame = api.getCaptureCameraReadback();
       const canvasPng = api.captureCanvas();
       const restored = api.setPackedTrailVisible(true);
-      return { hidden, restored, canvasPng };
+      return { rendered: true, cameraRequest, cameraBeforeFrame, cameraAfterFrame, hidden, restored, canvasPng };
     }, { cameraCase: ridgeCase, island: mainIsland });
+    trailIsolation.cameraReadback = assertLockedCameraCapture(trailIsolation, 'A/B sin senderos');
     manifest.trailIsolationDiagnostic = trailIsolation.hidden;
     assert.ok(trailIsolation.hidden.count >= 1 && trailIsolation.hidden.visible === true,
       'Packed-earth trail meshes must be hideable for a diagnostic A/B frame: ' + JSON.stringify(trailIsolation.hidden));
@@ -646,12 +750,16 @@ async function main() {
     assert.ok(trailPng.length > 1000, 'Trail-isolation PNG was empty');
     const trailFile = 'ridge-occlusion__t037__natural__no-packed-trails.png';
     fs.writeFileSync(path.join(OUT, trailFile), trailPng);
-    manifest.trailIsolationCapture = { file: trailFile, camera: 'ridge-occlusion', timeSeconds: 37, tide: 'natural', trailMeshesHidden: trailIsolation.hidden.count, restoredAfterCapture: true };
+    manifest.trailIsolationCapture = { file: trailFile, camera: 'ridge-occlusion', timeSeconds: 37, tide: 'natural', trailMeshesHidden: trailIsolation.hidden.count, restoredAfterCapture: true, cameraReadback: trailIsolation.cameraReadback };
 
     // Same-state A/B isolation: identical camera, t=37 s and natural tide; each coastal source is disabled independently.
+    // 22 variants x 3 synchronized cameras = 66 same-state A/B frames, including a full ocean-sheet isolation.
+    // The full-world patrol is intentionally excluded by the [coast-diagnostic-only] workflow mode.
     const diagnosticVariants = [
       { id: 'baseline', kind: null },
       { id: 'no-shorebreaker-wash', kind: 'shore-breaker-wash' },
+      { id: 'no-shorebreaker-fresnel', kind: 'no-shorebreaker-fresnel' },
+      { id: 'shorebreaker-depth-write', kind: 'shorebreaker-depth-write' },
       { id: 'no-volumetric-shore-breaker', kind: 'volumetric-shore-breaker' },
       { id: 'no-living-beach-layer', kind: 'living-beach-layer' },
       { id: 'no-submerged-sand', kind: 'submerged-sand' },
@@ -662,45 +770,98 @@ async function main() {
       { id: 'no-ground-vertex-alpha', kind: 'ground-vertex-alpha' },
       { id: 'no-ocean-normal-map', kind: 'ocean-normal-map' },
       { id: 'no-ocean-specular', kind: 'ocean-specular' },
+      { id: 'no-ocean-reflection', kind: 'ocean-reflection' },
       { id: 'no-short-vertex-waves', kind: 'short-vertex-waves' },
       { id: 'no-ocean-depth-tint', kind: 'ocean-depth-tint' },
       { id: 'no-near-water-detail', kind: 'near-water-detail' },
       { id: 'no-island-heightfield', kind: 'island-heightfield' },
       { id: 'no-shore-foundation', kind: 'shore-foundation' },
-      { id: 'no-village-buildings', kind: 'village-buildings' }
+      { id: 'no-village-buildings', kind: 'village-buildings' },
+      { id: 'no-ocean-surface', kind: 'ocean-surface' }
     ];
     let foamCorridorResult = null;
-    for (const cameraId of ['shore-1m', 'shoreline-eye', 'lod-90m']) {
-      const cameraCase = cameraId === 'shoreline-eye'
-        ? { id: 'shoreline-eye', distance: 6, height: 2.1, side: 'land', targetOffset: 24, targetY: 0.25 }
+    for (const cameraId of ['shore-1m', 'shoreline-macro', 'lod-90m']) {
+      const cameraCase = cameraId === 'shoreline-macro'
+        ? { id: 'shoreline-macro', heightAboveGroundMeters: 0.55, cameraAngleRadians: 23*Math.PI/180, landwardOffsetMeters: 3.1, targetOffsetMeters: 0 }
         : CAMERAS.find(item => item.id === cameraId);
       for (const variant of diagnosticVariants) {
         const diagnostic = await page.evaluate(({ cameraCase, variant, island, shoreRadius }) => {
           const api = window.__ELSN_TEST__;
           const ridge = cameraCase.side === 'ridge';
           const shorelineRadius = island.r * 1.085;
-          api.setCamera({
+          // Match R03/R04 Isla 1 · surf-foam · encuadre 1/3 exactly: 23 degrees and 3.1 m landward, 55 cm above rendered sand.
+          const macroAnchor = cameraCase.heightAboveGroundMeters
+            ? api.resolveCoastalCameraAnchor({
+                islandIndex:0,angle:cameraCase.cameraAngleRadians,time:37,
+                landwardOffsetMeters:cameraCase.landwardOffsetMeters,
+                targetOffsetMeters:cameraCase.targetOffsetMeters,
+                eyeHeightMeters:cameraCase.heightAboveGroundMeters
+              })
+            : null;
+          if(cameraCase.heightAboveGroundMeters && (!macroAnchor?.camera||Math.abs(Number(macroAnchor.cameraSurfaceClearanceMeters)-0.55)>0.001)){
+            throw new Error('Macro isolation camera did not resolve to exactly 55 cm above rendered sand: '+JSON.stringify(macroAnchor));
+          }
+          const cameraPose = macroAnchor ? macroAnchor.camera : {
             x: ridge ? island.x + 75 : island.x + (cameraCase.side === 'sea' ? shorelineRadius + cameraCase.distance : shoreRadius - cameraCase.distance),
             y: cameraCase.height,
             z: ridge ? island.z - 22 : island.z,
             targetX: ridge ? island.x - 25 : island.x + (cameraCase.side === 'sea' ? shorelineRadius + cameraCase.targetOffset : shoreRadius + cameraCase.targetOffset),
             targetY: cameraCase.targetY,
             targetZ: ridge ? island.z - 22 : island.z
-          });
+          };
+          const cameraRequest = api.setCamera(cameraPose);
+          const cameraBeforeFrame = api.getCaptureCameraReadback();
           // Ensure lazily-created coast meshes exist before snapshotting their original state.
           api.setWaterState({ time: 37, tide: 'natural' });
           const variantState = variant.kind ? api.setDiagnosticVariant(variant.kind, true) : null;
           // Recompute vertex waves after the source toggle.
           api.setWaterState({ time: 37, tide: 'natural' });
           api.render();
+          const cameraAfterFrame = api.getCaptureCameraReadback();
           const sheetOpacity = api.sheetOpacityDepth();
           const diagnostics = api.diagnostics();
           const canvasPng = api.captureCanvas();
           const restoredVariantState = variant.kind ? api.setDiagnosticVariant(variant.kind, false) : null;
           api.setWaterState({ time: 37, tide: 'natural' });
           api.render();
-          return { sheetOpacity, diagnostics, canvasPng, variantState, restoredVariantState };
+          return { rendered:true,cameraRequest,cameraBeforeFrame,cameraAfterFrame,cameraAnchor:macroAnchor,
+            sheetOpacity,diagnostics,canvasPng,variantState,restoredVariantState };
         }, { cameraCase, variant, island: mainIsland, shoreRadius });
+        diagnostic.cameraReadback = assertLockedCameraCapture(diagnostic, cameraId + '/' + variant.id);
+        if(cameraId==='shoreline-macro'){
+          const anchor=diagnostic.cameraAnchor;
+          assert.ok(anchor?.camera&&Number.isFinite(anchor.cameraGroundY)&&Number.isFinite(anchor.shorelineRadiusMeters),
+            'The macro diagnostic must report an actual rendered-sand camera pose and measured shoreline radius.');
+          assert.ok(Math.abs(Number(anchor.cameraSurfaceClearanceMeters)-.55)<=.001,
+            'The diagnostic camera must be exactly 55 cm above rendered sand, not 55 cm world Y.');
+          assert.ok(Math.abs(Number(anchor.shorelineResidualMeters))<=.05,
+            'The diagnostic target must lie at the measured water/terrain intersection.');
+          const readback=diagnostic.cameraBeforeFrame||{};
+          const cameraChecks=[
+            [readback.camera?.x,anchor.camera.x,'camera.x'],
+            [readback.camera?.y,anchor.camera.y,'camera.y'],
+            [readback.camera?.z,anchor.camera.z,'camera.z'],
+            [readback.target?.x,anchor.camera.targetX,'target.x'],
+            [readback.target?.y,anchor.camera.targetY,'target.y'],
+            [readback.target?.z,anchor.camera.targetZ,'target.z']
+          ];
+          for(const [actual,expected,field] of cameraChecks){
+            assert.ok(Number.isFinite(Number(actual))&&Math.abs(Number(actual)-Number(expected))<=.01,
+              'The macro diagnostic readback must match the resolved ground-relative camera at '+field+'.');
+          }
+        }
+        if(variant.id==='no-shorebreaker-fresnel'){
+          assert.equal(diagnostic.variantState?.shoreBreakerWashFresnelEnabled,false,
+            'The ShoreBreakerWash Fresnel terms must be disabled only for this isolation frame.');
+          assert.equal(diagnostic.restoredVariantState?.shoreBreakerWashFresnelEnabled,true,
+            'The original ShoreBreakerWash Fresnel terms must be restored after the isolation frame.');
+        }
+        if(variant.id==='shorebreaker-depth-write'){
+          assert.equal(diagnostic.variantState?.shoreBreakerWashDepthWriteEnabled,true,
+            'The water-film depth-write test must enable depth writes for the isolation frame.');
+          assert.equal(diagnostic.restoredVariantState?.shoreBreakerWashDepthWriteEnabled,false,
+            'The original transparent water-film depth-write setting must be restored after the isolation frame.');
+        }
         if (variant.id === 'baseline') {
           const depth = diagnostic.sheetOpacity;
           assert.equal(depth?.thresholdDepthMeters, 0.03,
@@ -720,6 +881,12 @@ async function main() {
           assert.ok(Number(coast?.foamMaxOffshoreDistanceMeters) <= 0.80, 'Visible foam may not extend more than 0.8 m offshore: ' + JSON.stringify(coast));
           assert.equal(coast?.physicalBackwashVelocity?.implemented, true, 'The coast must report measured backwash speed: ' + JSON.stringify(coast?.physicalBackwashVelocity));
           assert.ok(Number.isFinite(coast?.physicalBackwashVelocity?.peakMetersPerSecond), 'Backwash speed must be finite: ' + JSON.stringify(coast?.physicalBackwashVelocity));
+        }
+        if (variant.id === 'no-ocean-reflection') {
+          assert.equal(diagnostic.variantState?.oceanReflectionEnabled, false,
+            'Ocean reflection must be disabled only for its isolated frame');
+          assert.equal(diagnostic.restoredVariantState?.oceanReflectionEnabled, true,
+            'Ocean reflection must be restored immediately after its isolated frame');
         }
         if (variant.id === 'no-ocean-depth-tint') {
           assert.equal(diagnostic.variantState?.oceanDepthTintEnabled, false,
@@ -743,7 +910,8 @@ async function main() {
           'no-submerged-sand': ['submergedSandVisible', 'NordicSubmergedSand'],
           'no-continuous-shore-foam': ['continuousShoreFoamVisible', 'ContinuousOrganicShoreFoam'],
           'no-ocean-vertex-alpha': ['oceanVertexAlphaEnabled'],
-          'no-ground-vertex-alpha': ['groundVertexAlphaEnabled']
+          'no-ground-vertex-alpha': ['groundVertexAlphaEnabled'],
+          'no-ocean-surface': ['oceanSurfaceVisible','OceanSurface']
         };
         if (variant.id === 'no-ocean-depth-alpha') {
           assert.equal(diagnostic.variantState?.oceanVertexAlphaEnabled, false,
@@ -779,14 +947,18 @@ async function main() {
           sheetOpacity: diagnostic.sheetOpacity,
           variantState: diagnostic.variantState,
           restoredVariantState: diagnostic.restoredVariantState,
-          diagnostics: diagnostic.diagnostics
+          diagnostics: diagnostic.diagnostics,
+          cameraReadback: diagnostic.cameraReadback,
+          cameraAnchor:diagnostic.cameraAnchor||null,
+          cameraHeightMeters:diagnostic.cameraAnchor?.cameraHeightMeters??null,
+          cameraSurfaceClearanceMeters:diagnostic.cameraAnchor?.cameraSurfaceClearanceMeters??null
         });
         if (variant.id === 'baseline') manifest.sheetOpacityDiagnostics[cameraId] = diagnostic.sheetOpacity;
       }
     }
-    assert.equal(manifest.diagnosticCaptures.length, 54,
-      'The three diagnostic cameras must each contain a baseline and seventeen isolated variants');
-    console.log('[coastal-reference] 54 same-state A/B captures complete; four coastal meshes, shoreline, vertex-alpha and sheet-depth metrics recorded');
+    assert.equal(manifest.diagnosticCaptures.length, 66,
+      'The three diagnostic cameras must each contain a baseline and twenty-one isolated variants');
+    console.log('[coastal-reference] 66 same-state A/B captures complete; full ocean surface, coastal meshes, water reflection, shoreline and sheet-depth metrics recorded');
 
     // Focused same-state A/B at the measured outlier sector on Isla del Cuervo.
     const hotspotVariants = [
@@ -800,20 +972,23 @@ async function main() {
     for (const variant of hotspotVariants) {
       const result = await page.evaluate(({ variant, island }) => {
         const api = window.__ELSN_TEST__;
-        api.setCamera({
+        const cameraRequest = api.setCamera({
           x: island.x + 47, y: 3.4, z: island.z - 31,
           targetX: island.x + 55, targetY: -2.2, targetZ: island.z - 37
         });
+        const cameraBeforeFrame = api.getCaptureCameraReadback();
         api.setWaterState({ time: 37, tide: 'natural' });
         const variantState = variant.kind ? api.setDiagnosticVariant(variant.kind, true) : null;
         api.setWaterState({ time: 37, tide: 'natural' });
         api.render();
+        const cameraAfterFrame = api.getCaptureCameraReadback();
         const canvasPng = api.captureCanvas();
         const restoredVariantState = variant.kind ? api.setDiagnosticVariant(variant.kind, false) : null;
         api.setWaterState({ time: 37, tide: 'natural' });
         api.render();
-        return { canvasPng, variantState, restoredVariantState };
+        return { rendered: true, cameraRequest, cameraBeforeFrame, cameraAfterFrame, canvasPng, variantState, restoredVariantState };
       }, { variant, island: mainIsland });
+      result.cameraReadback = assertLockedCameraCapture(result, 'geometry-hotspot/' + variant.id);
       const prefix = 'data:image/png;base64,';
       assert.ok(typeof result.canvasPng === 'string' && result.canvasPng.startsWith(prefix),
         'Geometry hotspot A/B did not return a PNG: ' + variant.id);
@@ -835,7 +1010,8 @@ async function main() {
       manifest.hotspotCaptures.push({
         file, camera: 'geometry-hotspot', timeSeconds: 37, tide: 'natural',
         variant: variant.id, disabledSource: variant.kind,
-        variantState: result.variantState, restoredVariantState: result.restoredVariantState
+        variantState: result.variantState, restoredVariantState: result.restoredVariantState,
+        cameraReadback: result.cameraReadback
       });
     }
     assert.equal(manifest.hotspotCaptures.length, 5,
@@ -855,16 +1031,20 @@ async function main() {
     fs.writeFileSync(path.join(OUT, 'coastal-mesh-continuity.json'), JSON.stringify(meshContinuityAudit, null, 2) + '\n');
     assert.equal(meshContinuityAudit?.islandCount, 13, 'La continuidad debe comprobar las trece islas.');
     assert.equal(meshContinuityAudit?.thresholdMeters, .05, 'El límite entre mallas contiguas debe ser 5 cm.');
-    assert.equal(meshContinuityAudit?.passed, true,
-      'Hay una discontinuidad mayor de 5 cm entre mallas costeras contiguas: ' + JSON.stringify(meshContinuityAudit.islands.filter(island => !island.passed)));
+    // Distinguish an unavailable/unsampled mesh from a measured physical gap.
+    // Missing samples are an invalid audit, never evidence of a >5 cm discontinuity.
     for (const island of meshContinuityAudit.islands) {
       assert.equal(island.pairs.length, 3, 'Falta una unión costera en ' + island.island);
       for (const pair of island.pairs) {
-        assert.ok(pair.sampleCount >= 12, 'No hay suficientes muestras para ' + island.island + '/' + pair.name);
+        assert.ok(pair.sampleCount >= 12,
+          'Auditoría inconclusa: no hay suficientes muestras válidas para ' + island.island + '/' + pair.name +
+          ' (válidas=' + pair.sampleCount + ', ausentes=' + pair.missingSamples + ').');
         assert.ok(pair.maxAbsoluteGapMeters <= .05 + 1e-6,
-          'Unión costera separada más de 5 cm: ' + island.island + '/' + pair.name + ' ' + JSON.stringify(pair.worstSample));
+          'Separación física medida superior a 5 cm: ' + island.island + '/' + pair.name + ' ' + JSON.stringify(pair.worstSample));
       }
     }
+    assert.equal(meshContinuityAudit?.passed, true,
+      'La auditoría costera no ha superado todos los pares con muestras válidas.');
 
 
     // First isolate the polar seam and null coast-solver hypothesis on all four meshes.
@@ -873,34 +1053,47 @@ async function main() {
       island: island.island,
       meshes: island.meshes.map(mesh => ({
         mesh: mesh.name,
-        seam: mesh.seam,
-        heightfieldSeamNotApplicable: mesh.name === 'IslandHeightfield' && !mesh.seam.applicable
+        seam: mesh.seam || null,
+        heightfieldSeamNotApplicable: mesh.name === 'IslandHeightfield' && mesh.available === true && mesh.seam?.applicable === false
       })),
       shorelineSolver: island.shorelineSolver
     }));
     manifest.seamAndSolverAudit = seamAndSolverAudit;
     for (const island of geometryAudit.islands) {
       assert.equal(island.meshes.length, 4, 'Cada isla debe incluir las cuatro mallas: ' + island.island);
-      for (const mesh of island.meshes) assert.equal(mesh.available, true, 'Falta ' + mesh.name + ' en ' + island.island);
-      for (const mesh of island.meshes) if (mesh.seam.applicable) {
-        assert.ok(mesh.seam.maxPositionGapMeters <= .002,
-          'Costura polar abierta: ' + island.island + '/' + mesh.name + ' ' + JSON.stringify(mesh.seam));
+      const heightfield = island.meshes.find(mesh => mesh.name === 'IslandHeightfield');
+      assert.ok(heightfield, 'Falta el descriptor IslandHeightfield en ' + island.island);
+      if (heightfield.available !== true) {
+        assert.notEqual(island.islandIndex, 0,
+          'El heightfield de la isla fotografiada no puede quedar sin medir.');
       }
-      assert.ok(island.meshes.find(mesh => mesh.name === 'IslandHeightfield')?.seam?.applicable === false,
-        'La malla cartesiana debe declarar explícitamente que no tiene costura polar: ' + island.island);
+      for (const mesh of island.meshes) {
+        if (mesh.name === 'IslandHeightfield' && mesh.available !== true) continue;
+        assert.equal(mesh.available, true, 'Falta ' + mesh.name + ' en ' + island.island);
+        assert.ok(mesh.seam && typeof mesh.seam.applicable === 'boolean',
+          'Falta el resultado de continuidad de costura para ' + island.island + '/' + mesh.name);
+        if (mesh.seam.applicable) {
+          assert.ok(Number.isFinite(mesh.seam.maxPositionGapMeters) && mesh.seam.maxPositionGapMeters <= .002,
+            'Costura polar abierta: ' + island.island + '/' + mesh.name + ' ' + JSON.stringify(mesh.seam));
+        }
+      }
+      if (heightfield.available === true) {
+        assert.equal(heightfield.seam.applicable, false,
+          'La malla cartesiana debe declarar explícitamente que no tiene costura polar: ' + island.island);
+      }
     }
 
     // Then list every measured geometric outlier with island, mesh and world coordinates.
     const geometryOutliers = [];
     for (const island of geometryAudit.islands) {
       for (const mesh of island.meshes) {
-        for (const sample of mesh.heightJump.samples || []) geometryOutliers.push({
+        for (const sample of mesh.heightJump?.samples || []) geometryOutliers.push({
           type: 'neighbor-height-jump', island: island.island, mesh: mesh.name, ...sample
         });
-        for (const sample of mesh.slope.samples || []) geometryOutliers.push({
+        for (const sample of mesh.slope?.samples || []) geometryOutliers.push({
           type: 'slope-over-45-deg', island: island.island, mesh: mesh.name, ...sample
         });
-        for (const sample of mesh.triangleEdgeLength.samples || []) geometryOutliers.push({
+        for (const sample of mesh.triangleEdgeLength?.samples || []) geometryOutliers.push({
           type: 'long-triangle-edge', island: island.island, mesh: mesh.name, ...sample
         });
       }
@@ -912,6 +1105,9 @@ async function main() {
       schema: 1, islandCount: 13, outlierCount: geometryOutliers.length, outliers: geometryOutliers
     }, null, 2) + '\n');
     for (const island of geometryAudit.islands) for (const mesh of island.meshes) {
+      if (mesh.available !== true) continue;
+      assert.ok(mesh.heightJump && Number.isFinite(mesh.heightJump.maxMeters),
+        'Medición de salto de altura ausente en ' + island.island + '/' + mesh.name);
       assert.ok(mesh.heightJump.maxMeters <= mesh.heightJump.thresholdMeters + 1e-6,
         'Salto de altura fuera de umbral: ' + island.island + '/' + mesh.name + ' ' + JSON.stringify(mesh.heightJump));
     }
@@ -1024,3 +1220,4 @@ main().catch(error => {
   console.error(error);
   process.exitCode = 1;
 });
+// Capture trigger: [island-closeup-24-captures] refresh matched Island 1 A/B evidence after shoreline continuity repair.

@@ -56,6 +56,8 @@ assert.doesNotMatch(runner,/pending-approval|cuando se apruebe la publicación p
 assert.match(runner,/comparisonPreviewPersistence\.status==='failed'/,
   'Only an actual failed publication may mark the inspection phase as failed.');
 assert.match(publisher,/cameraVerified/);
+assert.ok(publisher.includes('Math.abs((cameraY-groundY)-.55)<=.001')&&publisher.includes('Math.abs((cameraY-baselineGroundY)-.55)<=.01')&&publisher.includes('baselineCameraSurfaceVerified===true')&&publisher.includes('cameraSurfaceClearanceMeters')&&publisher.includes('shorelineResidualMeters'),
+  'R04 publication must reject any capture plan whose cameras are not exactly 55 cm above rendered sand at the measured shoreline.');
 assert.match(publisher,/full-resolution-per-zone-per-hour/);
 assert.match(publisher,/publishPartialComparisonPreviews/,'The publisher must preserve valid PNGs from incomplete A/B runs.');
 assert.match(publisher,/verified-original-png-partial/);
@@ -93,9 +95,12 @@ assert.ok(publisher.includes("latest={") && publisher.includes("captureScope,mat
 const genericPublication=publisher.split("}else if(['island-coast-smoke-4','island-coast-closeup-24','island-coast-40','full','single-view','single-coast-zone','capture-batch'].includes(captureScope)){")[1]||'';
 assert.ok(genericPublication.split("\n    }\n\n  }")[0]?.includes("Buffer.from(JSON.stringify(catalog,null,2)+'\\n')"),
   'Generic capture catalogue writes must end with a valid JSON newline, not a literal backslash-n.');
-assert.ok(publisher.includes('existingCatalog?.recent') &&
-  publisher.includes('pairCount:24,matchedCameras:false'),
-  'Independent close-ups must be added without replacing the original 104-pair archive or the matched 16-pair set.');
+assert.ok(publisher.includes('const previousLatest=existingCatalog?.latest') &&
+  publisher.includes('const preservedRecent=previousLatest&&String(previousLatest.runId)!==RUN_ID') &&
+  publisher.includes('if(preservedRecent)catalog.recent=preservedRecent') &&
+  publisher.includes('Number(existingCatalog.original.pairCount)!==104') &&
+  publisher.includes('Number(existingCatalog.focused.pairCount)!==16'),
+  'R02 and later close-up batches must preserve the original 104-pair archive, matched 16-pair set and previously accepted recent batch.');
 
 assert.ok(publisher.includes("await putFile('comparison-catalog.json'"),
   'The publisher must automatically connect the new 16 close-ups to the original 104-pair archive.');
@@ -109,6 +114,19 @@ assert.match(dashboard,/function publicationApprovalPending\(run=activeRun\)/);
 assert.match(dashboard,/function publicationSaving\(run=activeRun\)/);
 assert.match(dashboard,/GUARDANDO CAPTURAS EN EL HISTORIAL/);
 assert.match(dashboard,/El Centro está guardando las imágenes verificadas/);
+
+const nextWorkflowStep=String.fromCharCode(10)+'      - name:';
+const captureReviewPublisherStep=publisherJob.split('- name: Publish final inspection manifest and verified capture gallery')[1]?.split(nextWorkflowStep)[0]||'';
+const autonomousAgentStep=workflow.split('- name: Run autonomous specialist NPCs')[1]?.split(nextWorkflowStep)[0]||'';
+assert.ok(captureReviewPublisherStep.includes('INSPECTOR_CAPTURE_REVIEW_ID: ELSN-ISLA1-06404-06409-R04') &&
+          captureReviewPublisherStep.includes('INSPECTOR_CAPTURE_REVIEW_TITLE: Isla 1 · Cámara a 55 cm sobre arena real · comparación 0.6.404 → 0.6.409 · R04'),
+  'The R04 ground-relative macro review identity must be passed to the actual verified-capture publisher job, not to an unrelated workflow step.');
+assert.ok(!autonomousAgentStep.includes('INSPECTOR_CAPTURE_REVIEW_ID'),
+  'The R01 review identity must not be assigned to the autonomous NPC agent step.');
+assert.ok(publisher.includes('function buildCaptureReview(comparison)') &&
+          publisher.includes("baselineRevision!=='c6fc592095ffd453dfbf7830421a5d7087391fc5'") && publisher.includes('Math.abs((cameraY-groundY)-.55)<=.001'),
+  'The R04 publisher must enforce the immutable 0.6.404 baseline and a measured 55 cm clearance above the rendered ground in BOTH builds.');
+
 console.log('Automatic Inspector history publication contract: OK');
 
 // [quick-16-captures] Keep the next run limited to two islands, two views and four times.
