@@ -811,6 +811,15 @@ async function main() {
           return { rendered: true, cameraRequest, cameraBeforeFrame, cameraAfterFrame, cameraAnchor:macroAnchor, sheetOpacity, diagnostics, canvasPng, variantState, restoredVariantState };
         }, { cameraCase, variant, island: mainIsland, shoreRadius });
         diagnostic.cameraReadback = assertLockedCameraCapture(diagnostic, cameraId + '/' + variant.id);
+        if(cameraId==='shoreline-macro'){
+          const anchor=diagnostic.cameraAnchor;
+          assert.ok(anchor&&Number.isFinite(anchor.cameraGroundY)&&Number.isFinite(anchor.shorelineRadiusMeters),
+            'The macro diagnostic must report actual rendered sand height and measured shoreline radius.');
+          assert.ok(Math.abs(Number(anchor.cameraSurfaceClearanceMeters)-.55)<=.001,
+            'The diagnostic camera must be exactly 55 cm above rendered sand, not 55 cm world Y.');
+          assert.ok(Math.abs(Number(anchor.shorelineResidualMeters))<=.05,
+            'The diagnostic target must lie at the measured water/terrain intersection.');
+        }
         if (variant.id === 'baseline') {
           const depth = diagnostic.sheetOpacity;
           assert.equal(depth?.thresholdDepthMeters, 0.03,
