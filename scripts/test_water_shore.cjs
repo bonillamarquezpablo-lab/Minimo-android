@@ -25,6 +25,14 @@ assert.match(opticalTintSource,/target\[offset\s*\+\s*1\]\s*=/);
 assert.match(opticalTintSource,/target\[offset\s*\+\s*2\]\s*=/);
 assert.doesNotMatch(opticalTintSource,/target\[offset\s*\+\s*3\]\s*=/,
   'Optical absorption must never overwrite the independent shoreline alpha channel.');
+assert.match(html,/let lo=island\.r\*\.70,hi=island\.r\*1\.085,loDelta=sample\(lo\),hiDelta=sample\(hi\)/,
+  'The shoreline secant must end inside the rendered terrain transition, not on the strict 1.09r boundary.');
+assert.match(html,/function fallbackShorelineRadius\(island,sample\)/,
+  'A failed shoreline bracket must scan for the actual terrain/water intersection rather than return a fixed radius.');
+assert.match(html,/for\(let step=1;step<=48;step\+\+\)/,
+  'The fallback shoreline scan must search the full beach transition before giving up.');
+assert.doesNotMatch(html,/const fallbackShorelineRadius=island=>island\.r\*1\.085/,
+  'A fixed offshore foam radius must never replace a failed physical shoreline solve.');
 assert.match(html,/const shallowAlpha=window\.NorseCoastalInteraction\.waterOpacity\(physicalDepth\)/,
   'Shoreline transparency must continue to come from the separate depth-opacity curve.');
 
