@@ -1,0 +1,357 @@
+{
+  "schema": 1,
+  "mode": "tiered-single-entrypoint-inspection",
+  "level": "complete",
+  "readOnlyForMainCapture": true,
+  "visualCapturesSkipped": false,
+  "note": "Las comprobaciones de reparación se ejecutan en navegadores de prueba desechables; no modifican la partida ni los archivos publicados.",
+  "startedAt": "2026-12-31T05:10:41.311Z",
+  "finishedAt": "2026-12-31T05:13:51.253Z",
+  "durationMs": 189942,
+  "baseUrl": "http://127.0.0.1:4175/",
+  "phases": [
+    {
+      "name": "Comparación gráfica móvil S26 Ultra ANTES/DESPUÉS + FPS — cuatro fases horarias",
+      "script": "scripts/hrafn-before-after.mjs",
+      "startedAt": "2026-12-31T05:10:41.311Z",
+      "finishedAt": "2026-12-31T05:10:41.311Z",
+      "status": "skipped",
+      "durationMs": 0,
+      "exitCode": null,
+      "error": "Se ejecuta únicamente el aislamiento de costa para identificar qué capa dibuja la línea negra."
+    },
+    {
+      "name": "Informe visual ANTES/DESPUÉS y mapas de diferencias",
+      "script": "scripts/create_hrafn_ab_report.py",
+      "startedAt": "2026-12-31T05:10:41.311Z",
+      "finishedAt": "2026-12-31T05:10:41.311Z",
+      "status": "skipped",
+      "durationMs": 0,
+      "exitCode": null,
+      "error": "Se ejecuta únicamente el aislamiento de costa para identificar qué capa dibuja la línea negra."
+    },
+    {
+      "name": "Arranque del juego y modelo vikingo real",
+      "script": "scripts/player-startup-smoke.mjs",
+      "startedAt": "2026-12-31T05:10:41.312Z",
+      "status": "skipped",
+      "durationMs": 0,
+      "exitCode": null,
+      "error": "Diagnóstico costero puntual: se omiten las demás inspecciones y comparaciones para aislar las capas de la orilla.",
+      "finishedAt": "2026-12-31T05:10:41.312Z"
+    },
+    {
+      "name": "Texturas, carga y preparación de cámara",
+      "script": "scripts/texture-readiness-smoke.mjs",
+      "startedAt": "2026-12-31T05:10:41.314Z",
+      "status": "skipped",
+      "durationMs": 0,
+      "exitCode": null,
+      "error": "Diagnóstico costero puntual: se omiten las demás inspecciones y comparaciones para aislar las capas de la orilla.",
+      "finishedAt": "2026-12-31T05:10:41.314Z"
+    },
+    {
+      "name": "Cimentación, estructuras y simulación de reparación en entorno desechable",
+      "script": "scripts/coastal-structure-grounding-smoke.mjs",
+      "startedAt": "2026-12-31T05:10:41.314Z",
+      "status": "skipped",
+      "durationMs": 0,
+      "exitCode": null,
+      "error": "Diagnóstico costero puntual: se omiten las demás inspecciones y comparaciones para aislar las capas de la orilla.",
+      "finishedAt": "2026-12-31T05:10:41.314Z"
+    },
+    {
+      "name": "Referencias costeras, agua, visibilidad y capturas de entorno",
+      "script": "scripts/coastal-reference.mjs",
+      "startedAt": "2026-12-31T05:10:41.314Z",
+      "status": "failed",
+      "durationMs": 184183,
+      "exitCode": 1,
+      "error": "AssertionError [ERR_ASSERTION]: La actualización progresiva de la lámina no terminó antes de medir sus vértices: {\"durationMs\":56450.4,\"thresholdDepthMeters\":0.03,\"submergedVertices\":553,\"depthRangeMeters\":{\"min\":0.030177457258105278,\"max\":0.7801148295402527},\"sampledVertexCount\":18870,\"maximumSampledDepthMeters\":0.7801148295402527,\"updatedColumns\":1216,\"totalColumns\":1257,\"workComplete\":false,\"framesWaited\":22,\"completedPass\":null}\n\nfalse !== true\n\n    at main (file:///home/runner/work/Minimo-android/Minimo-android/scripts/coastal-reference.mjs:414:12)",
+      "diagnostic": {
+        "manifest": "artifacts/coastal-reference/manifest.json",
+        "available": true,
+        "verdict": null,
+        "failure": "AssertionError [ERR_ASSERTION]: La actualización progresiva de la lámina no terminó antes de medir sus vértices: {\"durationMs\":56450.4,\"thresholdDepthMeters\":0.03,\"submergedVertices\":553,\"depthRangeMeters\":{\"min\":0.030177457258105278,\"max\":0.7801148295402527},\"sampledVertexCount\":18870,\"maximumSampledDepthMeters\":0.7801148295402527,\"updatedColumns\":1216,\"totalColumns\":1257,\"workComplete\":false,\"framesWaited\":22,\"completedPass\":null}\n\nfalse !== true\n\n    at main (file:///home/runner/work/Minimo-android/Minimo-android/scripts/coastal-reference.mjs:414:12)",
+        "coastal": {
+          "captureCount": 0,
+          "atmosphereCaptureCount": 4
+        }
+      },
+      "finishedAt": "2026-12-31T05:13:45.498Z"
+    },
+    {
+      "name": "Inventario completo, identidades y cámaras desde el agua",
+      "script": "scripts/custom-scene-capture.mjs",
+      "startedAt": "2026-12-31T05:13:45.498Z",
+      "status": "skipped",
+      "durationMs": 0,
+      "exitCode": null,
+      "error": "Diagnóstico costero puntual: se omiten las demás inspecciones y comparaciones para aislar las capas de la orilla.",
+      "finishedAt": "2026-12-31T05:13:45.498Z"
+    },
+    {
+      "name": "Capturas visuales y diagnóstico de fauna terrestre",
+      "script": "scripts/fauna-visual-capture.mjs",
+      "startedAt": "2026-12-31T05:13:45.499Z",
+      "status": "skipped",
+      "durationMs": 0,
+      "exitCode": null,
+      "error": "Diagnóstico costero puntual: se omiten las demás inspecciones y comparaciones para aislar las capas de la orilla.",
+      "finishedAt": "2026-12-31T05:13:45.499Z"
+    },
+    {
+      "name": "Lámina e informe visual de fauna",
+      "script": "scripts/create_fauna_contact_sheet.py",
+      "startedAt": "2026-12-31T05:13:45.499Z",
+      "status": "skipped",
+      "durationMs": 0,
+      "exitCode": null,
+      "error": "Diagnóstico costero puntual: se omiten las demás inspecciones y comparaciones para aislar las capas de la orilla.",
+      "finishedAt": "2026-12-31T05:13:45.499Z"
+    },
+    {
+      "name": "Informe visual unificado de estructuras",
+      "script": "scripts/create_scene_capture_contact_sheet.py",
+      "startedAt": "2026-12-31T05:13:45.500Z",
+      "status": "skipped",
+      "durationMs": 0,
+      "exitCode": null,
+      "error": "Diagnóstico costero puntual: se omiten las demás inspecciones y comparaciones para aislar las capas de la orilla.",
+      "finishedAt": "2026-12-31T05:13:45.500Z"
+    },
+    {
+      "name": "Lámina de referencias costeras",
+      "script": "scripts/create_coastal_contact_sheet.py",
+      "startedAt": "2026-12-31T05:13:45.500Z",
+      "status": "passed",
+      "durationMs": 5751,
+      "exitCode": 0,
+      "error": null,
+      "finishedAt": "2026-12-31T05:13:51.251Z"
+    }
+  ],
+  "capturePersistence": {
+    "status": "not-required",
+    "runId": "52904933760",
+    "branch": "inspector-status",
+    "historyPath": "runs/52904933760/previews/",
+    "historyUrl": "https://github.com/bonillamarquezpablo-lab/Minimo-android/tree/inspector-status/runs/52904933760/previews",
+    "zones": 0,
+    "assets": 0,
+    "previews": {},
+    "error": null,
+    "complete": true,
+    "completeness": "complete"
+  },
+  "results": {
+    "player": null,
+    "texture": null,
+    "grounding": null,
+    "coastal": {
+      "captureCount": 0,
+      "atmosphereAudit": {
+        "version": 1,
+        "quality": "high",
+        "skyMaterial": "NorseAtmosphereSkyMaterial",
+        "shaderReady": true,
+        "godRaysAvailable": true,
+        "shadowMode": "csm",
+        "ssaoAvailable": true,
+        "ssrAvailable": true,
+        "phases": [
+          {
+            "file": "atmosphere/atmosphere-dawn.png",
+            "phase": "dawn",
+            "hour": 6,
+            "captureMethod": "game-canvas-readback",
+            "captureAttempts": [
+              {
+                "attempt": 1,
+                "method": "game-canvas-readback",
+                "success": false,
+                "error": "dawn WebGL canvas render/readback exceeded 15000 ms"
+              }
+            ],
+            "daylight": 0.305,
+            "twilight": 0.981,
+            "night": 0.045,
+            "sunEnabled": true,
+            "moonEnabled": true,
+            "sunDiscVisible": true,
+            "moonDiscVisible": true,
+            "sharedDirectionalLight": true,
+            "directLightIntensity": 0.15578346666666668,
+            "directLightColor": {
+              "r": 1,
+              "g": 0.509,
+              "b": 0.302
+            },
+            "directLightDirection": {
+              "x": -1,
+              "y": 0,
+              "z": 0
+            },
+            "moonIntensity": 0.15578346666666668,
+            "sunDirection": {
+              "x": -1,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "file": "atmosphere/atmosphere-noon.png",
+            "phase": "noon",
+            "hour": 12,
+            "captureMethod": "game-canvas-readback",
+            "captureAttempts": [
+              {
+                "attempt": 1,
+                "method": "game-canvas-readback",
+                "success": false,
+                "error": "noon WebGL canvas render/readback exceeded 15000 ms"
+              }
+            ],
+            "daylight": 1,
+            "twilight": 0,
+            "night": 0,
+            "sunEnabled": true,
+            "moonEnabled": false,
+            "sunDiscVisible": true,
+            "moonDiscVisible": false,
+            "sharedDirectionalLight": true,
+            "directLightIntensity": 1.42,
+            "directLightColor": {
+              "r": 1,
+              "g": 0.985,
+              "b": 0.91
+            },
+            "directLightDirection": {
+              "x": -6.084417541171091e-17,
+              "y": -0.9936607918964553,
+              "z": -0.11241988546386852
+            },
+            "moonIntensity": 1.42,
+            "sunDirection": {
+              "x": -6.084417541171091e-17,
+              "y": -0.9936607918964553,
+              "z": -0.11241988546386852
+            }
+          },
+          {
+            "file": "atmosphere/atmosphere-dusk.png",
+            "phase": "dusk",
+            "hour": 18,
+            "captureMethod": "game-canvas-readback",
+            "captureAttempts": [
+              {
+                "attempt": 1,
+                "method": "game-canvas-readback",
+                "success": false,
+                "error": "dusk WebGL canvas render/readback exceeded 15000 ms"
+              }
+            ],
+            "daylight": 0.305,
+            "twilight": 0.981,
+            "night": 0.045,
+            "sunEnabled": true,
+            "moonEnabled": true,
+            "sunDiscVisible": true,
+            "moonDiscVisible": true,
+            "sharedDirectionalLight": true,
+            "directLightIntensity": 0.15578346666666695,
+            "directLightColor": {
+              "r": 1,
+              "g": 0.509,
+              "b": 0.302
+            },
+            "directLightDirection": {
+              "x": 0.9874406319167053,
+              "y": -1.209266009224833e-16,
+              "z": -0.15799050110667284
+            },
+            "moonIntensity": 0.15578346666666695,
+            "sunDirection": {
+              "x": 0.9874406319167053,
+              "y": -1.209266009224833e-16,
+              "z": -0.15799050110667284
+            }
+          },
+          {
+            "file": "atmosphere/atmosphere-midnight.png",
+            "phase": "midnight",
+            "hour": 0,
+            "captureMethod": "game-canvas-readback",
+            "captureAttempts": [],
+            "daylight": 0,
+            "twilight": 0,
+            "night": 1,
+            "sunEnabled": true,
+            "moonEnabled": true,
+            "sunDiscVisible": false,
+            "moonDiscVisible": true,
+            "sharedDirectionalLight": true,
+            "directLightIntensity": 0.34,
+            "directLightColor": {
+              "r": 0.48,
+              "g": 0.6,
+              "b": 0.82
+            },
+            "directLightDirection": {
+              "x": 1.8253252623513275e-16,
+              "y": -0.9936607918964553,
+              "z": -0.11241988546386852
+            },
+            "moonIntensity": 0.34,
+            "sunDirection": {
+              "x": 1.8253252623513275e-16,
+              "y": -0.9936607918964553,
+              "z": -0.11241988546386852
+            }
+          }
+        ],
+        "dayDurationSeconds": 300,
+        "verifiedControls": [
+          "setTime",
+          "pause",
+          "resume",
+          "setSpeed",
+          "setDayDuration",
+          "setWeather",
+          "setClimate"
+        ]
+      },
+      "atmosphereCaptureCount": 4,
+      "structureVisibility": 0,
+      "failure": "AssertionError [ERR_ASSERTION]: La actualización progresiva de la lámina no terminó antes de medir sus vértices: {\"durationMs\":56450.4,\"thresholdDepthMeters\":0.03,\"submergedVertices\":553,\"depthRangeMeters\":{\"min\":0.030177457258105278,\"max\":0.7801148295402527},\"sampledVertexCount\":18870,\"maximumSampledDepthMeters\":0.7801148295402527,\"updatedColumns\":1216,\"totalColumns\":1257,\"workComplete\":false,\"framesWaited\":22,\"completedPass\":null}\n\nfalse !== true\n\n    at main (file:///home/runner/work/Minimo-android/Minimo-android/scripts/coastal-reference.mjs:414:12)"
+    },
+    "custom": null,
+    "fauna": null,
+    "beforeAfter": null
+  },
+  "files": [
+    "player-startup/manifest.json",
+    "texture-readiness-smoke/manifest.json",
+    "structure-grounding/manifest.json",
+    "fauna-visual-captures/manifest.json",
+    "fauna-visual-captures/fauna-visual-summary.json",
+    "fauna-visual-captures/fauna-inspection-report.md",
+    "fauna-visual-captures/fauna-contact-sheet.jpg",
+    "coastal-reference/manifest.json",
+    "custom-scene-captures/manifest.json",
+    "custom-scene-captures/inspection-report.md",
+    "custom-scene-captures/contact-sheet.png",
+    "custom-scene-captures/vision-review-index.json"
+  ],
+  "reportUrl": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904933760/inspection-report.md",
+  "statusPublication": {
+    "status": "published",
+    "runId": "52904933760",
+    "branch": "inspector-status",
+    "publishedAt": "2026-12-31T05:14:06.519Z",
+    "comparisonCatalog": {
+      "status": "not-required",
+      "path": null
+    }
+  }
+}
