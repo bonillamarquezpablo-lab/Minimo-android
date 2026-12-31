@@ -60,6 +60,7 @@ on:
       - 'scripts/nordic/coastal-interaction.js'
       - 'scripts/test_coastal_interaction.cjs'
       - 'scripts/test_water_shore.cjs'
+      - 'scripts/test_inspector_workflows_contract.cjs'
   # Runs the complete cloud lab nightly and a deep A/B pass every Sunday.
   schedule:
     - cron: '17 2 * * *'
