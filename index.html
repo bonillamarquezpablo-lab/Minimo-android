@@ -4200,7 +4200,7 @@ M.water.diffuseTexture.uOffset=(oceanTime*.010)%1;M.water.diffuseTexture.vOffset
    // below the matching seabed so NordicSubmergedSand becomes the visible underwater bed.
    const underwaterSkirtClearanceMeters=.035;
    const seabedY=window.NorseCoastalInteraction.seabedHeight(d,is.r,analyticalHeight);
-   // R04 validation: retain the exact installed baseline and compare the candidate at 55 cm.
+   // R04 focused capture: compare the continuous skirt against installed 0.6.404 at 55 cm; visual confirmation required.
    const skirtBlend=smooth01((coastDistance/is.r-1.04)/.045);
    const submergedTarget=Math.min(analyticalHeight,seabedY-underwaterSkirtClearanceMeters);
    // Blend instead of switching whole vertices at a radial threshold: a hard switch
