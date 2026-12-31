@@ -413,9 +413,9 @@
     const keys=['x','y','z','targetX','targetY','targetZ'];
     const hasCoordinates=camera=>keys.every(key=>camera&&camera[key]!==null&&camera[key]!==undefined&&camera[key]!==''&&Number.isFinite(Number(camera[key])));
     const reference=phase?.referenceCamera||null;
-    // The A/B report generator validates both live readbacks against this shared pose
-    // and their camera fingerprints before it publishes the comparison index.
-    if(phase?.before?.cameraVerified===true&&phase?.after?.cameraVerified===true&&hasCoordinates(reference))return true;
+    // A valid capture on each build is not enough: both readbacks must explicitly
+    // confirm the same shared reference pose before the UI claims camera synchronization.
+    if(phase?.before?.referenceCameraVerified===true&&phase?.after?.referenceCameraVerified===true&&hasCoordinates(reference))return true;
     const before=phase?.before?.camera||{},after=phase?.after?.camera||{};
     return hasCoordinates(before)&&hasCoordinates(after)&&keys.every(key=>Math.abs(Number(before[key])-Number(after[key]))<=.001);
   }
