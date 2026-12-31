@@ -757,6 +757,8 @@ async function main() {
     const diagnosticVariants = [
       { id: 'baseline', kind: null },
       { id: 'no-shorebreaker-wash', kind: 'shore-breaker-wash' },
+      { id: 'no-shorebreaker-fresnel', kind: 'no-shorebreaker-fresnel' },
+      { id: 'shorebreaker-depth-write', kind: 'shorebreaker-depth-write' },
       { id: 'no-volumetric-shore-breaker', kind: 'volumetric-shore-breaker' },
       { id: 'no-living-beach-layer', kind: 'living-beach-layer' },
       { id: 'no-submerged-sand', kind: 'submerged-sand' },
@@ -786,14 +788,27 @@ async function main() {
           const api = window.__ELSN_TEST__;
           const ridge = cameraCase.side === 'ridge';
           const shorelineRadius = island.r * 1.085;
-          const cameraRequest = api.setCamera({
+          // The macro diagnostic must replay the same ground-relative anchor used by the R03 A/B captures.
+          const macroAnchor = cameraCase.heightAboveGroundMeters
+            ? api.resolveCoastalCameraAnchor({
+                islandIndex:0,angle:Math.PI/2,time:37,
+                landwardOffsetMeters:cameraCase.landwardOffsetMeters,
+                targetOffsetMeters:cameraCase.targetOffsetMeters,
+                eyeHeightMeters:cameraCase.heightAboveGroundMeters
+              })
+            : null;
+          if(cameraCase.heightAboveGroundMeters && (!macroAnchor?.camera||Math.abs(Number(macroAnchor.cameraSurfaceClearanceMeters)-0.55)>0.001)){
+            throw new Error('Macro isolation camera did not resolve to exactly 55 cm above rendered sand: '+JSON.stringify(macroAnchor));
+          }
+          const cameraPose = macroAnchor ? macroAnchor.camera : {
             x: ridge ? island.x + 75 : island.x + (cameraCase.side === 'sea' ? shorelineRadius + cameraCase.distance : shoreRadius - cameraCase.distance),
             y: cameraCase.height,
             z: ridge ? island.z - 22 : island.z,
             targetX: ridge ? island.x - 25 : island.x + (cameraCase.side === 'sea' ? shorelineRadius + cameraCase.targetOffset : shoreRadius + cameraCase.targetOffset),
             targetY: cameraCase.targetY,
             targetZ: ridge ? island.z - 22 : island.z
-          });
+          };
+          const cameraRequest = api.setCamera(cameraPose);
           const cameraBeforeFrame = api.getCaptureCameraReadback();
           // Ensure lazily-created coast meshes exist before snapshotting their original state.
           api.setWaterState({ time: 37, tide: 'natural' });
@@ -808,17 +823,35 @@ async function main() {
           const restoredVariantState = variant.kind ? api.setDiagnosticVariant(variant.kind, false) : null;
           api.setWaterState({ time: 37, tide: 'natural' });
           api.render();
-          return { rendered: true, cameraRequest, cameraBeforeFrame, cameraAfterFrame, cameraAnchor:macroAnchor, sheetOpacity, diagnostics, canvasPng, variantState, restoredVariantState };
+          return { rendered:true,cameraRequest,cameraBeforeFrame,cameraAfterFrame,cameraAnchor:macroAnchor,
+            sheetOpacity,diagnostics,canvasPng,variantState,restoredVariantState };
         }, { cameraCase, variant, island: mainIsland, shoreRadius });
         diagnostic.cameraReadback = assertLockedCameraCapture(diagnostic, cameraId + '/' + variant.id);
         if(cameraId==='shoreline-macro'){
           const anchor=diagnostic.cameraAnchor;
-          assert.ok(anchor&&Number.isFinite(anchor.cameraGroundY)&&Number.isFinite(anchor.shorelineRadiusMeters),
-            'The macro diagnostic must report actual rendered sand height and measured shoreline radius.');
+          assert.ok(anchor?.camera&&Number.isFinite(anchor.cameraGroundY)&&Number.isFinite(anchor.shorelineRadiusMeters),
+            'The macro diagnostic must report an actual rendered-sand camera pose and measured shoreline radius.');
           assert.ok(Math.abs(Number(anchor.cameraSurfaceClearanceMeters)-.55)<=.001,
             'The diagnostic camera must be exactly 55 cm above rendered sand, not 55 cm world Y.');
           assert.ok(Math.abs(Number(anchor.shorelineResidualMeters))<=.05,
             'The diagnostic target must lie at the measured water/terrain intersection.');
+          for(const [field,expected] of Object.entries(anchor.camera)){
+            assert.ok(Number.isFinite(Number(diagnostic.cameraBeforeFrame?.camera?.[field]))&&
+              Math.abs(Number(diagnostic.cameraBeforeFrame.camera[field])-Number(expected))<=.01,
+              'The macro diagnostic readback must match the resolved ground-relative camera at '+field+'.');
+          }
+        }
+        if(variant.id==='no-shorebreaker-fresnel'){
+          assert.equal(diagnostic.variantState?.shoreBreakerWashFresnelEnabled,false,
+            'The ShoreBreakerWash Fresnel terms must be disabled only for this isolation frame.');
+          assert.equal(diagnostic.restoredVariantState?.shoreBreakerWashFresnelEnabled,true,
+            'The original ShoreBreakerWash Fresnel terms must be restored after the isolation frame.');
+        }
+        if(variant.id==='shorebreaker-depth-write'){
+          assert.equal(diagnostic.variantState?.shoreBreakerWashDepthWriteEnabled,true,
+            'The water-film depth-write test must enable depth writes for the isolation frame.');
+          assert.equal(diagnostic.restoredVariantState?.shoreBreakerWashDepthWriteEnabled,false,
+            'The original transparent water-film depth-write setting must be restored after the isolation frame.');
         }
         if (variant.id === 'baseline') {
           const depth = diagnostic.sheetOpacity;
@@ -914,9 +947,9 @@ async function main() {
         if (variant.id === 'baseline') manifest.sheetOpacityDiagnostics[cameraId] = diagnostic.sheetOpacity;
       }
     }
-    assert.equal(manifest.diagnosticCaptures.length, 60,
+    assert.equal(manifest.diagnosticCaptures.length, 66,
       'The three diagnostic cameras must each contain a baseline and nineteen isolated variants');
-    console.log('[coastal-reference] 60 same-state A/B captures complete; full ocean surface, coastal meshes, water reflection, shoreline and sheet-depth metrics recorded');
+    console.log('[coastal-reference] 66 same-state A/B captures complete; full ocean surface, coastal meshes, water reflection, shoreline and sheet-depth metrics recorded');
 
     // Focused same-state A/B at the measured outlier sector on Isla del Cuervo.
     const hotspotVariants = [
