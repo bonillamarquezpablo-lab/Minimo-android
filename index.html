@@ -16150,7 +16150,7 @@ function update(dt){
    getCaptureCameraReadback:()=>readCaptureCameraState(),
    getWaterReflectionDiagnostics:()=>{
     const list=nordicWaterMirror?.renderList||[];
-    const required=[skyDome,sunHalo,sunDisc].filter(mesh=>mesh&&mesh.isVisible!==false&&mesh.visibility!==0);
+    const required=[skyDome,sunHalo,sunDisc,window.__ELSN_ATMOSPHERE?.moonDisc,window.__ELSN_ATMOSPHERE?.moonHalo].filter(mesh=>mesh&&mesh.isVisible!==false&&mesh.visibility!==0);
     const requiredMeshNames=required.map(mesh=>String(mesh.name||'unnamed'));
     const includedRequiredMeshNames=required.filter(mesh=>list.includes(mesh)).map(mesh=>String(mesh.name||'unnamed'));
     const missingRequiredMeshNames=required.filter(mesh=>!list.includes(mesh)).map(mesh=>String(mesh.name||'unnamed'));

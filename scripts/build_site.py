@@ -6742,9 +6742,9 @@ function getFrameMaintenanceTimingSnapshot(){
 
     coastal_profile_replacements = (
         (
-            "if(mesh===skyDome||mesh===sunHalo||mesh===sunDisc){appendWaterReflectionMesh(mesh);continue;}",
-            "if(mesh===skyDome||mesh===sunHalo||mesh===sunDisc||(window.__ELSN_ATMOSPHERE&&(mesh===window.__ELSN_ATMOSPHERE.moonDisc||mesh===window.__ELSN_ATMOSPHERE.moonHalo))){appendWaterReflectionMesh(mesh);continue;}",
-            "moon disc and halo in the existing Nordic water mirror",
+            "const essentialReflectionMeshes=[skyDome,sunHalo,sunDisc].filter(mesh=>mesh&&mesh.isVisible!==false&&mesh.visibility!==0);",
+            "const essentialReflectionMeshes=[skyDome,sunHalo,sunDisc,window.__ELSN_ATMOSPHERE?.moonDisc,window.__ELSN_ATMOSPHERE?.moonHalo].filter(mesh=>mesh&&mesh.isVisible!==false&&mesh.visibility!==0);",
+            "moon disc and halo in the reserved essential reflection set",
         ),
         (
             "  const cloudWindRate=.00042+.00014*Math.sin(elapsed*.0031);skyTexture.uOffset=(elapsed*cloudWindRate)%1;\n  // El cielo se desplaza con viento variable; la capa vertical acompaña el flujo atmosférico.\n  skyTexture.vOffset=Math.sin(elapsed*.00009)*.012;\n  const sunArc=elapsed*.00022;sunHalo.position.x=290+Math.sin(sunArc)*48;sunDisc.position.x=sunHalo.position.x;sunHalo.position.y=235+Math.sin(sunArc*.7)*22;sunDisc.position.y=sunHalo.position.y;\n  sun.direction.x=-.42+Math.sin(sunArc)*.055;sun.direction.z=.22+Math.cos(sunArc)*.045;hemi.intensity=.84+.035*Math.sin(elapsed*.002);sun.intensity=1.38+.08*Math.sin(elapsed*.0017);\n  animateWater(dt);",

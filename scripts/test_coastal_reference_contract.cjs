@@ -287,6 +287,7 @@ assert.match(captureRunner, /oceanVertexAlphaEnabled/);
 assert.match(captureRunner, /no-ocean-specular/);
 assert.match(captureRunner, /no-ocean-reflection/);
 assert.match(captureRunner, /oceanReflectionEnabled/);
+assert.ok(builder.includes('const essentialReflectionMeshes=[skyDome,sunHalo,sunDisc,window.__ELSN_ATMOSPHERE?.moonDisc,window.__ELSN_ATMOSPHERE?.moonHalo].filter(mesh=>mesh&&mesh.isVisible!==false&&mesh.visibility!==0);'),'The packaged mirror must reserve the night-time moon disc and halo without reverting to the old append-first list.');
 assert.match(html, /kind==='ocean-reflection'/);
 assert.match(html,/oceanWhitecaps:\{algorithm:'gerstner-compression-jacobian-with-erosion'/,'The matched coast captures must expose open-sea whitecap diagnostics alongside the reflection diagnostics.');
 assert.match(captureRunner, /no-short-vertex-waves/);
