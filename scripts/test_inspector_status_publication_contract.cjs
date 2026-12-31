@@ -56,7 +56,7 @@ assert.doesNotMatch(runner,/pending-approval|cuando se apruebe la publicación p
 assert.match(runner,/comparisonPreviewPersistence\.status==='failed'/,
   'Only an actual failed publication may mark the inspection phase as failed.');
 assert.match(publisher,/cameraVerified/);
-assert.ok(publisher.includes('Math.abs((cameraY-groundY)-.55)<=.001')&&publisher.includes('cameraSurfaceClearanceMeters')&&publisher.includes('shorelineResidualMeters'),
+assert.ok(publisher.includes('Math.abs((cameraY-groundY)-.55)<=.001')&&publisher.includes('Math.abs((cameraY-baselineGroundY)-.55)<=.01')&&publisher.includes('baselineCameraSurfaceVerified===true')&&publisher.includes('cameraSurfaceClearanceMeters')&&publisher.includes('shorelineResidualMeters'),
   'R04 publication must reject any capture plan whose cameras are not exactly 55 cm above rendered sand at the measured shoreline.');
 assert.match(publisher,/full-resolution-per-zone-per-hour/);
 assert.match(publisher,/publishPartialComparisonPreviews/,'The publisher must preserve valid PNGs from incomplete A/B runs.');
@@ -125,7 +125,7 @@ assert.ok(!autonomousAgentStep.includes('INSPECTOR_CAPTURE_REVIEW_ID'),
   'The R01 review identity must not be assigned to the autonomous NPC agent step.');
 assert.ok(publisher.includes('function buildCaptureReview(comparison)') &&
           publisher.includes("baselineRevision!=='c6fc592095ffd453dfbf7830421a5d7087391fc5'") && publisher.includes('Math.abs((cameraY-groundY)-.55)<=.001'),
-  'The R04 publisher must enforce the immutable 0.6.404 baseline and a measured 55 cm clearance above the rendered ground.');
+  'The R04 publisher must enforce the immutable 0.6.404 baseline and a measured 55 cm clearance above the rendered ground in BOTH builds.');
 
 console.log('Automatic Inspector history publication contract: OK');
 
