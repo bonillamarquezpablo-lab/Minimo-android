@@ -141,7 +141,10 @@ assert.match(html,/if\(c\.active===false\)continue/,'Inactive hidden-structure c
 
 assert.equal(html.split('worldColliders.push({').length-1, 0, 'No structure collider may bypass registerWorldCollider.');
 assert.ok(html.includes('habitableColliderBackfillCount'), 'Habitable roots missing explicit colliders must receive a spatial footprint.');
-assert.ok(html.includes('initialShorelines.fill(fallbackShorelineRadius(island));'), 'Only a fully unsolved shoreline may use one deterministic coast anchor; isolated failed rays must be interpolated.');
+assert.ok(html.includes('initialShorelines[col]=fallbackShorelineRadius(island,sample);') &&
+          html.includes('No measured rendered-terrain/water intersection was found') &&
+          !html.includes('initialShorelines.fill(fallbackShorelineRadius(island))'),
+  'When every ray misses initially, recover each angle from its measured terrain/water crossing or fail explicitly; never insert a guessed offshore ring.');
 assert.ok(html.includes('allowFallback?fallbackShorelineRadius(island,sample):NaN') &&
           html.includes("initial-fallback-scan") &&
           html.includes("function fallbackShorelineRadius(island,sample)"),
