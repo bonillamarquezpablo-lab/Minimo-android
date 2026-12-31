@@ -79,6 +79,8 @@ assert.match(captureRunner,/shorelineResidualMeters\)\)<=\.05/);
 assert.match(captureRunner,/no-ocean-surface/);
 assert.match(captureRunner,/no-shorebreaker-fresnel/);
 assert.match(captureRunner,/shorebreaker-depth-write/);
+assert.match(captureRunner,/no-shorebreaker-fresnel/);
+assert.match(captureRunner,/shorebreaker-depth-write/);
 assert.match(captureRunner,/diagnosticCaptures\.length, 66/);
 assert.match(contactSheet,/no-ocean-surface/);
 assert.match(html, /kind==='volumetric-shore-breaker'/,
@@ -295,7 +297,7 @@ assert.match(captureRunner, /Ensure lazily-created coast meshes exist before sna
 assert.match(captureRunner, /api\.setWaterState\(\{ time: 37, tide: 'natural' \}\);\s*const variantState = variant\.kind \? api\.setDiagnosticVariant\(variant\.kind, true\) : null;\s*\/\/ Recompute vertex waves after the source toggle/);
 assert.match(captureRunner, /const restoredVariantState = variant\.kind \? api\.setDiagnosticVariant\(variant\.kind, false\) : null;/,
   'Diagnostic variants must be restored after the isolated frame.');
-assert.match(captureRunner, /diagnosticCaptures\.length, 60/,
+assert.match(captureRunner, /diagnosticCaptures\.length, 66/,
   'Three cameras must capture the baseline and eighteen independent A/B variants, including water reflection.');
 assert.match(captureRunner, /no-island-heightfield/);
 assert.match(captureRunner, /auditIslandGeometry/);
