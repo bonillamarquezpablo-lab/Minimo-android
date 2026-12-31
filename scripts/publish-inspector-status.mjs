@@ -222,7 +222,8 @@ function buildCaptureReview(comparison){
     return Number.isFinite(groundY)&&Number.isFinite(cameraY)&&Number.isFinite(height)&&
       Math.abs(height-.55)<=.001&&Math.abs((cameraY-groundY)-.55)<=.001&&
       Number.isFinite(shoreline)&&shoreline>0&&zone?.cameraGeometry?.direction==='land-to-sea'&&
-      Number.isFinite(Number(zone?.cameraGeometry?.shorelineResidualMeters));
+      Number.isFinite(Number(zone?.cameraGeometry?.shorelineResidualMeters))&&
+      Math.abs(Number(zone?.cameraGeometry?.shorelineResidualMeters))<=.05;
   };
   if(macroZones.length!==6||macroZones.some(zone=>!macroCameraValid(zone))){
     throw new Error('La revisión R04 exige seis cámaras situadas a 0,55 m sobre arena renderizada y apuntando a la intersección agua/terreno medida.');
