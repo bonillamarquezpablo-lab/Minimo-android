@@ -1158,10 +1158,40 @@ let after = null;
 try {
   fs.mkdirSync(output, { recursive: true });
 
-  // One baseline camera per zone and hour is resolved from the actual island
-  // coordinates. The exact same camera list is replayed on the candidate build.
+  // Resolve the ground-relative camera on the candidate build, which exposes the
+  // measured shoreline helper. Then close it and replay those exact poses on the
+  // immutable 0.6.404 baseline; verify the baseline terrain supports the same 55 cm clearance.
+  after = await bootGame('after', afterUrl);
+  const comparisonPlan = await buildComparisonShots(after.page);
+  await safeClosePage(after.page);
+  after = null;
   before = await bootGame('before', beforeUrl);
-  const comparisonPlan = await buildComparisonShots(before.page);
+  if(captureScope==='island-coast-closeup-24'){
+    const baselineSurfaceChecks=await before.page.evaluate(zones=>{
+      const api=window.__ELSN_TEST__;
+      if(typeof api?.measureRenderedFootprint!=='function'){
+        throw new Error('La versión ANTES no expone la medición del terreno renderizado para validar los 55 cm.');
+      }
+      return zones.map(zone=>{
+        const measurement=api.measureRenderedFootprint({
+          islandIndex:zone.islandIndex,x:zone.camera.x,z:zone.camera.z,baseY:zone.camera.y
+        });
+        return {zoneId:zone.id,renderedGroundY:Number(measurement?.renderedTerrainY),
+          cameraY:Number(zone.camera.y),candidateGroundY:Number(zone.cameraGroundY)};
+      });
+    },comparisonPlan.zones);
+    for(const measurement of baselineSurfaceChecks){
+      const zone=comparisonPlan.zones.find(item=>item.id===measurement.zoneId);
+      const baselineClearance=measurement.cameraY-measurement.renderedGroundY;
+      if(!zone||![measurement.renderedGroundY,measurement.cameraY,measurement.candidateGroundY,baselineClearance].every(Number.isFinite)||
+        Math.abs(baselineClearance-.55)>.01||Math.abs(measurement.renderedGroundY-measurement.candidateGroundY)>.01){
+        throw new Error('La cámara no mantiene 55 cm sobre la arena en ambas versiones: '+JSON.stringify({...measurement,baselineClearance}));
+      }
+      zone.baselineCameraGroundY=Number(measurement.renderedGroundY.toFixed(4));
+      zone.baselineCameraSurfaceClearanceMeters=Number(baselineClearance.toFixed(4));
+      zone.baselineCameraSurfaceVerified=true;
+    }
+  }
   manifest.islands = comparisonPlan.islands;
   manifest.zones = comparisonPlan.zones;
   manifest.capturePlan = {
@@ -1173,9 +1203,10 @@ try {
     sourceOriginalRunId:comparisonPlan.sourceOriginalRunId||null,
     cameraMatching:comparisonPlan.sourceOriginalRunId?'exact-original-camera-readback':'same-runtime-camera-replay',
     cameraReplayContract:'sha256-live-camera-readback-v1',cameraPositionToleranceMeters:0.01,
-    cameraHeightReference:captureScope==='island-coast-closeup-24'?'rendered-ground-mesh':'world-y',
+    cameraHeightReference:captureScope==='island-coast-closeup-24'?'rendered-ground-mesh-both-builds':'world-y',
     cameraHeightMeters:captureScope==='island-coast-closeup-24'?0.55:null,
     cameraTargetReference:captureScope==='island-coast-closeup-24'?'measured-terrain-water-intersection':null,
+    baselineCameraSurfaceToleranceMeters:captureScope==='island-coast-closeup-24'?0.01:null,
     distinctCameraPresets:new Set(comparisonPlan.zones.map(zone=>zone.cameraFingerprint).filter(Boolean)).size,
     zones: comparisonPlan.zones.length,
     islandCount: comparisonPlan.islands.length,
@@ -1212,6 +1243,8 @@ try {
       file:relative.replaceAll(path.sep,'/'),previewFile:previewRelative.replaceAll(path.sep,'/'),bytes:result.byteLength,width:result.width,height:result.height,sha256:result.sha256,
       method:result.method,cameraProfile:shot.inspectionPurpose,cameraAngleDegrees:shot.cameraAngleDegrees,
        cameraHeightMeters:shot.cameraHeightMeters,cameraGroundY:shot.cameraGroundY,
+       baselineCameraGroundY:comparisonPlan.zones.find(zone=>zone.id===shot.zoneId)?.baselineCameraGroundY??null,
+       baselineCameraSurfaceClearanceMeters:comparisonPlan.zones.find(zone=>zone.id===shot.zoneId)?.baselineCameraSurfaceClearanceMeters??null,
        cameraSurfaceClearanceMeters:shot.cameraSurfaceClearanceMeters,shorelineRadiusMeters:shot.shorelineRadiusMeters,cameraGeometry:shot.cameraGeometry,
       camera:shot.camera,cameraFingerprint:cameraFingerprint(result.cameraReadback),plannedCameraFingerprint:shot.cameraFingerprint||cameraFingerprint(shot.camera),cameraReadback:result.cameraReadback,cameraVerified:result.cameraVerified,cameraControlMode:result.cameraControlMode,
       coastalIntegration:result.coastalIntegration||null,coastalPbrTextures:result.coastalPbrTextures||null,coastalStatePrepared:result.coastalStatePrepared||null,
@@ -1282,6 +1315,8 @@ try {
       file:relative.replaceAll(path.sep,'/'),previewFile:previewRelative.replaceAll(path.sep,'/'),bytes:result.byteLength,width:result.width,height:result.height,sha256:result.sha256,
       method:result.method,cameraProfile:shot.inspectionPurpose,cameraAngleDegrees:shot.cameraAngleDegrees,
        cameraHeightMeters:shot.cameraHeightMeters,cameraGroundY:shot.cameraGroundY,
+       baselineCameraGroundY:comparisonPlan.zones.find(zone=>zone.id===shot.zoneId)?.baselineCameraGroundY??null,
+       baselineCameraSurfaceClearanceMeters:comparisonPlan.zones.find(zone=>zone.id===shot.zoneId)?.baselineCameraSurfaceClearanceMeters??null,
        cameraSurfaceClearanceMeters:shot.cameraSurfaceClearanceMeters,shorelineRadiusMeters:shot.shorelineRadiusMeters,cameraGeometry:shot.cameraGeometry,
       camera:shot.camera,cameraFingerprint:cameraFingerprint(result.cameraReadback),plannedCameraFingerprint:shot.cameraFingerprint||cameraFingerprint(shot.camera),cameraReadback:result.cameraReadback,cameraVerified:result.cameraVerified,cameraControlMode:result.cameraControlMode,
       coastalIntegration:result.coastalIntegration||null,coastalPbrTextures:result.coastalPbrTextures||null,coastalStatePrepared:result.coastalStatePrepared||null,
