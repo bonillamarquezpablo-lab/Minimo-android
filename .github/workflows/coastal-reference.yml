@@ -211,7 +211,7 @@ jobs:
             BASE_REF="main"
             git fetch --no-tags origin "$BASE_REF"
             BASE_SHA="$(git rev-parse FETCH_HEAD)"
-          elif [ "$GITHUB_REF" = "refs/heads/feat/arena-cinematic-06409" ]; then
+          elif [ "$GITHUB_REF" = "refs/heads/feat/arena-cinematic-06409" ] || [ "$GITHUB_REF" = "refs/heads/fix/isla1-shoreline-seam-r04" ]; then
             # R01 always compares against the exact installed 0.6.404 commit, never a moving branch tip.
             BASELINE_COMMIT_SHA="c6fc592095ffd453dfbf7830421a5d7087391fc5"
             BASE_REF="0.6.404@$BASELINE_COMMIT_SHA"
@@ -231,7 +231,7 @@ jobs:
             echo "Baseline and candidate resolve to the same commit; refusing a meaningless A/B comparison."
             exit 1
           fi
-          if [ "$GITHUB_REF" = "refs/heads/feat/inspector-coastal-texture-ab-capture" ] || [ "$GITHUB_REF" = "refs/heads/feat/sand-v3-microdetail-review" ] || [ "$GITHUB_REF" = "refs/heads/fix/main-sand-v4-06409" ] || [ "$GITHUB_REF" = "refs/heads/feat/arena-cinematic-06409" ]; then
+          if [ "$GITHUB_REF" = "refs/heads/feat/inspector-coastal-texture-ab-capture" ] || [ "$GITHUB_REF" = "refs/heads/feat/sand-v3-microdetail-review" ] || [ "$GITHUB_REF" = "refs/heads/fix/main-sand-v4-06409" ] || [ "$GITHUB_REF" = "refs/heads/feat/arena-cinematic-06409" ] || [ "$GITHUB_REF" = "refs/heads/fix/isla1-shoreline-seam-r04" ]; then
             BASELINE_VERSION="$(git show "$BASE_SHA:VERSION" | tr -d '[:space:]')"
             CANDIDATE_VERSION="$(tr -d '[:space:]' < VERSION)"
             python - "$BASELINE_VERSION" "$CANDIDATE_VERSION" <<'PY'
