@@ -69,14 +69,26 @@ assert.match(html, /cameraSurfaceClearanceMeters:Number\(measuredClearance\.toFi
 assert.match(html,/const island=land\[index\],dx=Math\.sin\(heading\),dz=Math\.cos\(heading\)/,'The measured camera anchor must use the exact camera azimuth convention from the A/B plan.');
 assert.match(html,/const solverAngle=Math\.atan2\(dz,dx\)/,'The shoreline solver must use the correct direction vector for the capture angle.');
 assert.match(captureRunner,/cameraId==='shoreline-macro'/);
+assert.match(captureRunner,/api\.resolveCoastalCameraAnchor\(\{[\s\S]{0,300}eyeHeightMeters:cameraCase\.heightAboveGroundMeters/);
+assert.match(captureRunner,/const cameraPose = macroAnchor \? macroAnchor\.camera/);
+assert.match(captureRunner,/cameraAnchor:macroAnchor/);
+assert.match(captureRunner,/cameraBeforeFrame\.camera\[field\]/,
+  'The 55 cm macro isolation must verify the live camera readback against its resolved ground-relative pose.');
 assert.match(captureRunner,/cameraSurfaceClearanceMeters\)-\.55\)<=\.001/);
 assert.match(captureRunner,/shorelineResidualMeters\)\)<=\.05/);
 assert.match(captureRunner,/no-ocean-surface/);
-assert.match(captureRunner,/diagnosticCaptures\.length, 60/);
+assert.match(captureRunner,/no-shorebreaker-fresnel/);
+assert.match(captureRunner,/shorebreaker-depth-write/);
+assert.match(captureRunner,/diagnosticCaptures\.length, 66/);
 assert.match(contactSheet,/no-ocean-surface/);
 assert.match(html, /kind==='volumetric-shore-breaker'/,
   'The translucent VolumetricShoreBreaker mesh must have its own test-only isolation switch.');
 assert.match(html, /diagnosticWashNormalMaps=new WeakMap\(\)/);
+assert.match(html, /diagnosticWashMaterialState=new WeakMap\(\)/);
+assert.match(html, /kind==='no-shorebreaker-fresnel'/);
+assert.match(html, /kind==='shorebreaker-depth-write'/);
+assert.match(html, /shoreBreakerWashFresnelEnabled:/);
+assert.match(html, /shoreBreakerWashDepthWriteEnabled:/);
 assert.match(html, /diagnosticWashSpeculars=new WeakMap\(\)/);
 assert.match(html, /rememberDiagnosticWashMesh\(foam\)/,
   'Lazily-created shoreline meshes must be saved by identity before isolation.');
@@ -289,7 +301,7 @@ assert.match(captureRunner, /no-island-heightfield/);
 assert.match(captureRunner, /auditIslandGeometry/);
 assert.match(captureRunner, /geometry-audit\.json/);
 assert.match(contactSheet, /DIAGNOSTIC_VARIANTS/);
-assert.ok(contactSheet.includes('36 CAPTURES + 60 DIAGNOSTIC A/B'),
+assert.ok(contactSheet.includes('36 CAPTURES + 66 DIAGNOSTIC A/B'),
   'The contact sheet must label all 36 baseline frames and 60 diagnostic A/B captures.');
 assert.match(contactSheet, /ridge-occlusion/, 'The contact sheet must include the direct mountain-occlusion views.');
 assert.match(contactSheet, /36 CAPTURES/, 'The contact sheet must label all 36 frames.');
