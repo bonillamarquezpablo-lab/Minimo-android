@@ -67,7 +67,10 @@ assert.match(html, /kind==='ocean-surface'/,
 assert.match(html, /resolveCoastalCameraAnchor:\(\{islandIndex,angle,time=37/);
 assert.match(html, /cameraSurfaceClearanceMeters:Number\(measuredClearance\.toFixed\(4\)\)/);
 assert.match(html,/const island=land\[index\],dx=Math\.sin\(heading\),dz=Math\.cos\(heading\)/,'The measured camera anchor must use the exact camera azimuth convention from the A/B plan.');
-assert.match(html,/const solverAngle=Math\.atan2\(dz,dx\)/,'The shoreline solver must use the correct direction vector for the capture angle.');
+assert.match(html,/const scanStart=island\.r\*\.55,scanEnd=island\.r\*1\.50/,'The macro camera must scan the full radial shoreline band rather than rely on the narrow foam-animation bracket.');
+assert.match(html,/previous\.delta>0&&current\.delta<=0/,'The macro camera must select a measured land-to-sea crossing from rendered ground and water heights.');
+assert.match(html,/cameraGroundY<=cameraWaterY/,'The camera must remain on the landward sand side of the waterline.');
+assert.match(html,/Math\.abs\(shorelineResidualMeters\)>.05/,'The camera target must be within 5 cm of the measured water/terrain intersection.');
 assert.match(captureRunner,/cameraId==='shoreline-macro'/);
 assert.match(captureRunner,/api\.resolveCoastalCameraAnchor\(\{[\s\S]{0,300}eyeHeightMeters:cameraCase\.heightAboveGroundMeters/);
 assert.match(captureRunner,/const cameraPose = macroAnchor \? macroAnchor\.camera/);
