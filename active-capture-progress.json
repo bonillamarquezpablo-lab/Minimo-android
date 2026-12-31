@@ -1,57 +1,22 @@
 {
   "schema": 1,
-  "runId": "52887067784",
-  "status": "running",
-  "startedAt": "2026-12-31T02:33:23.660Z",
-  "updatedAt": "2026-12-31T02:34:50.668Z",
-  "capturePlan": {
-    "scope": "island-coast-closeup-24",
-    "framesPerBuild": 24,
-    "selectedIslands": [
-      1
-    ],
-    "selectedProfiles": [
-      "surf-foam",
-      "wet-dry-transition"
-    ]
-  },
+  "runId": "52889529861",
+  "status": "failed",
+  "startedAt": "2026-12-31T02:53:27.598Z",
+  "updatedAt": "2026-12-31T02:55:01.660Z",
+  "capturePlan": null,
   "progress": {
-    "updatedAt": "2026-12-31T02:34:50.667Z",
-    "stage": "before",
+    "updatedAt": "2026-12-31T02:55:01.659Z",
+    "stage": "validation",
     "beforeVerified": 0,
     "afterVerified": 0,
-    "expected": 24,
+    "expected": 0,
     "verifiedPairs": 0,
-    "missingPairs": [
-      "coast-island-01-surf-foam-view-01/dawn",
-      "coast-island-01-surf-foam-view-01/noon",
-      "coast-island-01-surf-foam-view-01/dusk",
-      "coast-island-01-surf-foam-view-01/midnight",
-      "coast-island-01-wet-dry-transition-view-01/dawn",
-      "coast-island-01-wet-dry-transition-view-01/noon",
-      "coast-island-01-wet-dry-transition-view-01/dusk",
-      "coast-island-01-wet-dry-transition-view-01/midnight",
-      "coast-island-01-surf-foam-view-02/dawn",
-      "coast-island-01-surf-foam-view-02/noon",
-      "coast-island-01-surf-foam-view-02/dusk",
-      "coast-island-01-surf-foam-view-02/midnight",
-      "coast-island-01-wet-dry-transition-view-02/dawn",
-      "coast-island-01-wet-dry-transition-view-02/noon",
-      "coast-island-01-wet-dry-transition-view-02/dusk",
-      "coast-island-01-wet-dry-transition-view-02/midnight",
-      "coast-island-01-surf-foam-view-03/dawn",
-      "coast-island-01-surf-foam-view-03/noon",
-      "coast-island-01-surf-foam-view-03/dusk",
-      "coast-island-01-surf-foam-view-03/midnight",
-      "coast-island-01-wet-dry-transition-view-03/dawn",
-      "coast-island-01-wet-dry-transition-view-03/noon",
-      "coast-island-01-wet-dry-transition-view-03/dusk",
-      "coast-island-01-wet-dry-transition-view-03/midnight"
-    ],
+    "missingPairs": [],
     "percent": 0,
-    "elapsedMs": 87007,
+    "elapsedMs": 94061,
     "averageCaptureMs": null,
-    "remainingFrames": 48,
+    "remainingFrames": 0,
     "estimatedRemainingMs": null,
     "lastCapture": null,
     "focusReviewCount": 0
@@ -67,5 +32,5 @@
       "verified": 0
     }
   },
-  "failure": null
+  "failure": "page.evaluate: Error: El juego no expone el anclaje de cámara sobre la arena renderizada.\n    at eval (eval at evaluate (:377:30), <anonymous>:5:13)\n    at UtilityScript.evaluate (<anonymous>:379:16)\n    at UtilityScript.<anonymous> (<anonymous>:1:47)\n    at buildComparisonShots (/home/runner/work/Minimo-android/Minimo-android/scripts/hrafn-before-after.mjs:506:30)\n    at /home/runner/work/Minimo-android/Minimo-android/scripts/hrafn-before-after.mjs:1164:32"
 }
