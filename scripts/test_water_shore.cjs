@@ -5,6 +5,10 @@ const html=fs.readFileSync('index.html','utf8');
 const buildSite=fs.readFileSync('scripts/build_site.py','utf8');
 
 const coastalOptics=fs.readFileSync('scripts/nordic/coastal-interaction.js','utf8');
+assert.match(coastalOptics,/function waterDepth\(waterlineY, seabedY\)/,
+  'Optical depth must be sampled from vertical waterline-to-seabed separation, not island radius.');
+assert.match(coastalOptics,/Math\.max\(0, Math\.min\(18, waterline - seabed\)\)/,
+  'Physical water depth must stay clamped to the supported 18 m range.');
 const opticalTintStart=coastalOptics.indexOf('function writeWaterOpticalTint(');
 const opticalTintEnd=coastalOptics.indexOf('\n  function waterOpacity(',opticalTintStart);
 assert.ok(opticalTintStart>=0&&opticalTintEnd>opticalTintStart,
