@@ -836,9 +836,17 @@ async function main() {
             'The diagnostic camera must be exactly 55 cm above rendered sand, not 55 cm world Y.');
           assert.ok(Math.abs(Number(anchor.shorelineResidualMeters))<=.05,
             'The diagnostic target must lie at the measured water/terrain intersection.');
-          for(const [field,expected] of Object.entries(anchor.camera)){
-            assert.ok(Number.isFinite(Number(diagnostic.cameraBeforeFrame?.camera?.[field]))&&
-              Math.abs(Number(diagnostic.cameraBeforeFrame.camera[field])-Number(expected))<=.01,
+          const readback=diagnostic.cameraBeforeFrame||{};
+          const cameraChecks=[
+            [readback.camera?.x,anchor.camera.x,'camera.x'],
+            [readback.camera?.y,anchor.camera.y,'camera.y'],
+            [readback.camera?.z,anchor.camera.z,'camera.z'],
+            [readback.target?.x,anchor.camera.targetX,'target.x'],
+            [readback.target?.y,anchor.camera.targetY,'target.y'],
+            [readback.target?.z,anchor.camera.targetZ,'target.z']
+          ];
+          for(const [actual,expected,field] of cameraChecks){
+            assert.ok(Number.isFinite(Number(actual))&&Math.abs(Number(actual)-Number(expected))<=.01,
               'The macro diagnostic readback must match the resolved ground-relative camera at '+field+'.');
           }
         }
