@@ -12,6 +12,7 @@
 // [R04-diagnostic-gate] Accept only the measured shoreline intersection; never infer camera height from world Y.
 // [R04-contract-refresh] The public capture is accepted only with six ground-relative 55 cm poses.
 // [R04-baseline-check] Replay one candidate-resolved pose on the installed build and reject any ground-height mismatch.
+// [R04-wide-shoreline-scan] Resolve camera at first measured rendered-terrain-to-water crossing.
 // [island-closeup-24-captures] Trigger R04 true 55 cm ground-relative A/B recapture after all diagnostic count contracts pass.
 // [island-closeup-24-captures] Keep the 0.6.404 -> 0.6.409 close-up run pinned to Isla 1, all four phases and both shoreline profiles.
 // The game-side inspection hold prevents its live simulation from re-queuing beach work during a still capture.
