@@ -123,6 +123,12 @@ assert.ok(captureReviewPublisherStep.includes("'ELSN-ISLA1-06404-06409-R04'") &&
           captureReviewPublisherStep.includes("'Isla 1 · Cámara a 55 cm sobre arena real · comparación 0.6.404 → 0.6.409 · R04'") &&
           captureReviewPublisherStep.includes("'Isla 1 · Cámara a 55 cm sobre arena real · comparación 0.6.409 → 0.6.410 · R05'"),
   'The verified-capture publisher must preserve R04 and select the R05 review identity only for the R05 candidate.');
+assert.ok(captureReviewPublisherStep.includes("INSPECTOR_CAPTURE_REVIEW_BEFORE_BUILD") &&
+          captureReviewPublisherStep.includes("INSPECTOR_CAPTURE_REVIEW_AFTER_BUILD") &&
+          captureReviewPublisherStep.includes("'0.6.409'") &&
+          captureReviewPublisherStep.includes("'0.6.410'") &&
+          captureReviewPublisherStep.includes("'7044b3dd85557ae8b88551ba92e1217061257d02'"),
+  'The R05 publisher must use the exact R04 0.6.409 baseline commit and 0.6.410 candidate tag.');
 assert.ok(!autonomousAgentStep.includes('INSPECTOR_CAPTURE_REVIEW_ID'),
   'The R01 review identity must not be assigned to the autonomous NPC agent step.');
 assert.ok(publisher.includes('function buildCaptureReview(comparison)') &&
