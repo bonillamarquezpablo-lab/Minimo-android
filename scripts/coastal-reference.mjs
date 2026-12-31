@@ -390,7 +390,10 @@ async function main() {
           totalFramesWaited < 600 && performance.now() < deadline) {
           await new Promise(resolve => requestAnimationFrame(resolve));
           totalFramesWaited++;
-          diagnostics = api.sheetOpacityDepth();
+          if (typeof api.advanceWaterWork !== 'function') {
+            throw new Error('El Inspector no expone el avance determinista de la actualización progresiva del agua.');
+          }
+          diagnostics = api.advanceWaterWork();
         }
         if (diagnostics.workComplete === true && diagnostics.submergedVertices > 0) {
           return { ...diagnostics, framesWaited: totalFramesWaited, completedPass: pass };

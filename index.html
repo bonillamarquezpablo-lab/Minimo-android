@@ -16331,6 +16331,14 @@ function update(dt){
     return {island:village.name,islandIndex:village.landIndex,outpostX:root?Number(root.x.toFixed(2)):null,outpostZ:root?Number(root.z.toFixed(2)):null,outpostErrorMeters:Number(outpostErrorMeters.toFixed(4)),guardErrorMeters:Number(guardErrorMeters.toFixed(4)),flagErrorMeters:Number(flagErrorMeters.toFixed(4)),maximumAnchorErrorMeters:Number(Math.max(outpostErrorMeters,guardErrorMeters,flagErrorMeters).toFixed(4))};
    }),
    sheetOpacityDepth:()=>getSheetOpacityDepthDiagnostics(),
+   // Test-only deterministic pump for the existing frame-sliced shoreline update. It advances one bounded slice without waiting for a browser render-loop callback.
+   advanceWaterWork:()=>{
+    if(!testModeEnabled)throw new Error('El avance manual del agua solo está disponible en modo de inspección.');
+    const activeFoam=tidalFoamMeshes.find(foam=>foam.index===activeTidalFoamIslandIndex)||null;
+    if(activeFoam&&!tidalFoamWorkPending&&Number.isInteger(activeFoam._norseUpdateColumn)&&activeFoam._norseUpdateColumn>0)tidalFoamWorkPending=true;
+    animateWater(0);
+    return getSheetOpacityDepthDiagnostics();
+   },
    setWaterState:({time,tide,freeze=false})=>{
     testWaterCaptureFreeze=freeze===true;
     const tideOffset=tide==='natural'?null:(tide==='high'?.28:(tide==='low'?-.28:Number(tide)));
