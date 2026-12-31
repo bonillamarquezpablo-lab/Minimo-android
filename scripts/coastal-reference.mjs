@@ -753,7 +753,7 @@ async function main() {
     manifest.trailIsolationCapture = { file: trailFile, camera: 'ridge-occlusion', timeSeconds: 37, tide: 'natural', trailMeshesHidden: trailIsolation.hidden.count, restoredAfterCapture: true, cameraReadback: trailIsolation.cameraReadback };
 
     // Same-state A/B isolation: identical camera, t=37 s and natural tide; each coastal source is disabled independently.
-    // 20 variants x 3 synchronized cameras = 60 same-state A/B frames, including a full ocean-sheet isolation.
+    // 22 variants x 3 synchronized cameras = 66 same-state A/B frames, including a full ocean-sheet isolation.
     // The full-world patrol is intentionally excluded by the [coast-diagnostic-only] workflow mode.
     const diagnosticVariants = [
       { id: 'baseline', kind: null },
@@ -949,7 +949,7 @@ async function main() {
       }
     }
     assert.equal(manifest.diagnosticCaptures.length, 66,
-      'The three diagnostic cameras must each contain a baseline and nineteen isolated variants');
+      'The three diagnostic cameras must each contain a baseline and twenty-one isolated variants');
     console.log('[coastal-reference] 66 same-state A/B captures complete; full ocean surface, coastal meshes, water reflection, shoreline and sheet-depth metrics recorded');
 
     // Focused same-state A/B at the measured outlier sector on Isla del Cuervo.
