@@ -7,7 +7,7 @@
 // [workflow-timeout-contract] Revalidate the exact main-versus-candidate build using the current workflow safety ceiling.
 // [requested-2026-12-22] Regenerate Island 1's 24 BEFORE/AFTER pairs from identical camera poses and publish the verified gallery.
 // [island-closeup-24-captures] Repeat all 24 paired Island 1 close-ups after the camera-locked smoke check passed.
-// [island-closeup-24-captures] R02: fresh low-angle Island 1 pairs, pinned ANTES 0.6.404 vs DESPUÉS 0.6.409; preserve the previous accepted batch.
+// [island-closeup-24-captures] R03: Island 1 macro A/B at 0.55 m, pinned ANTES 0.6.404 vs DESPUÉS 0.6.409; preserve R01/R02.
 // [island-closeup-24-captures] Keep the 0.6.404 -> 0.6.409 close-up run pinned to Isla 1, all four phases and both shoreline profiles.
 // The game-side inspection hold prevents its live simulation from re-queuing beach work during a still capture.
 import fs from 'node:fs';
@@ -565,10 +565,12 @@ async function buildComparisonShots(page) {
   const shots=[];
   const zones=[];
   const closeupMode=captureScope==='full'||captureScope==='island-coast-closeup-24'||captureScope==='island-coast-smoke-4';
+  // Only the dedicated 24-pair review uses the macro camera; other capture modes keep their established heights.
+  const macro55Mode=captureScope==='island-coast-closeup-24';
   const viewProfiles=[
     // Close, raised views: sand must fill enough of the frame to judge the material, not appear as a distant strip.
-    {id:'surf-foam',label:'Espuma y rompiente',cameraHeight:4.2,targetHeight:.08,cameraOffsetMeters:7.5,targetOffsetMeters:-.6,closeupCameraOffsetMeters:-3.2,closeupTargetOffsetMeters:0.6,closeupCameraHeight:1.05},
-    {id:'wet-dry-transition',label:'Arena húmeda y seca',cameraHeight:7.5,targetHeight:.08,cameraOffsetMeters:6.0,targetOffsetMeters:-5.0,closeupCameraOffsetMeters:-2.8,closeupTargetOffsetMeters:0.15,closeupCameraHeight:1.0}
+    {id:'surf-foam',label:'Espuma y rompiente',cameraHeight:4.2,targetHeight:.08,cameraOffsetMeters:7.5,targetOffsetMeters:-.6,closeupCameraOffsetMeters:-3.2,closeupTargetOffsetMeters:0.6,closeupCameraHeight:1.05,macroCameraHeight:0.55},
+    {id:'wet-dry-transition',label:'Arena húmeda y seca',cameraHeight:7.5,targetHeight:.08,cameraOffsetMeters:6.0,targetOffsetMeters:-5.0,closeupCameraOffsetMeters:-2.8,closeupTargetOffsetMeters:0.15,closeupCameraHeight:1.0,macroCameraHeight:0.55}
   ];
   const selectedIslandNumber=Number.parseInt(process.env.HRAFN_CAPTURE_ISLAND_INDEX||'1',10);
   if(closeupMode&&selectedIslandNumber!==1){
@@ -629,7 +631,7 @@ async function buildComparisonShots(page) {
       for(const profile of selectedProfiles){
         const viewSuffix=['island-coast-40','island-coast-closeup-24'].includes(captureScope)?'-view-'+String(viewIndex+1).padStart(2,'0'):'';
         const zoneId='coast-island-'+String(islandIndex+1).padStart(2,'0')+'-'+profile.id+viewSuffix;
-        const zoneLabel='Isla '+String(islandIndex+1).padStart(2,'0')+' — '+profile.label+(['island-coast-40','island-coast-closeup-24'].includes(captureScope)?' — encuadre '+(viewIndex+1)+'/'+cameraOffsetsDegrees.length:'');
+        const zoneLabel='Isla '+String(islandIndex+1).padStart(2,'0')+' — '+profile.label+(macro55Mode?' — MACRO 55 cm':'')+(['island-coast-40','island-coast-closeup-24'].includes(captureScope)?' — encuadre '+(viewIndex+1)+'/'+cameraOffsetsDegrees.length:'');
         const shoreRadius=island.r*.92;
         const cameraRadialDistance=closeupMode?shoreRadius+profile.closeupCameraOffsetMeters:shoreRadius+profile.cameraOffsetMeters;
         const targetRadialDistance=closeupMode?shoreRadius+profile.closeupTargetOffsetMeters:shoreRadius+profile.targetOffsetMeters;
@@ -640,11 +642,11 @@ async function buildComparisonShots(page) {
         };
         const camera={
           x:island.x+radialX*cameraRadialDistance,
-          y:closeupMode?profile.closeupCameraHeight:profile.cameraHeight,
+          y:macro55Mode?profile.macroCameraHeight:(closeupMode?profile.closeupCameraHeight:profile.cameraHeight),
           z:island.z+radialZ*cameraRadialDistance,
           targetX:target.x,targetY:target.y,targetZ:target.z
         };
-        const zoneRecord={id:zoneId,label:zoneLabel,islandIndex,capturePurpose:profile.id,camera:{...camera},cameraFingerprint:cameraFingerprint(camera),
+        const zoneRecord={id:zoneId,label:zoneLabel,islandIndex,capturePurpose:profile.id,camera:{...camera},cameraHeightMeters:Number(camera.y),cameraFingerprint:cameraFingerprint(camera),
           cameraAngleDegrees:Number(angleDegrees.toFixed(3)),
           ...(closeupMode?{cameraGeometry:{
             direction:'land-to-sea',
