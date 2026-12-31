@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updatedAt": "2026-12-31T03:56:58.809Z",
+  "updatedAt": "2026-12-31T05:06:04.184Z",
   "original": {
     "runId": "50818288471",
     "indexPath": "runs/50818288471-comparison.json",
@@ -23,44 +23,6 @@
     ]
   },
   "recent": {
-    "runId": "52891055789",
-    "indexPath": "runs/52891055789-comparison.json",
-    "pairCount": 24,
-    "captureScope": "island-coast-closeup-24",
-    "matchedCameras": false,
-    "selectedIslands": [
-      1
-    ],
-    "selectedProfiles": [
-      "surf-foam",
-      "wet-dry-transition"
-    ],
-    "review": {
-      "id": "ELSN-ISLA1-06404-06409-R04",
-      "title": "Isla 1 · Cámara a 55 cm sobre arena real · comparación 0.6.404 → 0.6.409 · R04",
-      "label": "REV R04 · ISLA 1 · MACRO 55 CM SOBRE ARENA",
-      "runId": "52891055789",
-      "createdAt": "2026-12-31T03:21:45.441Z",
-      "status": "pendiente de revisión visual",
-      "scope": "island-coast-closeup-24",
-      "island": 1,
-      "pairCount": 24,
-      "cameraHeightMeters": 0.55,
-      "baseline": {
-        "version": "0.6.404",
-        "revision": "c6fc592095ffd453dfbf7830421a5d7087391fc5"
-      },
-      "candidate": {
-        "version": "0.6.409",
-        "revision": "8c42984ca17442403e5079c6d45e283595a88094",
-        "branch": "feat/arena-cinematic-06409"
-      },
-      "cameraMatching": "same-runtime-camera-replay",
-      "cameraPolicy": "Cámara a 0,55 m sobre la superficie de arena renderizada; objetivo en la intersección medida agua/terreno. Cada pareja ANTES/DESPUÉS repite las mismas coordenadas, hora, marea y resolución."
-    },
-    "label": "REV R04 · ISLA 1 · MACRO 55 CM SOBRE ARENA"
-  },
-  "latest": {
     "runId": "52895881973",
     "indexPath": "runs/52895881973-comparison.json",
     "pairCount": 24,
@@ -91,6 +53,44 @@
       "candidate": {
         "version": "0.6.409",
         "revision": "94ee5934da11d0aa56ed461b43942701741041b0",
+        "branch": "fix/isla1-shoreline-seam-r04"
+      },
+      "cameraMatching": "same-runtime-camera-replay",
+      "cameraPolicy": "Cámara a 0,55 m sobre la superficie de arena renderizada; objetivo en la intersección medida agua/terreno. Cada pareja ANTES/DESPUÉS repite las mismas coordenadas, hora, marea y resolución."
+    },
+    "label": "REV R04 · ISLA 1 · MACRO 55 CM SOBRE ARENA"
+  },
+  "latest": {
+    "runId": "52904538306",
+    "indexPath": "runs/52904538306-comparison.json",
+    "pairCount": 24,
+    "captureScope": "island-coast-closeup-24",
+    "matchedCameras": false,
+    "selectedIslands": [
+      1
+    ],
+    "selectedProfiles": [
+      "surf-foam",
+      "wet-dry-transition"
+    ],
+    "review": {
+      "id": "ELSN-ISLA1-06404-06409-R04",
+      "title": "Isla 1 · Cámara a 55 cm sobre arena real · comparación 0.6.404 → 0.6.409 · R04",
+      "label": "REV R04 · ISLA 1 · MACRO 55 CM SOBRE ARENA",
+      "runId": "52904538306",
+      "createdAt": "2026-12-31T05:06:02.534Z",
+      "status": "pendiente de revisión visual",
+      "scope": "island-coast-closeup-24",
+      "island": 1,
+      "pairCount": 24,
+      "cameraHeightMeters": 0.55,
+      "baseline": {
+        "version": "0.6.404",
+        "revision": "c6fc592095ffd453dfbf7830421a5d7087391fc5"
+      },
+      "candidate": {
+        "version": "0.6.409",
+        "revision": "56a6e9e1e24c1e811553106a1fbe03275df14981",
         "branch": "fix/isla1-shoreline-seam-r04"
       },
       "cameraMatching": "same-runtime-camera-replay",
@@ -638,6 +638,44 @@
           "version": "0.6.409",
           "revision": "8c42984ca17442403e5079c6d45e283595a88094",
           "branch": "feat/arena-cinematic-06409"
+        },
+        "cameraMatching": "same-runtime-camera-replay",
+        "cameraPolicy": "Cámara a 0,55 m sobre la superficie de arena renderizada; objetivo en la intersección medida agua/terreno. Cada pareja ANTES/DESPUÉS repite las mismas coordenadas, hora, marea y resolución."
+      },
+      "label": "REV R04 · ISLA 1 · MACRO 55 CM SOBRE ARENA"
+    },
+    {
+      "runId": "52895881973",
+      "indexPath": "runs/52895881973-comparison.json",
+      "pairCount": 24,
+      "captureScope": "island-coast-closeup-24",
+      "matchedCameras": false,
+      "selectedIslands": [
+        1
+      ],
+      "selectedProfiles": [
+        "surf-foam",
+        "wet-dry-transition"
+      ],
+      "review": {
+        "id": "ELSN-ISLA1-06404-06409-R04",
+        "title": "Isla 1 · Cámara a 55 cm sobre arena real · comparación 0.6.404 → 0.6.409 · R04",
+        "label": "REV R04 · ISLA 1 · MACRO 55 CM SOBRE ARENA",
+        "runId": "52895881973",
+        "createdAt": "2026-12-31T03:56:57.215Z",
+        "status": "pendiente de revisión visual",
+        "scope": "island-coast-closeup-24",
+        "island": 1,
+        "pairCount": 24,
+        "cameraHeightMeters": 0.55,
+        "baseline": {
+          "version": "0.6.404",
+          "revision": "c6fc592095ffd453dfbf7830421a5d7087391fc5"
+        },
+        "candidate": {
+          "version": "0.6.409",
+          "revision": "94ee5934da11d0aa56ed461b43942701741041b0",
+          "branch": "fix/isla1-shoreline-seam-r04"
         },
         "cameraMatching": "same-runtime-camera-replay",
         "cameraPolicy": "Cámara a 0,55 m sobre la superficie de arena renderizada; objetivo en la intersección medida agua/terreno. Cada pareja ANTES/DESPUÉS repite las mismas coordenadas, hora, marea y resolución."
