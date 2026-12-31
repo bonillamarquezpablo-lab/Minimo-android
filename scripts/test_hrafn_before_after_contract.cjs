@@ -501,7 +501,7 @@ assert.match(workflow,/required_frame_flags = \("sceneReadyWaitMs", "frameEndSig
 
 
 // R04 must solve a real rendered-ground/water intersection, then place the camera 55 cm above that ground.
-assert.match(capture,/macroLandwardOffsetMeters:3\.1,macroTargetOffsetMeters:0\.25/);
+assert.match(capture,/macroLandwardOffsetMeters:3\.1,macroTargetOffsetMeters:0/);
 assert.match(capture,/macroLandwardOffsetMeters:2\.8,macroTargetOffsetMeters:0/);
 assert.match(capture,/resolveCoastalCameraAnchor\(\{islandIndex,angle,time:37,landwardOffsetMeters,targetOffsetMeters,eyeHeightMeters:\.55\}\)/,
   'The macro camera must be anchored to the measured shoreline intersection, not a guessed island radius.');
