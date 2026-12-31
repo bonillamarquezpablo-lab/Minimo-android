@@ -4,6 +4,10 @@ const fs=require('node:fs');
 
 const game=fs.readFileSync('index.html','utf8');
 const builder=fs.readFileSync('scripts/build_site.py','utf8');
+// R04: a hard radial switch can form a vertical face between adjacent ground vertices.
+assert.doesNotMatch(game,/const underwaterSkirt=coastDistance>is\.r\*1\.085/,'The coastal skirt must not switch heights abruptly.');
+assert.match(game,/const skirtBlend=smooth01\(\(coastDistance\/is\.r-1\.04\)\/\.045\)/,'R04 must retain a smooth submerged-skirt transition.');
+assert.match(game,/analyticalHeight\+\(submergedTarget-analyticalHeight\)\*skirtBlend/,'The terrain must interpolate continuously toward the seabed.');
 assert.doesNotMatch(game,/Pebbled sand albedo|const texSand=makePatternTexture/,'The unused legacy pebble-sand texture must not be generated alongside Arena V2.');
 assert.match(game,/M\.sand\.diffuseTexture=texCoastalSand/,'The shared shoreline material must use the V2 albedo instead of the legacy sand texture.');
 const sandStart=game.indexOf('function makeLivingCoastalSandTexture(){');
