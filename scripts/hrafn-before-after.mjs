@@ -9,6 +9,7 @@
 // [island-closeup-24-captures] Repeat all 24 paired Island 1 close-ups after the camera-locked smoke check passed.
 // [island-closeup-24-captures] R04: true 0.55 m above rendered sand at measured waterline in BOTH builds; pinned 0.6.404 → 0.6.409, preserve R01/R02.
 // [R04-ground-relative-camera] Verify clearance against rendered GroundMesh and aim at the actual water/terrain crossing.
+// [R04-diagnostic-gate] Accept only the measured shoreline intersection; never infer camera height from world Y.
 // [island-closeup-24-captures] Keep the 0.6.404 -> 0.6.409 close-up run pinned to Isla 1, all four phases and both shoreline profiles.
 // The game-side inspection hold prevents its live simulation from re-queuing beach work during a still capture.
 import fs from 'node:fs';
