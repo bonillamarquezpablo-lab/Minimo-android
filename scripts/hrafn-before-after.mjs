@@ -7,7 +7,7 @@
 // [workflow-timeout-contract] Revalidate the exact main-versus-candidate build using the current workflow safety ceiling.
 // [requested-2026-12-22] Regenerate Island 1's 24 BEFORE/AFTER pairs from identical camera poses and publish the verified gallery.
 // [island-closeup-24-captures] Repeat all 24 paired Island 1 close-ups after the camera-locked smoke check passed.
-// [island-closeup-24-captures] R04 final validation: 24 identical 0.55 m rendered-sand views in 0.6.404 and 0.6.409; preserve R01/R02/R03.
+// [island-closeup-24-captures] R04 final run: validate the smooth shoreline-skirt candidate with 24 identical 0.55 m rendered-sand views in 0.6.404 and 0.6.409; preserve R01/R02/R03.
 // [R04-ground-relative-camera] Verify clearance against rendered GroundMesh and aim at the actual water/terrain crossing.
 // [R04-diagnostic-gate] Accept only the measured shoreline intersection; never infer camera height from world Y.
 // [R04-contract-refresh] The public capture is accepted only with six ground-relative 55 cm poses.
