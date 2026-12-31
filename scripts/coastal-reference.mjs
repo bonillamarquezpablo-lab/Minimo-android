@@ -747,7 +747,7 @@ async function main() {
     manifest.trailIsolationCapture = { file: trailFile, camera: 'ridge-occlusion', timeSeconds: 37, tide: 'natural', trailMeshesHidden: trailIsolation.hidden.count, restoredAfterCapture: true, cameraReadback: trailIsolation.cameraReadback };
 
     // Same-state A/B isolation: identical camera, t=37 s and natural tide; each coastal source is disabled independently.
-    // 19 variants x 3 synchronized cameras = 57 same-state A/B frames, including a clean water-reflection isolation.
+    // 20 variants x 3 synchronized cameras = 60 same-state A/B frames, including a full ocean-sheet isolation.
     // The full-world patrol is intentionally excluded by the [coast-diagnostic-only] workflow mode.
     const diagnosticVariants = [
       { id: 'baseline', kind: null },
@@ -768,12 +768,13 @@ async function main() {
       { id: 'no-near-water-detail', kind: 'near-water-detail' },
       { id: 'no-island-heightfield', kind: 'island-heightfield' },
       { id: 'no-shore-foundation', kind: 'shore-foundation' },
-      { id: 'no-village-buildings', kind: 'village-buildings' }
+      { id: 'no-village-buildings', kind: 'village-buildings' },
+      { id: 'no-ocean-surface', kind: 'ocean-surface' }
     ];
     let foamCorridorResult = null;
-    for (const cameraId of ['shore-1m', 'shoreline-eye', 'lod-90m']) {
-      const cameraCase = cameraId === 'shoreline-eye'
-        ? { id: 'shoreline-eye', distance: 6, height: 2.1, side: 'land', targetOffset: 24, targetY: 0.25 }
+    for (const cameraId of ['shore-1m', 'shoreline-macro', 'lod-90m']) {
+      const cameraCase = cameraId === 'shoreline-macro'
+        ? { id: 'shoreline-macro', heightAboveGroundMeters: 0.55, landwardOffsetMeters: 2.8, targetOffsetMeters: 0 }
         : CAMERAS.find(item => item.id === cameraId);
       for (const variant of diagnosticVariants) {
         const diagnostic = await page.evaluate(({ cameraCase, variant, island, shoreRadius }) => {
@@ -802,7 +803,7 @@ async function main() {
           const restoredVariantState = variant.kind ? api.setDiagnosticVariant(variant.kind, false) : null;
           api.setWaterState({ time: 37, tide: 'natural' });
           api.render();
-          return { rendered: true, cameraRequest, cameraBeforeFrame, cameraAfterFrame, sheetOpacity, diagnostics, canvasPng, variantState, restoredVariantState };
+          return { rendered: true, cameraRequest, cameraBeforeFrame, cameraAfterFrame, cameraAnchor:macroAnchor, sheetOpacity, diagnostics, canvasPng, variantState, restoredVariantState };
         }, { cameraCase, variant, island: mainIsland, shoreRadius });
         diagnostic.cameraReadback = assertLockedCameraCapture(diagnostic, cameraId + '/' + variant.id);
         if (variant.id === 'baseline') {
@@ -853,7 +854,8 @@ async function main() {
           'no-submerged-sand': ['submergedSandVisible', 'NordicSubmergedSand'],
           'no-continuous-shore-foam': ['continuousShoreFoamVisible', 'ContinuousOrganicShoreFoam'],
           'no-ocean-vertex-alpha': ['oceanVertexAlphaEnabled'],
-          'no-ground-vertex-alpha': ['groundVertexAlphaEnabled']
+          'no-ground-vertex-alpha': ['groundVertexAlphaEnabled'],
+          'no-ocean-surface': ['oceanSurfaceVisible','OceanSurface']
         };
         if (variant.id === 'no-ocean-depth-alpha') {
           assert.equal(diagnostic.variantState?.oceanVertexAlphaEnabled, false,
@@ -890,14 +892,17 @@ async function main() {
           variantState: diagnostic.variantState,
           restoredVariantState: diagnostic.restoredVariantState,
           diagnostics: diagnostic.diagnostics,
-          cameraReadback: diagnostic.cameraReadback
+          cameraReadback: diagnostic.cameraReadback,
+          cameraAnchor:diagnostic.cameraAnchor||null,
+          cameraHeightMeters:diagnostic.cameraAnchor?.cameraHeightMeters??null,
+          cameraSurfaceClearanceMeters:diagnostic.cameraAnchor?.cameraSurfaceClearanceMeters??null
         });
         if (variant.id === 'baseline') manifest.sheetOpacityDiagnostics[cameraId] = diagnostic.sheetOpacity;
       }
     }
-    assert.equal(manifest.diagnosticCaptures.length, 57,
-      'The three diagnostic cameras must each contain a baseline and eighteen isolated variants');
-    console.log('[coastal-reference] 57 same-state A/B captures complete; four coastal meshes, water reflection, shoreline, vertex-alpha and sheet-depth metrics recorded');
+    assert.equal(manifest.diagnosticCaptures.length, 60,
+      'The three diagnostic cameras must each contain a baseline and nineteen isolated variants');
+    console.log('[coastal-reference] 60 same-state A/B captures complete; full ocean surface, coastal meshes, water reflection, shoreline and sheet-depth metrics recorded');
 
     // Focused same-state A/B at the measured outlier sector on Isla del Cuervo.
     const hotspotVariants = [
