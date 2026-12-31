@@ -1123,8 +1123,10 @@ def main() -> None:
         fail("La espuma de la orilla debe proceder del canal Foam de BeachState y de su encaje de shader.")
     if "for(const foam of tidalFoamMeshes)" not in index_html or "function buildTidalFoam(" not in index_html or "syncActiveTidalFoamIsland();" not in index_html:
         fail("La rompiente dinámica debe acompañar al estado BeachState y seguir la isla activa.")
-    if "if(B.MirrorTexture&&B.Plane&&!isPerformanceMode)" not in index_html:
-        fail("Rendimiento debe omitir el pase de reflejos del agua; Calidad lo conserva.")
+    if "if(B.MirrorTexture&&B.Plane&&(!isPerformanceMode||(isTouchDevice&&!isConstrainedMobile)))" not in index_html:
+        fail("El reflejo filtrado debe mantenerse en Calidad y en móviles potentes; solo los móviles limitados omiten ese pase en Rendimiento.")
+    if "const MAX_WATER_REFLECTION_MESHES=180;" not in index_html or "const mirrorSize=isTouchDevice?(isConstrainedMobile?384:640):1024;" not in index_html or "nordicWaterMirror.refreshRate=isTouchDevice?12:8;" not in index_html:
+        fail("Los reflejos del agua deben conservar el presupuesto de 180 mallas, resolución móvil limitada y actualización espaciada.")
     if "const oceanWaveNormal=isPerformanceMode&&isConstrainedMobile?null:makeOceanWaveNormal()" not in index_html:
         fail("Los móviles de gama alta conservan el normal de oleaje; solo perfiles limitados mantienen la reserva.")
     if "await playerHumanLoadPromise;" not in index_html or "function startNpcHumanModels()" not in index_html or "const requiredWarriors=humanEnemyParts.filter(p=>p.root&&landIslandIndex(p.root.position.x,p.root.position.z)===initialTerrainIslandIndex&&/^VillageGuard/.test(String(p.name||''))).slice(0,initialNpcBudget);" not in index_html or "const requiredCivilians=humanCivilianParts.filter(p=>p.root&&landIslandIndex(p.root.position.x,p.root.position.z)===initialTerrainIslandIndex).slice(0,initialNpcBudget);" not in index_html or "window.__ELSN_DEFERRED_WARRIOR_PARTS__=deferredWarriors;" not in index_html or "if(!gameplayReady)throw new Error('El roster de juego inicial no tiene cuerpos, IA y colisiones disponibles:" not in index_html or "window.__ELSN_OPTIONAL_NPC_MODELS__={state:'queued-after-entry'" not in index_html:
