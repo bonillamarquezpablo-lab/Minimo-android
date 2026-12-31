@@ -1883,11 +1883,11 @@
       '<circle cx="50" cy="50" r="44" fill="#17384b" stroke="#42657a" stroke-width="1.5"/>'+
       '<circle cx="50" cy="50" r="35.5" fill="#a69a72" stroke="#e1cf9c" stroke-width="2"/>'+
       '<circle cx="50" cy="50" r="28" fill="none" stroke="#6e815a" stroke-width="1" stroke-dasharray="2 2"/>'+
-      '<path d="M50 50 L'+targetX.toFixed(2)+' '+targetY.toFixed(2)+'" stroke="#f3cf75" stroke-width="2" marker-end="url(#captureCameraArrow)"/>'+
+      '<path d="M'+cameraX.toFixed(2)+' '+cameraY.toFixed(2)+' L'+targetX.toFixed(2)+' '+targetY.toFixed(2)+'" stroke="#f3cf75" stroke-width="2" marker-end="url(#captureCameraArrow)"/>'+
       '<circle cx="'+cameraX.toFixed(2)+'" cy="'+cameraY.toFixed(2)+'" r="5.2" fill="#f3cf75" stroke="#111923" stroke-width="2"/>'+
       '<circle cx="50" cy="50" r="2" fill="#e6d9ac"/>'+
-      '<text x="50" y="13" text-anchor="middle" fill="#c6d9e3" font-size="5">MAR</text>'+
-      '<text x="50" y="94" text-anchor="middle" fill="#f2e5c4" font-size="5">TIERRA</text></svg></div>'+
+      '<text x="50" y="52" text-anchor="middle" fill="#536443" font-size="5">ISLA</text>'+
+      '<text x="50" y="94" text-anchor="middle" fill="#c6d9e3" font-size="5">COSTA</text></svg></div>'+
       '<div class="capture-camera-map-copy"><span>UBICACIÓN DE LA TOMA</span><strong>'+esc(islandLabel)+' · '+esc(profile)+'</strong>'+
       '<small>Cámara a '+esc(heightLabel)+' · sector '+esc(bearingLabel)+' · dirección tierra → mar.</small>'+
       '<small>El punto indica la cámara; la flecha señala dónde está mirando.</small></div>';
