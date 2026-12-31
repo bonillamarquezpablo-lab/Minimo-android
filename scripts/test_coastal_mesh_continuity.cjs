@@ -2,6 +2,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const build=fs.readFileSync('scripts/build_site.py','utf8');
+const index=fs.readFileSync('index.html','utf8');
 const release=fs.readFileSync('scripts/validate_release.py','utf8');
 const runner=fs.readFileSync('scripts/coastal-reference.mjs','utf8');
 const deploy=fs.readFileSync('.github/workflows/deploy-pages.yml','utf8');
@@ -17,6 +18,9 @@ assert.ok(build.includes('const segments=coastColumns,rows=isPerformanceMode?15:
   'Build patch must not silently change the established low-memory performance beach budget.');
 assert.ok(build.includes('const segments=coastColumns,rows=isPerformanceMode?13:(isTouchDevice?32:48),cols=segments+1;'),
   'Quality beach radial density must match the corresponding 64/96-row submerged seabed and avoid triangulation gaps.');
+assert.ok(index.includes('coastalStateTexture.wrapU=B.Texture.WRAP_ADDRESSMODE;') &&
+  index.includes('coastalStateTexture.wrapV=B.Texture.CLAMP_ADDRESSMODE;'),
+  'The coastal state texture must wrap around the 360-degree shoreline seam while clamping the radial axis; a clamped U edge can create a visible angular stripe.');
 assert.ok(build.includes('function auditCoastalMeshContinuity(onlyIslandIndex=null)'),
   'The runtime must expose the cross-mesh continuity audit.');
 assert.ok(build.includes("probe.position=v(land[0].x,.42,land[0].z+land[0].r*1.40);"),

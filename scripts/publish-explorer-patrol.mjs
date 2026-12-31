@@ -14,43 +14,61 @@ const headers = {
   'X-GitHub-Api-Version': '2022-11-28',
   'Content-Type': 'application/json'
 };
-async function put(relativePath, content, message) {
+async function put(relativePath, content, message, options = {}) {
   const endpoint = api + relativePath.split('/').map(encodeURIComponent).join('/');
-  const lookup = await fetch(endpoint + '?ref=' + encodeURIComponent(branch), { headers, cache: 'no-store' });
-  let sha;
-  if (lookup.ok) sha = (await lookup.json()).sha || null;
-  else if (lookup.status !== 404) throw new Error('Could not read ' + relativePath + ': HTTP ' + lookup.status);
-  const body = {
-    message, branch,
-    content: Buffer.from(content, 'utf8').toString('base64')
-  };
-  if (sha) body.sha = sha;
-  const response = await fetch(endpoint, { method: 'PUT', headers, body: JSON.stringify(body) });
-  if (!response.ok) throw new Error('Could not publish ' + relativePath + ': HTTP ' + response.status + ' ' + (await response.text()).slice(0, 500));
-  const saved = await response.json();
-  console.log('[EXPLORER_PATROL_PUBLISHED] ' + relativePath + ' commit=' + (saved.commit?.sha || 'unknown'));
+  const maxAttempts = 5;
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    const lookup = await fetch(endpoint + '?ref=' + encodeURIComponent(branch), { headers, cache: 'no-store' });
+    let sha = null;
+    if (lookup.ok) {
+      const current = await lookup.json();
+      sha = current.sha || null;
+      if (options.latestRunId !== undefined) {
+        let existingRunId = null;
+        try {
+          const existingReport = JSON.parse(Buffer.from(current.content || '', 'base64').toString('utf8'));
+          const parsed = Number(existingReport?.run?.id);
+          if (Number.isSafeInteger(parsed) && parsed >= 0) existingRunId = parsed;
+        } catch (_) {}
+        if (existingRunId === null) {
+          throw new Error('Refusing to overwrite ' + relativePath + ': current latest report has no valid run ID.');
+        }
+        if (existingRunId > options.latestRunId) {
+          console.log('[EXPLORER_PATROL_PUBLISHED] latest.json preserved newer run ' + existingRunId + '; skipped older run ' + options.latestRunId);
+          return { skipped: true };
+        }
+      }
+    } else if (lookup.status !== 404) {
+      throw new Error('Could not read ' + relativePath + ': HTTP ' + lookup.status);
+    }
+    const body = {
+      message, branch,
+      content: Buffer.from(content, 'utf8').toString('base64')
+    };
+    if (sha) body.sha = sha;
+    const response = await fetch(endpoint, { method: 'PUT', headers, body: JSON.stringify(body) });
+    if (response.ok) {
+      const saved = await response.json();
+      console.log('[EXPLORER_PATROL_PUBLISHED] ' + relativePath + ' commit=' + (saved.commit?.sha || 'unknown'));
+      return { skipped: false };
+    }
+    const detail = (await response.text()).slice(0, 500);
+    if (response.status === 409 && attempt < maxAttempts - 1) {
+      console.warn('[EXPLORER_PATROL_PUBLISHED] Concurrent update for ' + relativePath + '; re-reading latest content (attempt ' + (attempt + 2) + '/' + maxAttempts + ').');
+      await new Promise(resolve => setTimeout(resolve, 150 * (attempt + 1)));
+      continue;
+    }
+    throw new Error('Could not publish ' + relativePath + ': HTTP ' + response.status + ' ' + detail);
+  }
+  throw new Error('Could not publish ' + relativePath + ': optimistic-lock retries exhausted.');
 }
 const serialized = JSON.stringify(report, null, 2) + '\n';
 const latestPath = 'inspector/data/explorer-patrol/latest.json';
-const latestUrl = api + latestPath.split('/').map(encodeURIComponent).join('/');
-const existingResponse = await fetch(latestUrl + '?ref=' + encodeURIComponent(branch), { headers, cache: 'no-store' });
-let existingRunId = null;
-if (existingResponse.ok) {
-  const existingFile = await existingResponse.json();
-  try {
-    const existingReport = JSON.parse(Buffer.from(existingFile.content || '', 'base64').toString('utf8'));
-    const parsed = Number(existingReport?.run?.id);
-    if (Number.isSafeInteger(parsed) && parsed >= 0) existingRunId = parsed;
-  } catch (_) {}
-} else if (existingResponse.status !== 404) {
-  throw new Error('Could not check the existing latest patrol: HTTP ' + existingResponse.status);
-}
 const candidateRunId = Number(report.run?.id);
-if (existingRunId === null || !Number.isSafeInteger(candidateRunId) || candidateRunId >= existingRunId) {
-  await put(latestPath, serialized, 'Publish latest Level 1 explorer patrol');
-} else {
-  console.log('[EXPLORER_PATROL_PUBLISHED] latest.json not overwritten by older run ' + candidateRunId + '; current is ' + existingRunId);
+if (!Number.isSafeInteger(candidateRunId) || candidateRunId < 0) {
+  throw new Error('Refusing to publish latest patrol: candidate run ID is invalid.');
 }
+await put(latestPath, serialized, 'Publish latest Level 1 explorer patrol', { latestRunId: candidateRunId });
 if (process.env.GITHUB_RUN_ID) {
   await put('inspector/data/explorer-patrol/runs/' + process.env.GITHUB_RUN_ID + '.json', serialized, 'Archive Level 1 explorer patrol ' + process.env.GITHUB_RUN_ID);
 }
