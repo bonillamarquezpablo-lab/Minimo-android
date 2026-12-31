@@ -8,7 +8,7 @@ OUT = ROOT / "artifacts" / "coastal-reference"
 CAMERAS = ("shore-1m", "surf-20m", "lod-90m", "ridge-occlusion")
 TIMES = (0, 37, 91)
 TIDES = ("natural", "high", "low")
-DIAGNOSTIC_CAMERAS = ("shore-1m", "shoreline-eye", "lod-90m")
+DIAGNOSTIC_CAMERAS = ("shore-1m", "shoreline-macro", "lod-90m")
 DIAGNOSTIC_VARIANTS = (
     ("no-island-heightfield", "sin IslandHeightfield"),
     ("baseline", "baseline"),
@@ -29,6 +29,7 @@ DIAGNOSTIC_VARIANTS = (
     ("no-near-water-detail", "solo oleaje lejano"),
     ("no-shore-foundation", "sin base bajo isla"),
     ("no-village-buildings", "sin cabañas"),
+    ("no-ocean-surface", "sin plano completo del océano"),
 )
 HOTSPOT_VARIANTS = (
     ("baseline", "geometría | base"),
@@ -83,7 +84,7 @@ def main() -> None:
     draw = ImageDraw.Draw(sheet)
     font = ImageFont.load_default()
 
-    draw.text((8, 7), "EL SIN NOMBRE · 36 CAPTURES + 57 DIAGNOSTIC A/B + 5 GEOMETRY HOTSPOT A/B + LEGACY", fill=TEXT, font=font)
+    draw.text((8, 7), "EL SIN NOMBRE · 36 CAPTURES + 60 DIAGNOSTIC A/B + 5 GEOMETRY HOTSPOT A/B + LEGACY", fill=TEXT, font=font)
     draw.text((8, 25), "Baseline matrix · same camera, t=037 s, natural tide · coast and settlement source isolation",
               fill=MUTED, font=font)
 
