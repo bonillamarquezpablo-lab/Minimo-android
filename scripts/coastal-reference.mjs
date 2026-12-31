@@ -92,7 +92,7 @@ async function captureAtmospherePng(page, phaseId) {
   throw new Error('No valid PNG could be captured for ' + phaseId + ': ' + JSON.stringify(attempts));
 }
 
-// [R04-55CM] [coast-diagnostic-only] Candidate 0.6.409 layer isolation at 55 cm, with independently toggled film Fresnel and depth writing.
+// [R04-55CM] [coast-diagnostic-only] Contract fix: validate 66 same-state captures, replay the ground-relative 55 cm macro anchor, and isolate film Fresnel/depth writing.
 const CAMERAS = [
   // The close view stands one metre inland and looks out across the wet sand into the sea.
   // The two wider views remain offshore and look back toward the island.
