@@ -515,6 +515,7 @@ assert.match(capture,/shorelineRadiusMeters=macroAnchor\?Number\(macroAnchor\.sh
 assert.match(capture,/direction:'land-to-sea'/);
 assert.match(capture,/cameraHeightMeters:shot\.cameraHeightMeters,cameraGroundY:shot\.cameraGroundY/);
 assert.match(capture,/cameraSurfaceClearanceMeters:shot\.cameraSurfaceClearanceMeters/);
+assert.match(capture,/page\.evaluate\(\(requestedScope\) =>/,'The comparison scope must be passed into the browser callback, not read as an undefined Node variable.');
 assert.match(capture,/const macro55Mode=captureScope==='island-coast-closeup-24'/);
 assert.match(capture,/cameraReplayContract:'sha256-live-camera-readback-v1'/);
 assert.match(capture,/const shoreRadius=island\.r\*\.92/);
