@@ -197,8 +197,8 @@ async function publishComparisonPreviews(manifest){
 
 function buildCaptureReview(comparison){
   if(comparison?.capturePlan?.scope!=='island-coast-closeup-24')return null;
-  const id=String(process.env.INSPECTOR_CAPTURE_REVIEW_ID||'ELSN-ISLA1-06404-06409-R02').trim();
-  const title=String(process.env.INSPECTOR_CAPTURE_REVIEW_TITLE||'Arena V4 + cielo, estrellas y contraste · nueva tanda R02').trim();
+  const id=String(process.env.INSPECTOR_CAPTURE_REVIEW_ID||'ELSN-ISLA1-06404-06409-R03').trim();
+  const title=String(process.env.INSPECTOR_CAPTURE_REVIEW_TITLE||'Isla 1 · Macro a 55 cm · comparación 0.6.404 → 0.6.409 · R03').trim();
   if(!/^[A-Z0-9._-]{6,64}$/.test(id)||!title||title.length>160){
     throw new Error('La revisión visual necesita un ID válido y un título de hasta 160 caracteres.');
   }
@@ -209,19 +209,23 @@ function buildCaptureReview(comparison){
   if(before.build!=='0.6.404'||after.build!=='0.6.409'||
      baselineRevision!=='c6fc592095ffd453dfbf7830421a5d7087391fc5'||
      !/^[a-f0-9]{40}$/.test(candidateRevision)){
-    throw new Error('La revisión R02 exige exactamente 0.6.404 (versión anterior) → 0.6.409 (candidata actual), con ambos commits identificados.');
+    throw new Error('La revisión R03 exige exactamente 0.6.404 → 0.6.409, con ambos commits identificados.');
   }
   if(!['same-runtime-camera-replay','exact-original-camera-readback'].includes(String(comparison?.capturePlan?.cameraMatching||''))){
-    throw new Error('La revisión R02 no declara una política válida de repetición de cámaras.');
+    throw new Error('La revisión R03 no declara una política válida de repetición de cámaras.');
+  }
+  const macroHeights=(Array.isArray(comparison?.zones)?comparison.zones:[]).map(zone=>Number(zone?.camera?.y));
+  if(comparison?.zones?.length!==6||macroHeights.some(height=>!Number.isFinite(height)||Math.abs(height-0.55)>0.001)){
+    throw new Error('La revisión R03 solo admite las seis cámaras de Isla 1 a 0,55 m del suelo.');
   }
   return {
-    id,title,label:'REV R02 · ARENA V4 + CIELO / ESTRELLAS / CONTRASTE',
+    id,title,label:'REV R03 · ISLA 1 · MACRO A 55 CM',
     runId:RUN_ID,createdAt:new Date().toISOString(),status:'pendiente de revisión visual',
-    scope:'island-coast-closeup-24',island:1,pairCount:24,
+    scope:'island-coast-closeup-24',island:1,pairCount:24,cameraHeightMeters:0.55,
     baseline:{version:before.build,revision:baselineRevision},
     candidate:{version:after.build,revision:candidateRevision,branch:process.env.GITHUB_REF_NAME||null},
     cameraMatching:comparison.capturePlan.cameraMatching,
-    cameraPolicy:'La pareja ANTES/DESPUÉS se acepta solo con las mismas coordenadas de cámara, objetivo, hora, marea, estado del agua y resolución.'
+    cameraPolicy:'Cámaras a 0,55 m del suelo. Cada pareja ANTES/DESPUÉS usa las mismas coordenadas, objetivo, hora, marea, estado del agua y resolución.'
   };
 }
 
@@ -234,6 +238,7 @@ function buildPublishedComparisonIndex(comparison,persistence){
     sourceOriginalRunId:zone.sourceOriginalRunId||originalRunId,
     sourceOriginalZoneId:zone.sourceOriginalZoneId||zone.id,
     cameraProfile:zone.capturePurpose||null,
+    cameraHeightMeters:Number.isFinite(Number(zone.cameraHeightMeters??zone.camera?.y))?Number(zone.cameraHeightMeters??zone.camera.y):null,
     cameraAngleDegrees:Number.isFinite(Number(zone.cameraAngleDegrees))?Number(zone.cameraAngleDegrees):null,
     phases:(Array.isArray(zone.phases)?zone.phases:[]).map(phase=>({
       id:phase.id,
@@ -412,7 +417,7 @@ async function main(){
       const catalog={...existingCatalog,schema:1,updatedAt:new Date().toISOString(),history,latest};
       if(preservedRecent)catalog.recent=preservedRecent;
       await putFile('comparison-catalog.json',Buffer.from(JSON.stringify(catalog,null,2)+'\n'),
-        'Append R02 capture batch while retaining R01 as RECENT and in historical gallery');
+        'Append R03 55 cm macro batch while retaining R02 as RECENT and R01 in historical gallery');
       comparisonCatalogStatus={status:'published',path:'comparison-catalog.json',
         originalRunId:catalog.original.runId,focusedRunId:catalog.focused.runId,
         recentRunId:catalog.recent?.runId||null,latestRunId:catalog.latest.runId,
