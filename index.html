@@ -4043,7 +4043,25 @@ M.water.diffuseTexture.uOffset=(oceanTime*.010)%1;M.water.diffuseTexture.vOffset
   return v(-gx,1,-gz).normalize();
  }
  let tidalFoamFallbackIntersections=0;
- const fallbackShorelineRadius=island=>island.r*1.085;
+ const fallbackShorelineRadius=(island,sample)=>{
+  // Search the real rendered-terrain/water crossing. Never fall back to a fixed radius:
+  // a fixed 1.085r point is already underwater and creates a multi-metre foam gap.
+  let previousRadius=island.r*.70,previousDelta=sample(previousRadius);
+  for(let step=1;step<=48;step++){
+   const radius=island.r*(.70+.385*step/48),delta=sample(radius);
+   if(Number.isFinite(previousDelta)&&Number.isFinite(delta)&&previousDelta>=0&&delta<=0){
+    let lo=previousRadius,hi=radius,loDelta=previousDelta;
+    for(let refine=0;refine<12;refine++){
+     const mid=(lo+hi)*.5,midDelta=sample(mid);
+     if(!Number.isFinite(midDelta))break;
+     if(midDelta>=0){lo=mid;loDelta=midDelta;}else hi=mid;
+    }
+    return (lo+hi)*.5;
+   }
+   previousRadius=radius;previousDelta=delta;
+  }
+  return NaN;
+ };
  // Find the live point where the moving ocean surface intersects the analytical beach profile.
  // Solving against the current wave height (instead of a frozen sea level) prevents foam decals
  // from remaining visibly stranded on the dry sand when the tide/wave phase changes.
@@ -4059,8 +4077,20 @@ M.water.diffuseTexture.uOffset=(oceanTime*.010)%1;M.water.diffuseTexture.vOffset
    const terrainY=renderedTerrainSurfaceAt(x,z);
    return terrainY-coastalWaterHeight(x,z,t);
   };
-  let lo=island.r*.70,hi=island.r*1.09,loDelta=sample(lo),hiDelta=sample(hi);
-  if(!Number.isFinite(loDelta)||!Number.isFinite(hiDelta)||loDelta<=0||hiDelta>=0){tidalFoamFallbackIntersections++;if(waterDebugSolverStats)recordWaterCoastSolverDiagnostic(null,solverStartedAt,false,false,'initial');return allowFallback?fallbackShorelineRadius(island):NaN;}
+  // Keep the upper bracket inside the sampled 0.97r–1.09r shoreline transition.
+  // At exactly 1.09r, terrainSurfaceAt previously crossed its strict bounds check and
+  // returned the generic .42 m fallback, so the secant lost its sign change.
+  let lo=island.r*.70,hi=island.r*1.085,loDelta=sample(lo),hiDelta=sample(hi);
+  if(!Number.isFinite(loDelta)||!Number.isFinite(hiDelta)||loDelta<=0||hiDelta>=0){
+   const fallback=allowFallback?fallbackShorelineRadius(island,sample):NaN;
+   if(Number.isFinite(fallback)){
+    tidalFoamFallbackIntersections++;
+    if(waterDebugSolverStats)recordWaterCoastSolverDiagnostic(Math.abs(sample(fallback)),solverStartedAt,true,false,'initial-fallback-scan');
+    return fallback;
+   }
+   if(waterDebugSolverStats)recordWaterCoastSolverDiagnostic(null,solverStartedAt,false,false,'initial');
+   return NaN;
+  }
   const denominator=loDelta-hiDelta;
   let radius=denominator>1e-9?lo+(hi-lo)*loDelta/denominator:(lo+hi)*.5;
   let bestRadius=radius,bestError=Infinity;
@@ -4075,7 +4105,7 @@ M.water.diffuseTexture.uOffset=(oceanTime*.010)%1;M.water.diffuseTexture.vOffset
    radius=Number.isFinite(secant)&&secant>lo+guard&&secant<hi-guard?secant:(lo+hi)*.5;
   }
   if(waterDebugSolverStats)recordWaterCoastSolverDiagnostic(bestError,solverStartedAt,true,bestError<.006,'initial');
-  return bestError<Infinity?bestRadius:(allowFallback?fallbackShorelineRadius(island):NaN);
+  return bestError<Infinity?bestRadius:(allowFallback?fallbackShorelineRadius(island,sample):NaN);
  }
  // Static coastal terrain is sampled once per shoreline column and reused by every animated layer.
  // The profile spacing follows the sub-metre terrain mesh; no geometry or render density is reduced.
