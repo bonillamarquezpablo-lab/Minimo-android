@@ -56,8 +56,8 @@ assert.doesNotMatch(runner,/pending-approval|cuando se apruebe la publicación p
 assert.match(runner,/comparisonPreviewPersistence\.status==='failed'/,
   'Only an actual failed publication may mark the inspection phase as failed.');
 assert.match(publisher,/cameraVerified/);
-assert.ok(publisher.includes('Math.abs(height-0.55)>0.001')&&publisher.includes('cameraHeightMeters:0.55'),
-  'R03 publication must reject any capture plan whose six Island 1 cameras are not at 55 cm.');
+assert.ok(publisher.includes('Math.abs((cameraY-groundY)-.55)<=.001')&&publisher.includes('cameraSurfaceClearanceMeters')&&publisher.includes('shorelineResidualMeters'),
+  'R04 publication must reject any capture plan whose cameras are not exactly 55 cm above rendered sand at the measured shoreline.');
 assert.match(publisher,/full-resolution-per-zone-per-hour/);
 assert.match(publisher,/publishPartialComparisonPreviews/,'The publisher must preserve valid PNGs from incomplete A/B runs.');
 assert.match(publisher,/verified-original-png-partial/);
