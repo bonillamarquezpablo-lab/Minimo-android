@@ -27,7 +27,7 @@ assert.doesNotMatch(opticalTintSource,/target\[offset\s*\+\s*3\]\s*=/,
   'Optical absorption must never overwrite the independent shoreline alpha channel.');
 assert.match(html,/let lo=island\.r\*\.70,hi=island\.r\*1\.085,loDelta=sample\(lo\),hiDelta=sample\(hi\)/,
   'The shoreline secant must end inside the rendered terrain transition, not on the strict 1.09r boundary.');
-assert.match(html,/function fallbackShorelineRadius\(island,sample\)/,
+assert.match(html,/const fallbackShorelineRadius=\(island,sample\)=>\{/,
   'A failed shoreline bracket must scan for the actual terrain/water intersection rather than return a fixed radius.');
 assert.match(html,/for\(let step=1;step<=48;step\+\+\)/,
   'The fallback shoreline scan must search the full beach transition before giving up.');
