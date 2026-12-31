@@ -2695,8 +2695,8 @@ startupModelPrefetchReport.status='fetching-in-background';
   }else if(style==='water'){
    // Deep, cold North Atlantic colour: dark blue-green body with restrained silver reflections.
    const seaGradient=ctx.createLinearGradient(size*.08,0,size*.92,size);
-   seaGradient.addColorStop(0,'#183b43');seaGradient.addColorStop(.34,'#102e37');
-   seaGradient.addColorStop(.72,'#0c2932');seaGradient.addColorStop(1,'#173943');
+   seaGradient.addColorStop(0,'#24515a');seaGradient.addColorStop(.34,'#1a3e49');
+   seaGradient.addColorStop(.72,'#163741');seaGradient.addColorStop(1,'#25525c');
    ctx.fillStyle=seaGradient;ctx.fillRect(0,0,size,size);
    // Broad wind-shaped wave shoulders. Paired dark troughs and soft cool highlights
    // create the layered, irregular surface seen in the supplied open-water reference.
@@ -3217,16 +3217,17 @@ const texBark=makePatternTexture('Rough tree bark','#59402d',['#8b6540','#382a22
  else{M.water.bumpTexture=albedoNormalWater;M.water.bumpTexture.level=.24;}
  // El agua recibe un reflejo propio de las islas y del cielo nórdico.
  // El HDRI global se conserva para los materiales PBR, pero nunca se asigna al mar.
+ const OCEAN_WATER_REFRACTIVE_INDEX=1.333,OCEAN_WATER_F0=Math.pow((OCEAN_WATER_REFRACTIVE_INDEX-1)/(OCEAN_WATER_REFRACTIVE_INDEX+1),2);
  M.water.specularColor=new B.Color3(.62,.76,.82);M.water.specularPower=128;
- if(B.FresnelParameters&&!isPerformanceMode){M.water.reflectionFresnelParameters=new B.FresnelParameters();M.water.reflectionFresnelParameters.isEnabled=true;M.water.reflectionFresnelParameters.leftColor=new B.Color3(.08,.18,.23);M.water.reflectionFresnelParameters.rightColor=new B.Color3(.68,.82,.86);M.water.reflectionFresnelParameters.bias=.035;M.water.reflectionFresnelParameters.power=2.1;}else if(M.water.reflectionFresnelParameters)M.water.reflectionFresnelParameters.isEnabled=false;
+ if(B.FresnelParameters&&!isPerformanceMode){M.water.reflectionFresnelParameters=new B.FresnelParameters();M.water.reflectionFresnelParameters.isEnabled=true;M.water.reflectionFresnelParameters.leftColor=new B.Color3(.08,.18,.23);M.water.reflectionFresnelParameters.rightColor=new B.Color3(.68,.82,.86);M.water.reflectionFresnelParameters.bias=OCEAN_WATER_F0;M.water.reflectionFresnelParameters.power=2.1;}else if(M.water.reflectionFresnelParameters)M.water.reflectionFresnelParameters.isEnabled=false;
   M.windowGlow.emissiveColor=new B.Color3(.8,.38,.10);M.windowGlow.disableLighting=false;M.windowGlow.specularColor=new B.Color3(.2,.12,.04);
   M.ember.emissiveColor=new B.Color3(1,.22,.035);M.ember.disableLighting=true;M.ember.alpha=.96;
  [M.tunic,M.red,M.blueCloth,M.greenCloth,M.ochreCloth,M.fur].forEach(m=>{m.specularColor=new B.Color3(.035,.032,.028);m.specularPower=18;});
  M.leather.specularColor=new B.Color3(.12,.095,.07);M.leather.specularPower=28;
  [M.metal,M.darkMetal,M.gold,M.brass].forEach(m=>{m.specularColor=new B.Color3(.48,.46,.39);m.specularPower=72;});
  const reducedWaterProfile=isPerformanceMode&&isConstrainedMobile;M.water.specularColor=reducedWaterProfile?new B.Color3(.24,.34,.38):new B.Color3(.70,.82,.88);M.water.specularPower=reducedWaterProfile?34:52;
- M.water.emissiveColor=new B.Color3(.030,.068,.082);M.water.backFaceCulling=false;M.water.alpha=1;
- if(B.FresnelParameters){M.water.diffuseFresnelParameters=new B.FresnelParameters();M.water.diffuseFresnelParameters.bias=.075;M.water.diffuseFresnelParameters.power=2.3;M.water.diffuseFresnelParameters.leftColor=new B.Color3(.095,.22,.27);M.water.diffuseFresnelParameters.rightColor=new B.Color3(.66,.82,.87);} 
+ M.water.emissiveColor=new B.Color3(.038,.073,.086);M.water.backFaceCulling=false;M.water.alpha=1;
+ if(B.FresnelParameters){M.water.diffuseFresnelParameters=new B.FresnelParameters();M.water.diffuseFresnelParameters.bias=OCEAN_WATER_F0;M.water.diffuseFresnelParameters.power=2.3;M.water.diffuseFresnelParameters.leftColor=new B.Color3(.095,.22,.27);M.water.diffuseFresnelParameters.rightColor=new B.Color3(.66,.82,.87);} 
 
  M.foam.alpha=.42;M.foam.emissiveColor=new B.Color3(.34,.40,.39);M.foam.transparencyMode=B.Material.MATERIAL_ALPHABLEND;
 
@@ -3286,12 +3287,9 @@ const texBark=makePatternTexture('Rough tree bark','#59402d',['#8b6540','#382a22
    const waterlineY=Number(ground.position.y)||0;
    const seabedY=waterlineY-profileDepth;
    const physicalDepth=window.NorseCoastalInteraction.waterDepth(waterlineY,seabedY);
-   const t=smooth01(Math.min(1,physicalDepth/transition));
    const index=vertex*4;
-   // Vertex tint keeps the original animated water material and all its normal/reflection detail.
-   oceanDepthVertexColors[index]=.88+(.66-.88)*t;
-   oceanDepthVertexColors[index+1]=1.01+(.88-1.01)*t;
-   oceanDepthVertexColors[index+2]=1.07+(.99-1.07)*t;
+   // Optical tint is depth-based; alpha remains the independent shoreline-opacity signal.
+   window.NorseCoastalInteraction.writeWaterOpticalTint(physicalDepth,oceanDepthVertexColors,index,transition);
    const shallowAlpha=window.NorseCoastalInteraction.waterOpacity(physicalDepth);
    oceanDepthVertexColors[index+3]=Math.max(0,Math.min(1,shallowAlpha*shoreOpacity));
   }
@@ -3590,6 +3588,16 @@ const texBark=makePatternTexture('Rough tree bark','#59402d',['#8b6540','#382a22
    baseSeaLevel:Number(baseSeaLevel.toFixed(3)),tideOffset:Number(tideOffset.toFixed(3)),tidePhaseDegrees:Number((((oceanTime%TIDE_PERIOD_SECONDS)/TIDE_PERIOD_SECONDS)*360).toFixed(1)),tideMode:Number.isFinite(debugForcedTideOffset)?(debugForcedTideOffset>0?'forced-high':'forced-low'):'natural',seaSurfaceAtPlayer:Number((baseSeaLevel+localSurface).toFixed(3)),localWaveDisplacement:Number((localSurface-tideOffset).toFixed(3)),waveAmplitudeBoundMeters:1.114,shorelineRadius:Number.isFinite(shorelineRadius)?Number(shorelineRadius.toFixed(3)):null,wetBandPeak:Number(wetBandPeak.toFixed(3)),wetBandDistanceMeters:wetBandDistanceMeters===null?null:Number(wetBandDistanceMeters.toFixed(3)),activeIsland:active?active.island.name:null,activeBeachIslandIndex,
    foamActiveMeshes:tidalFoamMeshes.length,foamFallbackIntersections:tidalFoamFallbackIntersections,foamActiveSegments,foamSegmentCapacity,foamValidIntersections,foamIntersectionCapacity,foamGeometryVerticesChecked,foamGeometryVerticesOutsideBand,foamVerticesChecked:foamVisibleVerticesChecked,foamVerticesOutsideBand:foamVisibleVerticesOutsideBand,foamMaxOffshoreDistanceMeters:Number(Math.max(0,foamMaxVisibleOffshoreOffset).toFixed(3)),foamUpdateLastMs:Number(tidalFoamLastUpdateMs.toFixed(3)),foamUpdateMaxMs:Number(tidalFoamMaxUpdateMs.toFixed(3)),
    foamBackwashSamples,foamBackwashActiveColumns,foamBackwashMeanVelocityMetersPerSecond:Number((foamBackwashActiveColumns?foamBackwashVelocitySum/foamBackwashActiveColumns:0).toFixed(3)),foamBackwashPeakVelocityMetersPerSecond:Number(foamBackwashPeakVelocity.toFixed(3)),foamRetreatResidueColumns,
+   oceanOptics:{
+    ...window.NorseCoastalInteraction.waterOpticalProfile,
+    refractiveIndex:OCEAN_WATER_REFRACTIVE_INDEX,
+    normalIncidenceReflectance:Number(OCEAN_WATER_F0.toFixed(5)),
+    samples:[0,.3,1.65,5.5,18].map(depth=>{
+     const rgb=new Float32Array(3);
+     window.NorseCoastalInteraction.writeWaterOpticalTint(depth,rgb,0,oceanDepthSettings.transitionMeters);
+     return {depthMeters:depth,red:Number(rgb[0].toFixed(3)),green:Number(rgb[1].toFixed(3)),blue:Number(rgb[2].toFixed(3))};
+    })
+   },
    oceanWhitecaps:{algorithm:'gerstner-compression-jacobian-with-erosion',activeVertices:waterWhitecapActiveVertices,sampledVertices:waterLastUpdatedVertices,meanCoverage:Number(waterWhitecapMeanCoverage.toFixed(4)),peakCompression:Number(waterWhitecapPeakCompression.toFixed(4)),peakCoverage:Number(waterWhitecapPeakCoverage.toFixed(4)),strength:oceanDepthSettings.whitecapStrength},
    coastSolver:waterDebugSolverStats?{...waterDebugSolverStats,meanMs:waterDebugSolverStats.samples?waterDebugSolverStats.totalMs/waterDebugSolverStats.samples:null,initial:{...waterDebugSolverStats.initial,meanMs:waterDebugSolverStats.initial.samples?waterDebugSolverStats.initial.totalMs/waterDebugSolverStats.initial.samples:null},animated:{...waterDebugSolverStats.animated,meanMs:waterDebugSolverStats.animated.samples?waterDebugSolverStats.animated.totalMs/waterDebugSolverStats.animated.samples:null},physicalBackwashVelocity:{implemented:true,unit:'m/s',samples:foamBackwashSamples,activeColumns:foamBackwashActiveColumns,meanMetersPerSecond:Number((foamBackwashActiveColumns?foamBackwashVelocitySum/foamBackwashActiveColumns:0).toFixed(3)),peakMetersPerSecond:Number(foamBackwashPeakVelocity.toFixed(3)),retreatResidueColumns:foamRetreatResidueColumns}}:{implemented:false},
    renderedVertexAgreement:getWaterVertexAgreementDiagnostics(),

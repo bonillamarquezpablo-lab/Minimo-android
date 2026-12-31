@@ -56,4 +56,37 @@ assert.ok(coast.filmCoverage(0.60, 0) > 0.5);
 assert.ok(coast.filmCoverage(1, 1) < 0.01);
 assert.ok(coast.filmCoverage(-0.12, 1) < 0.05);
 
-console.log("COASTAL INTERACTION TESTS PASSED: seabed continuity, shallow-water opacity, film height and irregular edge coverage.");
+// Optical attenuation must remove red fastest and preserve a visible blue-green
+// scattering floor rather than allowing deep water to collapse to black.
+assert.equal(coast.waterOpticalProfile.model, "beer-lambert-with-volume-scattering");
+assert.deepEqual(Array.from(coast.waterOpticalProfile.absorptionPerMeter), [0.09, 0.045, 0.02]);
+const opticalTintAt = (depth, transition) => {
+  const rgb = new Float32Array(3);
+  coast.writeWaterOpticalTint(depth, rgb, 0, transition);
+  return Array.from(rgb);
+};
+const shallowTint = opticalTintAt(0);
+const deepTint = opticalTintAt(18);
+assert.ok(Math.abs(shallowTint[0] - 0.98) < 1e-6 && Math.abs(shallowTint[1] - 0.995) < 1e-6 && Math.abs(shallowTint[2] - 1) < 1e-6);
+assert.ok(deepTint[0] < deepTint[1] && deepTint[1] < deepTint[2],
+  "Depth absorption must produce a cold blue-green tint, not a neutral black.");
+assert.ok(deepTint[0] >= coast.waterOpticalProfile.volumeScatteringColor[0] &&
+  deepTint[1] >= coast.waterOpticalProfile.volumeScatteringColor[1] &&
+  deepTint[2] >= coast.waterOpticalProfile.volumeScatteringColor[2],
+  "Deep-water colour must retain the volume-scattering floor.");
+const opticalDepths = [0, 0.3, 1.65, 5.5, 18];
+let previousTint = shallowTint;
+for (const depth of opticalDepths.slice(1)) {
+  const tint = opticalTintAt(depth);
+  for (let channel = 0; channel < 3; channel++) {
+    assert.ok(Number.isFinite(tint[channel]) && tint[channel] <= previousTint[channel] + 1e-7 &&
+      tint[channel] >= coast.waterOpticalProfile.volumeScatteringColor[channel],
+      "Optical tint must remain finite, bounded and monotonic at depth " + depth);
+  }
+  previousTint = tint;
+}
+const fasterTransitionTint = opticalTintAt(5.5, 9);
+assert.ok(fasterTransitionTint[0] < opticalTintAt(5.5, 18)[0],
+  "The existing transition control must still accelerate the optical depth profile.");
+
+console.log("COASTAL INTERACTION TESTS PASSED: seabed continuity, shallow-water opacity, Beer-Lambert colour, film height and irregular edge coverage.");

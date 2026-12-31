@@ -8144,6 +8144,7 @@ function getWorldPhaseTimingSnapshot(){
 
     water_gpu_required_markers = (
         "function waterHeight(x,z,t=oceanTime,detailFade)",
+        "window.NorseCoastalInteraction.writeWaterOpticalTint(physicalDepth,oceanDepthVertexColors,index,transition)",
         "ground.setVerticesData('norseWaterCoastalCap',waterCoastalCapStrength,false,1)",
         "class NordicWaterGpuPlugin extends B.MaterialPluginBase",
         "CUSTOM_VERTEX_UPDATE_POSITION",
