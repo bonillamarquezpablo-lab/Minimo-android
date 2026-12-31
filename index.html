@@ -15957,27 +15957,64 @@ function update(dt){
     if(!Number.isInteger(index)||index<0||index>=land.length||![heading,sampleTime,landward,seaward,clearance].every(Number.isFinite)||landward<=0||clearance<=0){
      throw new Error('Invalid coastal macro camera anchor request.');
     }
-    // Capture-plan angles are measured clockwise from world +Z.
+    // Capture-plan angles are measured clockwise from world +Z. Search the
+    // rendered ground/water crossing across the full shoreline band; the foam
+    // animation solver's narrower 0.70R–1.09R bracket is not a camera locator.
     const island=land[index],dx=Math.sin(heading),dz=Math.cos(heading);
-    const solverAngle=Math.atan2(dz,dx);
-    const shorelineRadius=shorelineFoamRadius(island,solverAngle,sampleTime,index,dx,dz,false);
-    if(!Number.isFinite(shorelineRadius))throw new Error('No measured terrain/water intersection for macro camera on island '+(index+1)+'.');
+    const sample=radius=>{
+     const x=island.x+dx*radius,z=island.z+dz*radius;
+     const groundY=renderedTerrainSurfaceAt(x,z),waterY=coastalWaterHeight(x,z,sampleTime);
+     return {radius,x,z,groundY,waterY,delta:groundY-waterY};
+    };
+    const scanStart=island.r*.55,scanEnd=island.r*1.50,scanSteps=64,stepSize=(scanEnd-scanStart)/scanSteps;
+    let previous=null,bracket=null;
+    for(let i=0;i<=scanSteps;i++){
+     const current=sample(scanStart+i*stepSize);
+     if(!Number.isFinite(current.delta)){previous=null;continue;}
+     if(previous&&previous.delta>0&&current.delta<=0){bracket={lo:previous,hi:current};break;}
+     previous=current;
+    }
+    if(!bracket){
+     const inner=sample(scanStart),outer=sample(scanEnd);
+     throw new Error('No measured terrain/water intersection in the full shoreline scan on island '+(index+1)+': '+JSON.stringify({
+      start:{radius:inner.radius,delta:inner.delta},end:{radius:outer.radius,delta:outer.delta},angle:heading,time:sampleTime
+     }));
+    }
+    let lo=bracket.lo,hi=bracket.hi;
+    for(let i=0;i<24;i++){
+     const middle=sample((lo.radius+hi.radius)*.5);
+     if(!Number.isFinite(middle.delta))break;
+     if(middle.delta>0)lo=middle;else hi=middle;
+    }
+    const crossing=Math.abs(lo.delta)<=Math.abs(hi.delta)?lo:hi;
+    const shorelineRadius=crossing.radius;
     const cameraRadius=shorelineRadius-landward,targetRadius=shorelineRadius+seaward;
     const cameraX=island.x+dx*cameraRadius,cameraZ=island.z+dz*cameraRadius;
     const targetX=island.x+dx*targetRadius,targetZ=island.z+dz*targetRadius;
     const cameraGroundY=renderedTerrainSurfaceAt(cameraX,cameraZ);
+    const cameraWaterY=coastalWaterHeight(cameraX,cameraZ,sampleTime);
     const targetGroundY=renderedTerrainSurfaceAt(targetX,targetZ);
     const targetWaterY=coastalWaterHeight(targetX,targetZ,sampleTime);
-    if(![cameraGroundY,targetGroundY,targetWaterY].every(Number.isFinite))throw new Error('Rendered ground or coastal water surface unavailable at macro camera anchor.');
+    if(![cameraGroundY,cameraWaterY,targetGroundY,targetWaterY].every(Number.isFinite)){
+     throw new Error('Rendered ground or coastal water surface unavailable at the measured macro camera anchor.');
+    }
+    if(cameraGroundY<=cameraWaterY)throw new Error('The 55 cm macro camera would be over water rather than on the sand.');
+    const shorelineResidualMeters=targetGroundY-targetWaterY;
+    if(Math.abs(shorelineResidualMeters)>.05){
+     throw new Error('The macro camera target is not at the measured water/terrain intersection: '+shorelineResidualMeters+' m.');
+    }
     const cameraY=cameraGroundY+clearance,measuredClearance=cameraY-cameraGroundY;
-    if(Math.abs(measuredClearance-clearance)>.001||cameraY<=cameraGroundY)throw new Error('Macro camera is not above rendered sand by the requested clearance.');
+    if(Math.abs(measuredClearance-clearance)>.001||cameraY<=cameraGroundY){
+     throw new Error('Macro camera is not above rendered sand by the requested clearance.');
+    }
     return {camera:{x:cameraX,y:cameraY,z:cameraZ,targetX,targetY:targetWaterY,targetZ},
      islandIndex:index,shorelineRadiusMeters:Number(shorelineRadius.toFixed(4)),
      cameraRadialDistanceMeters:Number(cameraRadius.toFixed(4)),targetRadialDistanceMeters:Number(targetRadius.toFixed(4)),
      cameraGroundY:Number(cameraGroundY.toFixed(4)),targetGroundY:Number(targetGroundY.toFixed(4)),
-     targetWaterY:Number(targetWaterY.toFixed(4)),cameraHeightMeters:clearance,
-     cameraSurfaceClearanceMeters:Number(measuredClearance.toFixed(4)),
-     shorelineResidualMeters:Number((targetGroundY-targetWaterY).toFixed(4)),
+     targetWaterY:Number(targetWaterY.toFixed(4)),cameraWaterY:Number(cameraWaterY.toFixed(4)),
+     cameraHeightMeters:clearance,cameraSurfaceClearanceMeters:Number(measuredClearance.toFixed(4)),
+     shorelineResidualMeters:Number(shorelineResidualMeters.toFixed(4)),
+     shorelineScan:{startMeters:Number(scanStart.toFixed(3)),endMeters:Number(scanEnd.toFixed(3)),steps:scanSteps,iterations:24},
      direction:'land-to-sea',sampleTimeSeconds:sampleTime};
    },
    sceneViewSnapshot:()=>{
