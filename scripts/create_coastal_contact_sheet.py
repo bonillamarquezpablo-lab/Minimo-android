@@ -13,6 +13,8 @@ DIAGNOSTIC_VARIANTS = (
     ("no-island-heightfield", "sin IslandHeightfield"),
     ("baseline", "baseline"),
     ("no-shorebreaker-wash", "sin ShoreBreakerWash"),
+    ("no-shorebreaker-fresnel", "sin Fresnel de la lámina"),
+    ("shorebreaker-depth-write", "lámina con depth write"),
     ("no-volumetric-shore-breaker", "sin VolumetricShoreBreaker"),
     ("no-living-beach-layer", "sin LivingCoastalSand"),
     ("no-submerged-sand", "sin NordicSubmergedSand"),
@@ -84,7 +86,7 @@ def main() -> None:
     draw = ImageDraw.Draw(sheet)
     font = ImageFont.load_default()
 
-    draw.text((8, 7), "EL SIN NOMBRE · 36 CAPTURES + 60 DIAGNOSTIC A/B + 5 GEOMETRY HOTSPOT A/B + LEGACY", fill=TEXT, font=font)
+    draw.text((8, 7), "EL SIN NOMBRE · 36 CAPTURES + 66 DIAGNOSTIC A/B + 5 GEOMETRY HOTSPOT A/B + LEGACY", fill=TEXT, font=font)
     draw.text((8, 25), "Baseline matrix · same camera, t=037 s, natural tide · coast and settlement source isolation",
               fill=MUTED, font=font)
 
@@ -130,7 +132,7 @@ def main() -> None:
 
     target = OUT / "contact-sheet.png"
     sheet.save(target, format="PNG", optimize=True)
-    print(f"CONTACT SHEET OK: {target} ({width}x{height}; 36 CAPTURES + 57 diagnostic A/B + 5 hotspot A/B + legacy)")
+    print(f"CONTACT SHEET OK: {target} ({width}x{height}; 36 CAPTURES + 66 diagnostic A/B + 5 hotspot A/B + legacy)")
 
 
 if __name__ == "__main__":
