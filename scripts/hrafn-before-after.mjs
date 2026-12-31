@@ -502,6 +502,9 @@ async function buildComparisonShots(page) {
   const runtime = await page.evaluate(() => {
     const api=window.__ELSN_TEST__;
     if(!api||!Array.isArray(api.islands))throw new Error('El juego no publicó el inventario real de islas.');
+    if(captureScope==='island-coast-closeup-24'&&typeof api.resolveCoastalCameraAnchor!=='function'){
+      throw new Error('El juego no expone el anclaje de cámara sobre la arena renderizada.');
+    }
     return {islands:api.islands.map(island=>({name:island.name,x:Number(island.x),z:Number(island.z),r:Number(island.r)}))};
   });
   const planPath=path.resolve('scripts/scene-capture-plan.json');
@@ -569,8 +572,8 @@ async function buildComparisonShots(page) {
   const macro55Mode=captureScope==='island-coast-closeup-24';
   const viewProfiles=[
     // Close, raised views: sand must fill enough of the frame to judge the material, not appear as a distant strip.
-    {id:'surf-foam',label:'Espuma y rompiente',cameraHeight:4.2,targetHeight:.08,cameraOffsetMeters:7.5,targetOffsetMeters:-.6,closeupCameraOffsetMeters:-3.2,closeupTargetOffsetMeters:0.6,closeupCameraHeight:1.05,macroCameraHeight:0.55},
-    {id:'wet-dry-transition',label:'Arena húmeda y seca',cameraHeight:7.5,targetHeight:.08,cameraOffsetMeters:6.0,targetOffsetMeters:-5.0,closeupCameraOffsetMeters:-2.8,closeupTargetOffsetMeters:0.15,closeupCameraHeight:1.0,macroCameraHeight:0.55}
+    {id:'surf-foam',label:'Espuma y rompiente',cameraHeight:4.2,targetHeight:.08,cameraOffsetMeters:7.5,targetOffsetMeters:-.6,closeupCameraOffsetMeters:-3.2,closeupTargetOffsetMeters:0.6,closeupCameraHeight:1.05,macroLandwardOffsetMeters:3.1,macroTargetOffsetMeters:0.25},
+    {id:'wet-dry-transition',label:'Arena húmeda y seca',cameraHeight:7.5,targetHeight:.08,cameraOffsetMeters:6.0,targetOffsetMeters:-5.0,closeupCameraOffsetMeters:-2.8,closeupTargetOffsetMeters:0.15,closeupCameraHeight:1.0,macroLandwardOffsetMeters:2.4,macroTargetOffsetMeters:0}
   ];
   const selectedIslandNumber=Number.parseInt(process.env.HRAFN_CAPTURE_ISLAND_INDEX||'1',10);
   if(closeupMode&&selectedIslandNumber!==1){
@@ -635,27 +638,34 @@ async function buildComparisonShots(page) {
         const shoreRadius=island.r*.92;
         const cameraRadialDistance=closeupMode?shoreRadius+profile.closeupCameraOffsetMeters:shoreRadius+profile.cameraOffsetMeters;
         const targetRadialDistance=closeupMode?shoreRadius+profile.closeupTargetOffsetMeters:shoreRadius+profile.targetOffsetMeters;
-        const target={
-          x:island.x+radialX*targetRadialDistance,
-          y:profile.targetHeight,
-          z:island.z+radialZ*targetRadialDistance
-        };
-        const camera={
-          x:island.x+radialX*cameraRadialDistance,
-          y:macro55Mode?profile.macroCameraHeight:(closeupMode?profile.closeupCameraHeight:profile.cameraHeight),
-          z:island.z+radialZ*cameraRadialDistance,
-          targetX:target.x,targetY:target.y,targetZ:target.z
-        };
-        const zoneRecord={id:zoneId,label:zoneLabel,islandIndex,capturePurpose:profile.id,camera:{...camera},cameraHeightMeters:Number(camera.y),cameraFingerprint:cameraFingerprint(camera),
-          cameraAngleDegrees:Number(angleDegrees.toFixed(3)),
-          ...(closeupMode?{cameraGeometry:{
-            direction:'land-to-sea',
-            shoreRadiusMeters:Number(shoreRadius.toFixed(3)),
-            cameraRadialDistanceMeters:Number(cameraRadialDistance.toFixed(3)),
-            targetRadialDistanceMeters:Number(targetRadialDistance.toFixed(3)),
-            cameraDistanceMeters:Number(Math.hypot(target.x-camera.x,target.y-camera.y,target.z-camera.z).toFixed(3))
-          }}:{}),
-          phases:[]};
+        const macroAnchor=macro55Mode?await page.evaluate(({islandIndex,angle,landwardOffsetMeters,targetOffsetMeters})=>{
+          const api=window.__ELSN_TEST__;
+          if(typeof api?.resolveCoastalCameraAnchor!=='function')throw new Error('Falta el anclaje costero sobre el terreno renderizado.');
+          return api.resolveCoastalCameraAnchor({islandIndex,angle,time:37,landwardOffsetMeters,targetOffsetMeters,eyeHeightMeters:.55});
+        },{islandIndex,angle,landwardOffsetMeters:profile.macroLandwardOffsetMeters,targetOffsetMeters:profile.macroTargetOffsetMeters}):null;
+        const target=macroAnchor
+          ?{x:macroAnchor.camera.targetX,y:macroAnchor.camera.targetY,z:macroAnchor.camera.targetZ}
+          :{x:island.x+radialX*targetRadialDistance,y:profile.targetHeight,z:island.z+radialZ*targetRadialDistance};
+        const camera=macroAnchor?{...macroAnchor.camera}:{x:island.x+radialX*cameraRadialDistance,
+          y:closeupMode?profile.closeupCameraHeight:profile.cameraHeight,z:island.z+radialZ*cameraRadialDistance,
+          targetX:target.x,targetY:target.y,targetZ:target.z};
+        const measuredCameraHeight=macroAnchor?Number(macroAnchor.cameraSurfaceClearanceMeters):Number(camera.y);
+        const cameraGroundY=macroAnchor?Number(macroAnchor.cameraGroundY):null;
+        const shorelineRadiusMeters=macroAnchor?Number(macroAnchor.shorelineRadiusMeters):Number(shoreRadius.toFixed(3));
+        const actualCameraRadial=macroAnchor?Number(macroAnchor.cameraRadialDistanceMeters):Number(cameraRadialDistance.toFixed(3));
+        const actualTargetRadial=macroAnchor?Number(macroAnchor.targetRadialDistanceMeters):Number(targetRadialDistance.toFixed(3));
+        const cameraGeometry=closeupMode?{
+          direction:'land-to-sea',shoreRadiusMeters:shorelineRadiusMeters,
+          cameraRadialDistanceMeters:actualCameraRadial,targetRadialDistanceMeters:actualTargetRadial,
+          cameraDistanceMeters:Number(Math.hypot(target.x-camera.x,target.y-camera.y,target.z-camera.z).toFixed(3)),
+          ...(macroAnchor?{cameraGroundY:macroAnchor.cameraGroundY,targetGroundY:macroAnchor.targetGroundY,
+            targetWaterY:macroAnchor.targetWaterY,shorelineResidualMeters:macroAnchor.shorelineResidualMeters,
+            cameraSurfaceClearanceMeters:macroAnchor.cameraSurfaceClearanceMeters}: {})
+        }:null;
+        const zoneRecord={id:zoneId,label:zoneLabel,islandIndex,capturePurpose:profile.id,camera:{...camera},
+          cameraHeightMeters:measuredCameraHeight,cameraGroundY,cameraSurfaceClearanceMeters:macroAnchor?Number(macroAnchor.cameraSurfaceClearanceMeters):null,
+          shorelineRadiusMeters,cameraFingerprint:cameraFingerprint(camera),cameraAngleDegrees:Number(angleDegrees.toFixed(3)),
+          cameraGeometry,phases:[]};
         for(const phase of phases){
           const id=zoneId+'-'+phase.id;
           shots.push({
@@ -664,7 +674,10 @@ async function buildComparisonShots(page) {
             inspectionFocus:'coast',
             inspectionPurpose:profile.id,
             worldTarget:{...target},
-            cameraAngleDegrees:Number(angleDegrees.toFixed(3))
+            cameraAngleDegrees:Number(angleDegrees.toFixed(3)),
+            cameraHeightMeters:measuredCameraHeight,cameraGroundY,
+            cameraSurfaceClearanceMeters:macroAnchor?Number(macroAnchor.cameraSurfaceClearanceMeters):null,
+            shorelineRadiusMeters,cameraGeometry
           });
           zoneRecord.phases.push({id:phase.id,hour:phase.hour,before:null,after:null,comparison:null});
         }
@@ -1156,6 +1169,9 @@ try {
     sourceOriginalRunId:comparisonPlan.sourceOriginalRunId||null,
     cameraMatching:comparisonPlan.sourceOriginalRunId?'exact-original-camera-readback':'same-runtime-camera-replay',
     cameraReplayContract:'sha256-live-camera-readback-v1',cameraPositionToleranceMeters:0.01,
+    cameraHeightReference:macro55Mode?'rendered-ground-mesh':'world-y',
+    cameraHeightMeters:macro55Mode?0.55:null,
+    cameraTargetReference:macro55Mode?'measured-terrain-water-intersection':null,
     distinctCameraPresets:new Set(comparisonPlan.zones.map(zone=>zone.cameraFingerprint).filter(Boolean)).size,
     zones: comparisonPlan.zones.length,
     islandCount: comparisonPlan.islands.length,
@@ -1191,6 +1207,8 @@ try {
     const capture={zoneId:shot.zoneId,zoneLabel:shot.zoneLabel,islandIndex:shot.islandIndex,phase:shot.phaseId,hour:phase.hour,
       file:relative.replaceAll(path.sep,'/'),previewFile:previewRelative.replaceAll(path.sep,'/'),bytes:result.byteLength,width:result.width,height:result.height,sha256:result.sha256,
       method:result.method,cameraProfile:shot.inspectionPurpose,cameraAngleDegrees:shot.cameraAngleDegrees,
+       cameraHeightMeters:shot.cameraHeightMeters,cameraGroundY:shot.cameraGroundY,
+       cameraSurfaceClearanceMeters:shot.cameraSurfaceClearanceMeters,shorelineRadiusMeters:shot.shorelineRadiusMeters,cameraGeometry:shot.cameraGeometry,
       camera:shot.camera,cameraFingerprint:cameraFingerprint(result.cameraReadback),plannedCameraFingerprint:shot.cameraFingerprint||cameraFingerprint(shot.camera),cameraReadback:result.cameraReadback,cameraVerified:result.cameraVerified,cameraControlMode:result.cameraControlMode,
       coastalIntegration:result.coastalIntegration||null,coastalPbrTextures:result.coastalPbrTextures||null,coastalStatePrepared:result.coastalStatePrepared||null,
       referenceRunId:shot.sourceOriginalRunId||null,referenceZoneId:shot.sourceOriginalZoneId||null,
@@ -1259,6 +1277,8 @@ try {
     const capture={zoneId:shot.zoneId,zoneLabel:shot.zoneLabel,islandIndex:shot.islandIndex,phase:shot.phaseId,hour:phase.hour,
       file:relative.replaceAll(path.sep,'/'),previewFile:previewRelative.replaceAll(path.sep,'/'),bytes:result.byteLength,width:result.width,height:result.height,sha256:result.sha256,
       method:result.method,cameraProfile:shot.inspectionPurpose,cameraAngleDegrees:shot.cameraAngleDegrees,
+       cameraHeightMeters:shot.cameraHeightMeters,cameraGroundY:shot.cameraGroundY,
+       cameraSurfaceClearanceMeters:shot.cameraSurfaceClearanceMeters,shorelineRadiusMeters:shot.shorelineRadiusMeters,cameraGeometry:shot.cameraGeometry,
       camera:shot.camera,cameraFingerprint:cameraFingerprint(result.cameraReadback),plannedCameraFingerprint:shot.cameraFingerprint||cameraFingerprint(shot.camera),cameraReadback:result.cameraReadback,cameraVerified:result.cameraVerified,cameraControlMode:result.cameraControlMode,
       coastalIntegration:result.coastalIntegration||null,coastalPbrTextures:result.coastalPbrTextures||null,coastalStatePrepared:result.coastalStatePrepared||null,
       referenceRunId:shot.sourceOriginalRunId||null,referenceZoneId:shot.sourceOriginalZoneId||null,
