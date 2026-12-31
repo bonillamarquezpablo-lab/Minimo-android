@@ -88,6 +88,9 @@ assert.match(html,/M\.water\.reflectionFresnelParameters\.rightColor=new B\.Colo
   'Normal-incidence reflection should use the measured dielectric F0.');
 assert.match(html,/M\.water\.reflectionFresnelParameters\.bias=0;M\.water\.reflectionFresnelParameters\.power=5/);
 assert.match(html,/if\(B\.FresnelParameters\)\{M\.water\.reflectionFresnelParameters=/,
+  'Fresnel must be active in all graphics profiles.');
+assert.match(html,/if\(B\.MirrorTexture&&B\.Plane&&\(!isPerformanceMode\|\|\(isTouchDevice&&!isConstrainedMobile\)\)\)\{/,
+  'High-headroom mobile devices must keep filtered sky reflections in Performance without enabling the pass on constrained mobiles.');
   'The low-cost reflection Fresnel term must stay enabled in mobile performance profiles too.');
 assert.doesNotMatch(html,/if\(B\.FresnelParameters&&!isPerformanceMode\)\{M\.water\.reflectionFresnelParameters=/,
   'Water reflections must not be disabled solely because the device uses the mobile performance profile.');
