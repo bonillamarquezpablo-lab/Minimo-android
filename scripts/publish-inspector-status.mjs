@@ -285,6 +285,9 @@ function buildPublishedComparisonIndex(comparison,persistence){
       selectedProfiles:comparison?.capturePlan?.selectedProfiles||null,
       referenceRunId:originalRunId,
       cameraMatching:comparison?.capturePlan?.cameraMatching||null,
+      cameraHeightReference:comparison?.capturePlan?.cameraHeightReference||null,
+      cameraHeightMeters:comparison?.capturePlan?.cameraHeightMeters??null,
+      cameraTargetReference:comparison?.capturePlan?.cameraTargetReference||null,
       framesPerBuild:comparison?.capturePlan?.framesPerBuild??null
     },
     builds:{
