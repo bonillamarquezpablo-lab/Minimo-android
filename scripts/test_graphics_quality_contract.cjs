@@ -8,7 +8,7 @@ const gameSource=fs.readFileSync('index.html','utf8');
 const atmosphere=fs.readFileSync('scripts/nordic/atmosphere-system.js','utf8');
 const qualityLab=fs.readFileSync('scripts/quality-render-lab.js','utf8');
 
-assert.ok(gameSource.includes('const meshSnapshot=scene.meshes.slice();') && gameSource.includes('const batchSize=isTouchDevice?24:40;') && gameSource.includes('await yieldWaterReflectionBuildFrame();') && gameSource.includes('const MAX_WATER_REFLECTION_MESHES=180;') && gameSource.includes("mode:'time-sliced-180-mesh-cap'"), 'Water reflection setup must be time-sliced with a strict 180-entry cap.');
+assert.ok(gameSource.includes('const meshSnapshot=scene.meshes.slice();') && gameSource.includes('const batchSize=isTouchDevice?24:40;') && gameSource.includes('await yieldWaterReflectionBuildFrame();') && gameSource.includes('const MAX_WATER_REFLECTION_MESHES=180;') && gameSource.includes('const essentialReflectionMeshes=[skyDome,sunHalo,sunDisc].filter(mesh=>mesh&&mesh.isVisible!==false&&mesh.visibility!==0);') && gameSource.includes("mode:'time-sliced-180-mesh-cap-essential-sky-nearest-camera'"), 'Water reflections must reserve sky/sun while retaining the strict 180-entry cap.');
 
 for(const marker of [
   'highTierGpuMatch=',
@@ -54,10 +54,11 @@ const reflectionStart=gameSource.indexOf('let nordicWaterReflectionBuildPromise=
 const reflectionEnd=gameSource.indexOf("\n try{\n  if(B.MirrorTexture",reflectionStart);
 assert.ok(reflectionStart>=0&&reflectionEnd>reflectionStart,'The active-island water reflection builder must be present in source.');
 const reflectionBuilder=gameSource.slice(reflectionStart,reflectionEnd);
-for(const marker of ['const meshSnapshot=scene.meshes.slice();','const batchSize=isTouchDevice?24:40;','await yieldWaterReflectionBuildFrame();',"mode:'time-sliced-180-mesh-cap'",'const MAX_WATER_REFLECTION_MESHES=180;','const appendWaterReflectionMesh=mesh=>{','if(nextRenderList.length>=MAX_WATER_REFLECTION_MESHES){reflectionLimitDiscardedMeshCount++;return false;}','nordicWaterMirror.renderList=nextRenderList'])
+for(const marker of ['const meshSnapshot=scene.meshes.slice();','const batchSize=isTouchDevice?24:40;','await yieldWaterReflectionBuildFrame();',"mode:'time-sliced-180-mesh-cap-essential-sky-nearest-camera'",'const MAX_WATER_REFLECTION_MESHES=180;','const essentialReflectionMeshes=[skyDome,sunHalo,sunDisc].filter(mesh=>mesh&&mesh.isVisible!==false&&mesh.visibility!==0);','const nextRenderList=essentialReflectionMeshes.slice();','candidateReflectionMeshes.sort((a,b)=>a.distanceSquared-b.distanceSquared||a.order-b.order);','const availableSlots=Math.max(0,MAX_WATER_REFLECTION_MESHES-nextRenderList.length);','nordicWaterMirror.renderList=nextRenderList'])
  assert.ok(reflectionBuilder.includes(marker),'Missing 180-mesh water-reflection guardrail: '+marker);
-assert.equal((reflectionBuilder.match(/nextRenderList\.push\(mesh\)/g)||[]).length,1,'Every reflection entry must pass through the single capped append helper.');
-assert.equal((reflectionBuilder.match(/appendWaterReflectionMesh\(mesh\)/g)||[]).length,2,'Both sky/sun and island meshes must use the same total reflection cap.');
+assert.ok(reflectionBuilder.indexOf('const essentialReflectionMeshes=')<reflectionBuilder.indexOf('for(let offset=0;offset<meshSnapshot.length;offset+=batchSize)'), 'The sky/sun must be reserved before scanning scene meshes.');
+assert.ok(reflectionBuilder.indexOf('candidateReflectionMeshes.sort(')<reflectionBuilder.indexOf('nordicWaterMirror.renderList=nextRenderList'), 'The bounded list must be selected by camera distance before publication.');
+assert.ok(reflectionBuilder.includes('const selectedCandidateCount=Math.min(availableSlots,candidateReflectionMeshes.length);') && reflectionBuilder.includes('for(let i=0;i<selectedCandidateCount;i++)nextRenderList.push(candidateReflectionMeshes[i].mesh);'), 'Selected candidates must respect the remaining total reflection budget.');
 for(const forbidden of ['foliageMesh','thinInstanceBatch','tinyReflectionDetail','reflectionFilteredMeshCount'])
  assert.ok(!reflectionBuilder.includes(forbidden),'Water reflections must not introduce unrelated destructive detail filters: '+forbidden);
 

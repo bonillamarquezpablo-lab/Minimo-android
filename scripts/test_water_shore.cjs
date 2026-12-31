@@ -254,6 +254,15 @@ assert.match(html,/new B\.DynamicTexture\('LayeredOceanWaveNormal',\{width:size,
 assert.match(html,/rotatedU=2\*warpU\+warpW,rotatedW=-warpU\+2\*warpW/,"The ocean normal field must include a tileable second direction that breaks the repeating grid.");
 assert.match(html,/tertiaryU=3\*warpU-2\*warpW,tertiaryW=2\*warpU\+3\*warpW/,"The ocean normal field must contain a third independent tileable wave direction.");
 assert.match(html,/return primary\*\.66\+secondary\*\.22\+tertiary\*\.12/,"The three directional normal spectra must blend while retaining the main fine-wave field.");
+assert.match(html,/Object\.freeze\(\{x:-\.044,z:\.081,frequency:\.54,amplitude:\.085\}\)/,"The open ocean must carry a medium-scale travelling swell between long swell and fine detail.");
+assert.match(html,/Object\.freeze\(\{x:\.088,z:\.052,frequency:-\.93,amplitude:\.052\}\)/,"A second cross-directional medium swell must break up parallel bands.");
+assert.match(html,/function waterWaveCompressionJacobianAtVertex\(vertex,w3,w4\)/,"Open-sea whitecaps must respond to a Gerstner-style compression estimate.");
+assert.match(html,/const oceanWhitecapCoverage=new Float32Array\(waterBase\.length\/3\),oceanWhitecapLastUpdate=new Float32Array\(waterBase\.length\/3\)\.fill\(-1\)/,"Whitecap persistence must be stored per world-anchored ocean vertex.");
+assert.match(html,/const whitecapRetention=Math\.exp\(-Math\.min\(8,whitecapAge\)\/1\.85\)/,"Whitecaps must erode gradually instead of flashing on and off.");
+assert.match(html,/const foamTarget=compressionMask\*crestMask\*breakup\*offshoreFade/,"Whitecaps must depend on compression, crest energy, breakup and offshore fade.");
+assert.match(html,/oceanDepthVertexColors\[colorOffset\+2\]=baseBlue\+\(1-baseBlue\)\*whitecapMix/,"Whitecaps must lighten existing water RGB instead of adding another mesh.");
+assert.match(html,/Alpha at colorOffset\+3 remains exclusively controlled by bathymetric depth/,"Whitecaps must not overwrite water depth transparency.");
+assert.match(html,/oceanWhitecaps:\{algorithm:'gerstner-compression-jacobian-with-erosion'/,"The Inspector must expose active whitecap coverage and compression diagnostics.");
 assert.ok(html.includes("M.water.specularColor=reducedWaterProfile?new B.Color3(.24,.34,.38):new B.Color3(.70,.82,.88);M.water.specularPower=reducedWaterProfile?34:52;"),"Quality water must retain visible but restrained specular highlights.");
 assert.ok(html.includes("M.water.diffuseFresnelParameters.power=2.3;"),"Grazing-angle water highlights must become more legible.");
 assert.match(html,/const livingBeachLayers=new Array\(land.length\)/,"Beach shader/state arrays must be indexed by island and lazy.");

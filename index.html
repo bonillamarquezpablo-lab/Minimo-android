@@ -3243,8 +3243,10 @@ const texBark=makePatternTexture('Rough tree bark','#59402d',['#8b6540','#382a22
  const waterSubdivisions=isPerformanceMode?(isGalaxyA12NachoPerformance?32:(isConstrainedMobile?40:(isTouchDevice?160:112))):(isTouchDevice?(isConstrainedMobile?192:256):320);
  const ground=B.MeshBuilder.CreateGround('ocean',{width:1050,height:1050,subdivisions:waterSubdivisions,updatable:true},scene);ground.position.y=0;ground.material=M.water;ground.isPickable=false;ground.receiveShadows=false;
  const waterBase=ground.getVerticesData(B.VertexBuffer.PositionKind).slice(),waterPositions=waterBase.slice(),waterIndices=ground.getIndices(),waterNormals=new Float32Array(waterBase.length);
- const oceanDepthSettings={transitionMeters:18,shoreOpacity:.94,foamStrength:1,sheetStrength:.72,waveCrestStrength:1,exaggerated:false};
+ const oceanDepthSettings={transitionMeters:18,shoreOpacity:.94,foamStrength:1,sheetStrength:.72,waveCrestStrength:1,whitecapStrength:1,exaggerated:false};
  const oceanDepthVertexColors=new Float32Array((waterBase.length/3)*4),oceanDepthBaseColors=new Float32Array((waterBase.length/3)*4);
+ const oceanWhitecapCoverage=new Float32Array(waterBase.length/3),oceanWhitecapLastUpdate=new Float32Array(waterBase.length/3).fill(-1);
+ let waterWhitecapActiveVertices=0,waterWhitecapMeanCoverage=0,waterWhitecapPeakCompression=0,waterWhitecapPeakCoverage=0;
  function updateOceanDepthGradient(){
   const transition=Math.max(2,Number(oceanDepthSettings.transitionMeters)||18);
   const shoreOpacity=Math.max(.08,Math.min(1,Number(oceanDepthSettings.shoreOpacity)||.86));
@@ -3358,7 +3360,10 @@ const texBark=makePatternTexture('Rough tree bark','#59402d',['#8b6540','#382a22
    Object.freeze({x:.066,z:.044,frequency:1.28,amplitude:.185}),
    Object.freeze({x:.145,z:-.145,frequency:-1.82,amplitude:.105}),
    Object.freeze({x:.76*.185,z:-1.13*.185,frequency:2.15,amplitude:.064}),
-   Object.freeze({x:.235,z:.18,frequency:2.8,amplitude:.040})
+   Object.freeze({x:.235,z:.18,frequency:2.8,amplitude:.040}),
+   // Two mid-scale travelling swells give the sea a readable body between long swell and capillary detail.
+   Object.freeze({x:-.044,z:.081,frequency:.54,amplitude:.085}),
+   Object.freeze({x:.088,z:.052,frequency:-.93,amplitude:.052})
   ]),
   crossCrestLift:.072,
   shortCrestLift:.044
@@ -3385,9 +3390,27 @@ const texBark=makePatternTexture('Rough tree bark','#59402d',['#8b6540','#382a22
   const offset=vertex*WATER_WAVE_STRIDE+wave*2;
   return waterWaveBasis[offset+1]*waterWaveTimeCos[wave]-waterWaveBasis[offset]*waterWaveTimeSin[wave];
  }
- function waterHeightFromWaveValues(w0,w1,w2,w3,w4,w5,w6,t,detailFade){
+ // Gerstner-style horizontal compression estimate. Rendered displacement stays vertical-only,
+ // preserving the existing coast intersections, wave-height solver and vessel buoyancy.
+ function waterWaveCompressionJacobianAtVertex(vertex,w3,w4){
+  let jxx=1,jxz=0,jzz=1;
+  for(let sample=0;sample<5;sample++){
+   const wave=sample===0?3:(sample===1?4:(sample===2?5:(sample===3?7:8)));
+   const parameter=WATER_WAVE_COMPONENTS[wave],magnitude=Math.hypot(parameter.x,parameter.z);
+   if(magnitude<1e-6)continue;
+   const directionX=parameter.x/magnitude,directionZ=parameter.z/magnitude;
+   const steepness=wave<7?.55:.62;
+   const phaseValue=sample===0?w3:(sample===1?w4:waterWaveValueAtVertex(vertex,wave));
+   const slope=steepness*parameter.amplitude*magnitude*phaseValue;
+   jxx-=slope*directionX*directionX;
+   jxz-=slope*directionX*directionZ;
+   jzz-=slope*directionZ*directionZ;
+  }
+  return jxx*jzz-jxz*jxz;
+ }
+ function waterHeightFromWaveValues(w0,w1,w2,w3,w4,w5,w6,w7,w8,t,detailFade){
   const c=WATER_WAVE_COMPONENTS,crossWave=w3,chopWave=w4;
-  const base=w0*c[0].amplitude+w1*c[1].amplitude+w2*c[2].amplitude;
+  const base=w0*c[0].amplitude+w1*c[1].amplitude+w2*c[2].amplitude+w7*c[7].amplitude+w8*c[8].amplitude;
   const detail=w3*c[3].amplitude+w4*c[4].amplitude+w5*c[5].amplitude+w6*c[6].amplitude;
   const crest=Math.pow(Math.max(0,crossWave),3)*WATER_WAVE_PARAMETERS.crossCrestLift*oceanDepthSettings.waveCrestStrength;
   const shortCrest=Math.pow(Math.max(0,chopWave),3)*WATER_WAVE_PARAMETERS.shortCrestLift*oceanDepthSettings.waveCrestStrength;
@@ -3395,17 +3418,17 @@ const texBark=makePatternTexture('Rough tree bark','#59402d',['#8b6540','#382a22
   return tideOffsetAt(t)+base+(detail+crest+shortCrest)*detailFade*shortWaveScale;
  }
  function waterFarHeightAtVertex(vertex){
-  return clampOceanHeightAtVertex(vertex,waterHeightFromWaveValues(waterWaveValueAtVertex(vertex,0),waterWaveValueAtVertex(vertex,1),waterWaveValueAtVertex(vertex,2),waterWaveValueAtVertex(vertex,3),waterWaveValueAtVertex(vertex,4),waterWaveValueAtVertex(vertex,5),waterWaveValueAtVertex(vertex,6),oceanTime,0));
+  return clampOceanHeightAtVertex(vertex,waterHeightFromWaveValues(waterWaveValueAtVertex(vertex,0),waterWaveValueAtVertex(vertex,1),waterWaveValueAtVertex(vertex,2),waterWaveValueAtVertex(vertex,3),waterWaveValueAtVertex(vertex,4),waterWaveValueAtVertex(vertex,5),waterWaveValueAtVertex(vertex,6),waterWaveValueAtVertex(vertex,7),waterWaveValueAtVertex(vertex,8),oceanTime,0));
  }
  function waterDetailHeightAtVertex(vertex,fade){
-  return clampOceanHeightAtVertex(vertex,waterHeightFromWaveValues(waterWaveValueAtVertex(vertex,0),waterWaveValueAtVertex(vertex,1),waterWaveValueAtVertex(vertex,2),waterWaveValueAtVertex(vertex,3),waterWaveValueAtVertex(vertex,4),waterWaveValueAtVertex(vertex,5),waterWaveValueAtVertex(vertex,6),oceanTime,fade));
+  return clampOceanHeightAtVertex(vertex,waterHeightFromWaveValues(waterWaveValueAtVertex(vertex,0),waterWaveValueAtVertex(vertex,1),waterWaveValueAtVertex(vertex,2),waterWaveValueAtVertex(vertex,3),waterWaveValueAtVertex(vertex,4),waterWaveValueAtVertex(vertex,5),waterWaveValueAtVertex(vertex,6),waterWaveValueAtVertex(vertex,7),waterWaveValueAtVertex(vertex,8),oceanTime,fade));
  }
  function updateWaterFarNormalAtVertex(vertex){
   const c=WATER_WAVE_COMPONENTS;
-  let dx=waterWaveDerivativeAtVertex(vertex,0)*c[0].x*c[0].amplitude+waterWaveDerivativeAtVertex(vertex,1)*c[1].x*c[1].amplitude+waterWaveDerivativeAtVertex(vertex,2)*c[2].x*c[2].amplitude;
-  let dz=waterWaveDerivativeAtVertex(vertex,0)*c[0].z*c[0].amplitude+waterWaveDerivativeAtVertex(vertex,1)*c[1].z*c[1].amplitude+waterWaveDerivativeAtVertex(vertex,2)*c[2].z*c[2].amplitude;
+  let dx=waterWaveDerivativeAtVertex(vertex,0)*c[0].x*c[0].amplitude+waterWaveDerivativeAtVertex(vertex,1)*c[1].x*c[1].amplitude+waterWaveDerivativeAtVertex(vertex,2)*c[2].x*c[2].amplitude+waterWaveDerivativeAtVertex(vertex,7)*c[7].x*c[7].amplitude+waterWaveDerivativeAtVertex(vertex,8)*c[8].x*c[8].amplitude;
+  let dz=waterWaveDerivativeAtVertex(vertex,0)*c[0].z*c[0].amplitude+waterWaveDerivativeAtVertex(vertex,1)*c[1].z*c[1].amplitude+waterWaveDerivativeAtVertex(vertex,2)*c[2].z*c[2].amplitude+waterWaveDerivativeAtVertex(vertex,7)*c[7].z*c[7].amplitude+waterWaveDerivativeAtVertex(vertex,8)*c[8].z*c[8].amplitude;
   const strength=waterCoastalCapStrength[vertex]||0;
-  if(strength>0&&waterHeightFromWaveValues(waterWaveValueAtVertex(vertex,0),waterWaveValueAtVertex(vertex,1),waterWaveValueAtVertex(vertex,2),waterWaveValueAtVertex(vertex,3),waterWaveValueAtVertex(vertex,4),waterWaveValueAtVertex(vertex,5),waterWaveValueAtVertex(vertex,6),oceanTime,0)>(Number(ground.position.y)||0)+.38){dx*=1-strength;dz*=1-strength;}
+  if(strength>0&&waterHeightFromWaveValues(waterWaveValueAtVertex(vertex,0),waterWaveValueAtVertex(vertex,1),waterWaveValueAtVertex(vertex,2),waterWaveValueAtVertex(vertex,3),waterWaveValueAtVertex(vertex,4),waterWaveValueAtVertex(vertex,5),waterWaveValueAtVertex(vertex,6),waterWaveValueAtVertex(vertex,7),waterWaveValueAtVertex(vertex,8),oceanTime,0)>(Number(ground.position.y)||0)+.38){dx*=1-strength;dz*=1-strength;}
   const inverse=1/Math.sqrt(dx*dx+1+dz*dz),offset=vertex*3;
   waterNormals[offset]=-dx*inverse;waterNormals[offset+1]=inverse;waterNormals[offset+2]=-dz*inverse;
  }
@@ -3460,7 +3483,9 @@ const texBark=makePatternTexture('Rough tree bark','#59402d',['#8b6540','#382a22
    Math.sin(x*c[3].x+z*c[3].z+t*c[3].frequency),
    Math.sin(x*c[4].x+z*c[4].z+t*c[4].frequency),
    Math.sin(x*c[5].x+z*c[5].z+t*c[5].frequency),
-   Math.sin(x*c[6].x+z*c[6].z+t*c[6].frequency),t,fade);
+   Math.sin(x*c[6].x+z*c[6].z+t*c[6].frequency),
+   Math.sin(x*c[7].x+z*c[7].z+t*c[7].frequency),
+   Math.sin(x*c[8].x+z*c[8].z+t*c[8].frequency),t,fade);
  }
  // The far path is the zero-detail endpoint of the same surface used by the near LOD.
  function waterFarHeight(x,z,t=oceanTime){return waterHeight(x,z,t,0);}
@@ -3560,9 +3585,10 @@ const texBark=makePatternTexture('Rough tree bark','#59402d',['#8b6540','#382a22
    inspectBand(foam.positions,foam.colors,foam.rows);inspectBand(foam.washPositions,foam.washColors,foam.washRows);
   }
   return {
-   baseSeaLevel:Number(baseSeaLevel.toFixed(3)),tideOffset:Number(tideOffset.toFixed(3)),tidePhaseDegrees:Number((((oceanTime%TIDE_PERIOD_SECONDS)/TIDE_PERIOD_SECONDS)*360).toFixed(1)),tideMode:Number.isFinite(debugForcedTideOffset)?(debugForcedTideOffset>0?'forced-high':'forced-low'):'natural',seaSurfaceAtPlayer:Number((baseSeaLevel+localSurface).toFixed(3)),localWaveDisplacement:Number((localSurface-tideOffset).toFixed(3)),waveAmplitudeBoundMeters:.977,shorelineRadius:Number.isFinite(shorelineRadius)?Number(shorelineRadius.toFixed(3)):null,wetBandPeak:Number(wetBandPeak.toFixed(3)),wetBandDistanceMeters:wetBandDistanceMeters===null?null:Number(wetBandDistanceMeters.toFixed(3)),activeIsland:active?active.island.name:null,activeBeachIslandIndex,
+   baseSeaLevel:Number(baseSeaLevel.toFixed(3)),tideOffset:Number(tideOffset.toFixed(3)),tidePhaseDegrees:Number((((oceanTime%TIDE_PERIOD_SECONDS)/TIDE_PERIOD_SECONDS)*360).toFixed(1)),tideMode:Number.isFinite(debugForcedTideOffset)?(debugForcedTideOffset>0?'forced-high':'forced-low'):'natural',seaSurfaceAtPlayer:Number((baseSeaLevel+localSurface).toFixed(3)),localWaveDisplacement:Number((localSurface-tideOffset).toFixed(3)),waveAmplitudeBoundMeters:1.114,shorelineRadius:Number.isFinite(shorelineRadius)?Number(shorelineRadius.toFixed(3)):null,wetBandPeak:Number(wetBandPeak.toFixed(3)),wetBandDistanceMeters:wetBandDistanceMeters===null?null:Number(wetBandDistanceMeters.toFixed(3)),activeIsland:active?active.island.name:null,activeBeachIslandIndex,
    foamActiveMeshes:tidalFoamMeshes.length,foamFallbackIntersections:tidalFoamFallbackIntersections,foamActiveSegments,foamSegmentCapacity,foamValidIntersections,foamIntersectionCapacity,foamGeometryVerticesChecked,foamGeometryVerticesOutsideBand,foamVerticesChecked:foamVisibleVerticesChecked,foamVerticesOutsideBand:foamVisibleVerticesOutsideBand,foamMaxOffshoreDistanceMeters:Number(Math.max(0,foamMaxVisibleOffshoreOffset).toFixed(3)),foamUpdateLastMs:Number(tidalFoamLastUpdateMs.toFixed(3)),foamUpdateMaxMs:Number(tidalFoamMaxUpdateMs.toFixed(3)),
    foamBackwashSamples,foamBackwashActiveColumns,foamBackwashMeanVelocityMetersPerSecond:Number((foamBackwashActiveColumns?foamBackwashVelocitySum/foamBackwashActiveColumns:0).toFixed(3)),foamBackwashPeakVelocityMetersPerSecond:Number(foamBackwashPeakVelocity.toFixed(3)),foamRetreatResidueColumns,
+   oceanWhitecaps:{algorithm:'gerstner-compression-jacobian-with-erosion',activeVertices:waterWhitecapActiveVertices,sampledVertices:waterLastUpdatedVertices,meanCoverage:Number(waterWhitecapMeanCoverage.toFixed(4)),peakCompression:Number(waterWhitecapPeakCompression.toFixed(4)),peakCoverage:Number(waterWhitecapPeakCoverage.toFixed(4)),strength:oceanDepthSettings.whitecapStrength},
    coastSolver:waterDebugSolverStats?{...waterDebugSolverStats,meanMs:waterDebugSolverStats.samples?waterDebugSolverStats.totalMs/waterDebugSolverStats.samples:null,initial:{...waterDebugSolverStats.initial,meanMs:waterDebugSolverStats.initial.samples?waterDebugSolverStats.initial.totalMs/waterDebugSolverStats.initial.samples:null},animated:{...waterDebugSolverStats.animated,meanMs:waterDebugSolverStats.animated.samples?waterDebugSolverStats.animated.totalMs/waterDebugSolverStats.animated.samples:null},physicalBackwashVelocity:{implemented:true,unit:'m/s',samples:foamBackwashSamples,activeColumns:foamBackwashActiveColumns,meanMetersPerSecond:Number((foamBackwashActiveColumns?foamBackwashVelocitySum/foamBackwashActiveColumns:0).toFixed(3)),peakMetersPerSecond:Number(foamBackwashPeakVelocity.toFixed(3)),retreatResidueColumns:foamRetreatResidueColumns}}:{implemented:false},
    renderedVertexAgreement:getWaterVertexAgreementDiagnostics(),
    waterLodBoundary:getWaterLodBoundaryDiagnostics(),
@@ -3647,6 +3673,7 @@ function waterSurfaceNormalAt(x,z,t=oceanTime,step=.25,fadeRadius=WATER_DETAIL_R
   }
   if(detailDue){
    waterAccumulator%=waterVertexStep;
+   let whitecapCoverageSum=0,whitecapActiveVertices=0,whitecapPeakCompression=0,whitecapPeakCoverage=0;
    // La zona alrededor de la cámara conserva el oleaje completo y de mayor frecuencia.
    for(let n=0;n<waterActiveVertexOffsets.length;n++){
    const i=waterActiveVertexOffsets[n],x=waterBase[i],z=waterBase[i+2],dx=x-waterFocusX,dz=z-waterFocusZ;
@@ -3655,8 +3682,38 @@ function waterSurfaceNormalAt(x,z,t=oceanTime,step=.25,fadeRadius=WATER_DETAIL_R
    if(waterDebugVertexTimes){waterDebugVertexTimes[i/3]=oceanTime;waterDebugVertexFades[i/3]=fade;}
     const waveIndex=i/3,waveCrest=Math.max(0,waterWaveValueAtVertex(waveIndex,3)),shortCrest=Math.max(0,waterWaveValueAtVertex(waveIndex,4));
     const crestLight=Math.min(.34,(Math.pow(waveCrest,3)*.25+Math.pow(shortCrest,3)*.09)*oceanDepthSettings.waveCrestStrength),colorOffset=waveIndex*4;
-    oceanDepthVertexColors[colorOffset]=Math.min(1,oceanDepthBaseColors[colorOffset]*(1+crestLight));oceanDepthVertexColors[colorOffset+1]=Math.min(1,oceanDepthBaseColors[colorOffset+1]*(1+crestLight*.92));oceanDepthVertexColors[colorOffset+2]=Math.min(1,oceanDepthBaseColors[colorOffset+2]*(1+crestLight*.78));
+    // Open-sea whitecaps follow wave compression and local crest energy; coverage persists briefly as the crest breaks.
+    const jacobian=waterWaveCompressionJacobianAtVertex(waveIndex,waveCrest,shortCrest);
+    const compression=Math.max(0,Math.min(.25,1-jacobian));
+    const crestPeak=Math.max(waveCrest,shortCrest,Math.max(0,waterWaveValueAtVertex(waveIndex,5)),Math.max(0,waterWaveValueAtVertex(waveIndex,7)),Math.max(0,waterWaveValueAtVertex(waveIndex,8)));
+    const compressionMask=smooth01((compression-.012)/.045);
+    const crestMask=smooth01((crestPeak-.55)/.34);
+    const breakup=.78+.22*Math.max(0,waterWaveValueAtVertex(waveIndex,6));
+    const offshoreFade=1-(waterCoastalCapStrength[waveIndex]||0);
+    const foamTarget=compressionMask*crestMask*breakup*offshoreFade*Math.max(0,Math.min(1.1,oceanDepthSettings.whitecapStrength));
+    const lastWhitecapUpdate=oceanWhitecapLastUpdate[waveIndex];
+    const whitecapAge=lastWhitecapUpdate>=0&&oceanTime>=lastWhitecapUpdate?oceanTime-lastWhitecapUpdate:9;
+    const whitecapRetention=Math.exp(-Math.min(8,whitecapAge)/1.85);
+    const foamCoverage=Math.max(foamTarget,(oceanWhitecapCoverage[waveIndex]||0)*whitecapRetention);
+    oceanWhitecapCoverage[waveIndex]=foamCoverage;
+    oceanWhitecapLastUpdate[waveIndex]=oceanTime;
+    const whitecapMix=Math.min(.52,foamCoverage*.72);
+    const baseRed=Math.min(1,oceanDepthBaseColors[colorOffset]*(1+crestLight));
+    const baseGreen=Math.min(1,oceanDepthBaseColors[colorOffset+1]*(1+crestLight*.92));
+    const baseBlue=Math.min(1,oceanDepthBaseColors[colorOffset+2]*(1+crestLight*.78));
+    oceanDepthVertexColors[colorOffset]=baseRed+(1-baseRed)*whitecapMix;
+    oceanDepthVertexColors[colorOffset+1]=baseGreen+(1-baseGreen)*whitecapMix;
+    oceanDepthVertexColors[colorOffset+2]=baseBlue+(1-baseBlue)*whitecapMix;
+    // Alpha at colorOffset+3 remains exclusively controlled by bathymetric depth.
+    whitecapCoverageSum+=foamCoverage;
+    if(foamCoverage>.08)whitecapActiveVertices++;
+    whitecapPeakCompression=Math.max(whitecapPeakCompression,compression);
+    whitecapPeakCoverage=Math.max(whitecapPeakCoverage,foamCoverage);
   }
+  waterWhitecapActiveVertices=whitecapActiveVertices;
+  waterWhitecapMeanCoverage=waterActiveVertexOffsets.length?whitecapCoverageSum/waterActiveVertexOffsets.length:0;
+  waterWhitecapPeakCompression=whitecapPeakCompression;
+  waterWhitecapPeakCoverage=whitecapPeakCoverage;
   }
   waterLastUpdatedVertices=detailDue?waterActiveVertexOffsets.length:0;waterLastUploadedVertices=0;waterLastUploadBytes=0;
    if(detailDue&&waterColorBuffer&&waterColorBuffer.isUpdatable())waterColorBuffer.updateDirectly(oceanDepthVertexColors.subarray(waterActiveMinOffset/3*4,(waterActiveMaxOffset+3)/3*4),waterActiveMinOffset/3*4);
