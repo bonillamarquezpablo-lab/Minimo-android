@@ -74,7 +74,7 @@ assert.ok(app.includes("activeRun?.status==='in_progress'?'La prueba aún está 
 assert.ok(app.includes("activeRun?.status==='in_progress'") && app.includes("La inspección sigue en curso.") && app.includes("La inspección terminó sin imágenes publicadas."),'An empty comparison must distinguish waiting from a finished run without captures.');
 assert.ok(app.includes("activeRun?.status==='in_progress'?'El inspector aún no ha llegado al inventario del mundo."),'The radar must explain when its data is still being collected.');
 const commonCameraStart=app.indexOf('function hasVerifiedCommonCameraReference(phase){');
-const commonCameraEnd=app.indexOf('\\n  function countVerifiedComparisonPairs',commonCameraStart);
+const commonCameraEnd=app.indexOf('\n  function countVerifiedComparisonPairs',commonCameraStart);
 const commonCameraSource=app.slice(commonCameraStart,commonCameraEnd);
 assert.ok(commonCameraStart>=0&&commonCameraEnd>commonCameraStart,'The comparison must have an explicit common-camera verification gate.');
 assert.ok(commonCameraSource.includes('phase?.before?.referenceCameraVerified===true&&phase?.after?.referenceCameraVerified===true'),
