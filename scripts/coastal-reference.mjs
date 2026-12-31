@@ -383,7 +383,9 @@ async function main() {
       let diagnostics = null;
       let totalFramesWaited = 0;
       for (let pass = 0; pass < 4; pass++) {
-        api.setWaterState({ time: 37 + pass * 0.25, tide: 'natural' });
+        // Keep the simulation clock fixed while draining this exact shoreline pass.
+        // Otherwise normal RAF ticks can enqueue another pass before the probe observes completion.
+        api.setWaterState({ time: 37 + pass * 0.25, tide: 'natural', freeze: true });
         diagnostics = api.sheetOpacityDepth();
         const deadline = performance.now() + 12000;
         while (diagnostics.workComplete !== true &&
