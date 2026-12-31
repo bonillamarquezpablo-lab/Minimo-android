@@ -851,6 +851,17 @@ body.inspector-guided .panel-title h3{font-size:1rem}
   font-size:.76rem;
 }
 .capture-zone-control select:focus-visible{border-color:#8ec4dc;box-shadow:0 0 0 3px rgba(105,173,208,.16)}
+.capture-camera-map{
+  display:grid;grid-template-columns:112px minmax(0,1fr);align-items:center;gap:14px;
+  padding:12px 14px;border:1px solid rgba(126,164,193,.2);border-radius:14px;
+  background:linear-gradient(135deg,rgba(13,31,45,.92),rgba(8,18,30,.9));
+}
+.capture-camera-map-visual{width:112px;aspect-ratio:1;border:1px solid rgba(138,177,200,.22);border-radius:12px;background:rgba(7,16,27,.56);padding:4px}
+.capture-camera-map-visual svg{display:block;width:100%;height:100%}
+.capture-camera-map-copy{display:grid;gap:5px;min-width:0}
+.capture-camera-map-copy>span{color:#8aa8bc;font-size:.55rem;font-weight:850;letter-spacing:.13em}
+.capture-camera-map-copy strong{color:#e5eff6;font-size:.78rem;line-height:1.35}
+.capture-camera-map-copy small{color:#9bb0c2;font-size:.64rem;line-height:1.45}
 .capture-phase-section{display:grid;gap:11px}
 .capture-section-heading,.capture-active-heading{
   display:flex;
