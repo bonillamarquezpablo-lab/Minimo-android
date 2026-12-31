@@ -3221,6 +3221,7 @@ const texBark=makePatternTexture('Rough tree bark','#59402d',['#8b6540','#382a22
  M.water.specularColor=new B.Color3(.62,.76,.82);M.water.specularPower=128;
  // R05: keep the lightweight single-pass Fresnel term active on mobile as well as desktop.
  // [island-closeup-24-captures] Re-run matched R04/R05 close-up captures for the coastal water optics review.
+ // [island-closeup-24-captures] Re-run after fixing the strict 1.09r terrain-edge sample.
  if(B.FresnelParameters){M.water.reflectionFresnelParameters=new B.FresnelParameters();M.water.reflectionFresnelParameters.isEnabled=true;M.water.reflectionFresnelParameters.leftColor=new B.Color3(.88,.95,.98);M.water.reflectionFresnelParameters.rightColor=new B.Color3(OCEAN_WATER_F0,OCEAN_WATER_F0,OCEAN_WATER_F0);M.water.reflectionFresnelParameters.bias=0;M.water.reflectionFresnelParameters.power=5;}else if(M.water.reflectionFresnelParameters)M.water.reflectionFresnelParameters.isEnabled=false;
   M.windowGlow.emissiveColor=new B.Color3(.8,.38,.10);M.windowGlow.disableLighting=false;M.windowGlow.specularColor=new B.Color3(.2,.12,.04);
   M.ember.emissiveColor=new B.Color3(1,.22,.035);M.ember.disableLighting=true;M.ember.alpha=.96;
@@ -4031,7 +4032,8 @@ M.water.diffuseTexture.uOffset=(oceanTime*.010)%1;M.water.diffuseTexture.vOffset
  function terrainSurfaceAt(x,z){
   for(let index=0;index<land.length;index++){
    const island=land[index],dx=x-island.x,dz=z-island.z,limit=island.r*1.09;
-   if(dx*dx+dz*dz>=limit*limit)continue;
+   // Include the exact 1.09r shoreline boundary in the rendered seabed profile.
+   if(dx*dx+dz*dz>limit*limit)continue;
    // Base analytical height plus the live, decaying vertex deformation made by feet.
    return terrainHeightOnIsland(island,x,z)+terrainDeformationAt(index,x,z);
   }
