@@ -4203,6 +4203,7 @@ M.water.diffuseTexture.uOffset=(oceanTime*.010)%1;M.water.diffuseTexture.vOffset
    // R04 focused capture: compare the continuous skirt against installed 0.6.404 at 55 cm; visual confirmation required.
    // [island-closeup-24-captures] Re-run 24-pair Island 1 camera-at-55cm validation after workflow contract fix.
    // [island-closeup-24-captures] Retry after synchronizing the Inspector workbench CSS contract.
+   // [island-closeup-24-captures] Retry R04 with both stale workbench cache assertions aligned.
    const skirtBlend=smooth01((coastDistance/is.r-1.04)/.045);
    const submergedTarget=Math.min(analyticalHeight,seabedY-underwaterSkirtClearanceMeters);
    // Blend instead of switching whole vertices at a radial threshold: a hard switch
