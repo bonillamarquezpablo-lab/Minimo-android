@@ -55,12 +55,12 @@ const updateSource=html.slice(updateStart,updateEnd);
 assert.match(updateSource,/livingBeachSurfaceAt\(layer\.island,layer\.index,x,z\)/);
 assert.doesNotMatch(updateSource,/renderedTerrainSurfaceAt\(x,z\)/);
 assert.match(html,/washPositions\[last3\+axis\]=washPositions\[first3\+axis\]/);
-assert.match(runner,/diagnosticCaptures\.length, 60/);
+assert.match(runner,/diagnosticCaptures\.length, 66/);
 assert.match(runner,/no-ocean-reflection/);
 assert.match(html,/kind==='ocean-reflection'/);
 assert.match(runner,/geometry-hotspot/);
 assert.match(runner,/hotspotCaptures\.length, 5/);
-for (const variant of ['no-island-heightfield','no-submerged-sand','no-living-beach-layer','no-shorebreaker-wash']) {
+for (const variant of ['no-island-heightfield','no-submerged-sand','no-living-beach-layer','no-shorebreaker-wash','no-shorebreaker-fresnel','shorebreaker-depth-write']) {
   assert.ok(runner.includes("id: '" + variant + "'"), 'Missing independent A/B isolation for ' + variant);
 }
 assert.match(runner,/auditIslandGeometry/);
