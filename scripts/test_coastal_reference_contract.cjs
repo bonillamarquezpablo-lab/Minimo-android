@@ -288,6 +288,7 @@ assert.match(captureRunner, /no-ocean-specular/);
 assert.match(captureRunner, /no-ocean-reflection/);
 assert.match(captureRunner, /oceanReflectionEnabled/);
 assert.match(html, /kind==='ocean-reflection'/);
+assert.match(html,/oceanWhitecaps:\{algorithm:'gerstner-compression-jacobian-with-erosion'/,'The matched coast captures must expose open-sea whitecap diagnostics alongside the reflection diagnostics.');
 assert.match(captureRunner, /no-short-vertex-waves/);
 assert.match(captureRunner, /no-ocean-depth-tint/);
 assert.match(captureRunner, /no-near-water-detail/);
