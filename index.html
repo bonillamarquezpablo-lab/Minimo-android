@@ -10042,7 +10042,7 @@ function createRealWeapon(type='axe'){
   return promise;
  }
  try{
-  if(B.MirrorTexture&&B.Plane&&!isPerformanceMode){
+  if(B.MirrorTexture&&B.Plane&&(!isPerformanceMode||(isTouchDevice&&!isConstrainedMobile))){
    const mirrorSize=isTouchDevice?(isConstrainedMobile?384:640):1024;
    nordicWaterMirror=new B.MirrorTexture('NordicIslandWaterReflection',mirrorSize,scene,true);
    nordicWaterMirror.updateSamplingMode(B.Texture.TRILINEAR_SAMPLINGMODE);
