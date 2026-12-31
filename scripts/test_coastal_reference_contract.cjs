@@ -72,7 +72,7 @@ assert.match(captureRunner,/cameraId==='shoreline-macro'/);
 assert.match(captureRunner,/api\.resolveCoastalCameraAnchor\(\{[\s\S]{0,300}eyeHeightMeters:cameraCase\.heightAboveGroundMeters/);
 assert.match(captureRunner,/const cameraPose = macroAnchor \? macroAnchor\.camera/);
 assert.match(captureRunner,/cameraAnchor:macroAnchor/);
-assert.match(captureRunner,/cameraBeforeFrame\.camera\[field\]/,
+assert.match(captureRunner,/readback\.camera\?\.x[\s\S]{0,600}readback\.target\?\.x/,
   'The 55 cm macro isolation must verify the live camera readback against its resolved ground-relative pose.');
 assert.match(captureRunner,/cameraSurfaceClearanceMeters\)-\.55\)<=\.001/);
 assert.match(captureRunner,/shorelineResidualMeters\)\)<=\.05/);
