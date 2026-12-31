@@ -517,7 +517,7 @@ assert.match(capture,/cameraHeightMeters:shot\.cameraHeightMeters,cameraGroundY:
 assert.match(capture,/cameraSurfaceClearanceMeters:shot\.cameraSurfaceClearanceMeters/);
 assert.match(capture,/after = await bootGame\('after', afterUrl\);\s*const comparisonPlan = await buildComparisonShots\(after\.page\);\s*await safeClosePage\(after\.page\);\s*after = null;\s*before = await bootGame\('before', beforeUrl\);/,'The macro camera plan must be resolved from 0.6.409, whose ground-relative anchor helper exists, then replayed against the pinned 0.6.404 baseline.');
 assert.match(capture,/api\.measureRenderedFootprint\(\{/,'The baseline build must independently measure the rendered terrain below each camera.');
-assert.match(capture,/Math\.abs\(baselineClearance-\.55\) >\.01/,'A shared pose is accepted only if it remains 55 cm above baseline terrain too.');
+assert.match(capture,/Math\.abs\(baselineClearance-\.55\)>.01/,'A shared camera must stay 55 cm above baseline terrain.');
 assert.match(capture,/baselineCameraSurfaceVerified=true/);
 assert.match(capture,/baselineCameraSurfaceClearanceMeters/);
 assert.match(capture,/page\.evaluate\(\(requestedScope\) =>/,'The comparison scope must be passed into the browser callback, not read as an undefined Node variable.');
