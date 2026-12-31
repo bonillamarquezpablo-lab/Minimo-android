@@ -62,6 +62,10 @@ assert.match(html,/M\.water\.reflectionFresnelParameters\.leftColor=new B\.Color
 assert.match(html,/M\.water\.reflectionFresnelParameters\.rightColor=new B\.Color3\(OCEAN_WATER_F0,OCEAN_WATER_F0,OCEAN_WATER_F0\)/,
   'Normal-incidence reflection should use the measured dielectric F0.');
 assert.match(html,/M\.water\.reflectionFresnelParameters\.bias=0;M\.water\.reflectionFresnelParameters\.power=5/);
+assert.match(html,/if\(B\.FresnelParameters\)\{M\.water\.reflectionFresnelParameters=/,
+  'The low-cost reflection Fresnel term must stay enabled in mobile performance profiles too.');
+assert.doesNotMatch(html,/if\(B\.FresnelParameters&&!isPerformanceMode\)\{M\.water\.reflectionFresnelParameters=/,
+  'Water reflections must not be disabled solely because the device uses the mobile performance profile.');
 assert.match(html,/M\.water\.diffuseFresnelParameters\.bias=\.075/,
   'Diffuse colour shaping must not misuse the dielectric F0 parameter.');
 assert.match(html,/M\.water\.emissiveColor=new B\.Color3\(\.038,\.073,\.086\)/,
