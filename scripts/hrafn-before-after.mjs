@@ -7,14 +7,14 @@
 // [workflow-timeout-contract] Revalidate the exact main-versus-candidate build using the current workflow safety ceiling.
 // [requested-2026-12-22] Regenerate Island 1's 24 BEFORE/AFTER pairs from identical camera poses and publish the verified gallery.
 // [island-closeup-24-captures] Repeat all 24 paired Island 1 close-ups after the camera-locked smoke check passed.
-// [island-closeup-24-captures] R04 final validation: 24 identical 0.55 m rendered-sand views in 0.6.404 and 0.6.409; preserve R01/R02/R03.
+// [island-closeup-24-captures] R06: 24 identical 0.55 m rendered-sand views in 0.6.404 and 0.6.410; keep R01-R05 historical entries.
 // [R04-ground-relative-camera] Verify clearance against rendered GroundMesh and aim at the actual water/terrain crossing.
 // [R04-diagnostic-gate] Accept only the measured shoreline intersection; never infer camera height from world Y.
 // [R04-contract-refresh] The public capture is accepted only with six ground-relative 55 cm poses.
 // [R04-baseline-check] Replay one candidate-resolved pose on the installed build and reject any ground-height mismatch.
 // [R04-wide-shoreline-scan] Resolve camera at first measured rendered-terrain-to-water crossing.
 // [island-closeup-24-captures] Trigger R04 true 55 cm ground-relative A/B recapture after all diagnostic count contracts pass.
-// [island-closeup-24-captures] Keep the 0.6.404 -> 0.6.409 close-up run pinned to Isla 1, all four phases and both shoreline profiles.
+// [island-closeup-24-captures] R06 compares the exact 0.6.404 installed release with 0.6.410 on Isla 1, all four phases and both shoreline profiles.
 // The game-side inspection hold prevents its live simulation from re-queuing beach work during a still capture.
 import fs from 'node:fs';
 import path from 'node:path';
