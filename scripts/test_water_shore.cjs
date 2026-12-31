@@ -10,6 +10,10 @@ const opticalTintEnd=coastalOptics.indexOf('\n  function waterOpacity(',opticalT
 assert.ok(opticalTintStart>=0&&opticalTintEnd>opticalTintStart,
   'The optical tint function must remain a bounded, independently auditable helper.');
 const opticalTintSource=coastalOptics.slice(opticalTintStart,opticalTintEnd);
+assert.match(coastalOptics,/absorptionPerMeter:Object\.freeze\(\[0\.09,0\.045,0\.02\]\)/,
+  'Red absorption must remain stronger than green and blue for a naturally blue-green deep ocean.');
+assert.match(coastalOptics,/volumeScatteringColor:Object\.freeze\(\[0\.52,0\.68,0\.78\]\)/,
+  'The volumetric scattering floor must remain non-zero in every channel so deep water cannot collapse to black.');
 assert.match(opticalTintSource,/target\[offset\]\s*=/);
 assert.match(opticalTintSource,/target\[offset\s*\+\s*1\]\s*=/);
 assert.match(opticalTintSource,/target\[offset\s*\+\s*2\]\s*=/);
