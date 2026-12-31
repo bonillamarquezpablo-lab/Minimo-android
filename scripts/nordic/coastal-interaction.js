@@ -36,7 +36,7 @@
     return Math.max(0, Math.min(18, waterline - seabed));
   }
 
-  // Channel-dependent Beer-Lambert attenuation with a non-zero volume-scattering floor.
+  // R05 optical pass: channel-dependent Beer-Lambert attenuation with a non-zero volume-scattering floor.
   // Red is absorbed fastest; blue persists longest. The floor prevents deep water from
   // collapsing to black while retaining the cold Nordic blue-green body.
   const waterOpticalProfile = Object.freeze({
