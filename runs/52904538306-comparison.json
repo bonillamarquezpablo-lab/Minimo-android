@@ -1,0 +1,2276 @@
+{
+  "schema": 1,
+  "runId": "52904538306",
+  "generatedAt": "2026-12-31T05:06:02.535Z",
+  "review": {
+    "id": "ELSN-ISLA1-06404-06409-R04",
+    "title": "Isla 1 · Cámara a 55 cm sobre arena real · comparación 0.6.404 → 0.6.409 · R04",
+    "label": "REV R04 · ISLA 1 · MACRO 55 CM SOBRE ARENA",
+    "runId": "52904538306",
+    "createdAt": "2026-12-31T05:06:02.534Z",
+    "status": "pendiente de revisión visual",
+    "scope": "island-coast-closeup-24",
+    "island": 1,
+    "pairCount": 24,
+    "cameraHeightMeters": 0.55,
+    "baseline": {
+      "version": "0.6.404",
+      "revision": "c6fc592095ffd453dfbf7830421a5d7087391fc5"
+    },
+    "candidate": {
+      "version": "0.6.409",
+      "revision": "56a6e9e1e24c1e811553106a1fbe03275df14981",
+      "branch": "fix/isla1-shoreline-seam-r04"
+    },
+    "cameraMatching": "same-runtime-camera-replay",
+    "cameraPolicy": "Cámara a 0,55 m sobre la superficie de arena renderizada; objetivo en la intersección medida agua/terreno. Cada pareja ANTES/DESPUÉS repite las mismas coordenadas, hora, marea y resolución."
+  },
+  "sourceOriginalRunId": null,
+  "capturePlan": {
+    "scope": "island-coast-closeup-24",
+    "selectedIslands": [
+      1
+    ],
+    "selectedProfiles": [
+      "surf-foam",
+      "wet-dry-transition"
+    ],
+    "referenceRunId": null,
+    "cameraMatching": "same-runtime-camera-replay",
+    "cameraHeightReference": "rendered-ground-mesh-both-builds",
+    "cameraHeightMeters": 0.55,
+    "cameraTargetReference": "measured-terrain-water-intersection",
+    "baselineCameraSurfaceToleranceMeters": 0.01,
+    "framesPerBuild": 24
+  },
+  "islands": [
+    {
+      "index": 0,
+      "name": "Isla del Cuervo",
+      "x": 0,
+      "z": 0,
+      "radius": 60
+    },
+    {
+      "index": 1,
+      "name": "Costa de Skall",
+      "x": 135,
+      "z": 14,
+      "radius": 31
+    },
+    {
+      "index": 2,
+      "name": "Isla de los Pinos",
+      "x": -132,
+      "z": 45,
+      "radius": 33
+    },
+    {
+      "index": 3,
+      "name": "Bahía de Hrafn",
+      "x": 28,
+      "z": 143,
+      "radius": 33
+    },
+    {
+      "index": 4,
+      "name": "Islote del Hielo",
+      "x": 146,
+      "z": -132,
+      "radius": 25
+    },
+    {
+      "index": 5,
+      "name": "Isla de las Cenizas",
+      "x": -145,
+      "z": -126,
+      "radius": 27
+    },
+    {
+      "index": 6,
+      "name": "Cabo de Bruma",
+      "x": 286,
+      "z": 154,
+      "radius": 33
+    },
+    {
+      "index": 7,
+      "name": "Isla del Cuerno",
+      "x": -286,
+      "z": 232,
+      "radius": 31
+    },
+    {
+      "index": 8,
+      "name": "Costa de las Tormentas",
+      "x": 292,
+      "z": -264,
+      "radius": 36
+    },
+    {
+      "index": 9,
+      "name": "Skjoldheim",
+      "x": 470,
+      "z": 100,
+      "radius": 31
+    },
+    {
+      "index": 10,
+      "name": "Isla de los Juramentos",
+      "x": -470,
+      "z": -310,
+      "radius": 34
+    },
+    {
+      "index": 11,
+      "name": "Isla del Altar",
+      "x": 60,
+      "z": 465,
+      "radius": 34
+    },
+    {
+      "index": 12,
+      "name": "Cabo del Vigía",
+      "x": -45,
+      "z": -465,
+      "radius": 32
+    }
+  ],
+  "builds": {
+    "before": {
+      "build": "0.6.404",
+      "revision": "c6fc592095ffd453dfbf7830421a5d7087391fc5",
+      "buildIdentity": "0.6.404@c6fc592095ff"
+    },
+    "after": {
+      "build": "0.6.409",
+      "revision": "56a6e9e1e24c1e811553106a1fbe03275df14981",
+      "buildIdentity": "0.6.409@56a6e9e1e24c"
+    }
+  },
+  "phases": [
+    {
+      "id": "dawn",
+      "hour": 6,
+      "capturedZones": 6
+    },
+    {
+      "id": "noon",
+      "hour": 12,
+      "capturedZones": 6
+    },
+    {
+      "id": "dusk",
+      "hour": 18,
+      "capturedZones": 6
+    },
+    {
+      "id": "midnight",
+      "hour": 0,
+      "capturedZones": 6
+    }
+  ],
+  "zones": [
+    {
+      "id": "coast-island-01-surf-foam-view-01",
+      "label": "Isla 01 — Espuma y rompiente — MACRO 55 cm — encuadre 1/3",
+      "islandIndex": 0,
+      "sourceOriginalRunId": null,
+      "sourceOriginalZoneId": "coast-island-01-surf-foam-view-01",
+      "cameraProfile": "surf-foam",
+      "cameraHeightMeters": 0.55,
+      "cameraGroundY": 0.3199,
+      "baselineCameraGroundY": 0.3199,
+      "baselineCameraSurfaceClearanceMeters": 0.55,
+      "baselineCameraSurfaceVerified": true,
+      "cameraSurfaceClearanceMeters": 0.55,
+      "shorelineRadiusMeters": 58.8435,
+      "cameraGeometry": {
+        "direction": "land-to-sea",
+        "shoreRadiusMeters": 58.8435,
+        "cameraRadialDistanceMeters": 55.7435,
+        "targetRadialDistanceMeters": 58.8435,
+        "cameraDistanceMeters": 3.175,
+        "cameraGroundY": 0.3199,
+        "targetGroundY": 0.1834,
+        "targetWaterY": 0.1834,
+        "shorelineResidualMeters": 0,
+        "cameraSurfaceClearanceMeters": 0.55
+      },
+      "cameraAngleDegrees": 23,
+      "cameraPose": {
+        "x": 21.780709942893758,
+        "y": 0.869903382016922,
+        "z": 51.312137048287205,
+        "targetX": 22.991976441210507,
+        "targetY": 0.1834499948368191,
+        "targetZ": 54.16570209398977
+      },
+      "islandGeometry": {
+        "name": "Isla del Cuervo",
+        "x": 0,
+        "z": 0,
+        "radius": 60
+      },
+      "phases": [
+        {
+          "id": "dawn",
+          "hour": 6,
+          "before": {
+            "cameraVerified": true,
+            "width": 1704,
+            "height": 960,
+            "referenceCameraVerified": false
+          },
+          "after": {
+            "cameraVerified": true,
+            "width": 1704,
+            "height": 960,
+            "referenceCameraVerified": false
+          },
+          "referenceCamera": {
+            "x": 21.780709942893758,
+            "y": 0.869903382016922,
+            "z": 51.312137048287205,
+            "targetX": 22.991976441210507,
+            "targetY": 0.1834499948368191,
+            "targetZ": 54.16570209398977
+          },
+          "comparison": {
+            "width": 1704,
+            "height": 960,
+            "changedPixels": 1341932,
+            "totalPixels": 1635840,
+            "changedPixelRatio": 0.820332,
+            "meanAbsoluteRgbDelta": 7.4383,
+            "beforeEdgeEnergy": 2.5954,
+            "afterEdgeEnergy": 9.7886,
+            "edgeEnergyDeltaPct": 277.15,
+            "sandRegion": {
+              "status": "measured",
+              "method": "mineral-sand-colour-mask-union-before-after-v1",
+              "maskPixelCount": 851320,
+              "maskCoveragePct": 52.042,
+              "changedPixels": 824253,
+              "changedPixelRatio": 0.968206,
+              "meanAbsoluteRgbDelta": 12.8326,
+              "pixelChangeThreshold": 4
+            }
+          }
+        },
+        {
+          "id": "noon",
+          "hour": 12,
+          "before": {
+            "cameraVerified": true,
+            "width": 1704,
+            "height": 960,
+            "referenceCameraVerified": false
+          },
+          "after": {
+            "cameraVerified": true,
+            "width": 1704,
+            "height": 960,
+            "referenceCameraVerified": false
+          },
+          "referenceCamera": {
+            "x": 21.780709942893758,
+            "y": 0.869903382016922,
+            "z": 51.312137048287205,
+            "targetX": 22.991976441210507,
+            "targetY": 0.1834499948368191,
+            "targetZ": 54.16570209398977
+          },
+          "comparison": {
+            "width": 1704,
+            "height": 960,
+            "changedPixels": 1321256,
+            "totalPixels": 1635840,
+            "changedPixelRatio": 0.807693,
+            "meanAbsoluteRgbDelta": 11.9011,
+            "beforeEdgeEnergy": 3.5282,
+            "afterEdgeEnergy": 10.689,
+            "edgeEnergyDeltaPct": 202.96,
+            "sandRegion": {
+              "status": "measured",
+              "method": "mineral-sand-colour-mask-union-before-after-v1",
+              "maskPixelCount": 838563,
+              "maskCoveragePct": 51.262,
+              "changedPixels": 827956,
+              "changedPixelRatio": 0.987351,
+              "meanAbsoluteRgbDelta": 13.0573,
+              "pixelChangeThreshold": 4
+            }
+          }
+        },
+        {
+          "id": "dusk",
+          "hour": 18,
+          "before": {
+            "cameraVerified": true,
+            "width": 1704,
+            "height": 960,
+            "referenceCameraVerified": false
+          },
+          "after": {
+            "cameraVerified": true,
+            "width": 1704,
+            "height": 960,
+            "referenceCameraVerified": false
+          },
+          "referenceCamera": {
+            "x": 21.780709942893758,
+            "y": 0.869903382016922,
+            "z": 51.312137048287205,
+            "targetX": 22.991976441210507,
+            "targetY": 0.1834499948368191,
+            "targetZ": 54.16570209398977
+          },
+          "comparison": {
+            "width": 1704,
+            "height": 960,
+            "changedPixels": 1331517,
+            "totalPixels": 1635840,
+            "changedPixelRatio": 0.813965,
+            "meanAbsoluteRgbDelta": 11.8963,
+            "beforeEdgeEnergy": 2.7978,
+            "afterEdgeEnergy": 7.7755,
+            "edgeEnergyDeltaPct": 177.92,
+            "sandRegion": {
+              "status": "measured",
+              "method": "mineral-sand-colour-mask-union-before-after-v1",
+              "maskPixelCount": 880079,
+              "maskCoveragePct": 53.8,
+              "changedPixels": 825986,
+              "changedPixelRatio": 0.938536,
+              "meanAbsoluteRgbDelta": 20.3077,
+              "pixelChangeThreshold": 4
+            }
+          }
+        },
+        {
+          "id": "midnight",
+          "hour": 0,
+          "before": {
+            "cameraVerified": true,
+            "width": 1704,
+            "height": 960,
+            "referenceCameraVerified": false
+          },
+          "after": {
+            "cameraVerified": true,
+            "width": 1704,
+            "height": 960,
+            "referenceCameraVerified": false
+          },
+          "referenceCamera": {
+            "x": 21.780709942893758,
+            "y": 0.869903382016922,
+            "z": 51.312137048287205,
+            "targetX": 22.991976441210507,
+            "targetY": 0.1834499948368191,
+            "targetZ": 54.16570209398977
+          },
+          "comparison": {
+            "width": 1704,
+            "height": 960,
+            "changedPixels": 1608262,
+            "totalPixels": 1635840,
+            "changedPixelRatio": 0.983141,
+            "meanAbsoluteRgbDelta": 16.4079,
+            "beforeEdgeEnergy": 2.1522,
+            "afterEdgeEnergy": 7.4886,
+            "edgeEnergyDeltaPct": 247.96,
+            "sandRegion": {
+              "status": "measured",
+              "method": "mineral-sand-colour-mask-union-before-after-v1",
+              "maskPixelCount": 825261,
+              "maskCoveragePct": 50.449,
+              "changedPixels": 823540,
+              "changedPixelRatio": 0.997915,
+              "meanAbsoluteRgbDelta": 21.5459,
+              "pixelChangeThreshold": 4
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "coast-island-01-wet-dry-transition-view-01",
+      "label": "Isla 01 — Arena húmeda y seca — MACRO 55 cm — encuadre 1/3",
+      "islandIndex": 0,
+      "sourceOriginalRunId": null,
+      "sourceOriginalZoneId": "coast-island-01-wet-dry-transition-view-01",
+      "cameraProfile": "wet-dry-transition",
+      "cameraHeightMeters": 0.55,
+      "cameraGroundY": 0.3063,
+      "baselineCameraGroundY": 0.3063,
+      "baselineCameraSurfaceClearanceMeters": 0.55,
+      "baselineCameraSurfaceVerified": true,
+      "cameraSurfaceClearanceMeters": 0.55,
+      "shorelineRadiusMeters": 58.8435,
+      "cameraGeometry": {
+        "direction": "land-to-sea",
+        "shoreRadiusMeters": 58.8435,
+        "cameraRadialDistanceMeters": 56.0435,
+        "targetRadialDistanceMeters": 58.8435,
+        "cameraDistanceMeters": 2.88,
+        "cameraGroundY": 0.3063,
+        "targetGroundY": 0.1834,
+        "targetWaterY": 0.1834,
+        "shorelineResidualMeters": 0,
+        "cameraSurfaceClearanceMeters": 0.55
+      },
+      "cameraAngleDegrees": 23,
+      "cameraPose": {
+        "x": 21.897929281440543,
+        "y": 0.8562807061577546,
+        "z": 51.58828850432294,
+        "targetX": 22.991976441210507,
+        "targetY": 0.1834499948368191,
+        "targetZ": 54.16570209398977
+      },
+      "islandGeometry": {
+        "name": "Isla del Cuervo",
+        "x": 0,
+        "z": 0,
+        "radius": 60
+      },
+      "phases": [
+        {
+          "id": "dawn",
+          "hour": 6,
+          "before": {
+            "cameraVerified": true,
+            "width": 1704,
+            "height": 960,
+            "referenceCameraVerified": false
+          },
+          "after": {
+            "cameraVerified": true,
+            "width": 1704,
+            "height": 960,
+            "referenceCameraVerified": false
+          },
+          "referenceCamera": {
+            "x": 21.897929281440543,
+            "y": 0.8562807061577546,
+            "z": 51.58828850432294,
+            "targetX": 22.991976441210507,
+            "targetY": 0.1834499948368191,
+            "targetZ": 54.16570209398977
+          },
+          "comparison": {
+            "width": 1704,
+            "height": 960,
+            "changedPixels": 1370920,
+            "totalPixels": 1635840,
+            "changedPixelRatio": 0.838053,
+            "meanAbsoluteRgbDelta": 8.7224,
+            "beforeEdgeEnergy": 2.6735,
+            "afterEdgeEnergy": 4.7302,
+            "edgeEnergyDeltaPct": 76.93,
+            "sandRegion": {
+              "status": "measured",
+              "method": "mineral-sand-colour-mask-union-before-after-v1",
+              "maskPixelCount": 850260,
+              "maskCoveragePct": 51.977,
+              "changedPixels": 823608,
+              "changedPixelRatio": 0.968654,
+              "meanAbsoluteRgbDelta": 13.7888,
+              "pixelChangeThreshold": 4
+            }
+          }
+        },
+        {
+          "id": "noon",
+          "hour": 12,
+          "before": {
+            "cameraVerified": true,
+            "width": 1704,
+            "height": 960,
+            "referenceCameraVerified": false
+          },
+          "after": {
+            "cameraVerified": true,
+            "width": 1704,
+            "height": 960,
+            "referenceCameraVerified": false
+          },
+          "referenceCamera": {
+            "x": 21.897929281440543,
+            "y": 0.8562807061577546,
+            "z": 51.58828850432294,
+            "targetX": 22.991976441210507,
+            "targetY": 0.1834499948368191,
+            "targetZ": 54.16570209398977
+          },
+          "comparison": {
+            "width": 1704,
+            "height": 960,
+            "changedPixels": 1356320,
+            "totalPixels": 1635840,
+            "changedPixelRatio": 0.829128,
+            "meanAbsoluteRgbDelta": 14.769,
+            "beforeEdgeEnergy": 3.6302,
+            "afterEdgeEnergy": 8.4442,
+            "edgeEnergyDeltaPct": 132.61,
+            "sandRegion": {
+              "status": "measured",
+              "method": "mineral-sand-colour-mask-union-before-after-v1",
+              "maskPixelCount": 837797,
+              "maskCoveragePct": 51.215,
+              "changedPixels": 827260,
+              "changedPixelRatio": 0.987423,
+              "meanAbsoluteRgbDelta": 15.0118,
+              "pixelChangeThreshold": 4
+            }
+          }
+        },
+        {
+          "id": "dusk",
+          "hour": 18,
+          "before": {
+            "cameraVerified": true,
+            "width": 1704,
+            "height": 960,
+            "referenceCameraVerified": false
+          },
+          "after": {
+            "cameraVerified": true,
+            "width": 1704,
+            "height": 960,
+            "referenceCameraVerified": false
+          },
+          "referenceCamera": {
+            "x": 21.897929281440543,
+            "y": 0.8562807061577546,
+            "z": 51.58828850432294,
+            "targetX": 22.991976441210507,
+            "targetY": 0.1834499948368191,
+            "targetZ": 54.16570209398977
+          },
+          "comparison": {
+            "width": 1704,
+            "height": 960,
+            "changedPixels": 1354415,
+            "totalPixels": 1635840,
+            "changedPixelRatio": 0.827963,
+            "meanAbsoluteRgbDelta": 11.4117,
+            "beforeEdgeEnergy": 2.891,
+            "afterEdgeEnergy": 7.5492,
+            "edgeEnergyDeltaPct": 161.12,
+            "sandRegion": {
+              "status": "measured",
+              "method": "mineral-sand-colour-mask-union-before-after-v1",
+              "maskPixelCount": 898833,
+              "maskCoveragePct": 54.946,
+              "changedPixels": 826364,
+              "changedPixelRatio": 0.919374,
+              "meanAbsoluteRgbDelta": 18.934,
+              "pixelChangeThreshold": 4
+            }
+          }
+        },
+        {
+          "id": "midnight",
+          "hour": 0,
+          "before": {
+            "cameraVerified": true,
+            "width": 1704,
+            "height": 960,
+            "referenceCameraVerified": false
+          },
+          "after": {
+            "cameraVerified": true,
+            "width": 1704,
+            "height": 960,
+            "referenceCameraVerified": false
+          },
+          "referenceCamera": {
+            "x": 21.897929281440543,
+            "y": 0.8562807061577546,
+            "z": 51.58828850432294,
+            "targetX": 22.991976441210507,
+            "targetY": 0.1834499948368191,
+            "targetZ": 54.16570209398977
+          },
+          "comparison": {
+            "width": 1704,
+            "height": 960,
+            "changedPixels": 1607196,
+            "totalPixels": 1635840,
+            "changedPixelRatio": 0.98249,
+            "meanAbsoluteRgbDelta": 16.0916,
+            "beforeEdgeEnergy": 2.23,
+            "afterEdgeEnergy": 7.4076,
+            "edgeEnergyDeltaPct": 232.18,
+            "sandRegion": {
+              "status": "measured",
+              "method": "mineral-sand-colour-mask-union-before-after-v1",
+              "maskPixelCount": 824340,
+              "maskCoveragePct": 50.392,
+              "changedPixels": 822608,
+              "changedPixelRatio": 0.997899,
+              "meanAbsoluteRgbDelta": 21.486,
+              "pixelChangeThreshold": 4
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "coast-island-01-surf-foam-view-02",
+      "label": "Isla 01 — Espuma y rompiente — MACRO 55 cm — encuadre 2/3",
+      "islandIndex": 0,
+      "sourceOriginalRunId": null,
+      "sourceOriginalZoneId": "coast-island-01-surf-foam-view-02",
+      "cameraProfile": "surf-foam",
+      "cameraHeightMeters": 0.55,
+      "cameraGroundY": 0.3305,
+      "baselineCameraGroundY": 0.3305,
+      "baselineCameraSurfaceClearanceMeters": 0.55,
+      "baselineCameraSurfaceVerified": true,
+      "cameraSurfaceClearanceMeters": 0.55,
+      "shorelineRadiusMeters": 59.0876,
+      "cameraGeometry": {
+        "direction": "land-to-sea",
+        "shoreRadiusMeters": 59.0876,
+        "cameraRadialDistanceMeters": 55.9876,
+        "targetRadialDistanceMeters": 59.0876,
+        "cameraDistanceMeters": 3.184,
+        "cameraGroundY": 0.3305,
+        "targetGroundY": 0.1518,
+        "targetWaterY": 0.1518,
+        "shorelineResidualMeters": 0,
+        "cameraSurfaceClearanceMeters": 0.55
+      },
+      "cameraAngleDegrees": 45,
+      "cameraPose": {
+        "x": 39.58923132944764,
+        "y": 0.8805145465637586,
+        "z": 39.58923132944765,
+        "targetX": 41.781262351125946,
+        "targetY": 0.1517923261325621,
+        "targetZ": 41.781262351125946
+      },
+      "islandGeometry": {
+        "name": "Isla del Cuervo",
+        "x": 0,
+        "z": 0,
+        "radius": 60
+      },
+      "phases": [
+        {
+          "id": "dawn",
+          "hour": 6,
+          "before": {
+            "cameraVerified": true,
+            "width": 1704,
+            "height": 960,
+            "referenceCameraVerified": false
+          },
+          "after": {
+            "cameraVerified": true,
+            "width": 1704,
+            "height": 960,
+            "referenceCameraVerified": false
+          },
+          "referenceCamera": {
+            "x": 39.58923132944764,
+            "y": 0.8805145465637586,
+            "z": 39.58923132944765,
+            "targetX": 41.781262351125946,
+            "targetY": 0.1517923261325621,
+            "targetZ": 41.781262351125946
+          },
+          "comparison": {
+            "width": 1704,
+            "height": 960,
+            "changedPixels": 1362411,
+            "totalPixels": 1635840,
+            "changedPixelRatio": 0.832851,
+            "meanAbsoluteRgbDelta": 8.4452,
+            "beforeEdgeEnergy": 2.6963,
+            "afterEdgeEnergy": 4.8997,
+            "edgeEnergyDeltaPct": 81.72,
+            "sandRegion": {
+              "status": "measured",
+              "method": "mineral-sand-colour-mask-union-before-after-v1",
+              "maskPixelCount": 838368,
+              "maskCoveragePct": 51.25,
+              "changedPixels": 826928,
+              "changedPixelRatio": 0.986354,
+              "meanAbsoluteRgbDelta": 14.2972,
+              "pixelChangeThreshold": 4
+            }
+          }
+        },
+        {
+          "id": "noon",
+          "hour": 12,
+          "before": {
+            "cameraVerified": true,
+            "width": 1704,
+            "height": 960,
+            "referenceCameraVerified": false
+          },
+          "after": {
+            "cameraVerified": true,
+            "width": 1704,
+            "height": 960,
+            "referenceCameraVerified": false
+          },
+          "referenceCamera": {
+            "x": 39.58923132944764,
+            "y": 0.8805145465637586,
+            "z": 39.58923132944765,
+            "targetX": 41.781262351125946,
+            "targetY": 0.1517923261325621,
+            "targetZ": 41.781262351125946
+          },
+          "comparison": {
+            "width": 1704,
+            "height": 960,
+            "changedPixels": 1344430,
+            "totalPixels": 1635840,
+            "changedPixelRatio": 0.821859,
+            "meanAbsoluteRgbDelta": 14.1492,
+            "beforeEdgeEnergy": 3.211,
+            "afterEdgeEnergy": 7.5614,
+            "edgeEnergyDeltaPct": 135.48,
+            "sandRegion": {
+              "status": "measured",
+              "method": "mineral-sand-colour-mask-union-before-after-v1",
+              "maskPixelCount": 828315,
+              "maskCoveragePct": 50.635,
+              "changedPixels": 827538,
+              "changedPixelRatio": 0.999062,
+              "meanAbsoluteRgbDelta": 15.8352,
+              "pixelChangeThreshold": 4
+            }
+          }
+        },
+        {
+          "id": "dusk",
+          "hour": 18,
+          "before": {
+            "cameraVerified": true,
+            "width": 1704,
+            "height": 960,
+            "referenceCameraVerified": false
+          },
+          "after": {
+            "cameraVerified": true,
+            "width": 1704,
+            "height": 960,
+            "referenceCameraVerified": false
+          },
+          "referenceCamera": {
+            "x": 39.58923132944764,
+            "y": 0.8805145465637586,
+            "z": 39.58923132944765,
+            "targetX": 41.781262351125946,
+            "targetY": 0.1517923261325621,
+            "targetZ": 41.781262351125946
+          },
+          "comparison": {
+            "width": 1704,
+            "height": 960,
+            "changedPixels": 1364472,
+            "totalPixels": 1635840,
+            "changedPixelRatio": 0.834111,
+            "meanAbsoluteRgbDelta": 9.1517,
+            "beforeEdgeEnergy": 2.3093,
+            "afterEdgeEnergy": 8.1858,
+            "edgeEnergyDeltaPct": 254.48,
+            "sandRegion": {
+              "status": "measured",
+              "method": "mineral-sand-colour-mask-union-before-after-v1",
+              "maskPixelCount": 831734,
+              "maskCoveragePct": 50.844,
+              "changedPixels": 825755,
+              "changedPixelRatio": 0.992811,
+              "meanAbsoluteRgbDelta": 14.7887,
+              "pixelChangeThreshold": 4
+            }
+          }
+        },
+        {
+          "id": "midnight",
+          "hour": 0,
+          "before": {
+            "cameraVerified": true,
+            "width": 1704,
+            "height": 960,
+            "referenceCameraVerified": false
+          },
+          "after": {
+            "cameraVerified": true,
+            "width": 1704,
+            "height": 960,
+            "referenceCameraVerified": false
+          },
+          "referenceCamera": {
+            "x": 39.58923132944764,
+            "y": 0.8805145465637586,
+            "z": 39.58923132944765,
+            "targetX": 41.781262351125946,
+            "targetY": 0.1517923261325621,
+            "targetZ": 41.781262351125946
+          },
+          "comparison": {
+            "width": 1704,
+            "height": 960,
+            "changedPixels": 1627011,
+            "totalPixels": 1635840,
+            "changedPixelRatio": 0.994603,
+            "meanAbsoluteRgbDelta": 15.6413,
+            "beforeEdgeEnergy": 2.0025,
+            "afterEdgeEnergy": 7.4479,
+            "edgeEnergyDeltaPct": 271.93,
+            "sandRegion": {
+              "status": "measured",
+              "method": "mineral-sand-colour-mask-union-before-after-v1",
+              "maskPixelCount": 826609,
+              "maskCoveragePct": 50.531,
+              "changedPixels": 824898,
+              "changedPixelRatio": 0.99793,
+              "meanAbsoluteRgbDelta": 20.3504,
+              "pixelChangeThreshold": 4
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "coast-island-01-wet-dry-transition-view-02",
+      "label": "Isla 01 — Arena húmeda y seca — MACRO 55 cm — encuadre 2/3",
+      "islandIndex": 0,
+      "sourceOriginalRunId": null,
+      "sourceOriginalZoneId": "coast-island-01-wet-dry-transition-view-02",
+      "cameraProfile": "wet-dry-transition",
+      "cameraHeightMeters": 0.55,
+      "cameraGroundY": 0.3143,
+      "baselineCameraGroundY": 0.3143,
+      "baselineCameraSurfaceClearanceMeters": 0.55,
+      "baselineCameraSurfaceVerified": true,
+      "cameraSurfaceClearanceMeters": 0.55,
+      "shorelineRadiusMeters": 59.0876,
+      "cameraGeometry": {
+        "direction": "land-to-sea",
+        "shoreRadiusMeters": 59.0876,
+        "cameraRadialDistanceMeters": 56.2876,
+        "targetRadialDistanceMeters": 59.0876,
+        "cameraDistanceMeters": 2.889,
+        "cameraGroundY": 0.3143,
+        "targetGroundY": 0.1518,
+        "targetWaterY": 0.1518,
+        "shorelineResidualMeters": 0,
+        "cameraSurfaceClearanceMeters": 0.55
+      },
+      "cameraAngleDegrees": 45,
+      "cameraPose": {
+        "x": 39.80136336380361,
+        "y": 0.8643397876996515,
+        "z": 39.80136336380362,
+        "targetX": 41.781262351125946,
+        "targetY": 0.1517923261325621,
+        "targetZ": 41.781262351125946
+      },
+      "islandGeometry": {
+        "name": "Isla del Cuervo",
+        "x": 0,
+        "z": 0,
+        "radius": 60
+      },
+      "phases": [
+        {
+          "id": "dawn",
+          "hour": 6,
+          "before": {
+            "cameraVerified": true,
+            "width": 1704,
+            "height": 960,
+            "referenceCameraVerified": false
+          },
+          "after": {
+            "cameraVerified": true,
+            "width": 1704,
+            "height": 960,
+            "referenceCameraVerified": false
+          },
+          "referenceCamera": {
+            "x": 39.80136336380361,
+            "y": 0.8643397876996515,
+            "z": 39.80136336380362,
+            "targetX": 41.781262351125946,
+            "targetY": 0.1517923261325621,
+            "targetZ": 41.781262351125946
+          },
+          "comparison": {
+            "width": 1704,
+            "height": 960,
+            "changedPixels": 1386635,
+            "totalPixels": 1635840,
+            "changedPixelRatio": 0.847659,
+            "meanAbsoluteRgbDelta": 8.4685,
+            "beforeEdgeEnergy": 2.7038,
+            "afterEdgeEnergy": 4.9268,
+            "edgeEnergyDeltaPct": 82.22,
+            "sandRegion": {
+              "status": "measured",
+              "method": "mineral-sand-colour-mask-union-before-after-v1",
+              "maskPixelCount": 844426,
+              "maskCoveragePct": 51.62,
+              "changedPixels": 826271,
+              "changedPixelRatio": 0.9785,
+              "meanAbsoluteRgbDelta": 14.1241,
+              "pixelChangeThreshold": 4
+            }
+          }
+        },
+        {
+          "id": "noon",
+          "hour": 12,
+          "before": {
+            "cameraVerified": true,
+            "width": 1704,
+            "height": 960,
+            "referenceCameraVerified": false
+          },
+          "after": {
+            "cameraVerified": true,
+            "width": 1704,
+            "height": 960,
+            "referenceCameraVerified": false
+          },
+          "referenceCamera": {
+            "x": 39.80136336380361,
+            "y": 0.8643397876996515,
+            "z": 39.80136336380362,
+            "targetX": 41.781262351125946,
+            "targetY": 0.1517923261325621,
+            "targetZ": 41.781262351125946
+          },
+          "comparison": {
+            "width": 1704,
+            "height": 960,
+            "changedPixels": 1379563,
+            "totalPixels": 1635840,
+            "changedPixelRatio": 0.843336,
+            "meanAbsoluteRgbDelta": 14.3746,
+            "beforeEdgeEnergy": 3.2389,
+            "afterEdgeEnergy": 7.5495,
+            "edgeEnergyDeltaPct": 133.09,
+            "sandRegion": {
+              "status": "measured",
+              "method": "mineral-sand-colour-mask-union-before-after-v1",
+              "maskPixelCount": 824421,
+              "maskCoveragePct": 50.397,
+              "changedPixels": 823749,
+              "changedPixelRatio": 0.999185,
+              "meanAbsoluteRgbDelta": 15.3544,
+              "pixelChangeThreshold": 4
+            }
+          }
+        },
+        {
+          "id": "dusk",
+          "hour": 18,
+          "before": {
+            "cameraVerified": true,
+            "width": 1704,
+            "height": 960,
+            "referenceCameraVerified": false
+          },
+          "after": {
+            "cameraVerified": true,
+            "width": 1704,
+            "height": 960,
+            "referenceCameraVerified": false
+          },
+          "referenceCamera": {
+            "x": 39.80136336380361,
+            "y": 0.8643397876996515,
+            "z": 39.80136336380362,
+            "targetX": 41.781262351125946,
+            "targetY": 0.1517923261325621,
+            "targetZ": 41.781262351125946
+          },
+          "comparison": {
+            "width": 1704,
+            "height": 960,
+            "changedPixels": 1387521,
+            "totalPixels": 1635840,
+            "changedPixelRatio": 0.848201,
+            "meanAbsoluteRgbDelta": 9.1053,
+            "beforeEdgeEnergy": 2.3447,
+            "afterEdgeEnergy": 8.2042,
+            "edgeEnergyDeltaPct": 249.91,
+            "sandRegion": {
+              "status": "measured",
+              "method": "mineral-sand-colour-mask-union-before-after-v1",
+              "maskPixelCount": 827670,
+              "maskCoveragePct": 50.596,
+              "changedPixels": 821654,
+              "changedPixelRatio": 0.992731,
+              "meanAbsoluteRgbDelta": 14.5007,
+              "pixelChangeThreshold": 4
+            }
+          }
+        },
+        {
+          "id": "midnight",
+          "hour": 0,
+          "before": {
+            "cameraVerified": true,
+            "width": 1704,
+            "height": 960,
+            "referenceCameraVerified": false
+          },
+          "after": {
+            "cameraVerified": true,
+            "width": 1704,
+            "height": 960,
+            "referenceCameraVerified": false
+          },
+          "referenceCamera": {
+            "x": 39.80136336380361,
+            "y": 0.8643397876996515,
+            "z": 39.80136336380362,
+            "targetX": 41.781262351125946,
+            "targetY": 0.1517923261325621,
+            "targetZ": 41.781262351125946
+          },
+          "comparison": {
+            "width": 1704,
+            "height": 960,
+            "changedPixels": 1627074,
+            "totalPixels": 1635840,
+            "changedPixelRatio": 0.994641,
+            "meanAbsoluteRgbDelta": 15.3478,
+            "beforeEdgeEnergy": 2.0305,
+            "afterEdgeEnergy": 7.3531,
+            "edgeEnergyDeltaPct": 262.13,
+            "sandRegion": {
+              "status": "measured",
+              "method": "mineral-sand-colour-mask-union-before-after-v1",
+              "maskPixelCount": 822551,
+              "maskCoveragePct": 50.283,
+              "changedPixels": 820838,
+              "changedPixelRatio": 0.997917,
+              "meanAbsoluteRgbDelta": 20.3871,
+              "pixelChangeThreshold": 4
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "coast-island-01-surf-foam-view-03",
+      "label": "Isla 01 — Espuma y rompiente — MACRO 55 cm — encuadre 3/3",
+      "islandIndex": 0,
+      "sourceOriginalRunId": null,
+      "sourceOriginalZoneId": "coast-island-01-surf-foam-view-03",
+      "cameraProfile": "surf-foam",
+      "cameraHeightMeters": 0.55,
+      "cameraGroundY": 0.3245,
+      "baselineCameraGroundY": 0.3245,
+      "baselineCameraSurfaceClearanceMeters": 0.55,
+      "baselineCameraSurfaceVerified": true,
+      "cameraSurfaceClearanceMeters": 0.55,
+      "shorelineRadiusMeters": 59.1441,
+      "cameraGeometry": {
+        "direction": "land-to-sea",
+        "shoreRadiusMeters": 59.1441,
+        "cameraRadialDistanceMeters": 56.0441,
+        "targetRadialDistanceMeters": 59.1441,
+        "cameraDistanceMeters": 3.19,
+        "cameraGroundY": 0.3245,
+        "targetGroundY": 0.124,
+        "targetWaterY": 0.124,
+        "shorelineResidualMeters": 0,
+        "cameraSurfaceClearanceMeters": 0.55
+      },
+      "cameraAngleDegrees": 67,
+      "cameraPose": {
+        "x": 51.588897231895096,
+        "y": 0.8745497125804513,
+        "z": 21.89818767096487,
+        "targetX": 54.44246227759766,
+        "targetY": 0.12396842786358375,
+        "targetZ": 23.10945416928162
+      },
+      "islandGeometry": {
+        "name": "Isla del Cuervo",
+        "x": 0,
+        "z": 0,
+        "radius": 60
+      },
+      "phases": [
+        {
+          "id": "dawn",
+          "hour": 6,
+          "before": {
+            "cameraVerified": true,
+            "width": 1704,
+            "height": 960,
+            "referenceCameraVerified": false
+          },
+          "after": {
+            "cameraVerified": true,
+            "width": 1704,
+            "height": 960,
+            "referenceCameraVerified": false
+          },
+          "referenceCamera": {
+            "x": 51.588897231895096,
+            "y": 0.8745497125804513,
+            "z": 21.89818767096487,
+            "targetX": 54.44246227759766,
+            "targetY": 0.12396842786358375,
+            "targetZ": 23.10945416928162
+          },
+          "comparison": {
+            "width": 1704,
+            "height": 960,
+            "changedPixels": 1413239,
+            "totalPixels": 1635840,
+            "changedPixelRatio": 0.863923,
+            "meanAbsoluteRgbDelta": 10.136,
+            "beforeEdgeEnergy": 3.1104,
+            "afterEdgeEnergy": 8.3786,
+            "edgeEnergyDeltaPct": 169.37,
+            "sandRegion": {
+              "status": "measured",
+              "method": "mineral-sand-colour-mask-union-before-after-v1",
+              "maskPixelCount": 869828,
+              "maskCoveragePct": 53.173,
+              "changedPixels": 834867,
+              "changedPixelRatio": 0.959807,
+              "meanAbsoluteRgbDelta": 16.9101,
+              "pixelChangeThreshold": 4
+            }
+          }
+        },
+        {
+          "id": "noon",
+          "hour": 12,
+          "before": {
+            "cameraVerified": true,
+            "width": 1704,
+            "height": 960,
+            "referenceCameraVerified": false
+          },
+          "after": {
+            "cameraVerified": true,
+            "width": 1704,
+            "height": 960,
+            "referenceCameraVerified": false
+          },
+          "referenceCamera": {
+            "x": 51.588897231895096,
+            "y": 0.8745497125804513,
+            "z": 21.89818767096487,
+            "targetX": 54.44246227759766,
+            "targetY": 0.12396842786358375,
+            "targetZ": 23.10945416928162
+          },
+          "comparison": {
+            "width": 1704,
+            "height": 960,
+            "changedPixels": 1374112,
+            "totalPixels": 1635840,
+            "changedPixelRatio": 0.840004,
+            "meanAbsoluteRgbDelta": 13.8365,
+            "beforeEdgeEnergy": 4.087,
+            "afterEdgeEnergy": 8.9506,
+            "edgeEnergyDeltaPct": 119,
+            "sandRegion": {
+              "status": "measured",
+              "method": "mineral-sand-colour-mask-union-before-after-v1",
+              "maskPixelCount": 856880,
+              "maskCoveragePct": 52.382,
+              "changedPixels": 838626,
+              "changedPixelRatio": 0.978697,
+              "meanAbsoluteRgbDelta": 15.9909,
+              "pixelChangeThreshold": 4
+            }
+          }
+        },
+        {
+          "id": "dusk",
+          "hour": 18,
+          "before": {
+            "cameraVerified": true,
+            "width": 1704,
+            "height": 960,
+            "referenceCameraVerified": false
+          },
+          "after": {
+            "cameraVerified": true,
+            "width": 1704,
+            "height": 960,
+            "referenceCameraVerified": false
+          },
+          "referenceCamera": {
+            "x": 51.588897231895096,
+            "y": 0.8745497125804513,
+            "z": 21.89818767096487,
+            "targetX": 54.44246227759766,
+            "targetY": 0.12396842786358375,
+            "targetZ": 23.10945416928162
+          },
+          "comparison": {
+            "width": 1704,
+            "height": 960,
+            "changedPixels": 1421354,
+            "totalPixels": 1635840,
+            "changedPixelRatio": 0.868883,
+            "meanAbsoluteRgbDelta": 9.4482,
+            "beforeEdgeEnergy": 2.6458,
+            "afterEdgeEnergy": 8.7897,
+            "edgeEnergyDeltaPct": 232.21,
+            "sandRegion": {
+              "status": "measured",
+              "method": "mineral-sand-colour-mask-union-before-after-v1",
+              "maskPixelCount": 871203,
+              "maskCoveragePct": 53.257,
+              "changedPixels": 833084,
+              "changedPixelRatio": 0.956246,
+              "meanAbsoluteRgbDelta": 14.2608,
+              "pixelChangeThreshold": 4
+            }
+          }
+        },
+        {
+          "id": "midnight",
+          "hour": 0,
+          "before": {
+            "cameraVerified": true,
+            "width": 1704,
+            "height": 960,
+            "referenceCameraVerified": false
+          },
+          "after": {
+            "cameraVerified": true,
+            "width": 1704,
+            "height": 960,
+            "referenceCameraVerified": false
+          },
+          "referenceCamera": {
+            "x": 51.588897231895096,
+            "y": 0.8745497125804513,
+            "z": 21.89818767096487,
+            "targetX": 54.44246227759766,
+            "targetY": 0.12396842786358375,
+            "targetZ": 23.10945416928162
+          },
+          "comparison": {
+            "width": 1704,
+            "height": 960,
+            "changedPixels": 1597855,
+            "totalPixels": 1635840,
+            "changedPixelRatio": 0.97678,
+            "meanAbsoluteRgbDelta": 11.3397,
+            "beforeEdgeEnergy": 2.1978,
+            "afterEdgeEnergy": 9.1223,
+            "edgeEnergyDeltaPct": 315.06,
+            "sandRegion": {
+              "status": "measured",
+              "method": "mineral-sand-colour-mask-union-before-after-v1",
+              "maskPixelCount": 832976,
+              "maskCoveragePct": 50.92,
+              "changedPixels": 831127,
+              "changedPixelRatio": 0.99778,
+              "meanAbsoluteRgbDelta": 13.4748,
+              "pixelChangeThreshold": 4
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "coast-island-01-wet-dry-transition-view-03",
+      "label": "Isla 01 — Arena húmeda y seca — MACRO 55 cm — encuadre 3/3",
+      "islandIndex": 0,
+      "sourceOriginalRunId": null,
+      "sourceOriginalZoneId": "coast-island-01-wet-dry-transition-view-03",
+      "cameraProfile": "wet-dry-transition",
+      "cameraHeightMeters": 0.55,
+      "cameraGroundY": 0.3091,
+      "baselineCameraGroundY": 0.3091,
+      "baselineCameraSurfaceClearanceMeters": 0.55,
+      "baselineCameraSurfaceVerified": true,
+      "cameraSurfaceClearanceMeters": 0.55,
+      "shorelineRadiusMeters": 59.1441,
+      "cameraGeometry": {
+        "direction": "land-to-sea",
+        "shoreRadiusMeters": 59.1441,
+        "cameraRadialDistanceMeters": 56.3441,
+        "targetRadialDistanceMeters": 59.1441,
+        "cameraDistanceMeters": 2.895,
+        "cameraGroundY": 0.3091,
+        "targetGroundY": 0.124,
+        "targetWaterY": 0.124,
+        "shorelineResidualMeters": 0,
+        "cameraSurfaceClearanceMeters": 0.55
+      },
+      "cameraAngleDegrees": 67,
+      "cameraPose": {
+        "x": 51.86504868793083,
+        "y": 0.8591251079677906,
+        "z": 22.01540700951165,
+        "targetX": 54.44246227759766,
+        "targetY": 0.12396842786358375,
+        "targetZ": 23.10945416928162
+      },
+      "islandGeometry": {
+        "name": "Isla del Cuervo",
+        "x": 0,
+        "z": 0,
+        "radius": 60
+      },
+      "phases": [
+        {
+          "id": "dawn",
+          "hour": 6,
+          "before": {
+            "cameraVerified": true,
+            "width": 1704,
+            "height": 960,
+            "referenceCameraVerified": false
+          },
+          "after": {
+            "cameraVerified": true,
+            "width": 1704,
+            "height": 960,
+            "referenceCameraVerified": false
+          },
+          "referenceCamera": {
+            "x": 51.86504868793083,
+            "y": 0.8591251079677906,
+            "z": 22.01540700951165,
+            "targetX": 54.44246227759766,
+            "targetY": 0.12396842786358375,
+            "targetZ": 23.10945416928162
+          },
+          "comparison": {
+            "width": 1704,
+            "height": 960,
+            "changedPixels": 1429914,
+            "totalPixels": 1635840,
+            "changedPixelRatio": 0.874116,
+            "meanAbsoluteRgbDelta": 10.7363,
+            "beforeEdgeEnergy": 3.1887,
+            "afterEdgeEnergy": 7.7364,
+            "edgeEnergyDeltaPct": 142.62,
+            "sandRegion": {
+              "status": "measured",
+              "method": "mineral-sand-colour-mask-union-before-after-v1",
+              "maskPixelCount": 880036,
+              "maskCoveragePct": 53.797,
+              "changedPixels": 831204,
+              "changedPixelRatio": 0.944511,
+              "meanAbsoluteRgbDelta": 17.7357,
+              "pixelChangeThreshold": 4
+            }
+          }
+        },
+        {
+          "id": "noon",
+          "hour": 12,
+          "before": {
+            "cameraVerified": true,
+            "width": 1704,
+            "height": 960,
+            "referenceCameraVerified": false
+          },
+          "after": {
+            "cameraVerified": true,
+            "width": 1704,
+            "height": 960,
+            "referenceCameraVerified": false
+          },
+          "referenceCamera": {
+            "x": 51.86504868793083,
+            "y": 0.8591251079677906,
+            "z": 22.01540700951165,
+            "targetX": 54.44246227759766,
+            "targetY": 0.12396842786358375,
+            "targetZ": 23.10945416928162
+          },
+          "comparison": {
+            "width": 1704,
+            "height": 960,
+            "changedPixels": 1410212,
+            "totalPixels": 1635840,
+            "changedPixelRatio": 0.862072,
+            "meanAbsoluteRgbDelta": 14.9103,
+            "beforeEdgeEnergy": 4.1744,
+            "afterEdgeEnergy": 8.3652,
+            "edgeEnergyDeltaPct": 100.39,
+            "sandRegion": {
+              "status": "measured",
+              "method": "mineral-sand-colour-mask-union-before-after-v1",
+              "maskPixelCount": 846305,
+              "maskCoveragePct": 51.735,
+              "changedPixels": 830559,
+              "changedPixelRatio": 0.981394,
+              "meanAbsoluteRgbDelta": 17.3092,
+              "pixelChangeThreshold": 4
+            }
+          }
+        },
+        {
+          "id": "dusk",
+          "hour": 18,
+          "before": {
+            "cameraVerified": true,
+            "width": 1704,
+            "height": 960,
+            "referenceCameraVerified": false
+          },
+          "after": {
+            "cameraVerified": true,
+            "width": 1704,
+            "height": 960,
+            "referenceCameraVerified": false
+          },
+          "referenceCamera": {
+            "x": 51.86504868793083,
+            "y": 0.8591251079677906,
+            "z": 22.01540700951165,
+            "targetX": 54.44246227759766,
+            "targetY": 0.12396842786358375,
+            "targetZ": 23.10945416928162
+          },
+          "comparison": {
+            "width": 1704,
+            "height": 960,
+            "changedPixels": 1433892,
+            "totalPixels": 1635840,
+            "changedPixelRatio": 0.876548,
+            "meanAbsoluteRgbDelta": 10.191,
+            "beforeEdgeEnergy": 2.7049,
+            "afterEdgeEnergy": 8.2163,
+            "edgeEnergyDeltaPct": 203.76,
+            "sandRegion": {
+              "status": "measured",
+              "method": "mineral-sand-colour-mask-union-before-after-v1",
+              "maskPixelCount": 863740,
+              "maskCoveragePct": 52.801,
+              "changedPixels": 827583,
+              "changedPixelRatio": 0.958139,
+              "meanAbsoluteRgbDelta": 15.4932,
+              "pixelChangeThreshold": 4
+            }
+          }
+        },
+        {
+          "id": "midnight",
+          "hour": 0,
+          "before": {
+            "cameraVerified": true,
+            "width": 1704,
+            "height": 960,
+            "referenceCameraVerified": false
+          },
+          "after": {
+            "cameraVerified": true,
+            "width": 1704,
+            "height": 960,
+            "referenceCameraVerified": false
+          },
+          "referenceCamera": {
+            "x": 51.86504868793083,
+            "y": 0.8591251079677906,
+            "z": 22.01540700951165,
+            "targetX": 54.44246227759766,
+            "targetY": 0.12396842786358375,
+            "targetZ": 23.10945416928162
+          },
+          "comparison": {
+            "width": 1704,
+            "height": 960,
+            "changedPixels": 1606427,
+            "totalPixels": 1635840,
+            "changedPixelRatio": 0.98202,
+            "meanAbsoluteRgbDelta": 11.3472,
+            "beforeEdgeEnergy": 2.2479,
+            "afterEdgeEnergy": 8.8843,
+            "edgeEnergyDeltaPct": 295.23,
+            "sandRegion": {
+              "status": "measured",
+              "method": "mineral-sand-colour-mask-union-before-after-v1",
+              "maskPixelCount": 828301,
+              "maskCoveragePct": 50.635,
+              "changedPixels": 826421,
+              "changedPixelRatio": 0.99773,
+              "meanAbsoluteRgbDelta": 13.7935,
+              "pixelChangeThreshold": 4
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "previews": {
+    "coast-island-01-surf-foam-view-01": {
+      "label": "Isla 01 — Espuma y rompiente — MACRO 55 cm — encuadre 1/3",
+      "islandIndex": 0,
+      "before": {
+        "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-surf-foam-view-01/dawn-before.jpg",
+        "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-surf-foam-view-01/noon-before.jpg",
+        "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-surf-foam-view-01/dusk-before.jpg",
+        "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-surf-foam-view-01/midnight-before.jpg"
+      },
+      "after": {
+        "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-surf-foam-view-01/dawn-after.jpg",
+        "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-surf-foam-view-01/noon-after.jpg",
+        "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-surf-foam-view-01/dusk-after.jpg",
+        "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-surf-foam-view-01/midnight-after.jpg"
+      },
+      "difference": {
+        "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-surf-foam-view-01/dawn-difference.jpg",
+        "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-surf-foam-view-01/noon-difference.jpg",
+        "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-surf-foam-view-01/dusk-difference.jpg",
+        "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-surf-foam-view-01/midnight-difference.jpg"
+      },
+      "phases": [
+        {
+          "id": "dawn",
+          "hour": 6,
+          "comparison": {
+            "width": 1704,
+            "height": 960,
+            "changedPixels": 1341932,
+            "totalPixels": 1635840,
+            "changedPixelRatio": 0.820332,
+            "meanAbsoluteRgbDelta": 7.4383,
+            "beforeEdgeEnergy": 2.5954,
+            "afterEdgeEnergy": 9.7886,
+            "edgeEnergyDeltaPct": 277.15,
+            "sandRegion": {
+              "status": "measured",
+              "method": "mineral-sand-colour-mask-union-before-after-v1",
+              "maskPixelCount": 851320,
+              "maskCoveragePct": 52.042,
+              "changedPixels": 824253,
+              "changedPixelRatio": 0.968206,
+              "meanAbsoluteRgbDelta": 12.8326,
+              "pixelChangeThreshold": 4
+            }
+          }
+        },
+        {
+          "id": "noon",
+          "hour": 12,
+          "comparison": {
+            "width": 1704,
+            "height": 960,
+            "changedPixels": 1321256,
+            "totalPixels": 1635840,
+            "changedPixelRatio": 0.807693,
+            "meanAbsoluteRgbDelta": 11.9011,
+            "beforeEdgeEnergy": 3.5282,
+            "afterEdgeEnergy": 10.689,
+            "edgeEnergyDeltaPct": 202.96,
+            "sandRegion": {
+              "status": "measured",
+              "method": "mineral-sand-colour-mask-union-before-after-v1",
+              "maskPixelCount": 838563,
+              "maskCoveragePct": 51.262,
+              "changedPixels": 827956,
+              "changedPixelRatio": 0.987351,
+              "meanAbsoluteRgbDelta": 13.0573,
+              "pixelChangeThreshold": 4
+            }
+          }
+        },
+        {
+          "id": "dusk",
+          "hour": 18,
+          "comparison": {
+            "width": 1704,
+            "height": 960,
+            "changedPixels": 1331517,
+            "totalPixels": 1635840,
+            "changedPixelRatio": 0.813965,
+            "meanAbsoluteRgbDelta": 11.8963,
+            "beforeEdgeEnergy": 2.7978,
+            "afterEdgeEnergy": 7.7755,
+            "edgeEnergyDeltaPct": 177.92,
+            "sandRegion": {
+              "status": "measured",
+              "method": "mineral-sand-colour-mask-union-before-after-v1",
+              "maskPixelCount": 880079,
+              "maskCoveragePct": 53.8,
+              "changedPixels": 825986,
+              "changedPixelRatio": 0.938536,
+              "meanAbsoluteRgbDelta": 20.3077,
+              "pixelChangeThreshold": 4
+            }
+          }
+        },
+        {
+          "id": "midnight",
+          "hour": 0,
+          "comparison": {
+            "width": 1704,
+            "height": 960,
+            "changedPixels": 1608262,
+            "totalPixels": 1635840,
+            "changedPixelRatio": 0.983141,
+            "meanAbsoluteRgbDelta": 16.4079,
+            "beforeEdgeEnergy": 2.1522,
+            "afterEdgeEnergy": 7.4886,
+            "edgeEnergyDeltaPct": 247.96,
+            "sandRegion": {
+              "status": "measured",
+              "method": "mineral-sand-colour-mask-union-before-after-v1",
+              "maskPixelCount": 825261,
+              "maskCoveragePct": 50.449,
+              "changedPixels": 823540,
+              "changedPixelRatio": 0.997915,
+              "meanAbsoluteRgbDelta": 21.5459,
+              "pixelChangeThreshold": 4
+            }
+          }
+        }
+      ]
+    },
+    "coast-island-01-wet-dry-transition-view-01": {
+      "label": "Isla 01 — Arena húmeda y seca — MACRO 55 cm — encuadre 1/3",
+      "islandIndex": 0,
+      "before": {
+        "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-wet-dry-transition-view-01/dawn-before.jpg",
+        "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-wet-dry-transition-view-01/noon-before.jpg",
+        "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-wet-dry-transition-view-01/dusk-before.jpg",
+        "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-wet-dry-transition-view-01/midnight-before.jpg"
+      },
+      "after": {
+        "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-wet-dry-transition-view-01/dawn-after.jpg",
+        "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-wet-dry-transition-view-01/noon-after.jpg",
+        "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-wet-dry-transition-view-01/dusk-after.jpg",
+        "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-wet-dry-transition-view-01/midnight-after.jpg"
+      },
+      "difference": {
+        "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-wet-dry-transition-view-01/dawn-difference.jpg",
+        "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-wet-dry-transition-view-01/noon-difference.jpg",
+        "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-wet-dry-transition-view-01/dusk-difference.jpg",
+        "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-wet-dry-transition-view-01/midnight-difference.jpg"
+      },
+      "phases": [
+        {
+          "id": "dawn",
+          "hour": 6,
+          "comparison": {
+            "width": 1704,
+            "height": 960,
+            "changedPixels": 1370920,
+            "totalPixels": 1635840,
+            "changedPixelRatio": 0.838053,
+            "meanAbsoluteRgbDelta": 8.7224,
+            "beforeEdgeEnergy": 2.6735,
+            "afterEdgeEnergy": 4.7302,
+            "edgeEnergyDeltaPct": 76.93,
+            "sandRegion": {
+              "status": "measured",
+              "method": "mineral-sand-colour-mask-union-before-after-v1",
+              "maskPixelCount": 850260,
+              "maskCoveragePct": 51.977,
+              "changedPixels": 823608,
+              "changedPixelRatio": 0.968654,
+              "meanAbsoluteRgbDelta": 13.7888,
+              "pixelChangeThreshold": 4
+            }
+          }
+        },
+        {
+          "id": "noon",
+          "hour": 12,
+          "comparison": {
+            "width": 1704,
+            "height": 960,
+            "changedPixels": 1356320,
+            "totalPixels": 1635840,
+            "changedPixelRatio": 0.829128,
+            "meanAbsoluteRgbDelta": 14.769,
+            "beforeEdgeEnergy": 3.6302,
+            "afterEdgeEnergy": 8.4442,
+            "edgeEnergyDeltaPct": 132.61,
+            "sandRegion": {
+              "status": "measured",
+              "method": "mineral-sand-colour-mask-union-before-after-v1",
+              "maskPixelCount": 837797,
+              "maskCoveragePct": 51.215,
+              "changedPixels": 827260,
+              "changedPixelRatio": 0.987423,
+              "meanAbsoluteRgbDelta": 15.0118,
+              "pixelChangeThreshold": 4
+            }
+          }
+        },
+        {
+          "id": "dusk",
+          "hour": 18,
+          "comparison": {
+            "width": 1704,
+            "height": 960,
+            "changedPixels": 1354415,
+            "totalPixels": 1635840,
+            "changedPixelRatio": 0.827963,
+            "meanAbsoluteRgbDelta": 11.4117,
+            "beforeEdgeEnergy": 2.891,
+            "afterEdgeEnergy": 7.5492,
+            "edgeEnergyDeltaPct": 161.12,
+            "sandRegion": {
+              "status": "measured",
+              "method": "mineral-sand-colour-mask-union-before-after-v1",
+              "maskPixelCount": 898833,
+              "maskCoveragePct": 54.946,
+              "changedPixels": 826364,
+              "changedPixelRatio": 0.919374,
+              "meanAbsoluteRgbDelta": 18.934,
+              "pixelChangeThreshold": 4
+            }
+          }
+        },
+        {
+          "id": "midnight",
+          "hour": 0,
+          "comparison": {
+            "width": 1704,
+            "height": 960,
+            "changedPixels": 1607196,
+            "totalPixels": 1635840,
+            "changedPixelRatio": 0.98249,
+            "meanAbsoluteRgbDelta": 16.0916,
+            "beforeEdgeEnergy": 2.23,
+            "afterEdgeEnergy": 7.4076,
+            "edgeEnergyDeltaPct": 232.18,
+            "sandRegion": {
+              "status": "measured",
+              "method": "mineral-sand-colour-mask-union-before-after-v1",
+              "maskPixelCount": 824340,
+              "maskCoveragePct": 50.392,
+              "changedPixels": 822608,
+              "changedPixelRatio": 0.997899,
+              "meanAbsoluteRgbDelta": 21.486,
+              "pixelChangeThreshold": 4
+            }
+          }
+        }
+      ]
+    },
+    "coast-island-01-surf-foam-view-02": {
+      "label": "Isla 01 — Espuma y rompiente — MACRO 55 cm — encuadre 2/3",
+      "islandIndex": 0,
+      "before": {
+        "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-surf-foam-view-02/dawn-before.jpg",
+        "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-surf-foam-view-02/noon-before.jpg",
+        "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-surf-foam-view-02/dusk-before.jpg",
+        "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-surf-foam-view-02/midnight-before.jpg"
+      },
+      "after": {
+        "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-surf-foam-view-02/dawn-after.jpg",
+        "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-surf-foam-view-02/noon-after.jpg",
+        "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-surf-foam-view-02/dusk-after.jpg",
+        "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-surf-foam-view-02/midnight-after.jpg"
+      },
+      "difference": {
+        "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-surf-foam-view-02/dawn-difference.jpg",
+        "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-surf-foam-view-02/noon-difference.jpg",
+        "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-surf-foam-view-02/dusk-difference.jpg",
+        "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-surf-foam-view-02/midnight-difference.jpg"
+      },
+      "phases": [
+        {
+          "id": "dawn",
+          "hour": 6,
+          "comparison": {
+            "width": 1704,
+            "height": 960,
+            "changedPixels": 1362411,
+            "totalPixels": 1635840,
+            "changedPixelRatio": 0.832851,
+            "meanAbsoluteRgbDelta": 8.4452,
+            "beforeEdgeEnergy": 2.6963,
+            "afterEdgeEnergy": 4.8997,
+            "edgeEnergyDeltaPct": 81.72,
+            "sandRegion": {
+              "status": "measured",
+              "method": "mineral-sand-colour-mask-union-before-after-v1",
+              "maskPixelCount": 838368,
+              "maskCoveragePct": 51.25,
+              "changedPixels": 826928,
+              "changedPixelRatio": 0.986354,
+              "meanAbsoluteRgbDelta": 14.2972,
+              "pixelChangeThreshold": 4
+            }
+          }
+        },
+        {
+          "id": "noon",
+          "hour": 12,
+          "comparison": {
+            "width": 1704,
+            "height": 960,
+            "changedPixels": 1344430,
+            "totalPixels": 1635840,
+            "changedPixelRatio": 0.821859,
+            "meanAbsoluteRgbDelta": 14.1492,
+            "beforeEdgeEnergy": 3.211,
+            "afterEdgeEnergy": 7.5614,
+            "edgeEnergyDeltaPct": 135.48,
+            "sandRegion": {
+              "status": "measured",
+              "method": "mineral-sand-colour-mask-union-before-after-v1",
+              "maskPixelCount": 828315,
+              "maskCoveragePct": 50.635,
+              "changedPixels": 827538,
+              "changedPixelRatio": 0.999062,
+              "meanAbsoluteRgbDelta": 15.8352,
+              "pixelChangeThreshold": 4
+            }
+          }
+        },
+        {
+          "id": "dusk",
+          "hour": 18,
+          "comparison": {
+            "width": 1704,
+            "height": 960,
+            "changedPixels": 1364472,
+            "totalPixels": 1635840,
+            "changedPixelRatio": 0.834111,
+            "meanAbsoluteRgbDelta": 9.1517,
+            "beforeEdgeEnergy": 2.3093,
+            "afterEdgeEnergy": 8.1858,
+            "edgeEnergyDeltaPct": 254.48,
+            "sandRegion": {
+              "status": "measured",
+              "method": "mineral-sand-colour-mask-union-before-after-v1",
+              "maskPixelCount": 831734,
+              "maskCoveragePct": 50.844,
+              "changedPixels": 825755,
+              "changedPixelRatio": 0.992811,
+              "meanAbsoluteRgbDelta": 14.7887,
+              "pixelChangeThreshold": 4
+            }
+          }
+        },
+        {
+          "id": "midnight",
+          "hour": 0,
+          "comparison": {
+            "width": 1704,
+            "height": 960,
+            "changedPixels": 1627011,
+            "totalPixels": 1635840,
+            "changedPixelRatio": 0.994603,
+            "meanAbsoluteRgbDelta": 15.6413,
+            "beforeEdgeEnergy": 2.0025,
+            "afterEdgeEnergy": 7.4479,
+            "edgeEnergyDeltaPct": 271.93,
+            "sandRegion": {
+              "status": "measured",
+              "method": "mineral-sand-colour-mask-union-before-after-v1",
+              "maskPixelCount": 826609,
+              "maskCoveragePct": 50.531,
+              "changedPixels": 824898,
+              "changedPixelRatio": 0.99793,
+              "meanAbsoluteRgbDelta": 20.3504,
+              "pixelChangeThreshold": 4
+            }
+          }
+        }
+      ]
+    },
+    "coast-island-01-wet-dry-transition-view-02": {
+      "label": "Isla 01 — Arena húmeda y seca — MACRO 55 cm — encuadre 2/3",
+      "islandIndex": 0,
+      "before": {
+        "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-wet-dry-transition-view-02/dawn-before.jpg",
+        "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-wet-dry-transition-view-02/noon-before.jpg",
+        "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-wet-dry-transition-view-02/dusk-before.jpg",
+        "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-wet-dry-transition-view-02/midnight-before.jpg"
+      },
+      "after": {
+        "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-wet-dry-transition-view-02/dawn-after.jpg",
+        "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-wet-dry-transition-view-02/noon-after.jpg",
+        "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-wet-dry-transition-view-02/dusk-after.jpg",
+        "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-wet-dry-transition-view-02/midnight-after.jpg"
+      },
+      "difference": {
+        "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-wet-dry-transition-view-02/dawn-difference.jpg",
+        "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-wet-dry-transition-view-02/noon-difference.jpg",
+        "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-wet-dry-transition-view-02/dusk-difference.jpg",
+        "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-wet-dry-transition-view-02/midnight-difference.jpg"
+      },
+      "phases": [
+        {
+          "id": "dawn",
+          "hour": 6,
+          "comparison": {
+            "width": 1704,
+            "height": 960,
+            "changedPixels": 1386635,
+            "totalPixels": 1635840,
+            "changedPixelRatio": 0.847659,
+            "meanAbsoluteRgbDelta": 8.4685,
+            "beforeEdgeEnergy": 2.7038,
+            "afterEdgeEnergy": 4.9268,
+            "edgeEnergyDeltaPct": 82.22,
+            "sandRegion": {
+              "status": "measured",
+              "method": "mineral-sand-colour-mask-union-before-after-v1",
+              "maskPixelCount": 844426,
+              "maskCoveragePct": 51.62,
+              "changedPixels": 826271,
+              "changedPixelRatio": 0.9785,
+              "meanAbsoluteRgbDelta": 14.1241,
+              "pixelChangeThreshold": 4
+            }
+          }
+        },
+        {
+          "id": "noon",
+          "hour": 12,
+          "comparison": {
+            "width": 1704,
+            "height": 960,
+            "changedPixels": 1379563,
+            "totalPixels": 1635840,
+            "changedPixelRatio": 0.843336,
+            "meanAbsoluteRgbDelta": 14.3746,
+            "beforeEdgeEnergy": 3.2389,
+            "afterEdgeEnergy": 7.5495,
+            "edgeEnergyDeltaPct": 133.09,
+            "sandRegion": {
+              "status": "measured",
+              "method": "mineral-sand-colour-mask-union-before-after-v1",
+              "maskPixelCount": 824421,
+              "maskCoveragePct": 50.397,
+              "changedPixels": 823749,
+              "changedPixelRatio": 0.999185,
+              "meanAbsoluteRgbDelta": 15.3544,
+              "pixelChangeThreshold": 4
+            }
+          }
+        },
+        {
+          "id": "dusk",
+          "hour": 18,
+          "comparison": {
+            "width": 1704,
+            "height": 960,
+            "changedPixels": 1387521,
+            "totalPixels": 1635840,
+            "changedPixelRatio": 0.848201,
+            "meanAbsoluteRgbDelta": 9.1053,
+            "beforeEdgeEnergy": 2.3447,
+            "afterEdgeEnergy": 8.2042,
+            "edgeEnergyDeltaPct": 249.91,
+            "sandRegion": {
+              "status": "measured",
+              "method": "mineral-sand-colour-mask-union-before-after-v1",
+              "maskPixelCount": 827670,
+              "maskCoveragePct": 50.596,
+              "changedPixels": 821654,
+              "changedPixelRatio": 0.992731,
+              "meanAbsoluteRgbDelta": 14.5007,
+              "pixelChangeThreshold": 4
+            }
+          }
+        },
+        {
+          "id": "midnight",
+          "hour": 0,
+          "comparison": {
+            "width": 1704,
+            "height": 960,
+            "changedPixels": 1627074,
+            "totalPixels": 1635840,
+            "changedPixelRatio": 0.994641,
+            "meanAbsoluteRgbDelta": 15.3478,
+            "beforeEdgeEnergy": 2.0305,
+            "afterEdgeEnergy": 7.3531,
+            "edgeEnergyDeltaPct": 262.13,
+            "sandRegion": {
+              "status": "measured",
+              "method": "mineral-sand-colour-mask-union-before-after-v1",
+              "maskPixelCount": 822551,
+              "maskCoveragePct": 50.283,
+              "changedPixels": 820838,
+              "changedPixelRatio": 0.997917,
+              "meanAbsoluteRgbDelta": 20.3871,
+              "pixelChangeThreshold": 4
+            }
+          }
+        }
+      ]
+    },
+    "coast-island-01-surf-foam-view-03": {
+      "label": "Isla 01 — Espuma y rompiente — MACRO 55 cm — encuadre 3/3",
+      "islandIndex": 0,
+      "before": {
+        "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-surf-foam-view-03/dawn-before.jpg",
+        "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-surf-foam-view-03/noon-before.jpg",
+        "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-surf-foam-view-03/dusk-before.jpg",
+        "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-surf-foam-view-03/midnight-before.jpg"
+      },
+      "after": {
+        "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-surf-foam-view-03/dawn-after.jpg",
+        "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-surf-foam-view-03/noon-after.jpg",
+        "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-surf-foam-view-03/dusk-after.jpg",
+        "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-surf-foam-view-03/midnight-after.jpg"
+      },
+      "difference": {
+        "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-surf-foam-view-03/dawn-difference.jpg",
+        "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-surf-foam-view-03/noon-difference.jpg",
+        "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-surf-foam-view-03/dusk-difference.jpg",
+        "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-surf-foam-view-03/midnight-difference.jpg"
+      },
+      "phases": [
+        {
+          "id": "dawn",
+          "hour": 6,
+          "comparison": {
+            "width": 1704,
+            "height": 960,
+            "changedPixels": 1413239,
+            "totalPixels": 1635840,
+            "changedPixelRatio": 0.863923,
+            "meanAbsoluteRgbDelta": 10.136,
+            "beforeEdgeEnergy": 3.1104,
+            "afterEdgeEnergy": 8.3786,
+            "edgeEnergyDeltaPct": 169.37,
+            "sandRegion": {
+              "status": "measured",
+              "method": "mineral-sand-colour-mask-union-before-after-v1",
+              "maskPixelCount": 869828,
+              "maskCoveragePct": 53.173,
+              "changedPixels": 834867,
+              "changedPixelRatio": 0.959807,
+              "meanAbsoluteRgbDelta": 16.9101,
+              "pixelChangeThreshold": 4
+            }
+          }
+        },
+        {
+          "id": "noon",
+          "hour": 12,
+          "comparison": {
+            "width": 1704,
+            "height": 960,
+            "changedPixels": 1374112,
+            "totalPixels": 1635840,
+            "changedPixelRatio": 0.840004,
+            "meanAbsoluteRgbDelta": 13.8365,
+            "beforeEdgeEnergy": 4.087,
+            "afterEdgeEnergy": 8.9506,
+            "edgeEnergyDeltaPct": 119,
+            "sandRegion": {
+              "status": "measured",
+              "method": "mineral-sand-colour-mask-union-before-after-v1",
+              "maskPixelCount": 856880,
+              "maskCoveragePct": 52.382,
+              "changedPixels": 838626,
+              "changedPixelRatio": 0.978697,
+              "meanAbsoluteRgbDelta": 15.9909,
+              "pixelChangeThreshold": 4
+            }
+          }
+        },
+        {
+          "id": "dusk",
+          "hour": 18,
+          "comparison": {
+            "width": 1704,
+            "height": 960,
+            "changedPixels": 1421354,
+            "totalPixels": 1635840,
+            "changedPixelRatio": 0.868883,
+            "meanAbsoluteRgbDelta": 9.4482,
+            "beforeEdgeEnergy": 2.6458,
+            "afterEdgeEnergy": 8.7897,
+            "edgeEnergyDeltaPct": 232.21,
+            "sandRegion": {
+              "status": "measured",
+              "method": "mineral-sand-colour-mask-union-before-after-v1",
+              "maskPixelCount": 871203,
+              "maskCoveragePct": 53.257,
+              "changedPixels": 833084,
+              "changedPixelRatio": 0.956246,
+              "meanAbsoluteRgbDelta": 14.2608,
+              "pixelChangeThreshold": 4
+            }
+          }
+        },
+        {
+          "id": "midnight",
+          "hour": 0,
+          "comparison": {
+            "width": 1704,
+            "height": 960,
+            "changedPixels": 1597855,
+            "totalPixels": 1635840,
+            "changedPixelRatio": 0.97678,
+            "meanAbsoluteRgbDelta": 11.3397,
+            "beforeEdgeEnergy": 2.1978,
+            "afterEdgeEnergy": 9.1223,
+            "edgeEnergyDeltaPct": 315.06,
+            "sandRegion": {
+              "status": "measured",
+              "method": "mineral-sand-colour-mask-union-before-after-v1",
+              "maskPixelCount": 832976,
+              "maskCoveragePct": 50.92,
+              "changedPixels": 831127,
+              "changedPixelRatio": 0.99778,
+              "meanAbsoluteRgbDelta": 13.4748,
+              "pixelChangeThreshold": 4
+            }
+          }
+        }
+      ]
+    },
+    "coast-island-01-wet-dry-transition-view-03": {
+      "label": "Isla 01 — Arena húmeda y seca — MACRO 55 cm — encuadre 3/3",
+      "islandIndex": 0,
+      "before": {
+        "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-wet-dry-transition-view-03/dawn-before.jpg",
+        "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-wet-dry-transition-view-03/noon-before.jpg",
+        "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-wet-dry-transition-view-03/dusk-before.jpg",
+        "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-wet-dry-transition-view-03/midnight-before.jpg"
+      },
+      "after": {
+        "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-wet-dry-transition-view-03/dawn-after.jpg",
+        "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-wet-dry-transition-view-03/noon-after.jpg",
+        "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-wet-dry-transition-view-03/dusk-after.jpg",
+        "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-wet-dry-transition-view-03/midnight-after.jpg"
+      },
+      "difference": {
+        "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-wet-dry-transition-view-03/dawn-difference.jpg",
+        "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-wet-dry-transition-view-03/noon-difference.jpg",
+        "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-wet-dry-transition-view-03/dusk-difference.jpg",
+        "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/52904538306/previews/coast-island-01-wet-dry-transition-view-03/midnight-difference.jpg"
+      },
+      "phases": [
+        {
+          "id": "dawn",
+          "hour": 6,
+          "comparison": {
+            "width": 1704,
+            "height": 960,
+            "changedPixels": 1429914,
+            "totalPixels": 1635840,
+            "changedPixelRatio": 0.874116,
+            "meanAbsoluteRgbDelta": 10.7363,
+            "beforeEdgeEnergy": 3.1887,
+            "afterEdgeEnergy": 7.7364,
+            "edgeEnergyDeltaPct": 142.62,
+            "sandRegion": {
+              "status": "measured",
+              "method": "mineral-sand-colour-mask-union-before-after-v1",
+              "maskPixelCount": 880036,
+              "maskCoveragePct": 53.797,
+              "changedPixels": 831204,
+              "changedPixelRatio": 0.944511,
+              "meanAbsoluteRgbDelta": 17.7357,
+              "pixelChangeThreshold": 4
+            }
+          }
+        },
+        {
+          "id": "noon",
+          "hour": 12,
+          "comparison": {
+            "width": 1704,
+            "height": 960,
+            "changedPixels": 1410212,
+            "totalPixels": 1635840,
+            "changedPixelRatio": 0.862072,
+            "meanAbsoluteRgbDelta": 14.9103,
+            "beforeEdgeEnergy": 4.1744,
+            "afterEdgeEnergy": 8.3652,
+            "edgeEnergyDeltaPct": 100.39,
+            "sandRegion": {
+              "status": "measured",
+              "method": "mineral-sand-colour-mask-union-before-after-v1",
+              "maskPixelCount": 846305,
+              "maskCoveragePct": 51.735,
+              "changedPixels": 830559,
+              "changedPixelRatio": 0.981394,
+              "meanAbsoluteRgbDelta": 17.3092,
+              "pixelChangeThreshold": 4
+            }
+          }
+        },
+        {
+          "id": "dusk",
+          "hour": 18,
+          "comparison": {
+            "width": 1704,
+            "height": 960,
+            "changedPixels": 1433892,
+            "totalPixels": 1635840,
+            "changedPixelRatio": 0.876548,
+            "meanAbsoluteRgbDelta": 10.191,
+            "beforeEdgeEnergy": 2.7049,
+            "afterEdgeEnergy": 8.2163,
+            "edgeEnergyDeltaPct": 203.76,
+            "sandRegion": {
+              "status": "measured",
+              "method": "mineral-sand-colour-mask-union-before-after-v1",
+              "maskPixelCount": 863740,
+              "maskCoveragePct": 52.801,
+              "changedPixels": 827583,
+              "changedPixelRatio": 0.958139,
+              "meanAbsoluteRgbDelta": 15.4932,
+              "pixelChangeThreshold": 4
+            }
+          }
+        },
+        {
+          "id": "midnight",
+          "hour": 0,
+          "comparison": {
+            "width": 1704,
+            "height": 960,
+            "changedPixels": 1606427,
+            "totalPixels": 1635840,
+            "changedPixelRatio": 0.98202,
+            "meanAbsoluteRgbDelta": 11.3472,
+            "beforeEdgeEnergy": 2.2479,
+            "afterEdgeEnergy": 8.8843,
+            "edgeEnergyDeltaPct": 295.23,
+            "sandRegion": {
+              "status": "measured",
+              "method": "mineral-sand-colour-mask-union-before-after-v1",
+              "maskPixelCount": 828301,
+              "maskCoveragePct": 50.635,
+              "changedPixels": 826421,
+              "changedPixelRatio": 0.99773,
+              "meanAbsoluteRgbDelta": 13.7935,
+              "pixelChangeThreshold": 4
+            }
+          }
+        }
+      ]
+    }
+  },
+  "previewPersistence": {
+    "status": "published",
+    "completeness": "complete",
+    "complete": true,
+    "zones": 6,
+    "assets": 72,
+    "historyUrl": "https://github.com/bonillamarquezpablo-lab/Minimo-android/tree/inspector-status/runs/52904538306/previews",
+    "publishedAt": "2026-12-31T05:06:02.493Z",
+    "assetMode": "full-resolution-per-zone-per-hour",
+    "error": null
+  }
+}
