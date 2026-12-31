@@ -290,7 +290,7 @@ assert.match(captureRunner, /auditIslandGeometry/);
 assert.match(captureRunner, /geometry-audit\.json/);
 assert.match(contactSheet, /DIAGNOSTIC_VARIANTS/);
 assert.ok(contactSheet.includes('36 CAPTURES + 60 DIAGNOSTIC A/B'),
-  'The contact sheet must label all 36 baseline frames and 57 diagnostic A/B captures.');
+  'The contact sheet must label all 36 baseline frames and 60 diagnostic A/B captures.');
 assert.match(contactSheet, /ridge-occlusion/, 'The contact sheet must include the direct mountain-occlusion views.');
 assert.match(contactSheet, /36 CAPTURES/, 'The contact sheet must label all 36 frames.');
 assert.match(contactSheet, /no-ocean-reflection/, 'The contact sheet must include water reflection isolation.');
