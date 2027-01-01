@@ -595,3 +595,5 @@ assert.ok(app.includes('async function launchIslandCloseup24Capture') &&
   app.includes('before_ref:CAPTURE_BASELINE') &&
   app.includes("JSON.stringify({ref:CAPTURE_BRANCH,inputs})"),
   'The Inspector button must dispatch a baseline-pinned 24-pair run without requiring a source-code marker commit.');
+
+// [surf-single-frame-ab] Run one locked-camera, one-frozen-wave-phase, full-resolution Island 1 surf comparison.
