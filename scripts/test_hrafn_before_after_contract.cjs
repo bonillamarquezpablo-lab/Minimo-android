@@ -615,3 +615,5 @@ assert.ok(app.includes('async function launchIslandCloseup24Capture') &&
 // [surf-single-frame-ab] R10 workflow branch whitelist is now covered by the Inspector skip-contract test.
 
 // [surf-single-frame-ab] R10 workflow branch audit contract now includes the dedicated capture branch.
+
+// [surf-single-frame-ab] R10 workflow test now recognizes the shallow-checkout branch allowlist.
