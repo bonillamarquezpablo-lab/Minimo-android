@@ -3841,7 +3841,7 @@ function waterSurfaceNormalAt(x,z,t=oceanTime,step=.25,fadeRadius=WATER_DETAIL_R
      const edgeMotion=Math.sin(wavePhase+row*.39)*.025+Math.sin(oceanTime*.57+angle*4.3+row)*.018;
      const baseRadius=foam.foamCenter[col]+shoreOffset+edgeMotion;
       const baseX=island.x+cs*baseRadius,baseZ=island.z+sn*baseRadius;
-      const foamCrestSurge=.035*Math.sin((shoreX*.52+shoreZ*.41)*.64+oceanTime*1.05)*Math.exp(-Math.pow((shoreOffset-.16)/.68,2));
+      const foamCrestSurge=.035*Math.sin((baseX*.52+baseZ*.41)*.64+oceanTime*1.05)*Math.exp(-Math.pow((shoreOffset-.16)/.68,2));
       const radius=baseRadius+foamCrestSurge,x=island.x+cs*radius,z=island.z+sn*radius;
       const profileOffset=shoreOffset+edgeMotion+foamCrestSurge;
       const terrainY=sampleRadialProfile(waveBodyOffsets,waveBodyTerrainSamples,profileOffset),water=sampleRadialProfile(waveBodyOffsets,waveBodyWaterSamples,profileOffset);
