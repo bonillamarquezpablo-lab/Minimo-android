@@ -118,8 +118,8 @@ assert.match(capture,/captureSceneScreenshot/,'A/B capture must use Babylon rend
 assert.match(capture,/babylon-render-target-msaa/,'The capture manifest must identify the render-target method and MSAA path.');
 assert.match(capture,/Babylon render-target screenshot/,'Each still must be bounded by a named render-target capture timeout.');
 assert.match(capture,/captureErrors\.renderTarget/,'A failed render-target capture must be recorded explicitly and must not silently fall back to a different camera/frame.');
-assert.match(capture,/captureBackend',\['single-view','capture-batch','matched-original-16','island-coast-40','island-coast-closeup-24','island-coast-smoke-4'\]\.includes\(captureScope\)\?'canvas':'render-target'/,'Matched captures use the presented canvas.');
-assert.match(capture,/usePresentedCanvas=\['single-view','capture-batch','matched-original-16','island-coast-40','island-coast-closeup-24','island-coast-smoke-4'\]\.includes\(captureScope\)/,'Matched captures use the presented frame.');
+assert.match(capture,/captureBackend',\['single-view','single-surf-macro','capture-batch','matched-original-16','island-coast-40','island-coast-closeup-24','island-coast-smoke-4'\]\.includes\(captureScope\)\?'canvas':'render-target'/,'Matched captures use the presented canvas.');
+assert.match(capture,/usePresentedCanvas=\['single-view','single-surf-macro','capture-batch','matched-original-16','island-coast-40','island-coast-closeup-24','island-coast-smoke-4'\]\.includes\(captureScope\)/,'Matched captures use the presented frame.');
 assert.match(capture,/api\.renderStaticCaptureFrame\(\)/,'A quick screenshot must render one full-quality static frame after pausing Babylon.');
 assert.match(capture,/beachDeadline=Date\.now\(\)\+180000/,'The coastal capture must wait for pending beach work to settle after all cells are generated.');
 assert.match(capture,/HRAFN_CAPTURE_PROGRESS/,'The capture runner must publish per-image progress and the missing-pair count.');
@@ -173,7 +173,7 @@ assert.match(readinessBlock,/async \(captureOnlyMode\) =>/,'The browser readines
 assert.match(readinessBlock,/const prepared = captureOnlyMode/,'The browser readiness gate must use the passed capture-only flag.');
 assert.match(readinessBlock,/includes\(captureScope\)\);/,'The Node-side capture mode must be passed into page.evaluate.');
 
-assert.match(capture,/\['single-coast-zone','single-view','capture-batch','matched-original-16','island-coast-40','island-coast-closeup-24','island-coast-smoke-4'\]\.includes\(captureScope\)/,'Matched mode skips unrelated FPS sampling.');
+assert.match(capture,/\['single-coast-zone','single-view','single-surf-macro','capture-batch','matched-original-16','island-coast-40','island-coast-closeup-24','island-coast-smoke-4'\]\.includes\(captureScope\)/,'Matched mode skips unrelated FPS sampling.');
 assert.match(capture,/\['single-view','capture-batch','matched-original-16','island-coast-40','island-coast-closeup-24','island-coast-smoke-4'\]\.includes\(captureScope\)/,'Matched mode uses the bounded capture-only scene-readiness gate.');
 assert.match(capture,/captureMs:Date\.now\(\)-captureStartedAt/);
 assert.match(capture,/captureScope==='single-coast-zone'[\s\S]*?skipReason/,'The one-zone smoke must not report SwiftShader FPS as a device benchmark.');
@@ -217,7 +217,7 @@ assert.equal((capture.match(/visualAudit:result\.visualAudit,waterReadback:resul
 assert.match(capture,/profilesPerIsland: comparisonPlan\.profileCount/);
 assert.match(capture,/shots\.length!==expectedFramesPerBuild/);
 assert.ok(capture.includes('HRAFN_CAPTURE_SCOPE')&&capture.includes('expectedFramesPerBuild=shots.length'),'Capture scope must be bounded and its image budget derived from the selected shots.');
-assert.ok(capture.includes("selectedIndexes=captureScope==='single-coast-zone'?[0]")&&capture.includes("['single-view','capture-batch','island-coast-40','island-coast-closeup-24','island-coast-smoke-4'].includes(captureScope)?selectedIslandNumbers.map(value=>value-1)")&&capture.includes("HRAFN_CAPTURE_ISLANDS")&&capture.includes("HRAFN_CAPTURE_PROFILES")&&capture.includes("requestedPhase=process.env.HRAFN_CAPTURE_PHASE||'dawn'"),'The one-view and batch modes must select explicit islands, profiles and hours.');
+assert.ok(capture.includes("selectedIndexes=captureScope==='single-coast-zone'?[0]")&&capture.includes("['single-view','single-surf-macro','capture-batch','island-coast-40','island-coast-closeup-24','island-coast-smoke-4'].includes(captureScope)?selectedIslandNumbers.map(value=>value-1)")&&capture.includes("HRAFN_CAPTURE_ISLANDS")&&capture.includes("HRAFN_CAPTURE_PROFILES")&&capture.includes("requestedPhase=process.env.HRAFN_CAPTURE_PHASE||'dawn'"),'The one-view and batch modes must select explicit islands, profiles and hours.');
 assert.ok(capture.includes("expectedFramesPerBuild: comparisonPlan.shots.length"),'The manifest must declare the number of selected frames rather than assuming a full scan.');
 assert.match(capture,/surf-foam/);
 assert.match(capture,/wet-dry-transition/);
@@ -282,7 +282,7 @@ assert.match(report,/Babylon render-frame barrier missing or not ready/,'Every a
 assert.match(report,/renderFrameBarriersVerified/,'The report must publish the count of verified Babylon frame barriers.');
 assert.match(report,/No newly presented Babylon render frame was verified/,'A canvas PNG must be rejected when the frame counter did not advance.');
 
-assert.ok(capture.includes("expectedFramesPerBuild: comparisonPlan.shots.length")&&capture.includes("selectedIslandIndex: ['single-view','island-coast-40','island-coast-closeup-24','island-coast-smoke-4'].includes(captureScope)"),'The manifest must retain the selected island and exact per-build frame count.');
+assert.ok(capture.includes("expectedFramesPerBuild: comparisonPlan.shots.length")&&capture.includes("selectedIslandIndex: ['single-view','single-surf-macro','island-coast-40','island-coast-closeup-24','island-coast-smoke-4'].includes(captureScope)"),'The manifest must retain the selected island and exact per-build frame count.');
 assert.match(planner,/export function createZoneInspectionShots/);
 assert.match(planner,/zone\.focus === 'water'/);
 assert.match(report,/ImageChops\.difference/);
@@ -424,7 +424,7 @@ assert.match(game,/prepareCoastalBeachState:\(options\)=>prepareCoastalBeachStat
 assert.match(capture,/api\.prepareCoastalBeachState\(\{islandIndex,timeoutMs:45000\}\)/);
 assert.match(capture,/coastalStatePrepared:result\.coastalStatePrepared\|\|null/);
 assert.match(capture,/after\?\.coastalStatePrepared\?\.ready!==true/);
-assert.match(capture,/const closeupMode=captureScope==='full'\|\|captureScope==='island-coast-closeup-24'\|\|captureScope==='island-coast-smoke-4'/);
+assert.match(capture,/const closeupMode=captureScope==='full'\|\|captureScope==='single-surf-macro'\|\|captureScope==='island-coast-closeup-24'\|\|captureScope==='island-coast-smoke-4'/);
 assert.match(report,/Coastal wetness\/height state is incomplete/);
 assert.match(report,/Wet\/dry shoreline contrast was not verified/);
 assert.match(report,/Shore foam is not ready/);
@@ -452,8 +452,8 @@ assert.match(capture,/cameraReadbackMatchesReference\(result\.cameraReadback,sho
 assert.match(capture,/captureScope==='matched-original-16'/);
 assert.ok(capture.includes("!/^coast-island-\\d{2}-(surf-foam|wet-dry-transition)$/.test(zoneId)"),
   'Matched mode must accept the four original coastal zone IDs from the 104-pair archive.');
-assert.match(capture,/selectedIslands: \['capture-batch','matched-original-16','island-coast-40','island-coast-closeup-24','island-coast-smoke-4'\]\.includes\(captureScope\) \? comparisonPlan\.selectedIslandNumbers : null/);
-assert.match(capture,/selectedProfiles: \['capture-batch','matched-original-16','island-coast-40','island-coast-closeup-24','island-coast-smoke-4'\]\.includes\(captureScope\) \? comparisonPlan\.selectedProfileIds : null/);
+assert.match(capture,/selectedIslands: \['single-surf-macro','capture-batch','matched-original-16','island-coast-40','island-coast-closeup-24','island-coast-smoke-4'\]\.includes\(captureScope\) \? comparisonPlan\.selectedIslandNumbers : null/);
+assert.match(capture,/selectedProfiles: \['single-surf-macro','capture-batch','matched-original-16','island-coast-40','island-coast-closeup-24','island-coast-smoke-4'\]\.includes\(captureScope\) \? comparisonPlan\.selectedProfileIds : null/);
 assert.match(report,/expected_frames != 16 or expected_zones != 4/);
 assert.match(report,/expected_frames != 40 or expected_zones != 10/);
 assert.match(capture,/cameraOffsetsDegrees=captureScope==='island-coast-closeup-24'\?\[-22,0,22\]:captureScope==='island-coast-smoke-4'\?\[0\]:captureScope==='island-coast-40'\?\[-18,-9,0,9,18\]:\[0\]/);
@@ -503,11 +503,11 @@ assert.match(workflow,/required_frame_flags = \("sceneReadyWaitMs", "frameEndSig
 // R04 must solve a real rendered-ground/water intersection, then place the camera 55 cm above that ground.
 assert.match(capture,/macroLandwardOffsetMeters:3\.1,macroTargetOffsetMeters:0/);
 assert.match(capture,/macroLandwardOffsetMeters:2\.8,macroTargetOffsetMeters:0/);
-assert.match(capture,/resolveCoastalCameraAnchor\(\{islandIndex,angle,time:37,landwardOffsetMeters,targetOffsetMeters,eyeHeightMeters:\.55\}\)/,
+assert.match(capture,/resolveCoastalCameraAnchor\(\{islandIndex,angle,time:macroWaterTime,landwardOffsetMeters,targetOffsetMeters,eyeHeightMeters:\.55\}\)/,  'The macro camera must be anchored to the measured shoreline intersection, not a guessed island radius.');
   'The macro camera must be anchored to the measured shoreline intersection, not a guessed island radius.');
 assert.match(capture,/cameraSurfaceClearanceMeters/);
 assert.match(capture,/cameraGroundY/);
-assert.match(capture,/cameraHeightReference:captureScope==='island-coast-closeup-24'\?'rendered-ground-mesh-both-builds'/);
+assert.match(capture,/cameraHeightReference:\['island-coast-closeup-24','single-surf-macro'\]\.includes\(captureScope\)\?'rendered-ground-mesh-candidate-and-safe-baseline-clearance'/);
 assert.doesNotMatch(capture,/macroCameraHeight:0\.55|y:macro55Mode\?profile\.macroCameraHeight/,
   'A world-space Y value of 0.55 must never be treated as 55 cm above the sand.');
 assert.match(capture,/cameraGroundY=macroAnchor\?Number\(macroAnchor\.cameraGroundY\):null/);
@@ -517,11 +517,11 @@ assert.match(capture,/cameraHeightMeters:shot\.cameraHeightMeters,cameraGroundY:
 assert.match(capture,/cameraSurfaceClearanceMeters:shot\.cameraSurfaceClearanceMeters/);
 assert.match(capture,/after = await bootGame\('after', afterUrl\);\s*const comparisonPlan = await buildComparisonShots\(after\.page\);\s*await safeClosePage\(after\.page\);\s*after = null;\s*before = await bootGame\('before', beforeUrl\);/,'The macro camera plan must be resolved from 0.6.409, whose ground-relative anchor helper exists, then replayed against the pinned 0.6.404 baseline.');
 assert.match(capture,/api\.measureRenderedFootprint\(\{/,'The baseline build must independently measure the rendered terrain below each camera.');
-assert.match(capture,/Math\.abs\(baselineClearance-\.55\)>.01/,'A shared camera must stay 55 cm above baseline terrain.');
+assert.match(capture,/const baselineSurfaceValid=captureScope==='single-surf-macro'/,'A shared camera must stay safely above both the candidate and baseline beach surfaces.');
 assert.match(capture,/baselineCameraSurfaceVerified=true/);
 assert.match(capture,/baselineCameraSurfaceClearanceMeters/);
 assert.match(capture,/page\.evaluate\(\(requestedScope\) =>/,'The comparison scope must be passed into the browser callback, not read as an undefined Node variable.');
-assert.match(capture,/const macro55Mode=captureScope==='island-coast-closeup-24'/);
+assert.match(capture,/const macro55Mode=captureScope==='island-coast-closeup-24'\|\|captureScope==='single-surf-macro'/);
 assert.match(capture,/cameraReplayContract:'sha256-live-camera-readback-v1'/);
 assert.match(capture,/const shoreRadius=island\.r\*\.92/);
 assert.match(capture,/targetRadialDistance=closeupMode\?shoreRadius\+profile\.closeupTargetOffsetMeters/);
@@ -548,7 +548,7 @@ assert.ok(capture.includes("'matched-original-16'")&&capture.includes("reference
 // [quick-16-captures] Bounded close-up batch: two islands, two views, four phases.
 
 // The 24-pair replacement set is exclusively Island 1 and uses genuinely close camera positions.
-assert.match(capture,/const closeupMode=captureScope==='full'\|\|captureScope==='island-coast-closeup-24'\|\|captureScope==='island-coast-smoke-4'/);
+assert.match(capture,/const closeupMode=captureScope==='full'\|\|captureScope==='single-surf-macro'\|\|captureScope==='island-coast-closeup-24'\|\|captureScope==='island-coast-smoke-4'/);
 assert.match(capture,/cameraOffsetsDegrees=captureScope==='island-coast-closeup-24'\?\[-22,0,22\]/);
 assert.match(capture,/\['island-coast-40','island-coast-closeup-24'\]\.includes\(captureScope\)\?'-view-'/);
 assert.match(report,/capture_scope == "island-coast-closeup-24"/);
@@ -564,6 +564,12 @@ assert.match(report,/after_camera = after\.get\("camera"\) or \{\}/);
 assert.match(report,/camera = row\.get\("referenceCamera"\) or before_camera/);
 assert.match(report,/The before\/after close-up camera was not replayed exactly/);
 assert.match(report,/1704 × 960 image/);
+assert.match(report,/capture_scope == "single-surf-macro"/,"The report validator must enforce the one-frame surf A/B evidence contract.");
+assert.match(report,/surf-one-frame-ab\.jpg/,"The report must publish the single full-resolution A/B comparison image.");
+assert.match(report,/same live and planned camera fingerprints/,"A/B report must prove exact camera replay for the single surf image.");
+assert.match(report,/Independent wave-time mismatch/,"The report must validate identical frozen wave time independently of lighting hour.");
+assert.match(capture,/waterTime:captureScope==='single-surf-macro'\?macroWaterTime:phase\.hour/,"The chosen wave phase must be written into each capture record.");
+assert.match(capture,/api\.setWaterState\(\{time:selectedWaterTime,tide,freeze:true\}\)/,"The wave phase must be frozen independently from the noon lighting clock.");
 assert.match(report,/render_readback\.get\("source"\) != "game-owned-capture-camera"/,'The comparison report must require a readback from the actual Babylon render camera.');
 assert.match(report,/render_readback\.get\("cameraMode"\) != "free"/,'The comparison report must reject captures that were not rendered with the verified free camera.');
 
