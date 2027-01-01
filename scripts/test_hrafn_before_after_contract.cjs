@@ -621,3 +621,5 @@ assert.ok(app.includes('async function launchIslandCloseup24Capture') &&
 // [surf-single-frame-ab] R10 retry after parsing the Inspector workflow branch list robustly.
 
 // [surf-single-frame-ab] R10 patrol-skip conditions are validated for the one-frame capture path.
+
+// [surf-single-frame-ab] R10 now skips both physical patrol execution and patrol report validation.
