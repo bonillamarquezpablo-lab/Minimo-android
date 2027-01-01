@@ -90,11 +90,11 @@ assert.match(html,/seaGradient\.addColorStop\(\.72,'#163741'\)/,
   'Deep troughs must remain blue-green without collapsing to a near-black albedo.');
 assert.match(html,/const OCEAN_WATER_REFRACTIVE_INDEX=1\.333,OCEAN_WATER_F0=Math\.pow\(\(OCEAN_WATER_REFRACTIVE_INDEX-1\)\/\(OCEAN_WATER_REFRACTIVE_INDEX\+1\),2\)/,
   'The water Fresnel baseline must use the 1.333 refractive index and its normal-incidence reflectance.');
-assert.match(html,/M\.water\.reflectionFresnelParameters\.leftColor=new B\.Color3\(\.88,\.95,\.98\)/,
+assert.match(html,/M\.water\.reflectionFresnelParameters\.leftColor=new B\.Color3\(\.92,\.97,\.99\)/,
   'Reflection should approach a bright sky colour at grazing angles.');
 assert.match(html,/M\.water\.reflectionFresnelParameters\.rightColor=new B\.Color3\(OCEAN_WATER_F0,OCEAN_WATER_F0,OCEAN_WATER_F0\)/,
   'Normal-incidence reflection should use the measured dielectric F0.');
-assert.match(html,/M\.water\.reflectionFresnelParameters\.bias=0;M\.water\.reflectionFresnelParameters\.power=5/);
+assert.match(html,/M\.water\.reflectionFresnelParameters\.bias=0;M\.water\.reflectionFresnelParameters\.power=4\.4/);
 assert.match(html,/if\(B\.FresnelParameters\)\{M\.water\.reflectionFresnelParameters=/,
   'Fresnel must be active in all graphics profiles.');
 assert.match(html,/if\(B\.MirrorTexture&&B\.Plane&&\(!isPerformanceMode\|\|\(isTouchDevice&&!isConstrainedMobile\)\)\)\{/,
@@ -220,7 +220,7 @@ assert.match(animateBody,/const shoreWater=coastalWaterHeight\(shoreX,shoreZ,oce
 assert.doesNotMatch(animateBody,/foamPattern\[vertex\]=/,"Foam breakup noise must be baked once and reused during animation.");
 assert.doesNotMatch(animateBody,/updateVerticesData\(B\.VertexBuffer\.UVKind/,"World-aligned UVs should travel with the moving water sheets without redundant per-update GPU uploads.");
 assert.match(animateBody,/const lift=\(\.025\+\.22\*crest\+\.065\*rearShoulder\)/,"The breaker should form a lower, less balloon-like lip while retaining its full geometry.");
-assert.match(html,/waveBodyMaterial\.diffuseColor=new B\.Color3\(\.30,\.45,\.49\)/,"The breaker body should blend with the darker sea instead of reading as a turquoise gas band.");
+assert.match(html,/waveBodyMaterial\.diffuseColor=new B\.Color3\(\.34,\.50,\.53\)/,"The breaker body should blend with the darker sea instead of reading as a turquoise gas band.");
 assert.match(animateBody,/const foamWaterDepth=water-terrainY/,"Foam water depth must reuse its already sampled radial terrain and water heights.");
 assert.match(animateBody,/if\(detailDue\)refreshWaterDetailRegion\(\)/);
 assert.match(animateBody,/Math\.exp\(-foamElapsed\/3\.4\)/);
@@ -258,7 +258,7 @@ assert.match(html,/const exposedSandContact=1-smooth01\(\(waterDepth\+\.018\)\/\
 assert.ok(html.includes("const trailingFoam=residual*washTrailingProfile[vertex]*(.18+.30*backwashStrength)*exposedSandContact"),"Retreat foam must follow the measured backwash while remaining on exposed wet sand.");
 assert.ok(html.includes("const crossBreakerPhase=(foamWaveX*.31-foamWaveZ)*.041+oceanTime*.79+angle*1.2;"),"A smaller cross swell must break up the single-direction shoreline crest.");
 assert.ok(html.includes("const foamWaveCrest=smooth01(primaryBreakerCrest*.78+crossBreakerCrest*.22);"),"The breaker must blend two travelling wave directions.");
-assert.ok(html.includes("const whitewater=breakStrength*leadingCellular*.64*shallowWashContact;"),"Whitewater must retain a clear, broken white crest.");
+assert.ok(html.includes("const whitewater=breakStrength*leadingCellular*.72*shallowWashContact;"),"Whitewater must retain a clear, broken white crest.");
 assert.ok(html.includes("const alpha=Math.min(.80,filmAlpha+whitewater*.76+trailingFoam*.70);"),"Foam must remain readable over the water film.");
 assert.ok(html.includes("vec3 wetColor=dryColor*vec3(.76,.78,.79)+vec3(.006,.010,.013);"),"Wet sand must darken naturally when saturated.");
 assert.ok(html.includes("roughness=mix(max(.72,sandRoughness),.25,humidity);"),"Wet sand must retain broad, soft highlights instead of plastic gloss.");
@@ -267,7 +267,7 @@ assert.match(html,/washMaterial\.bumpTexture=M\.water\.bumpTexture\|\|albedoNorm
 assert.match(html,/washMaterial\.diffuseFresnelParameters/,"The water film must have a grazing-angle Fresnel response.");
 assert.match(html,/washMaterial\.opacityFresnelParameters/,"The water film must keep a controlled transparent edge.");
 assert.match(html,/const cellular=Math\.pow\(smooth01\(\(washPattern\[vertex\]-\.34\)\/\.54\),2\.0\)/,"Whitewater must break into irregular foam patches.");
-assert.match(html,/const filmAlpha=filmCoverage\*\(\.20\+\.34\*breakStrength\)\*flowPulse\*filmStrength\*shallowWashContact/,"The advancing film must stay visible in the intertidal shallow-water band.");
+assert.match(html,/const filmAlpha=filmCoverage\*\(\.22\+\.40\*breakStrength\)\*flowPulse\*filmStrength\*shallowWashContact/,"The advancing film must stay visible in the intertidal shallow-water band.");
 assert.match(html,/const lace=smooth01\(\(foamPattern\[vertex\]-.20\)\/\.40\)/,"The white crest must break into visible foam cells.");
 assert.match(html,/angleValues=new Float32Array\(cols\),angleCos=new Float32Array\(cols\),angleSin=new Float32Array\(cols\)/);
 assert.match(html,/angle=angleValues\[col\],cs=angleCos\[col\],sn=angleSin\[col\]/);
@@ -302,7 +302,7 @@ for(const label of ['Arena seca · grano','Arena húmeda · intensidad','Orilla 
 assert.ok(html.includes('./scripts/nordic/coastal-interaction.js'),"The coastal physics helper must load before the game.");
 assert.ok(html.indexOf('updateOceanDepthGradient();',html.indexOf('function smooth01'))>html.indexOf('const terrainHashCache='),'Bathymetry must initialize after terrain noise dependencies.');
 assert.ok(html.includes("applyTexture(M.water,texWater,17.5);"),"Water albedo must show readable smaller-scale surface detail.");
-assert.ok(html.includes("oceanWaveNormal.uScale=8.25;oceanWaveNormal.vScale=11.4;oceanWaveNormal.wAng=.4014257279586958;M.water.bumpTexture=oceanWaveNormal;M.water.bumpTexture.level=.43;"),"Quality water normals must retain fine ripples with non-commensurate world scales and rotation.");
+assert.ok(html.includes("oceanWaveNormal.uScale=8.25;oceanWaveNormal.vScale=11.4;oceanWaveNormal.wAng=.4014257279586958;M.water.bumpTexture=oceanWaveNormal;M.water.bumpTexture.level=.48;"),"Quality water normals must retain fine ripples with non-commensurate world scales and rotation.");
 assert.match(html,/const size=512,tau=Math\.PI\*2,tex=new B\.DynamicTexture\('LayeredOceanWaveNormal'/,"Quality ocean normals must use a power-of-two mipmapped texture.");
 assert.match(html,/const bathymetry=nearestIsland\?Math\.max\(0,-terrainHeightOnIsland\(nearestIsland,x,z\)\):18/,"Nearshore water opacity must follow the irregular terrain/seabed profile.");
 assert.match(html,/const farBlend=nearestIsland\?smooth01\(\(nearestRadialRatio-1\.46\)\/\.50\):1/,"Only the far-offshore continuation may use a broad radial depth blend.");
@@ -341,6 +341,15 @@ assert.match(html,/if\(beachWorkLayer&&beachWorkLayer\.index!==activeBeachIsland
 assert.match(html,/function coastalWaterHeight\(x,z,t=oceanTime\).*meanSeaLevel\+\.38/,"The shoreline water must stop at sea level plus a short physical run-up margin.");
 assert.match(html,/return terrainY-coastalWaterHeight\(x,z,t\);/,"The shoreline intersection must use capped coastal water, not an offshore crest on a hill.");
 assert.match(html,/waveBodyMesh\.renderingGroupId=0/,"The translucent breaker must share the terrain depth buffer.");
+assert.match(html,/material\.useVertexColors=true;material\.useVertexAlpha=true;material\.backFaceCulling=true;/,"Shore foam must cull back faces to avoid alpha-blended front/back interference.");
+assert.match(html,/waveBodyMaterial\.useVertexColors=true;waveBodyMaterial\.useVertexAlpha=true;waveBodyMaterial\.backFaceCulling=true;/,"The volumetric breaker must cull back faces.");
+assert.match(html,/washMaterial\.useVertexColors=true;washMaterial\.useVertexAlpha=true;washMaterial\.backFaceCulling=true;/,"The advancing water film must cull back faces.");
+assert.match(html,/waveBodyMesh\.alphaIndex=10/,"The translucent breaker body must render before the advancing sheet.");
+assert.match(html,/washMesh\.alphaIndex=20/,"The advancing sheet must render before the white foam.");
+assert.match(html,/mesh\.alphaIndex=30/,"The white foam must render above the water film.");
+assert.match(animateBody,/foamCrestSurge=\.035\*Math\.sin/,"The foam front must advance with a small world-space travelling displacement.");
+assert.match(animateBody,/foamDrift=\.68\+\.20/,"The foam lace must advect over time instead of remaining a static shoreline texture.");
+assert.match(animateBody,/shoreSwell=Math\.sin\(flowAxis\*\.56-oceanTime\*\.92\)/,"The shallow water film must carry a broad travelling swell.");
 assert.match(html,/washMesh\.hasVertexAlpha=true;washMesh\.renderingGroupId=0/,"The advancing water film must share the terrain depth buffer too.");
 assert.match(html,/WATER_DETAIL_RADIUS[^;]*isTouchDevice\?90:300/,"High-frequency water displacement must stay local to the active island on touch devices without reducing mesh resolution.");
 assert.match(html,/disableNearWaterDetail:false/,"Test-only LOD isolation must default to normal near-water detail.");
