@@ -3826,7 +3826,7 @@ function waterSurfaceNormalAt(x,z,t=oceanTime,step=.25,fadeRadius=WATER_DETAIL_R
      const terrainY=sampleTidalFoamTerrainProfile(foam,col,radius)+terrainDeformationAt(index,x,z),water=Math.min(waterCap,shoreWater+waterSlope*radial);
      waveBodyTerrainSamples[waveRow]=terrainY;waveBodyWaterSamples[waveRow]=water;
      const crest=waveBodyCrestProfile[waveRow],rearShoulder=waveBodyShoulderProfile[waveRow],steepFace=waveBodySteepFaceProfile[waveRow];
-     const waterDepth=water-terrainY,waterContact=smooth01((waterDepth-.015)/.22);
+     const waterDepth=water-terrainY,waterContact=smooth01((waterDepth-.002)/.08);
      const lift=(.025+.22*crest+.065*rearShoulder)*(.70+.30*foamWaveCrest)*waterContact;
      waveBodyPositions[offset]=x;waveBodyPositions[offset+1]=waterDepth>0?water+.018+lift:terrainY-.045;waveBodyPositions[offset+2]=z;
      /* World-space UVs are fixed at construction and travel with this water sheet. */
@@ -3847,9 +3847,9 @@ function waterSurfaceNormalAt(x,z,t=oceanTime,step=.25,fadeRadius=WATER_DETAIL_R
       const terrainY=sampleRadialProfile(waveBodyOffsets,waveBodyTerrainSamples,profileOffset),water=sampleRadialProfile(waveBodyOffsets,waveBodyWaterSamples,profileOffset);
       const crestLip=Math.exp(-Math.pow((shoreOffset-.18)/.58,2));
       const chop=Math.sin(x*.74+z*.31+oceanTime*1.65)*.006+Math.sin(x*.29-z*.83-oceanTime*1.12)*.004;
-      const foamWaterDepth=water-terrainY,foamSubmerged=smooth01((foamWaterDepth-.012)/.14);
+      const foamWaterDepth=water-terrainY,foamSubmerged=smooth01((foamWaterDepth-.012)/.14),foamShoreContact=smooth01((foamWaterDepth+.12)/.12)*(1-smooth01((foamWaterDepth-.14)/.14));
       const dryFoamResidue=terrainY<=(Number(ground.position.y)||0)+.42?Math.min(.22,foamStrength*.18)*Math.exp(-Math.max(0,-foamWaterDepth)*5.5):0;
-      const foamTerrainContact=Math.max(foamSubmerged,dryFoamResidue);
+      const foamTerrainContact=Math.max(foamSubmerged,foamShoreContact,dryFoamResidue);
       positions[offset]=x;
       positions[offset+1]=foamWaterDepth>0?water+.014+foamBreakStrength*crestLip*(.012+chop)+chop:terrainY+.006;
       positions[offset+2]=z;
@@ -3878,7 +3878,7 @@ function waterSurfaceNormalAt(x,z,t=oceanTime,step=.25,fadeRadius=WATER_DETAIL_R
      const leadingCellular=washLeadingCellular[vertex];
      const waterDepth=water-terrainY;
      // Whitewater follows the shallow moving sheet; retreat foam is deposited on exposed wet sand.
-     const shallowWashContact=smooth01((waterDepth-.008)/.055)*(1-smooth01((waterDepth-.24)/.28));
+     const shallowWashContact=smooth01((waterDepth+.12)/.12)*(1-smooth01((waterDepth-.24)/.28));
      const exposedSandContact=1-smooth01((waterDepth+.018)/.12);
      if(washDiagnosticDepths)washDiagnosticDepths[vertex]=waterDepth;
      const whitewater=breakStrength*leadingCellular*.72*shallowWashContact;
@@ -5223,7 +5223,7 @@ void main(void){
     const filaments=1-smooth01((Math.abs(fine-.5)-.16)*10.0);
     washPattern[vertex]=Math.min(1,cells*(.18+.52*filaments+.38*smooth01((grain-.46)*12)));
     const cellular=Math.pow(smooth01((washPattern[vertex]-.34)/.54),2.0);
-    washLeadingCellular[vertex]=Math.exp(-Math.pow((washFractions[row]-.82)/.15,2))*cellular;
+    washLeadingCellular[vertex]=Math.exp(-Math.pow((washFractions[row]-.16)/.14,2))*cellular;
     washTrailingProfile[vertex]=Math.exp(-Math.abs(washFractions[row]-.66)*3.2)*smooth01((cellular-.22)/.48);
     washFilmCoverage[vertex]=window.NorseCoastalInteraction.filmCoverage(washFractions[row],washPattern[vertex]);
     if(col===0)washLipProfile[row]=Math.exp(-Math.pow((washFractions[row]-.78)/.26,2));
