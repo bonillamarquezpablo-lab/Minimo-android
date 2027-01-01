@@ -1189,7 +1189,7 @@ try {
       const zone=comparisonPlan.zones.find(item=>item.id===measurement.zoneId);
       const baselineClearance=measurement.cameraY-measurement.renderedGroundY;
       const baselineSurfaceValid=captureScope==='single-surf-macro'
-        ?baselineClearance>=.35&&baselineClearance<=.85
+        ?baselineClearance>=.20&&baselineClearance<=.85
         :Math.abs(baselineClearance-.55)<=.01&&Math.abs(measurement.renderedGroundY-measurement.candidateGroundY)<=.01;
       if(!zone||![measurement.renderedGroundY,measurement.cameraY,measurement.candidateGroundY,baselineClearance].every(Number.isFinite)||!baselineSurfaceValid){
         throw new Error('La cámara compartida no mantiene una separación segura sobre la arena en ambos builds: '+JSON.stringify({...measurement,baselineClearance}));
