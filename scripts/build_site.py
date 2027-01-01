@@ -6825,9 +6825,15 @@ function getFrameMaintenanceTimingSnapshot(){
         ),
     )
     for old_code, new_code, label in coastal_profile_replacements:
-        if html.count(old_code) != 1:
-            raise SystemExit(f"No se encontró exactamente una fórmula original para {label}.")
-        html = html.replace(old_code, new_code, 1)
+        old_count = html.count(old_code)
+        if old_count == 1:
+            html = html.replace(old_code, new_code, 1)
+        elif old_count == 0 and html.count(new_code) == 1:
+            # The source file may already contain this release substitution (for example
+            # when a Vercel Preview is built directly from index.html).
+            continue
+        else:
+            raise SystemExit(f"No se encontró exactamente una fórmula original o ya aplicada para {label}.")
 
     # Guard against later profile substitutions silently removing the debug-only MSAA selector.
     if "renderPipeline.samples=Math.max(1,Math.min(qualityLabEnabled?qualityLabRequestedMsaa:" not in html:
