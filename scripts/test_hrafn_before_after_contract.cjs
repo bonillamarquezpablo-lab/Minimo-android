@@ -607,3 +607,5 @@ assert.ok(app.includes('async function launchIslandCloseup24Capture') &&
 // [surf-single-frame-ab] R10 rerun: shallow checkout and cancellation of superseded R10 attempts.
 
 // [surf-single-frame-ab] R10 test contract now covers the new single-frame capture-only readiness gate.
+
+// [surf-single-frame-ab] R10 contracts now assert the separate frozen wave clock all the way through frame readback.
