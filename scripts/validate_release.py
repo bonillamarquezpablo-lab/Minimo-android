@@ -1643,7 +1643,7 @@ def main() -> None:
         fail("El agua transparente no debe escribir profundidad opaca ni generar bandas; la lámina debe reutilizar normales con UV mundiales.")
     if "mesh.receiveShadows=false;mesh.castShadows=false;mesh.hasVertexAlpha=true;" not in index_html or "shore.receiveShadows=false;shore.castShadows=false;" not in index_html:
         fail("Las capas auxiliares de costa no deben proyectar ni recibir sombras duras en forma de franjas.")
-    if ("applyTexture(M.water,texWater,17.5);" not in index_html or "oceanWaveNormal.uScale=8.25;oceanWaveNormal.vScale=11.4;" not in index_html or "oceanWaveNormal.level=.43;" not in index_html or "tertiaryU=3*warpU-2*warpW" not in index_html or "return primary*.66+secondary*.22+tertiary*.12" not in index_html or "crossCrestLift:.072" not in index_html or "shortCrestLift:.044" not in index_html):
+    if ("applyTexture(M.water,texWater,17.5);" not in index_html or "oceanWaveNormal.uScale=8.25;oceanWaveNormal.vScale=11.4;" not in index_html or "oceanWaveNormal.level=.48;" not in index_html or "tertiaryU=3*warpU-2*warpW" not in index_html or "return primary*.66+secondary*.22+tertiary*.12" not in index_html or "crossCrestLift:.072" not in index_html or "shortCrestLift:.044" not in index_html):
         fail("El mar debe mantener normales direccionales de varias escalas, crestas de volumen y microondulación visible desde la cámara del jugador.")
     if "M.water.specularColor=reducedWaterProfile?new B.Color3(.24,.34,.38):new B.Color3(.70,.82,.88);" not in index_html or "M.water.specularPower=reducedWaterProfile?34:52;" not in index_html or "M.water.diffuseFresnelParameters.power=2.3;" not in index_html or "M.water.reflectionTexture.level=.78;" not in index_html:
         fail("El material de agua en Calidad debe conservar reflejos rasantes legibles sin añadir pasadas de renderizado.")
@@ -1750,7 +1750,7 @@ def main() -> None:
         fail("La arena húmeda debe quedar más oscura y neutra-fría; los restos de arribazón no pueden formar una banda oscura.")
     if ("washMaterial.emissiveColor=new B.Color3(0,0,0)" not in index_html
             or "const alpha=Math.min(.80,filmAlpha+whitewater*.76+trailingFoam*.70);" not in index_html
-            or "const whitewater=breakStrength*leadingCellular*.64*shallowWashContact;" not in index_html
+            or "const whitewater=breakStrength*leadingCellular*.72*shallowWashContact;" not in index_html
             or "const trailingFoam=residual*washTrailingProfile[vertex]*(.18+.30*backwashStrength)*exposedSandContact;" not in index_html
             or "const cellular=Math.pow(smooth01((washPattern[vertex]-.34)/.54),2.0)" not in index_html
             or "const crossBreakerPhase=(foamWaveX*.31-foamWaveZ)*.041+oceanTime*.79+angle*1.2;" not in index_html
