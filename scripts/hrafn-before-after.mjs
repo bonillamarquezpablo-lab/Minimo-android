@@ -1248,7 +1248,7 @@ try {
     fs.mkdirSync(path.dirname(previewTarget),{recursive:true});
     fs.writeFileSync(previewTarget,result.previewBytes);
     const capture={zoneId:shot.zoneId,zoneLabel:shot.zoneLabel,islandIndex:shot.islandIndex,phase:shot.phaseId,hour:phase.hour,
-      file:relative.replaceAll(path.sep,'/'),previewFile:previewRelative.replaceAll(path.sep,'/'),bytes:result.byteLength,width:result.width,height:result.height,sha256:result.sha256,waterTime:result.waterReadback?.oceanTime??shot.waterTime??phase.hour,
+      file:relative.replaceAll(path.sep,'/'),previewFile:previewRelative.replaceAll(path.sep,'/'),bytes:result.byteLength,width:result.width,height:result.height,sha256:result.sha256,
       method:result.method,cameraProfile:shot.inspectionPurpose,cameraAngleDegrees:shot.cameraAngleDegrees,
        cameraHeightMeters:shot.cameraHeightMeters,cameraGroundY:shot.cameraGroundY,
        baselineCameraGroundY:comparisonPlan.zones.find(zone=>zone.id===shot.zoneId)?.baselineCameraGroundY??null,
@@ -1320,7 +1320,7 @@ try {
     fs.mkdirSync(path.dirname(previewTarget),{recursive:true});
     fs.writeFileSync(previewTarget,result.previewBytes);
     const capture={zoneId:shot.zoneId,zoneLabel:shot.zoneLabel,islandIndex:shot.islandIndex,phase:shot.phaseId,hour:phase.hour,
-      file:relative.replaceAll(path.sep,'/'),previewFile:previewRelative.replaceAll(path.sep,'/'),bytes:result.byteLength,width:result.width,height:result.height,sha256:result.sha256,waterTime:result.waterReadback?.oceanTime??shot.waterTime??phase.hour,
+      file:relative.replaceAll(path.sep,'/'),previewFile:previewRelative.replaceAll(path.sep,'/'),bytes:result.byteLength,width:result.width,height:result.height,sha256:result.sha256,
       method:result.method,cameraProfile:shot.inspectionPurpose,cameraAngleDegrees:shot.cameraAngleDegrees,
        cameraHeightMeters:shot.cameraHeightMeters,cameraGroundY:shot.cameraGroundY,
        baselineCameraGroundY:comparisonPlan.zones.find(zone=>zone.id===shot.zoneId)?.baselineCameraGroundY??null,
