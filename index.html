@@ -3983,10 +3983,14 @@ M.water.diffuseTexture.uOffset=(oceanTime*.010)%1;M.water.diffuseTexture.vOffset
   // Keep the original island height profile; only each hut's own footing anchor receives a local base offset.
   // Do not raise a broad settlement radius or alter terrain/collision beneath roads and trails.
   const core=.92+(relief+ridge)*edge*flat+detail;
-  // Playa amplia: terreno vegetal -> arena seca -> arena mojada -> fondo submarino gradual.
-  if(coastDistance<=is.r*.76)return core;
-  if(coastDistance<=is.r*.97){const t=smooth01((coastDistance/is.r-.76)/.21);return core*(1-t)+.26*t;}
-  if(coastDistance<=is.r*1.09){const t=smooth01((coastDistance/is.r-.97)/.12);return .26*(1-t)-2.9*t;}
+  // Playa más horizontal: hombro vegetal algo más corto y pronunciado, seguido de una plataforma arenosa casi plana.
+  // El relieve fino existente se conserva atenuado en la arena; no se añaden mallas ni trabajo por fotograma.
+  const beachShelf=.16+detail*.10;
+  if(coastDistance<=is.r*.70)return core;
+  if(coastDistance<=is.r*.80){const t=smooth01((coastDistance/is.r-.70)/.10);return core*(1-t)+beachShelf*t;}
+  if(coastDistance<=is.r*.94)return beachShelf;
+  if(coastDistance<=is.r*.975){const t=smooth01((coastDistance/is.r-.94)/.035);return beachShelf*(1-t)+.015*t;}
+  if(coastDistance<=is.r*1.09){const t=smooth01((coastDistance/is.r-.975)/.115);return .015*(1-t)-2.9*t;}
   return window.NorseCoastalInteraction.seabedHeight(d,is.r,-2.9);
  }
  const terrainDeformationFields=[];
@@ -4328,7 +4332,7 @@ M.water.diffuseTexture.uOffset=(oceanTime*.010)%1;M.water.diffuseTexture.vOffset
    const slopeZ=(terrainHeightOnIsland(is,wx,wz+1)-terrainHeightOnIsland(is,wx,wz-1))*.5;
    const slope=Math.hypot(slopeX,slopeZ);
    const rock=Math.max(0,Math.min(.92,(h-2.7)/6.6+slope*.72));
-   const beach=smooth01((coastDistance/is.r-.75)/.24);
+   const beach=smooth01((coastDistance/is.r-.70)/.24);
    // Variación espacial real: humedad y musgo cambian por zonas, no un tinte uniforme por isla.
    const patch=terrainValueNoise(wx*.028+17.2,wz*.028-8.4);
    const micro=terrainValueNoise(wx*.095-4.1,wz*.095+9.7);
