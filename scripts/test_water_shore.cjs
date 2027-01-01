@@ -253,12 +253,15 @@ assert.match(html,/washUvs\[uv\]=x\/24\+\.5;washUvs\[uv\+1\]=z\/24\+\.5;/,"The s
 assert.doesNotMatch(html.slice(html.indexOf("function animateWater(dt)"),html.indexOf("function rand(a,b)")),/washMesh\.updateVerticesData\(B\.VertexBuffer\.UVKind,washUvs,false,false\)/,"Film UVs are static in the water-sheet coordinate frame and need no redundant upload.");
 assert.match(html,/washMesh,washPositions,washUvs,washColors,washPattern,washLeadingCellular,washTrailingProfile,washFilmCoverage,washLipProfile,washFractions,washRows,washDiagnosticDepths\}\);/,"The moving film UV buffer and its cached static fields must be retained in the active coast state.");
 assert.match(html,/washMesh,washPositions,washColors,washPattern,washLeadingCellular,washTrailingProfile,washFilmCoverage,washLipProfile,washFractions,washRows,washDiagnosticDepths\}=foam/,"The moving film update loop must unpack its optional diagnostic depth array.");
-assert.match(html,/const shallowWashContact=smooth01\(\(waterDepth-\.008\)\/\.055\)\*\(1-smooth01\(\(waterDepth-\.24\)\/\.28\)\)/,"The advancing sheet must be visible through the shallow-water band.");
+assert.match(html,/const shallowWashContact=smooth01\(\(waterDepth\+\.12\)\/\.12\)\*\(1-smooth01\(\(waterDepth-\.24\)\/\.28\)\)/,"The advancing sheet must be visible through the shallow-water band.");
 assert.match(html,/const exposedSandContact=1-smooth01\(\(waterDepth\+\.018\)\/\.12\)/,"Retreat foam must remain on exposed wet sand.");
 assert.ok(html.includes("const trailingFoam=residual*washTrailingProfile[vertex]*(.18+.30*backwashStrength)*exposedSandContact"),"Retreat foam must follow the measured backwash while remaining on exposed wet sand.");
 assert.ok(html.includes("const crossBreakerPhase=(foamWaveX*.31-foamWaveZ)*.041+oceanTime*.79+angle*1.2;"),"A smaller cross swell must break up the single-direction shoreline crest.");
 assert.ok(html.includes("const foamWaveCrest=smooth01(primaryBreakerCrest*.78+crossBreakerCrest*.22);"),"The breaker must blend two travelling wave directions.");
 assert.ok(html.includes("const whitewater=breakStrength*leadingCellular*.72*shallowWashContact;"),"Whitewater must retain a clear, broken white crest.");
+assert.ok(html.includes("washLeadingCellular[vertex]=Math.exp(-Math.pow((washFractions[row]-.16)/.14,2))*cellular;"),"The breaking crest must be placed at the shoreline edge, not far inland where the water-depth mask suppresses it.");
+assert.ok(html.includes("const foamWaterDepth=water-terrainY,foamSubmerged=smooth01((foamWaterDepth-.012)/.14),foamShoreContact=smooth01((foamWaterDepth+.12)/.12)*(1-smooth01((foamWaterDepth-.14)/.14));"),"Foam must be visible across the signed water-to-wet-sand contact band.");
+assert.ok(html.includes("const shallowWashContact=smooth01((waterDepth+.12)/.12)*(1-smooth01((waterDepth-.24)/.28));"),"The moving whitewater crest must remain visible as it reaches the landward edge.");
 assert.ok(html.includes("const alpha=Math.min(.80,filmAlpha+whitewater*.76+trailingFoam*.70);"),"Foam must remain readable over the water film.");
 assert.ok(html.includes("vec3 wetColor=dryColor*vec3(.76,.78,.79)+vec3(.006,.010,.013);"),"Wet sand must darken naturally when saturated.");
 assert.ok(html.includes("roughness=mix(max(.72,sandRoughness),.25,humidity);"),"Wet sand must retain broad, soft highlights instead of plastic gloss.");
@@ -332,9 +335,9 @@ assert.match(html,/function disposeActiveCoastalIslandSystems\(index\)/,"Leaving
 assert.match(html,/if\(previousIndex>=0&&previousIndex!==nextIndex\)disposeActiveCoastalIslandSystems\(previousIndex\)/,"Switching islands must dispose inactive coastal resources.");
 assert.match(html,/if\(nextIndex>=0\)ensureActiveCoastalIslandSystems\(nextIndex\)/,"Only the current island should allocate coastal resources.");
 assert.match(html,/const nextIndex=activeBeachIslandIndex;/,"The breaker must use the same single active-island selection as the beach.");
-assert.match(html,/const waterDepth=water-terrainY,waterContact=smooth01\(\(waterDepth-\.015\)\/\.22\)/,"The wave body must reuse its sampled coastal water and terrain height.");
+assert.match(html,/const waterDepth=water-terrainY,waterContact=smooth01\(\(waterDepth-\.002\)\/\.08\)/,"The wave body must reuse its sampled coastal water and terrain height.");
 assert.match(html,/waveBodyPositions\[offset\+1\]=waterDepth>0\?water\+\.018\+lift:terrainY-\.045/,"Dry terrain must occlude the volumetric wave instead of lifting it above mountains.");
-assert.match(html,/const foamTerrainContact=Math\.max\(foamSubmerged,dryFoamResidue\)/,"Foam residue must fade with actual terrain/water separation.");
+assert.match(html,/const foamTerrainContact=Math\.max\(foamSubmerged,foamShoreContact,dryFoamResidue\)/,"Foam residue must fade with actual terrain/water separation.");
 assert.match(animateBody,/foam.waveBodyNormalRefreshCounter\+\+;/,"The moving wave must count its normal refresh cadence.");
 assert.match(animateBody,/if\(foam.waveBodyNormalRefreshCounter>=\(isTouchDevice\?4:2\)\)/,"The wave normals must refresh at a throttled cadence on touch devices and desktop.");
 assert.match(html,/if\(beachWorkLayer&&beachWorkLayer\.index!==activeBeachIslandIndex\)/,"Pending beach-state work must be cancelled when the player changes island.");
