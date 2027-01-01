@@ -1,22 +1,33 @@
 {
   "schema": 1,
-  "runId": "53182765496",
-  "status": "failed",
-  "startedAt": "2027-01-01T18:46:38.073Z",
-  "updatedAt": "2027-01-01T18:49:51.248Z",
-  "capturePlan": null,
+  "runId": "53183784101",
+  "status": "running",
+  "startedAt": "2027-01-01T18:55:25.917Z",
+  "updatedAt": "2027-01-01T18:59:37.919Z",
+  "capturePlan": {
+    "scope": "single-surf-macro",
+    "framesPerBuild": 1,
+    "selectedIslands": [
+      1
+    ],
+    "selectedProfiles": [
+      "surf-foam"
+    ]
+  },
   "progress": {
-    "updatedAt": "2027-01-01T18:49:51.247Z",
-    "stage": "validation",
+    "updatedAt": "2027-01-01T18:59:37.918Z",
+    "stage": "before",
     "beforeVerified": 0,
     "afterVerified": 0,
-    "expected": 0,
+    "expected": 1,
     "verifiedPairs": 0,
-    "missingPairs": [],
+    "missingPairs": [
+      "coast-island-01-surf-foam/noon"
+    ],
     "percent": 0,
-    "elapsedMs": 193174,
+    "elapsedMs": 252001,
     "averageCaptureMs": null,
-    "remainingFrames": 0,
+    "remainingFrames": 2,
     "estimatedRemainingMs": null,
     "lastCapture": null,
     "focusReviewCount": 0
@@ -32,5 +43,5 @@
       "verified": 0
     }
   },
-  "failure": "Error: La cámara compartida no mantiene una separación segura sobre la arena en ambos builds: {\"zoneId\":\"coast-island-01-surf-foam\",\"renderedGroundY\":0.4731,\"cameraY\":0.7139886188954605,\"candidateGroundY\":0.164,\"baselineClearance\":0.24088861889546048}\n    at file:///home/runner/work/Minimo-android/Minimo-android/scripts/hrafn-before-after.mjs:1195:15"
+  "failure": null
 }
