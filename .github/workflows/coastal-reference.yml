@@ -150,14 +150,14 @@ jobs:
         with:
           ref: ${{ github.sha }}
           # Candidate A/B builds fetch only the exact candidate here; the release baseline is fetched explicitly below.
-          fetch-depth: ${{ (github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' || github.ref == 'refs/heads/feat/sand-v3-microdetail-review' || github.ref == 'refs/heads/fix/main-sand-v4-06409' || (github.ref == 'refs/heads/feat/arena-cinematic-06409' || github.ref == 'refs/heads/fix/isla1-shoreline-seam-r04' || github.ref == 'refs/heads/feat/r05-nordic-ocean-optics')) && 1 || 0 }}
+          fetch-depth: ${{ (github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' || github.ref == 'refs/heads/feat/sand-v3-microdetail-review' || github.ref == 'refs/heads/fix/main-sand-v4-06409' || (github.ref == 'refs/heads/feat/arena-cinematic-06409' || github.ref == 'refs/heads/fix/isla1-shoreline-seam-r04' || github.ref == 'refs/heads/feat/r05-nordic-ocean-optics' || github.ref == 'refs/heads/fix/r07-shoreline-radial-density')) && 1 || 0 }}
 
       - name: Protect focused Island 1 capture from superseded general pushes
         if: github.event_name == 'push'
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
-          CURRENT_RUN_IS_FOCUSED_CAPTURE: ${{ contains(github.event.head_commit.message, '[island-closeup-24-captures]') || contains(github.event.head_commit.message, '[coastal-smoke-4]') }}
+          CURRENT_RUN_IS_FOCUSED_CAPTURE: ${{ contains(github.event.head_commit.message, '[island-closeup-24-captures]') || contains(github.event.head_commit.message, '[coastal-smoke-4]') || contains(github.event.head_commit.message, '[surf-single-frame-ab]') }}
         shell: bash
         run: |
           # A new general push must never kill the requested 24-pair Island 1 capture.
