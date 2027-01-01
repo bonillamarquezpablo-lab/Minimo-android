@@ -647,11 +647,11 @@ async function buildComparisonShots(page) {
         const shoreRadius=island.r*.92;
         const cameraRadialDistance=closeupMode?shoreRadius+profile.closeupCameraOffsetMeters:shoreRadius+profile.cameraOffsetMeters;
         const targetRadialDistance=closeupMode?shoreRadius+profile.closeupTargetOffsetMeters:shoreRadius+profile.targetOffsetMeters;
-        const macroAnchor=macro55Mode?await page.evaluate(({islandIndex,angle,landwardOffsetMeters,targetOffsetMeters})=>{
+        const macroAnchor=macro55Mode?await page.evaluate(({islandIndex,angle,landwardOffsetMeters,targetOffsetMeters,waterTime})=>{
           const api=window.__ELSN_TEST__;
           if(typeof api?.resolveCoastalCameraAnchor!=='function')throw new Error('Falta el anclaje costero sobre el terreno renderizado.');
-          return api.resolveCoastalCameraAnchor({islandIndex,angle,time:macroWaterTime,landwardOffsetMeters,targetOffsetMeters,eyeHeightMeters:.55});
-        },{islandIndex,angle,landwardOffsetMeters:profile.macroLandwardOffsetMeters,targetOffsetMeters:profile.macroTargetOffsetMeters}):null;
+          return api.resolveCoastalCameraAnchor({islandIndex,angle,time:waterTime,landwardOffsetMeters,targetOffsetMeters,eyeHeightMeters:.55});
+        },{islandIndex,angle,landwardOffsetMeters:profile.macroLandwardOffsetMeters,targetOffsetMeters:profile.macroTargetOffsetMeters,waterTime:macroWaterTime}):null;
         const target=macroAnchor
           ?{x:macroAnchor.camera.targetX,y:macroAnchor.camera.targetY,z:macroAnchor.camera.targetZ}
           :{x:island.x+radialX*targetRadialDistance,y:profile.targetHeight,z:island.z+radialZ*targetRadialDistance};
