@@ -606,7 +606,7 @@ async function buildComparisonShots(page) {
     throw new Error('capture-batch requires exactly two selected islands to keep the 16-view budget.');
   }
   const selectedIndexes=captureScope==='single-coast-zone'?[0]
-    :['single-view','capture-batch','island-coast-40','island-coast-closeup-24','island-coast-smoke-4'].includes(captureScope)?selectedIslandNumbers.map(value=>value-1):expectedIndexes;
+    :['single-view','single-surf-macro','capture-batch','island-coast-40','island-coast-closeup-24','island-coast-smoke-4'].includes(captureScope)?selectedIslandNumbers.map(value=>value-1):expectedIndexes;
   // The batch uses both canonical coastal profiles and all four phases for exact 104-set matching.
   const requestedProfile=process.env.HRAFN_CAPTURE_PROFILE||'wet-dry-transition';
   if(['single-view','single-surf-macro'].includes(captureScope)&&!viewProfiles.some(profile=>profile.id===requestedProfile)){
