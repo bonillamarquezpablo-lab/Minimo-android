@@ -5127,7 +5127,7 @@ void main(void){
     const vertex=row*cols+col,shoreOffset=radialOffsets[row];
     const innerFade=smooth01((shoreOffset+1.12)/.24),outerFade=1-smooth01((shoreOffset-1.20)/.24);
     const whiteFoamProfile=Math.exp(-(((shoreOffset-.16)/.58)**2));
-    const lace=smooth01((foamPattern[vertex]-.20)/.40);
+    const lace=.18+.82*smooth01((foamPattern[vertex]-.20)/.40);
     foamAlphaMask[vertex]=whiteFoamProfile*innerFade*outerFade*lace;
    }
    if(row>0)await yieldTidalFoamBuildFrame();
@@ -5223,7 +5223,7 @@ void main(void){
     const filaments=1-smooth01((Math.abs(fine-.5)-.16)*10.0);
     washPattern[vertex]=Math.min(1,cells*(.18+.52*filaments+.38*smooth01((grain-.46)*12)));
     const cellular=Math.pow(smooth01((washPattern[vertex]-.34)/.54),2.0);
-    washLeadingCellular[vertex]=Math.exp(-Math.pow((washFractions[row]-.16)/.14,2))*cellular;
+    washLeadingCellular[vertex]=Math.exp(-Math.pow((washFractions[row]-.16)/.14,2))*(.22+.78*cellular);
     washTrailingProfile[vertex]=Math.exp(-Math.abs(washFractions[row]-.66)*3.2)*smooth01((cellular-.22)/.48);
     washFilmCoverage[vertex]=window.NorseCoastalInteraction.filmCoverage(washFractions[row],washPattern[vertex]);
     if(col===0)washLipProfile[row]=Math.exp(-Math.pow((washFractions[row]-.78)/.26,2));
