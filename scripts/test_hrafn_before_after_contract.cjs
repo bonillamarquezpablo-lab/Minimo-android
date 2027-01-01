@@ -504,7 +504,6 @@ assert.match(workflow,/required_frame_flags = \("sceneReadyWaitMs", "frameEndSig
 assert.match(capture,/macroLandwardOffsetMeters:3\.1,macroTargetOffsetMeters:0/);
 assert.match(capture,/macroLandwardOffsetMeters:2\.8,macroTargetOffsetMeters:0/);
 assert.match(capture,/resolveCoastalCameraAnchor\(\{islandIndex,angle,time:macroWaterTime,landwardOffsetMeters,targetOffsetMeters,eyeHeightMeters:\.55\}\)/,  'The macro camera must be anchored to the measured shoreline intersection, not a guessed island radius.');
-  'The macro camera must be anchored to the measured shoreline intersection, not a guessed island radius.');
 assert.match(capture,/cameraSurfaceClearanceMeters/);
 assert.match(capture,/cameraGroundY/);
 assert.match(capture,/cameraHeightReference:\['island-coast-closeup-24','single-surf-macro'\]\.includes\(captureScope\)\?'rendered-ground-mesh-candidate-and-safe-baseline-clearance'/);
@@ -515,7 +514,7 @@ assert.match(capture,/shorelineRadiusMeters=macroAnchor\?Number\(macroAnchor\.sh
 assert.match(capture,/direction:'land-to-sea'/);
 assert.match(capture,/cameraHeightMeters:shot\.cameraHeightMeters,cameraGroundY:shot\.cameraGroundY/);
 assert.match(capture,/cameraSurfaceClearanceMeters:shot\.cameraSurfaceClearanceMeters/);
-assert.match(capture,/after = await bootGame\('after', afterUrl\);\s*const comparisonPlan = await buildComparisonShots\(after\.page\);\s*await safeClosePage\(after\.page\);\s*after = null;\s*before = await bootGame\('before', beforeUrl\);/,'The macro camera plan must be resolved from 0.6.409, whose ground-relative anchor helper exists, then replayed against the pinned 0.6.404 baseline.');
+assert.match(capture,/after = await bootGame\('after', afterUrl\);\s*const comparisonPlan = await buildComparisonShots\(after\.page\);\s*await safeClosePage\(after\.page\);\s*after = null;\s*before = await bootGame\('before', beforeUrl\);/,'The macro camera plan is resolved from the 0.6.410 candidate, then replayed against the pinned 0.6.404 baseline.');
 assert.match(capture,/api\.measureRenderedFootprint\(\{/,'The baseline build must independently measure the rendered terrain below each camera.');
 assert.match(capture,/const baselineSurfaceValid=captureScope==='single-surf-macro'/,'A shared camera must stay safely above both the candidate and baseline beach surfaces.');
 assert.match(capture,/baselineCameraSurfaceVerified=true/);
@@ -551,6 +550,8 @@ assert.ok(capture.includes("'matched-original-16'")&&capture.includes("reference
 assert.match(capture,/const closeupMode=captureScope==='full'\|\|captureScope==='single-surf-macro'\|\|captureScope==='island-coast-closeup-24'\|\|captureScope==='island-coast-smoke-4'/);
 assert.match(capture,/cameraOffsetsDegrees=captureScope==='island-coast-closeup-24'\?\[-22,0,22\]/);
 assert.match(capture,/\['island-coast-40','island-coast-closeup-24'\]\.includes\(captureScope\)\?'-view-'/);
+assert.match(workflow,/HRAFN_CAPTURE_WATER_TIME:.*\x2737\x27/,"The targeted capture workflow must freeze the wave clock independently of the light clock.");
+assert.match(workflow,/\[surf-single-frame-ab\]/,"The one-frame surf A/B must have its own bounded workflow marker.");
 assert.match(report,/capture_scope == "island-coast-closeup-24"/);
 assert.match(report,/expected_frames != 24 or expected_zones != 6/);
 assert.match(report,/2\.5 <= captured_distance <= 5\.0/);
