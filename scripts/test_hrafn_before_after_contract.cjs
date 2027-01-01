@@ -264,7 +264,7 @@ assert.match(game,/testModeEnabled&&testWaterCaptureFreeze/);
 assert.match(capture,/freeze:true/);
 assert.match(capture,/rawWaterReadback=api\.snapshot\(\)/);
 assert.match(capture,/clockVerification:Number\.isFinite\(actualWaterTime\)\?'snapshot-readback':'setWaterState-acknowledged-legacy'/,'The capture manifest must distinguish real water snapshot readback from the baseline setter acknowledgement.');
-assert.match(capture,/oceanTime:Number\.isFinite\(actualWaterTime\)\?actualWaterTime:hour/);
+assert.match(capture,/oceanTime:Number\.isFinite\(actualWaterTime\)\?actualWaterTime:selectedWaterTime/);
 assert.match(capture,/setWaterState-acknowledged-legacy/);
 assert.match(capture,/rawWaterReadback\?\.tide\?\.mode/);
 assert.match(capture,/estado interno del agua distinto/);
