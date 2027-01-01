@@ -609,3 +609,5 @@ assert.ok(app.includes('async function launchIslandCloseup24Capture') &&
 // [surf-single-frame-ab] R10 test contract now covers the new single-frame capture-only readiness gate.
 
 // [surf-single-frame-ab] R10 contracts now assert the separate frozen wave clock all the way through frame readback.
+
+// [surf-single-frame-ab] R10 test contract now verifies the browser-side macro camera receives the frozen wave time.
