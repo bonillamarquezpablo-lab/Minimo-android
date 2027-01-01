@@ -22,6 +22,32 @@ assert.match(html,/const scoutX=vl\.x-8,scoutZ=vl\.z\+18/);
 assert.match(html,/settlementCampGrounding:/);
 assert.doesNotMatch(html,/const settlementRise=1\.55\*\(1-flat\)/,'A broad settlement terrain uplift must not change the surface outside individual hut footings.');
 assert.match(html,/const core=\.92\+\(relief\+ridge\)\*edge\*flat\+detail/,'The original island height profile must remain unchanged outside hut base anchoring.');
+const coastalProfileStart=html.indexOf('function terrainHeightOnIsland');
+const coastalProfileEnd=html.indexOf('const terrainDeformationFields',coastalProfileStart);
+const coastalProfile=html.slice(coastalProfileStart,coastalProfileEnd);
+assert.match(coastalProfile,/const beachShelf=\.16\+detail\*\.10;/,'The new beach shelf must be low and almost flat while retaining a small amount of natural micro-relief.');
+assert.match(coastalProfile,/if\(coastDistance<=is\.r\*\.70\)return core;/,'The grassy shoulder must keep the original inland terrain up to the start of its steeper coastal descent.');
+assert.match(coastalProfile,/coastDistance<=is\.r\*\.80\).*core\*\(1-t\)\+beachShelf\*t/,'The grass-to-beach shoulder must blend smoothly over a shorter radial band.');
+assert.match(coastalProfile,/if\(coastDistance<=is\.r\*\.94\)return beachShelf;/,'The dry beach must use a broad, nearly level shelf.');
+assert.match(coastalProfile,/coastDistance<=is\.r\*\.975/,'The wet-sand transition must remain a separate narrow band at the shoreline.');
+assert.match(coastalProfile,/coastDistance\/is\.r-\.975\)\/\.115/,'The underwater ramp must remain smooth and gradual.');
+assert.match(html,/const beach=smooth01\(\(coastDistance\/is\.r-\.70\)\/\.24\)/,'The beach material colour transition must follow the adjusted grass/beach boundary.');
+function smoothProfile(value){value=Math.max(0,Math.min(1,value));return value*value*(3-2*value);}
+function testCoastalHeight(radius,core,detail){
+  const shelf=.16+detail*.10;
+  if(radius<=.70)return core;
+  if(radius<=.80){const q=smoothProfile((radius-.70)/.10);return core*(1-q)+shelf*q;}
+  if(radius<=.94)return shelf;
+  if(radius<=.975){const q=smoothProfile((radius-.94)/.035);return shelf*(1-q)+.015*q;}
+  if(radius<=1.09){const q=smoothProfile((radius-.975)/.115);return .015*(1-q)-2.9*q;}
+  return -2.9;
+}
+const sampleCore=1.7,sampleDetail=.2,sampleShelf=.16+sampleDetail*.10;
+assert.ok(Math.abs(testCoastalHeight(.80,sampleCore,sampleDetail)-sampleShelf)<1e-9,'The grass-to-beach blend must meet the beach shelf without a vertical step.');
+assert.ok(Math.abs(testCoastalHeight(.94,sampleCore,sampleDetail)-sampleShelf)<1e-9,'The dry beach must remain level through its seaward edge.');
+assert.ok(Math.abs(testCoastalHeight(.975,sampleCore,sampleDetail)-.015)<1e-9,'The wet-sand band must meet the waterline without a height discontinuity.');
+assert.ok(Math.abs(testCoastalHeight(1.09,sampleCore,sampleDetail)+2.9)<1e-9,'The underwater ramp must meet the seabed continuously.');
+
 assert.match(html,/terrain\.getHeightAtCoordinates\(x,z\)/);
 assert.match(html,/expects WORLD X\/Z here and transforms them internally/);
 assert.match(html,/footingCorners=\[\[-2\.01,-2\.64\],\[2\.01,-2\.64\],\[-2\.01,2\.64\],\[2\.01,2\.64\]\]/);
@@ -35,7 +61,7 @@ assert.match(html,/amplitude:\.365/);
 assert.match(html,/amplitude:\.275/);
 assert.match(html,/crossCrestLift:\.072/);
 assert.match(html,/shortCrestLift:\.044/);
-assert.match(html,/oceanWaveNormal\.level=\.43/);
+assert.match(html,/oceanWaveNormal\.level=\.48/);
 assert.match(html,/new B\.Color3\(\.70,\.82,\.88\)/);
 assert.match(html,/const oceanDepthSettings=\{transitionMeters:18,shoreOpacity:\.94,foamStrength:1,sheetStrength:\.72,waveCrestStrength:1,whitecapStrength:1,exaggerated:false\}/,
   'The production shoreline water must preserve the approved 18m transition and 0.94 opacity.');
