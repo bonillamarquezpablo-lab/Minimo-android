@@ -613,3 +613,5 @@ assert.ok(app.includes('async function launchIslandCloseup24Capture') &&
 // [surf-single-frame-ab] R10 test contract now verifies the browser-side macro camera receives the frozen wave time.
 
 // [surf-single-frame-ab] R10 workflow branch whitelist is now covered by the Inspector skip-contract test.
+
+// [surf-single-frame-ab] R10 workflow branch audit contract now includes the dedicated capture branch.
