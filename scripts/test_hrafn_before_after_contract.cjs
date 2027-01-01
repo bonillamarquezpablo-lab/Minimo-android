@@ -623,3 +623,5 @@ assert.ok(app.includes('async function launchIslandCloseup24Capture') &&
 // [surf-single-frame-ab] R10 patrol-skip conditions are validated for the one-frame capture path.
 
 // [surf-single-frame-ab] R10 now skips both physical patrol execution and patrol report validation.
+
+// [surf-single-frame-ab] Preserve the generic close-up patrol contract while explicitly covering R10.
