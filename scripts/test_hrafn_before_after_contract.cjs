@@ -519,6 +519,7 @@ assert.match(capture,/cameraSurfaceClearanceMeters:shot\.cameraSurfaceClearanceM
 assert.match(capture,/after = await bootGame\('after', afterUrl\);\s*const comparisonPlan = await buildComparisonShots\(after\.page\);\s*await safeClosePage\(after\.page\);\s*after = null;\s*before = await bootGame\('before', beforeUrl\);/,'The macro camera plan is resolved from the 0.6.410 candidate, then replayed against the pinned 0.6.404 baseline.');
 assert.match(capture,/api\.measureRenderedFootprint\(\{/,'The baseline build must independently measure the rendered terrain below each camera.');
 assert.match(capture,/const baselineSurfaceValid=captureScope==='single-surf-macro'/,'A shared camera must stay safely above both the candidate and baseline beach surfaces.');
+assert.match(capture,/baselineClearance>=\.20&&baselineClearance<=\.85/,'The exact shared camera may be as low as 20 cm above the higher 0.6.404 shoreline while remaining above the ground.');
 assert.match(capture,/baselineCameraSurfaceVerified=true/);
 assert.match(capture,/baselineCameraSurfaceClearanceMeters/);
 assert.match(capture,/page\.evaluate\(\(requestedScope\) =>/,'The comparison scope must be passed into the browser callback, not read as an undefined Node variable.');
