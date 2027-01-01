@@ -258,8 +258,9 @@ assert.match(html,/const exposedSandContact=1-smooth01\(\(waterDepth\+\.018\)\/\
 assert.ok(html.includes("const trailingFoam=residual*washTrailingProfile[vertex]*(.18+.30*backwashStrength)*exposedSandContact"),"Retreat foam must follow the measured backwash while remaining on exposed wet sand.");
 assert.ok(html.includes("const crossBreakerPhase=(foamWaveX*.31-foamWaveZ)*.041+oceanTime*.79+angle*1.2;"),"A smaller cross swell must break up the single-direction shoreline crest.");
 assert.ok(html.includes("const foamWaveCrest=smooth01(primaryBreakerCrest*.78+crossBreakerCrest*.22);"),"The breaker must blend two travelling wave directions.");
+assert.match(html,/const lace=\.18\+\.82\*smooth01\(\(foamPattern\[vertex\]-\.20\)\/\.40\)/,"The shoreline foam must retain a small visible base even when the cellular noise falls below its threshold.");
 assert.ok(html.includes("const whitewater=breakStrength*leadingCellular*.72*shallowWashContact;"),"Whitewater must retain a clear, broken white crest.");
-assert.ok(html.includes("washLeadingCellular[vertex]=Math.exp(-Math.pow((washFractions[row]-.16)/.14,2))*cellular;"),"The breaking crest must be placed at the shoreline edge, not far inland where the water-depth mask suppresses it.");
+assert.ok(html.includes("washLeadingCellular[vertex]=Math.exp(-Math.pow((washFractions[row]-.16)/.14,2))*(.22+.78*cellular);"),"The breaking crest must be placed at the shoreline edge, not far inland where the water-depth mask suppresses it.");
 assert.ok(html.includes("const foamWaterDepth=water-terrainY,foamSubmerged=smooth01((foamWaterDepth-.012)/.14),foamShoreContact=smooth01((foamWaterDepth+.12)/.12)*(1-smooth01((foamWaterDepth-.14)/.14));"),"Foam must be visible across the signed water-to-wet-sand contact band.");
 assert.ok(html.includes("const shallowWashContact=smooth01((waterDepth+.12)/.12)*(1-smooth01((waterDepth-.24)/.28));"),"The moving whitewater crest must remain visible as it reaches the landward edge.");
 assert.ok(html.includes("const alpha=Math.min(.80,filmAlpha+whitewater*.76+trailingFoam*.70);"),"Foam must remain readable over the water film.");
