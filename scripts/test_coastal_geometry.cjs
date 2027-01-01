@@ -49,6 +49,10 @@ assert.match(html,/function livingBeachSurfaceAt\(island,index,x,z\)/);
 assert.match(html,/terrain\.getHeightAtCoordinates\(x,z\)/);
 assert.match(beachSource,/livingBeachSurfaceAt\(island,index,x,z\)/);
 assert.doesNotMatch(beachSource,/renderedTerrainSurfaceAt\(x,z\)/);
+assert.match(beachSource,/const segments=coastColumns,rows=isPerformanceMode\?13:\(isTouchDevice\?32:48\),cols=segments\+1;/,
+  'The visible beach overlay must use enough radial subdivisions to follow the rendered terrain and avoid long z-fighting seams.');
+assert.match(html,/const segments=isPerformanceMode\?192:512,rows=isPerformanceMode\?10:\(isTouchDevice\?32:48\),cols=segments\+1;/,
+  'The submerged sand must keep its radial profile sufficiently tessellated at the waterline.');
 const updateStart=html.indexOf('function processBeachWorkChunk');
 const updateEnd=html.indexOf('function updateBeach',updateStart);
 const updateSource=html.slice(updateStart,updateEnd);
