@@ -95,15 +95,15 @@ assert.ok(workflow.includes("&& 'capture-only') || ''") &&
   'The workflow must preserve the existing capture-only route and the new coast-only diagnostic route.');
 assert.ok(
   workflow.includes("inputs.capture_island_coast_closeup_24 != true") &&
-  workflow.includes("if: always() && inputs.capture_only != true && inputs.capture_matched_original_16 != true && inputs.capture_island_coast_40 != true && inputs.capture_island_coast_closeup_24 != true && !contains(github.event.head_commit.message, '[quick-16-captures]')") &&
+  workflow.includes("if: always() && !contains(github.event.head_commit.message, '[surf-single-frame-ab]') && inputs.capture_only != true && inputs.capture_matched_original_16 != true && inputs.capture_island_coast_40 != true && inputs.capture_island_coast_closeup_24 != true && !contains(github.event.head_commit.message, '[quick-16-captures]')") &&
   workflow.includes("!contains(github.event.head_commit.message, '[island-closeup-24-captures]') && !contains(github.event.head_commit.message, '[coastal-smoke-4]')") &&
   workflow.includes("steps.candidate_server.outcome == 'success' && steps.unified_inspector.outcome == 'success'"),
-  'The 13-island patrol must be skipped by single-view and island-1 24-pair captures but preserved for full audits.'
+  'The 13-island patrol must be skipped by single-view, R10 single-frame and Island 1 24-pair captures but preserved for full audits.'
 );
 assert.match(
   workflow,
-  /id: physical_patrol[\s\S]*?if: always\(\) && inputs\.capture_only != true && inputs\.capture_matched_original_16 != true && inputs\.capture_island_coast_40 != true && inputs\.capture_island_coast_closeup_24 != true && !contains\(github\.event\.head_commit\.message, '\[quick-16-captures\]'\) && !contains\(github\.event\.head_commit\.message, '\[matched-original-16\]'\) && !contains\(github\.event\.head_commit\.message, '\[island-40-captures\]'\) && !contains\(github\.event\.head_commit\.message, '\[island-closeup-24-captures\]'\) && !contains\(github\.event\.head_commit\.message, '\[coastal-smoke-4\]'\) && !contains\(github\.event\.head_commit\.message, '\[coast-diagnostic-only\]'\) && steps\.physical_patrol\.outcome == 'success'/,
-  'Patrol validation must remain success-gated and skipped for a manual single-view capture.'
+  /id: physical_patrol[\s\S]*?if: always\(\) && !contains\(github\.event\.head_commit\.message, '\[surf-single-frame-ab\]'\) && inputs\.capture_only != true && inputs\.capture_matched_original_16 != true && inputs\.capture_island_coast_40 != true && inputs\.capture_island_coast_closeup_24 != true && !contains\(github\.event\.head_commit\.message, '\[quick-16-captures\]'\) && !contains\(github\.event\.head_commit\.message, '\[matched-original-16\]'\) && !contains\(github\.event\.head_commit\.message, '\[island-40-captures\]'\) && !contains\(github\.event\.head_commit\.message, '\[island-closeup-24-captures\]'\) && !contains\(github\.event\.head_commit\.message, '\[coastal-smoke-4\]'\) && !contains\(github\.event\.head_commit\.message, '\[coast-diagnostic-only\]'\) && steps\.physical_patrol\.outcome == 'success'/,
+  'Patrol validation must remain success-gated and skipped for manual single-view and R10 single-frame captures.'
 );
 assert.ok(workflow.includes("contains(github.event.head_commit.message, '[coast-diagnostic-only]') && 'coast-diagnostic'") &&
   runner.includes("INSPECTOR_CAPTURE_ONLY==='coast-diagnostic'") &&
