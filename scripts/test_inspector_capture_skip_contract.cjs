@@ -17,7 +17,7 @@ const pushEnd=triggers.indexOf('  # Runs the complete cloud lab');
 const pushBlock=triggers.slice(pushStart,pushEnd);
 const branchLine=pushBlock.match(/^\s*branches:\s*\[([^\]]+)\]/m)?.[1]||'';
 const pushBranches=branchLine.split(',').map(x=>x.trim());
-assert.deepEqual(pushBranches,['main','feat/inspector-coastal-texture-ab-capture','feat/sand-v3-microdetail-review','fix/main-sand-v4-06409','feat/arena-cinematic-06409','fix/isla1-shoreline-seam-r04','feat/r05-nordic-ocean-optics'],'Unexpected automatic audit branches: '+JSON.stringify(pushBranches));
+assert.deepEqual(pushBranches,['main','feat/inspector-coastal-texture-ab-capture','feat/sand-v3-microdetail-review','fix/main-sand-v4-06409','feat/arena-cinematic-06409','fix/isla1-shoreline-seam-r04','feat/r05-nordic-ocean-optics','fix/r07-shoreline-radial-density'],'Unexpected automatic audit branches: '+JSON.stringify(pushBranches));
 assert.match(pushBlock,/^\s*paths:/m,'Automatic audits must remain path scoped.');
 
 // Only actual game/asset/rendering changes should start the expensive full-world audit.
