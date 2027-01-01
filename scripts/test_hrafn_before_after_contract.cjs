@@ -599,3 +599,5 @@ assert.ok(app.includes('async function launchIslandCloseup24Capture') &&
   'The Inspector button must dispatch a baseline-pinned 24-pair run without requiring a source-code marker commit.');
 
 // [surf-single-frame-ab] Run one locked-camera, one-frozen-wave-phase, full-resolution Island 1 surf comparison.
+
+// [surf-single-frame-ab] Re-run R10 after updating the independent frozen-wave clock contract.
