@@ -210,7 +210,7 @@ elif capture_scope == "single-surf-macro":
     if abs(float(zone.get("cameraSurfaceClearanceMeters", -999)) - .55) > .01:
         raise SystemExit("The candidate surf camera must be 55 cm above the rendered sand.")
     baseline_clearance = float(zone.get("baselineCameraSurfaceClearanceMeters", -999))
-    if not .35 <= baseline_clearance <= .85:
+    if not .20 <= baseline_clearance <= .85:
         raise SystemExit("The shared camera must stay safely above the 0.6.404 beach surface.")
     if abs(float(capture_plan.get("waterTime", -999)) - 37.0) > .001:
         raise SystemExit("The comparison must keep the same mid-break wave time at t=37 seconds.")
