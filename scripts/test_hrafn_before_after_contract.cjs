@@ -632,3 +632,5 @@ assert.ok(app.includes('async function launchIslandCloseup24Capture') &&
 // [surf-single-frame-ab] R10 capture-skip contract now covers the dedicated one-frame surf path.
 
 // [surf-single-frame-ab] R10 rerun with the locked camera safe over the higher baseline shoreline.
+
+// [surf-single-frame-ab] R10 rerun after aligning baseline beach clearance to the shared camera.
