@@ -603,3 +603,5 @@ assert.ok(app.includes('async function launchIslandCloseup24Capture') &&
 // [surf-single-frame-ab] Re-run R10 after updating the independent frozen-wave clock contract.
 
 // [surf-single-frame-ab] Re-run R10 with the pinned 0.6.404 baseline build enabled.
+
+// [surf-single-frame-ab] R10 rerun: shallow checkout and cancellation of superseded R10 attempts.
