@@ -505,7 +505,7 @@ assert.match(workflow,/required_frame_flags = \("sceneReadyWaitMs", "frameEndSig
 // R04 must solve a real rendered-ground/water intersection, then place the camera 55 cm above that ground.
 assert.match(capture,/macroLandwardOffsetMeters:3\.1,macroTargetOffsetMeters:0/);
 assert.match(capture,/macroLandwardOffsetMeters:2\.8,macroTargetOffsetMeters:0/);
-assert.match(capture,/resolveCoastalCameraAnchor\(\{islandIndex,angle,time:macroWaterTime,landwardOffsetMeters,targetOffsetMeters,eyeHeightMeters:\.55\}\)/,  'The macro camera must be anchored to the measured shoreline intersection, not a guessed island radius.');
+assert.match(capture,/const macroAnchor=macro55Mode\?await page\.evaluate\(\(\{islandIndex,angle,landwardOffsetMeters,targetOffsetMeters,waterTime\}\)=>[\s\S]*?resolveCoastalCameraAnchor\(\{islandIndex,angle,time:waterTime,landwardOffsetMeters,targetOffsetMeters,eyeHeightMeters:\.55\}\)[\s\S]*?waterTime:macroWaterTime\}\):null/,'The macro camera must use the frozen wave time while resolving the measured shoreline intersection.');
 assert.match(capture,/cameraSurfaceClearanceMeters/);
 assert.match(capture,/cameraGroundY/);
 assert.match(capture,/cameraHeightReference:\['island-coast-closeup-24','single-surf-macro'\]\.includes\(captureScope\)\?'rendered-ground-mesh-candidate-and-safe-baseline-clearance'/);
