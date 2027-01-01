@@ -601,3 +601,5 @@ assert.ok(app.includes('async function launchIslandCloseup24Capture') &&
 // [surf-single-frame-ab] Run one locked-camera, one-frozen-wave-phase, full-resolution Island 1 surf comparison.
 
 // [surf-single-frame-ab] Re-run R10 after updating the independent frozen-wave clock contract.
+
+// [surf-single-frame-ab] Re-run R10 with the pinned 0.6.404 baseline build enabled.
