@@ -630,3 +630,5 @@ assert.ok(app.includes('async function launchIslandCloseup24Capture') &&
 // [surf-single-frame-ab] Keep the legacy close-up workflow wording contract compatible with R10.
 
 // [surf-single-frame-ab] R10 capture-skip contract now covers the dedicated one-frame surf path.
+
+// [surf-single-frame-ab] R10 rerun with the locked camera safe over the higher baseline shoreline.
