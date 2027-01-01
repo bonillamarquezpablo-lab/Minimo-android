@@ -4207,7 +4207,7 @@ M.water.diffuseTexture.uOffset=(oceanTime*.010)%1;M.water.diffuseTexture.vOffset
  function buildCoastalSeabed(island,index){
   // A real submerged sandy bed starts under the intertidal mesh and descends to a
   // broad stable plane. It never inherits the island's terrestrial albedo.
-  const segments=isPerformanceMode?192:512,rows=isPerformanceMode?10:20,cols=segments+1;
+  const segments=isPerformanceMode?192:512,rows=isPerformanceMode?10:(isTouchDevice?32:48),cols=segments+1;
   const innerRatio=1.075,outerRatio=1.92;
   const positions=new Float32Array(cols*rows*3),uvs=new Float32Array(cols*rows*2);
   const colors=new Float32Array(cols*rows*4),indices=new Uint16Array(segments*(rows-1)*6);
@@ -4455,7 +4455,7 @@ function applyCoastalPbrTexturesToScene(){
  }
  function buildLivingBeachLayer(island,index){
   const coastColumns=window.NorseBeachState.coastalColumnCount(island.r,isPerformanceMode,isConstrainedMobile),coastRows=isPerformanceMode?32:64;
-  const segments=coastColumns,rows=isPerformanceMode?13:(isTouchDevice?15:17),cols=segments+1;
+  const segments=coastColumns,rows=isPerformanceMode?13:(isTouchDevice?32:48),cols=segments+1;
   const positions=[],indices=[],uvs=[],colors=[],radials=[],baseAlpha=[];
   const coastalState=window.NorseBeachState.createCoastalGrid({radius:island.r,columns:coastColumns,rows:coastRows,innerRatio:.755,outerRatio:1.085});
   const coastalGround=new Float32Array(coastalState.size);
@@ -4468,6 +4468,7 @@ function applyCoastalPbrTexturesToScene(){
    const coastNoise=(terrainValueNoise((island.x+cs*island.r)*.12+17.2,(island.z+sn*island.r)*.12-8.4)-.5)*.008+Math.sin((island.x+cs*island.r)*.17+(island.z+sn*island.r)*.11)*.0018+(terrainValueNoise((island.x+cs*island.r)*.44+3.7,(island.z+sn*island.r)*.44-8.1)-.5)*.002;
    radials.push(island.r*(.755-coastNoise),island.r*(1.085-coastNoise));
   }
+  // More radial rows keep this overlay close to the detailed heightfield and prevent long triangular depth seams at shallow camera angles.
   // Row-major topology: exactly one vertex per (radial row, shoreline segment).
   // This keeps the mesh indices, color state and local position updates on the same grid.
   for(let row=0;row<rows;row++){
