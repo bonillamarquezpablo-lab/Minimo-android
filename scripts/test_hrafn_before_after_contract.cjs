@@ -625,3 +625,5 @@ assert.ok(app.includes('async function launchIslandCloseup24Capture') &&
 // [surf-single-frame-ab] R10 now skips both physical patrol execution and patrol report validation.
 
 // [surf-single-frame-ab] Preserve the generic close-up patrol contract while explicitly covering R10.
+
+// [surf-single-frame-ab] Keep the legacy close-up workflow wording contract compatible with R10.
