@@ -527,14 +527,17 @@ def validate_camera_pair(before, after, label):
         if (abs(before_clearance - .55) > .01 or abs(after_clearance - .55) > .01 or
             abs(before_target_height - after_target_height) > .001):
             raise SystemExit("Ground-relative camera height or viewing direction mismatch: " + label)
-        if (relative_camera_fingerprint(before.get("cameraReadback") or {}, before_ground) !=
-            relative_camera_fingerprint(after.get("cameraReadback") or {}, after_ground) or
-            relative_camera_fingerprint(first, before_ground) != relative_camera_fingerprint(second, after_ground) or
+        live_before = relative_camera_coordinates(before.get("cameraReadback") or {}, before_ground)
+        live_after = relative_camera_coordinates(after.get("cameraReadback") or {}, after_ground)
+        planned_before = relative_camera_coordinates(first, before_ground)
+        planned_after = relative_camera_coordinates(second, after_ground)
+        if (not relative_camera_coordinates_match(live_before, live_after) or
+            not relative_camera_coordinates_match(planned_before, planned_after) or
             before.get("cameraFingerprint") != camera_fingerprint(before.get("cameraReadback") or {}) or
             after.get("cameraFingerprint") != camera_fingerprint(after.get("cameraReadback") or {}) or
             before.get("plannedCameraFingerprint") != camera_fingerprint(first) or
             after.get("plannedCameraFingerprint") != camera_fingerprint(second)):
-            raise SystemExit("Ground-relative camera fingerprint mismatch: " + label)
+            raise SystemExit("Ground-relative camera coordinate or fingerprint mismatch: " + label)
     else:
         for field in fields:
             try:
