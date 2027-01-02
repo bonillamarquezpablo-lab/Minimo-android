@@ -120,15 +120,22 @@ function inspectPng(buffer, label) {
   };
 }
 
-function relativeCameraFingerprint(readback,groundY){
+function relativeCameraCoordinates(readback,groundY){
   const camera=readback?.camera||readback||{};
   const target=readback?.target||{x:readback?.targetX,y:readback?.targetY,z:readback?.targetZ};
   const base=Number(groundY);
-  if(!Number.isFinite(base))throw new Error('Missing local ground height for relative camera fingerprint.');
-  return cameraFingerprint({
+  if(!Number.isFinite(base))throw new Error('Missing local ground height for relative camera validation.');
+  const values={
     x:Number(camera.x),y:Number(camera.y)-base,z:Number(camera.z),
     targetX:Number(target.x),targetY:Number(target.y)-base,targetZ:Number(target.z)
-  });
+  };
+  if(Object.values(values).some(value=>!Number.isFinite(value)))throw new Error('Non-finite ground-relative camera coordinate.');
+  return values;
+}
+function relativeCameraCoordinatesMatch(a,b,tolerance=.001){
+  return ['x','y','z','targetX','targetY','targetZ'].every(field=>
+    Number.isFinite(Number(a?.[field]))&&Number.isFinite(Number(b?.[field]))&&
+    Math.abs(Number(a[field])-Number(b[field]))<=tolerance);
 }
 
 function inspectCameraPair(before, after, label) {
@@ -191,16 +198,16 @@ function inspectCameraPair(before, after, label) {
        Math.abs(beforeTargetHeight-afterTargetHeight)>.001){
       throw new Error(label+': la cámara no conserva los 55 cm sobre cada terreno y el mismo ángulo de visión.');
     }
-    const beforeLive=relativeCameraFingerprint(before.cameraReadback,beforeGround);
-    const afterLive=relativeCameraFingerprint(after.cameraReadback,afterGround);
-    const beforePlanned=relativeCameraFingerprint(before.camera,beforeGround);
-    const afterPlanned=relativeCameraFingerprint(after.camera,afterGround);
-    if(beforeLive!==afterLive||beforePlanned!==afterPlanned||
+    const beforeLive=relativeCameraCoordinates(before.cameraReadback,beforeGround);
+    const afterLive=relativeCameraCoordinates(after.cameraReadback,afterGround);
+    const beforePlanned=relativeCameraCoordinates(before.camera,beforeGround);
+    const afterPlanned=relativeCameraCoordinates(after.camera,afterGround);
+    if(!relativeCameraCoordinatesMatch(beforeLive,afterLive)||!relativeCameraCoordinatesMatch(beforePlanned,afterPlanned)||
        before.cameraFingerprint!==cameraFingerprint(before.cameraReadback,label+' ANTES')||
        after.cameraFingerprint!==cameraFingerprint(after.cameraReadback,label+' DESPUÉS')||
        before.plannedCameraFingerprint!==cameraFingerprint(before.camera,label+' planned ANTES')||
        after.plannedCameraFingerprint!==cameraFingerprint(after.camera,label+' planned DESPUÉS')){
-      throw new Error(label+': huella relativa o verificación individual de cámara distinta entre builds.');
+      throw new Error(label+': encuadre relativo distinto o lectura individual de cámara no verificada.');
     }
   }else{
     for (const field of fields) {
