@@ -729,7 +729,8 @@ async function buildComparisonShots(page) {
           const api=window.__ELSN_TEST__;
           if(typeof api?.resolveCoastalCameraAnchor!=='function')throw new Error('Falta el anclaje costero sobre el terreno renderizado.');
           return api.resolveCoastalCameraAnchor({islandIndex,angle,time:waterTime,landwardOffsetMeters,targetOffsetMeters,eyeHeightMeters:.55});
-        },{islandIndex,angle,landwardOffsetMeters:profile.macroLandwardOffsetMeters,targetOffsetMeters:profile.macroTargetOffsetMeters,waterTime:macroWaterTime}):null;
+        },{islandIndex,angle,landwardOffsetMeters:captureScope==='single-surf-macro'?2.1:profile.macroLandwardOffsetMeters,
+          targetOffsetMeters:profile.macroTargetOffsetMeters,waterTime:macroWaterTime}):null;
         const target=macroAnchor
           ?{x:macroAnchor.camera.targetX,y:macroAnchor.camera.targetY+Number(profile.macroLookTargetHeightOffsetMeters||0),z:macroAnchor.camera.targetZ}
           :{x:island.x+radialX*targetRadialDistance,y:profile.targetHeight,z:island.z+radialZ*targetRadialDistance};
