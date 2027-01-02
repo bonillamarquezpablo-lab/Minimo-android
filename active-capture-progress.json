@@ -1,9 +1,9 @@
 {
   "schema": 1,
-  "runId": "53183784101",
-  "status": "completed",
-  "startedAt": "2027-01-01T18:55:25.917Z",
-  "updatedAt": "2027-01-01T19:02:05.638Z",
+  "runId": "53236774281",
+  "status": "running",
+  "startedAt": "2027-01-02T02:37:31.612Z",
+  "updatedAt": "2027-01-02T02:39:41.646Z",
   "capturePlan": {
     "scope": "single-surf-macro",
     "framesPerBuild": 1,
@@ -15,78 +15,32 @@
     ]
   },
   "progress": {
-    "updatedAt": "2027-01-01T19:02:05.633Z",
-    "stage": "validation",
-    "beforeVerified": 1,
-    "afterVerified": 1,
+    "updatedAt": "2027-01-02T02:39:41.645Z",
+    "stage": "before",
+    "beforeVerified": 0,
+    "afterVerified": 0,
     "expected": 1,
-    "verifiedPairs": 1,
-    "missingPairs": [],
-    "percent": 100,
-    "elapsedMs": 399716,
-    "averageCaptureMs": 25417,
-    "remainingFrames": 0,
-    "estimatedRemainingMs": 0,
-    "lastCapture": {
-      "build": "after",
-      "zoneId": "coast-island-01-surf-foam",
-      "phase": "noon",
-      "file": "after/coast-island-01-surf-foam/noon.png",
-      "captureMs": 24478
-    },
+    "verifiedPairs": 0,
+    "missingPairs": [
+      "coast-island-01-surf-foam/noon"
+    ],
+    "percent": 0,
+    "elapsedMs": 130033,
+    "averageCaptureMs": null,
+    "remainingFrames": 2,
+    "estimatedRemainingMs": null,
+    "lastCapture": null,
     "focusReviewCount": 0
   },
-  "livePairs": [
-    {
-      "zoneId": "coast-island-01-surf-foam",
-      "phaseId": "noon",
-      "islandIndex": 0,
-      "zoneLabel": "Isla 01 — Espuma y rompiente — MACRO 55 cm",
-      "hour": 12,
-      "cameraVerified": true,
-      "camera": {
-        "x": 38.18555023620001,
-        "y": 0.7139886188954605,
-        "z": 38.185550236200015,
-        "targetX": 40.377581257878305,
-        "targetY": 0.13874252403758636,
-        "targetZ": 40.37758125787831
-      },
-      "cameraFingerprint": "051f1c4aaaf3bda78adaec91ffa37e30b8e9ab1ba5ce411f6e680171d179fda8",
-      "plannedCameraFingerprint": "caa8496fca261f4673443c3ce0f8d83bcfde30a1393393f3d123f5339ac35077",
-      "cameraReadback": {
-        "source": "game-owned-capture-camera",
-        "sceneName": "game-scene",
-        "activeCameraName": "thirdPerson",
-        "activeCameraMatchesCapture": true,
-        "captureLocked": true,
-        "cameraMode": "free",
-        "camera": {
-          "x": 38.18555,
-          "y": 0.71399,
-          "z": 38.18555
-        },
-        "target": {
-          "x": 40.37758,
-          "y": 0.13874,
-          "z": 40.37758
-        },
-        "requestedAtMs": 153004.7,
-        "renderedFrames": 25
-      },
-      "beforeUrl": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/live/runs/53183784101/coast-island-01-surf-foam/noon-before.jpg",
-      "afterUrl": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/live/runs/53183784101/coast-island-01-surf-foam/noon-after.jpg",
-      "updatedAt": "2027-01-01T19:02:04.453Z"
-    }
-  ],
+  "livePairs": [],
   "builds": {
     "before": {
       "build": "0.6.404",
-      "verified": 1
+      "verified": 0
     },
     "after": {
       "build": "0.6.410",
-      "verified": 1
+      "verified": 0
     }
   },
   "failure": null
