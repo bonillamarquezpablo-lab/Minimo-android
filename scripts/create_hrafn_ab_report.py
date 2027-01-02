@@ -149,7 +149,8 @@ elif capture_scope == "island-coast-closeup-24":
                 raise SystemExit("A close-up island 1 camera zone is missing a matching time phase.")
             before = row.get("before") or {}
             after = row.get("after") or {}
-            for capture, zone_fingerprint in ((before, zone.get("baselineCameraFingerprint")), (after, zone.get("cameraFingerprint"))):
+            relative_camera_mode = capture_plan.get("cameraMatching") == "ground-relative-translation-preserving-view-direction"
+            for capture, zone_fingerprint in ((before, zone.get("baselineCameraFingerprint") if relative_camera_mode else zone.get("cameraFingerprint")), (after, zone.get("cameraFingerprint"))):
                 if capture.get("cameraVerified") is not True:
                     raise SystemExit("A close-up capture has an unverified camera.")
                 if capture.get("cameraControlMode") != "free":
@@ -180,11 +181,12 @@ elif capture_scope == "island-coast-closeup-24":
                     raise SystemExit("A close-up capture does not match its stored camera preset fingerprint.")
                 if zone_fingerprint != planned_fingerprint:
                     raise SystemExit("A close-up zone does not preserve the fingerprint of its build-specific camera preset.")
-                camera_ground_y = float(capture.get("cameraGroundY", float("nan")))
-                camera_clearance = float(requested.get("y", float("nan"))) - camera_ground_y
-                if (not math.isfinite(camera_ground_y) or abs(camera_clearance - .55) > .01 or
-                    abs(float(capture.get("cameraSurfaceClearanceMeters", -999)) - .55) > .01):
-                    raise SystemExit("Every close-up camera must remain 55 cm above that build's own rendered beach surface.")
+                if relative_camera_mode:
+                    camera_ground_y = float(capture.get("cameraGroundY", float("nan")))
+                    camera_clearance = float(requested.get("y", float("nan"))) - camera_ground_y
+                    if (not math.isfinite(camera_ground_y) or abs(camera_clearance - .55) > .01 or
+                        abs(float(capture.get("cameraSurfaceClearanceMeters", -999)) - .55) > .01):
+                        raise SystemExit("Every close-up camera must remain 55 cm above that build's own rendered beach surface.")
                 if int(capture.get("width", 0)) != 1704 or int(capture.get("height", 0)) != 960:
                     raise SystemExit("Every close-up capture must retain the full 1704 × 960 image.")
             before_camera = before.get("camera") or {}
