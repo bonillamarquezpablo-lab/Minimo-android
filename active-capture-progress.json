@@ -1,9 +1,9 @@
 {
   "schema": 1,
-  "runId": "53244003746",
-  "status": "failed",
-  "startedAt": "2027-01-02T03:48:02.651Z",
-  "updatedAt": "2027-01-02T03:54:06.872Z",
+  "runId": "53246464129",
+  "status": "running",
+  "startedAt": "2027-01-02T04:12:25.095Z",
+  "updatedAt": "2027-01-02T04:15:58.228Z",
   "capturePlan": {
     "scope": "single-surf-macro",
     "framesPerBuild": 1,
@@ -15,37 +15,33 @@
     ]
   },
   "progress": {
-    "updatedAt": "2027-01-02T03:54:06.869Z",
-    "stage": "validation",
-    "beforeVerified": 1,
-    "afterVerified": 1,
+    "updatedAt": "2027-01-02T04:15:58.227Z",
+    "stage": "before",
+    "beforeVerified": 0,
+    "afterVerified": 0,
     "expected": 1,
-    "verifiedPairs": 1,
-    "missingPairs": [],
-    "percent": 100,
-    "elapsedMs": 364218,
-    "averageCaptureMs": 29685,
-    "remainingFrames": 0,
-    "estimatedRemainingMs": 0,
-    "lastCapture": {
-      "build": "after",
-      "zoneId": "coast-island-01-surf-foam",
-      "phase": "noon",
-      "file": "after/coast-island-01-surf-foam/noon.png",
-      "captureMs": 30825
-    },
+    "verifiedPairs": 0,
+    "missingPairs": [
+      "coast-island-01-surf-foam/noon"
+    ],
+    "percent": 0,
+    "elapsedMs": 213132,
+    "averageCaptureMs": null,
+    "remainingFrames": 2,
+    "estimatedRemainingMs": null,
+    "lastCapture": null,
     "focusReviewCount": 0
   },
   "livePairs": [],
   "builds": {
     "before": {
       "build": "0.6.404",
-      "verified": 1
+      "verified": 0
     },
     "after": {
       "build": "0.6.410",
-      "verified": 1
+      "verified": 0
     }
   },
-  "failure": "Error: coast-island-01-surf-foam/noon: huella relativa o verificación individual de cámara distinta entre builds.\n    at inspectCameraPair (file:///home/runner/work/Minimo-android/Minimo-android/scripts/hrafn-before-after.mjs:203:13)\n    at file:///home/runner/work/Minimo-android/Minimo-android/scripts/hrafn-before-after.mjs:1434:7"
+  "failure": null
 }
