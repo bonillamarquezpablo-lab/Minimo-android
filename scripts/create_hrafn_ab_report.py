@@ -261,8 +261,8 @@ elif capture_scope == "single-surf-macro":
     if geometry.get("direction") != "land-to-sea":
         raise SystemExit("The surf camera must face out from the beach toward the water.")
     camera_distance = float(geometry.get("cameraDistanceMeters", 0))
-    if not 2.5 <= camera_distance <= 5.0:
-        raise SystemExit("The surf camera must stay between 2.5 and five metres from the shoreline.")
+    if not 1.8 <= camera_distance <= 3.0:
+        raise SystemExit("The single surf macro camera must stay between 1.8 and three metres from the breaker for a readable low-angle close-up.")
     if abs(float(zone.get("cameraSurfaceClearanceMeters", -999)) - .55) > .01:
         raise SystemExit("The candidate surf camera must be 55 cm above the rendered sand.")
     baseline_clearance = float(zone.get("baselineCameraSurfaceClearanceMeters", -999))
