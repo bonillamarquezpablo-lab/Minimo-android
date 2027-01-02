@@ -3,7 +3,7 @@
   "runId": "53237160903",
   "status": "running",
   "startedAt": "2027-01-02T02:41:27.383Z",
-  "updatedAt": "2027-01-02T02:43:54.412Z",
+  "updatedAt": "2027-01-02T02:44:17.620Z",
   "capturePlan": {
     "scope": "single-surf-macro",
     "framesPerBuild": 1,
@@ -15,28 +15,34 @@
     ]
   },
   "progress": {
-    "updatedAt": "2027-01-02T02:43:54.412Z",
-    "stage": "before",
-    "beforeVerified": 0,
+    "updatedAt": "2027-01-02T02:44:17.618Z",
+    "stage": "after",
+    "beforeVerified": 1,
     "afterVerified": 0,
     "expected": 1,
     "verifiedPairs": 0,
     "missingPairs": [
       "coast-island-01-surf-foam/noon"
     ],
-    "percent": 0,
-    "elapsedMs": 147029,
-    "averageCaptureMs": null,
-    "remainingFrames": 2,
-    "estimatedRemainingMs": null,
-    "lastCapture": null,
+    "percent": 50,
+    "elapsedMs": 170235,
+    "averageCaptureMs": 21741,
+    "remainingFrames": 1,
+    "estimatedRemainingMs": 21741,
+    "lastCapture": {
+      "build": "before",
+      "zoneId": "coast-island-01-surf-foam",
+      "phase": "noon",
+      "file": "before/coast-island-01-surf-foam/noon.png",
+      "captureMs": 21741
+    },
     "focusReviewCount": 0
   },
   "livePairs": [],
   "builds": {
     "before": {
       "build": "0.6.404",
-      "verified": 0
+      "verified": 1
     },
     "after": {
       "build": "0.6.410",
