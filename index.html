@@ -3962,7 +3962,7 @@ M.water.diffuseTexture.uOffset=(oceanTime*.010)%1;M.water.diffuseTexture.vOffset
  }
  const islandMaterials=[M.grass,M.grass2,M.darkGrass];
  const settlements=[[31,-17],[135,14],[-132,45],[28,143]];
- const mountainProfiles=land.map((is,i)=>({x:is.x+(i===0?-25:i===1?15:i===2?-12:i===3?10:0),z:is.z+(i===0?-22:i===1?-10:i===2?8:i===3?15:-4),height:i===0?11.5:(i<4?5.0:3.8),sx:i===0?17:Math.max(9,is.r*.34),sz:i===0?23:Math.max(10,is.r*.38)}));
+ const mountainProfiles=land.map((is,i)=>({x:is.x+(i===0?-25:i===1?15:i===2?-12:i===3?10:0),z:is.z+(i===0?-22:i===1?-10:i===2?8:i===3?15:-4),height:i===0?11.5:(i<4?5.0:3.8),sx:i===0?20.5:Math.max(9,is.r*.38),sz:i===0?27.5:Math.max(10,is.r*.42)}));
  // O(1) lookup: terrain samples used to scan the full island array with indexOf for every vertex.
  const mountainProfileByIsland=new Map(land.map((is,index)=>[is,mountainProfiles[index]]));
  function terrainHeightOnIsland(is,x,z){
@@ -3983,11 +3983,11 @@ M.water.diffuseTexture.uOffset=(oceanTime*.010)%1;M.water.diffuseTexture.vOffset
   // Keep the original island height profile; only each hut's own footing anchor receives a local base offset.
   // Do not raise a broad settlement radius or alter terrain/collision beneath roads and trails.
   const core=.92+(relief+ridge)*edge*flat+detail;
-  // Playa más horizontal: hombro vegetal algo más corto y pronunciado, seguido de una plataforma arenosa casi plana.
-  // El relieve fino existente se conserva atenuado en la arena; no se añaden mallas ni trabajo por fotograma.
-  const beachShelf=.16+detail*.10;
-  if(coastDistance<=is.r*.70)return core;
-  if(coastDistance<=is.r*.80){const t=smooth01((coastDistance/is.r-.70)/.10);return core*(1-t)+beachShelf*t;}
+  // Playa más baja y plana: la hierba desciende hacia la arena en una transición ancha y suave.
+  // El relieve de la arena se atenúa; la subida hacia la montaña se ensancha sin añadir mallas ni pasadas.
+  const beachShelf=.10+detail*.06;
+  if(coastDistance<=is.r*.66)return core;
+  if(coastDistance<=is.r*.84){const t=smooth01((coastDistance/is.r-.66)/.18);return core*(1-t)+beachShelf*t;}
   if(coastDistance<=is.r*.94)return beachShelf;
   if(coastDistance<=is.r*.975){const t=smooth01((coastDistance/is.r-.94)/.035);return beachShelf*(1-t)+.015*t;}
   if(coastDistance<=is.r*1.09){const t=smooth01((coastDistance/is.r-.975)/.115);return .015*(1-t)-2.9*t;}
@@ -4332,7 +4332,7 @@ M.water.diffuseTexture.uOffset=(oceanTime*.010)%1;M.water.diffuseTexture.vOffset
    const slopeZ=(terrainHeightOnIsland(is,wx,wz+1)-terrainHeightOnIsland(is,wx,wz-1))*.5;
    const slope=Math.hypot(slopeX,slopeZ);
    const rock=Math.max(0,Math.min(.92,(h-2.7)/6.6+slope*.72));
-   const beach=smooth01((coastDistance/is.r-.70)/.24);
+   const beach=smooth01((coastDistance/is.r-.66)/.28);
    // Variación espacial real: humedad y musgo cambian por zonas, no un tinte uniforme por isla.
    const patch=terrainValueNoise(wx*.028+17.2,wz*.028-8.4);
    const micro=terrainValueNoise(wx*.095-4.1,wz*.095+9.7);

@@ -1633,8 +1633,10 @@ def main() -> None:
         fail("La arena debe mantener continuidad opaca bajo el agua y no revelar el heightfield terrestre por el borde exterior.")
     if "function buildCoastalSeabed(island,index)" not in index_html or "norseSubmergedSandyBottom:true" not in index_html or "coastalSeabedMaterial.bumpTexture=texCoastalSandNormalPbr" not in index_html or "return window.NorseCoastalInteraction.seabedHeight(d,is.r,-2.9);" not in index_html:
         fail("El fondo submarino debe ser una malla de arena independiente con relieve propio.")
-    if ("const beachShelf=.16+detail*.10;" not in index_html
-            or "if(coastDistance<=is.r*.70)return core;" not in index_html
+    if ("const mountainProfiles=land.map((is,i)=>({x:is.x+(i===0?-25:i===1?15:i===2?-12:i===3?10:0),z:is.z+(i===0?-22:i===1?-10:i===2?8:i===3?15:-4),height:i===0?11.5:(i<4?5.0:3.8),sx:i===0?20.5:Math.max(9,is.r*.38),sz:i===0?27.5:Math.max(10,is.r*.42)}));" not in index_html
+            or "const beachShelf=.10+detail*.06;" not in index_html
+            or "if(coastDistance<=is.r*.66)return core;" not in index_html
+            or "if(coastDistance<=is.r*.84){const t=smooth01((coastDistance/is.r-.66)/.18);" not in index_html
             or "if(coastDistance<=is.r*.94)return beachShelf;" not in index_html
             or "coastDistance/is.r-.94)/.035" not in index_html
             or "coastDistance/is.r-.975)/.115" not in index_html):

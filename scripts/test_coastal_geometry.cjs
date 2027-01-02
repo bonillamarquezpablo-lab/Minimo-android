@@ -25,25 +25,29 @@ assert.match(html,/const core=\.92\+\(relief\+ridge\)\*edge\*flat\+detail/,'The 
 const coastalProfileStart=html.indexOf('function terrainHeightOnIsland');
 const coastalProfileEnd=html.indexOf('const terrainDeformationFields',coastalProfileStart);
 const coastalProfile=html.slice(coastalProfileStart,coastalProfileEnd);
-assert.match(coastalProfile,/const beachShelf=\.16\+detail\*\.10;/,'The new beach shelf must be low and almost flat while retaining a small amount of natural micro-relief.');
-assert.match(coastalProfile,/if\(coastDistance<=is\.r\*\.70\)return core;/,'The grassy shoulder must keep the original inland terrain up to the start of its steeper coastal descent.');
-assert.match(coastalProfile,/coastDistance<=is\.r\*\.80\).*core\*\(1-t\)\+beachShelf\*t/,'The grass-to-beach shoulder must blend smoothly over a shorter radial band.');
+assert.match(coastalProfile,/const beachShelf=\.10\+detail\*\.06;/,'The beach shelf must sit lower, remain almost flat and preserve only a small amount of natural micro-relief.');
+assert.match(coastalProfile,/if\(coastDistance<=is\.r\*\.66\)return core;/,'The inland grass profile must continue naturally up to the broad descent toward the beach.');
+assert.match(coastalProfile,/coastDistance<=is\.r\*\.84\).*core\*\(1-t\)\+beachShelf\*t/,'The grass-to-beach shoulder must blend gradually over a wider radial band.');
 assert.match(coastalProfile,/if\(coastDistance<=is\.r\*\.94\)return beachShelf;/,'The dry beach must use a broad, nearly level shelf.');
+assert.match(coastalProfile,/coastDistance\/is\.r-\.66\)\/\.18/,'The inland shoulder must use the wider, lower-gradient transition.');
+assert.match(html,/height:i===0\?11\.5:\(i<4\?5\.0:3\.8\),sx:i===0\?20\.5:Math\.max\(9,is\.r\*\.38\),sz:i===0\?27\.5:Math\.max\(10,is\.r\*\.42\)/,'Mountain slopes must rise across a wider footprint without lowering their summit height.');
 assert.match(coastalProfile,/coastDistance<=is\.r\*\.975/,'The wet-sand transition must remain a separate narrow band at the shoreline.');
 assert.match(coastalProfile,/coastDistance\/is\.r-\.975\)\/\.115/,'The underwater ramp must remain smooth and gradual.');
-assert.match(html,/const beach=smooth01\(\(coastDistance\/is\.r-\.70\)\/\.24\)/,'The beach material colour transition must follow the adjusted grass/beach boundary.');
+assert.match(html,/const beach=smooth01\(\(coastDistance\/is\.r-\.66\)\/\.28\)/,'The beach material colour transition must follow the widened grass/beach boundary.');
 function smoothProfile(value){value=Math.max(0,Math.min(1,value));return value*value*(3-2*value);}
 function testCoastalHeight(radius,core,detail){
-  const shelf=.16+detail*.10;
-  if(radius<=.70)return core;
-  if(radius<=.80){const q=smoothProfile((radius-.70)/.10);return core*(1-q)+shelf*q;}
+  const shelf=.10+detail*.06;
+  if(radius<=.66)return core;
+  if(radius<=.84){const q=smoothProfile((radius-.66)/.18);return core*(1-q)+shelf*q;}
   if(radius<=.94)return shelf;
   if(radius<=.975){const q=smoothProfile((radius-.94)/.035);return shelf*(1-q)+.015*q;}
   if(radius<=1.09){const q=smoothProfile((radius-.975)/.115);return .015*(1-q)-2.9*q;}
   return -2.9;
 }
-const sampleCore=1.7,sampleDetail=.2,sampleShelf=.16+sampleDetail*.10;
-assert.ok(Math.abs(testCoastalHeight(.80,sampleCore,sampleDetail)-sampleShelf)<1e-9,'The grass-to-beach blend must meet the beach shelf without a vertical step.');
+const sampleCore=1.7,sampleDetail=.2,sampleShelf=.10+sampleDetail*.06;
+assert.ok(sampleShelf<.12,'The dry beach must remain only about ten centimetres above the datum.');
+assert.ok(testCoastalHeight(.75,sampleCore,sampleDetail)<testCoastalHeight(.70,sampleCore,sampleDetail)&&testCoastalHeight(.75,sampleCore,sampleDetail)>sampleShelf,'The wider grass shoulder must descend progressively without a sharp ledge.');
+assert.ok(Math.abs(testCoastalHeight(.84,sampleCore,sampleDetail)-sampleShelf)<1e-9,'The grass-to-beach blend must meet the beach shelf without a vertical step.');
 assert.ok(Math.abs(testCoastalHeight(.94,sampleCore,sampleDetail)-sampleShelf)<1e-9,'The dry beach must remain level through its seaward edge.');
 assert.ok(Math.abs(testCoastalHeight(.975,sampleCore,sampleDetail)-.015)<1e-9,'The wet-sand band must meet the waterline without a height discontinuity.');
 assert.ok(Math.abs(testCoastalHeight(1.09,sampleCore,sampleDetail)+2.9)<1e-9,'The underwater ramp must meet the seabed continuously.');
