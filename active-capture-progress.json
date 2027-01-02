@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "runId": "53236774281",
-  "status": "running",
+  "status": "failed",
   "startedAt": "2027-01-02T02:37:31.612Z",
-  "updatedAt": "2027-01-02T02:39:41.646Z",
+  "updatedAt": "2027-01-02T02:39:43.387Z",
   "capturePlan": {
     "scope": "single-surf-macro",
     "framesPerBuild": 1,
@@ -15,7 +15,7 @@
     ]
   },
   "progress": {
-    "updatedAt": "2027-01-02T02:39:41.645Z",
+    "updatedAt": "2027-01-02T02:39:43.387Z",
     "stage": "before",
     "beforeVerified": 0,
     "afterVerified": 0,
@@ -25,7 +25,7 @@
       "coast-island-01-surf-foam/noon"
     ],
     "percent": 0,
-    "elapsedMs": 130033,
+    "elapsedMs": 131775,
     "averageCaptureMs": null,
     "remainingFrames": 2,
     "estimatedRemainingMs": null,
@@ -43,5 +43,5 @@
       "verified": 0
     }
   },
-  "failure": null
+  "failure": "page.evaluate: ReferenceError: captureScope is not defined\n    at eval (eval at evaluate (:377:30), <anonymous>:67:5)\n    at UtilityScript.evaluate (<anonymous>:379:16)\n    at UtilityScript.<anonymous> (<anonymous>:1:47)\n    at captureZoneFrame (/home/runner/work/Minimo-android/Minimo-android/scripts/hrafn-before-after.mjs:206:43)\n    at captureZoneFrameWithRetry (/home/runner/work/Minimo-android/Minimo-android/scripts/hrafn-before-after.mjs:523:22)\n    at /home/runner/work/Minimo-android/Minimo-android/scripts/hrafn-before-after.mjs:1263:24"
 }
