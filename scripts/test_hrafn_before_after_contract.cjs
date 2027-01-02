@@ -507,7 +507,7 @@ assert.match(capture,/macroLandwardOffsetMeters:3\.1,macroTargetOffsetMeters:0/)
 assert.match(capture,/async \(\{camera, hour, waterTime, tide, usePresentedCanvas, islandIndex, requireCoastalIntegration, isSurfMacroCapture\}\) =>/,'The browser-side capture must receive the surf-macro flag explicitly from Node rather than reading a Node-only variable.');
 assert.match(capture,/isSurfMacroCapture===true&&requireCoastalIntegration/,'The browser-side foam refresh must run only when the explicit single-surf capture flag is set.');
 assert.match(capture,/isSurfMacroCapture:captureScope==='single-surf-macro'/,'The Node capture scope must be passed into the browser evaluation payload.');
-assert.match(capture,/macroLookTargetHeightOffsetMeters:0/,'The one-frame surf camera must aim at the measured waterline itself, not above it, so the breaker enters the frame.');
+assert.match(capture,/macroLookTargetHeightOffsetMeters:\.18/,'The one-frame surf camera must lift its look target slightly so the breaking water occupies enough of the frame.');
 assert.match(capture,/targetY:target\.y,targetZ:target\.z/,'The verified live camera must actually use the elevated surf look target.');
 assert.match(capture,/api\.setWaterState\(\{time:selectedWaterTime,tide,freeze:true\}\);[\s\S]*?api\.prepareCoastalBeachState[\s\S]*?api\.setWaterState\(\{time:selectedWaterTime,tide,freeze:true\}\);[\s\S]*?api\.advanceWaterWork\(\)/,'The frozen wave phase must be re-applied after the coastal foam mesh is prepared and its sliced update fully drained.');
 assert.match(capture,/shorelineFoamDiagnostics\?\.workComplete!==true/,'The single-frame surf comparison must reject an incomplete shoreline foam update.');
