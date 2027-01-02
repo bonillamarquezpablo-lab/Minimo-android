@@ -504,6 +504,13 @@ assert.match(workflow,/required_frame_flags = \("sceneReadyWaitMs", "frameEndSig
 
 // R04 must solve a real rendered-ground/water intersection, then place the camera 55 cm above that ground.
 assert.match(capture,/macroLandwardOffsetMeters:3\.1,macroTargetOffsetMeters:0/);
+assert.match(capture,/macroLookTargetHeightOffsetMeters:\.35/,'The one-frame surf camera must aim slightly above the waterline so the same low camera reveals both the wet sand and the breaking edge.');
+assert.match(capture,/targetY:target\.y,targetZ:target\.z/,'The verified live camera must actually use the elevated surf look target.');
+assert.match(capture,/api\.setWaterState\(\{time:selectedWaterTime,tide,freeze:true\}\);[\s\S]*?api\.prepareCoastalBeachState[\s\S]*?api\.setWaterState\(\{time:selectedWaterTime,tide,freeze:true\}\);[\s\S]*?api\.advanceWaterWork\(\)/,'The frozen wave phase must be re-applied after the coastal foam mesh is prepared and its sliced update fully drained.');
+assert.match(capture,/shorelineFoamDiagnostics\?\.workComplete!==true/,'The single-frame surf comparison must reject an incomplete shoreline foam update.');
+assert.match(capture,/nonZeroAlphaVertices\)<1\|\|Number\(shorelineFoamDiagnostics\?\.maxEffectiveAlpha\)<=\.01/,'The single-frame surf comparison must reject a frame with no visible foam.');
+assert.match(game,/advanceWaterWork:\(\)=>\{/,'The capture must use the existing bounded coastal update pump, not add per-frame rendering work.');
+
 assert.match(capture,/macroLandwardOffsetMeters:2\.8,macroTargetOffsetMeters:0/);
 assert.match(capture,/const macroAnchor=macro55Mode\?await page\.evaluate\(\(\{islandIndex,angle,landwardOffsetMeters,targetOffsetMeters,waterTime\}\)=>[\s\S]*?resolveCoastalCameraAnchor\(\{islandIndex,angle,time:waterTime,landwardOffsetMeters,targetOffsetMeters,eyeHeightMeters:\.55\}\)[\s\S]*?waterTime:macroWaterTime\}\):null/,'The macro camera must use the frozen wave time while resolving the measured shoreline intersection.');
 assert.match(capture,/cameraSurfaceClearanceMeters/);
