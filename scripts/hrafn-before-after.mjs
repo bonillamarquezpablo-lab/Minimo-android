@@ -203,7 +203,7 @@ function cameraReadbackMatchesReference(readback,reference,tolerance=.002){
 async function captureZoneFrame(page, shot, phase, label) {
   const captureStartedAt=Date.now();
   const usePresentedCanvas=['single-view','single-surf-macro','capture-batch','matched-original-16','island-coast-40','island-coast-closeup-24','island-coast-smoke-4'].includes(captureScope);
-  const prepared = await withTimeout(page.evaluate(async ({camera, hour, waterTime, tide, usePresentedCanvas, islandIndex, requireCoastalIntegration}) => {
+  const prepared = await withTimeout(page.evaluate(async ({camera, hour, waterTime, tide, usePresentedCanvas, islandIndex, requireCoastalIntegration, isSurfMacroCapture}) => {
     const clock = window.__ELSN_ATMOSPHERE_CONTROLS;
     const api = window.__ELSN_TEST__;
     if (!clock || typeof clock.pause !== 'function' || typeof clock.setTime !== 'function' ||
@@ -269,7 +269,7 @@ async function captureZoneFrame(page, shot, phase, label) {
     // Re-apply the frozen wave phase after beach preparation, then drain the existing sliced
     // shoreline update so the still frame contains the actual breaking crest, not stale/empty foam.
     let shorelineFoamDiagnostics=null;
-    if(captureScope==='single-surf-macro'&&requireCoastalIntegration){
+    if(isSurfMacroCapture===true&&requireCoastalIntegration){
       if(typeof api.advanceWaterWork!=='function'||typeof api.getSheetOpacityDepthDiagnostics!=='function'){
         throw new Error('La captura de rompiente requiere el bombeo de trabajo costero y sus diagnósticos.');
       }
@@ -372,7 +372,7 @@ async function captureZoneFrame(page, shot, phase, label) {
     return {clockState:clockReadback||clockState,cameraReadback:renderedCameraReadback,cameraVerified,
       cameraControlMode:cameraControl.getMode(),waterReadback,frameBarrier,coastalIntegration,coastalPbrTextures,coastalStatePrepared,
       preparationMs:Number((performance.now()-renderStarted).toFixed(1))};
-  }, {camera:shot.camera,hour:phase.hour,waterTime:shot.waterTime??phase.hour,tide:shot.tide||'natural',usePresentedCanvas,islandIndex:shot.islandIndex,requireCoastalIntegration:label==='after'}), 240000, label+' '+shot.zoneId+' '+phase.id+' preparación de cámara y fotograma');
+  }, {camera:shot.camera,hour:phase.hour,waterTime:shot.waterTime??phase.hour,tide:shot.tide||'natural',usePresentedCanvas,islandIndex:shot.islandIndex,requireCoastalIntegration:label==='after',isSurfMacroCapture:captureScope==='single-surf-macro'}), 240000, label+' '+shot.zoneId+' '+phase.id+' preparación de cámara y fotograma');
 
   let canvasInfo=canvasDimensionsByPage.get(page);
   if(!canvasInfo){
