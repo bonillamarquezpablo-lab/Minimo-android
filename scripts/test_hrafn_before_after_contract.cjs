@@ -75,7 +75,7 @@ assert.ok(captureReliability.includes('La cámara se movió más de un centímet
   'The capture regression test must assert the real post-render camera drift rejection message.');
 assert.ok(capture.includes('function cameraFingerprint(readback')&&
   capture.includes("cameraPositionToleranceMeters:0.01")&&
-  capture.includes("cameraReplayContract:'sha256-live-camera-readback-v1'")&&
+  capture.includes("'ground-relative-camera-frame-v2'")&&capture.includes("'sha256-live-camera-readback-v1'")&&
   capture.includes("beforeFingerprint!==afterFingerprint")&&
   capture.includes("distinctCameraPresets.size!==6")&&
   capture.includes("profileCounts['surf-foam']!==3")&&
@@ -544,7 +544,8 @@ assert.match(capture,/baselineCameraSurfaceVerified=true/);
 assert.match(capture,/baselineCameraSurfaceClearanceMeters/);
 assert.match(capture,/page\.evaluate\(\(requestedScope\) =>/,'The comparison scope must be passed into the browser callback, not read as an undefined Node variable.');
 assert.match(capture,/const macro55Mode=captureScope==='island-coast-closeup-24'\|\|captureScope==='single-surf-macro'/);
-assert.match(capture,/cameraReplayContract:'sha256-live-camera-readback-v1'/);
+assert.match(capture,/ground-relative-camera-frame-v2/);
+assert.match(capture,/sha256-live-camera-readback-v1/);
 assert.match(capture,/const shoreRadius=island\.r\*\.92/);
 assert.match(capture,/targetRadialDistance=closeupMode\?shoreRadius\+profile\.closeupTargetOffsetMeters/);
 assert.match(capture,/cameraRadialDistance=closeupMode\?shoreRadius\+profile\.closeupCameraOffsetMeters/);
