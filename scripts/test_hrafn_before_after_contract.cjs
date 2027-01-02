@@ -521,7 +521,9 @@ assert.match(capture,/macroLandwardOffsetMeters:2\.8,macroTargetOffsetMeters:0/)
 assert.match(capture,/const macroAnchor=macro55Mode\?await page\.evaluate\(\(\{islandIndex,angle,landwardOffsetMeters,targetOffsetMeters,waterTime\}\)=>[\s\S]*?resolveCoastalCameraAnchor\(\{islandIndex,angle,time:waterTime,landwardOffsetMeters,targetOffsetMeters,eyeHeightMeters:\.55\}\)[\s\S]*?waterTime:macroWaterTime\}\):null/,'The macro camera must use the frozen wave time while resolving the measured shoreline intersection.');
 assert.match(capture,/cameraSurfaceClearanceMeters/);
 assert.match(capture,/cameraGroundY/);
-assert.match(capture,/cameraHeightReference:\['island-coast-closeup-24','single-surf-macro'\]\.includes\(captureScope\)\?'rendered-ground-mesh-candidate-and-safe-baseline-clearance'/);
+assert.match(capture,/cameraHeightReference:\['island-coast-closeup-24','single-surf-macro'\]\.includes\(captureScope\)\?'rendered-ground-mesh-both-builds'/);
+assert.match(capture,/cameraMatching:comparisonPlan\.sourceOriginalRunId\?'exact-original-camera-readback':\(\['island-coast-closeup-24','single-surf-macro'\]\.includes\(captureScope\)\?'ground-relative-translation-preserving-view-direction'/);
+assert.match(capture,/function relativeCameraFingerprint\(readback,groundY\)/);
 assert.doesNotMatch(capture,/macroCameraHeight:0\.55|y:macro55Mode\?profile\.macroCameraHeight/,
   'A world-space Y value of 0.55 must never be treated as 55 cm above the sand.');
 assert.match(capture,/cameraGroundY=macroAnchor\?Number\(macroAnchor\.cameraGroundY\):null/);
@@ -531,8 +533,13 @@ assert.match(capture,/cameraHeightMeters:shot\.cameraHeightMeters,cameraGroundY:
 assert.match(capture,/cameraSurfaceClearanceMeters:shot\.cameraSurfaceClearanceMeters/);
 assert.match(capture,/after = await bootGame\('after', afterUrl\);\s*const comparisonPlan = await buildComparisonShots\(after\.page\);\s*await safeClosePage\(after\.page\);\s*after = null;\s*before = await bootGame\('before', beforeUrl\);/,'The macro camera plan is resolved from the 0.6.410 candidate, then replayed against the pinned 0.6.404 baseline.');
 assert.match(capture,/api\.measureRenderedFootprint\(\{/,'The baseline build must independently measure the rendered terrain below each camera.');
-assert.match(capture,/const baselineSurfaceValid=captureScope==='single-surf-macro'/,'A shared camera must stay safely above both the candidate and baseline beach surfaces.');
-assert.match(capture,/baselineClearance>=\.20&&baselineClearance<=\.85/,'The exact shared camera may be as low as 20 cm above the higher 0.6.404 shoreline while remaining above the ground.');
+assert.match(capture,/const verticalOffset=measurement\.renderedGroundY-measurement\.candidateGroundY/,'The baseline camera must be translated by the measured ground-height difference.');
+assert.match(capture,/const baselineCamera=\{\.\.\.zone\.camera,y:Number\(\(zone\.camera\.y\+verticalOffset\)\.toFixed\(5\)\)/,'The baseline camera must preserve its 55 cm clearance on the old rendered terrain.');
+assert.match(capture,/const baselineClearance=baselineCamera\.y-measurement\.renderedGroundY/);
+assert.match(capture,/Math\.abs\(baselineClearance-\.55\)>.01/,'Both builds must use a true 55 cm ground-relative camera height.');
+assert.match(capture,/shot\.beforeCamera=\{\.\.\.baselineCamera\}/,'The ANTES capture must receive the baseline-specific camera.');
+assert.match(capture,/baselineCameraVerticalOffsetMeters/);
+assert.match(capture,/ground-relative-camera-frame-v2/);
 assert.match(capture,/baselineCameraSurfaceVerified=true/);
 assert.match(capture,/baselineCameraSurfaceClearanceMeters/);
 assert.match(capture,/page\.evaluate\(\(requestedScope\) =>/,'The comparison scope must be passed into the browser callback, not read as an undefined Node variable.');
@@ -579,11 +586,13 @@ assert.ok(workflow.includes("[island-closeup-24-captures]") &&
 assert.match(report,/before_camera = before\.get\("camera"\) or \{\}/);
 assert.match(report,/after_camera = after\.get\("camera"\) or \{\}/);
 assert.match(report,/camera = row\.get\("referenceCamera"\) or before_camera/);
-assert.match(report,/The before\/after close-up camera was not replayed exactly/);
+assert.match(report,/ground-relative angle/);
+assert.match(report,/55 cm ground clearance/);
+assert.match(report,/def relative_camera_fingerprint/);
 assert.match(report,/1704 × 960 image/);
 assert.match(report,/capture_scope == "single-surf-macro"/,"The report validator must enforce the one-frame surf A/B evidence contract.");
 assert.match(report,/surf-one-frame-ab\.jpg/,"The report must publish the single full-resolution A/B comparison image.");
-assert.match(report,/same live and planned camera fingerprints/,"A/B report must prove exact camera replay for the single surf image.");
+assert.match(report,/same verified ground-relative live and planned camera frames/,"A/B report must prove the same ground-relative camera frame for the single surf image.");
 assert.match(report,/Independent wave-time mismatch/,"The report must validate identical frozen wave time independently of lighting hour.");
 assert.match(capture,/waterTime:captureScope==='single-surf-macro'\?macroWaterTime:phase\.hour/,"The chosen wave phase must be written into each capture record.");
 assert.match(capture,/api\.setWaterState\(\{time:selectedWaterTime,tide,freeze:true\}\)/,"The wave phase must be frozen independently from the noon lighting clock.");
