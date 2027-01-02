@@ -1,53 +1,36 @@
 {
   "schema": 1,
-  "runId": "53237160903",
+  "runId": "53237793325",
   "status": "failed",
-  "startedAt": "2027-01-02T02:41:27.383Z",
-  "updatedAt": "2027-01-02T02:45:14.361Z",
-  "capturePlan": {
-    "scope": "single-surf-macro",
-    "framesPerBuild": 1,
-    "selectedIslands": [
-      1
-    ],
-    "selectedProfiles": [
-      "surf-foam"
-    ]
-  },
+  "startedAt": "2027-01-02T02:47:41.053Z",
+  "updatedAt": "2027-01-02T02:51:43.911Z",
+  "capturePlan": null,
   "progress": {
-    "updatedAt": "2027-01-02T02:45:14.358Z",
-    "stage": "after",
-    "beforeVerified": 1,
+    "updatedAt": "2027-01-02T02:51:43.910Z",
+    "stage": "validation",
+    "beforeVerified": 0,
     "afterVerified": 0,
-    "expected": 1,
+    "expected": 0,
     "verifiedPairs": 0,
-    "missingPairs": [
-      "coast-island-01-surf-foam/noon"
-    ],
-    "percent": 50,
-    "elapsedMs": 226975,
-    "averageCaptureMs": 21741,
-    "remainingFrames": 1,
-    "estimatedRemainingMs": 21741,
-    "lastCapture": {
-      "build": "before",
-      "zoneId": "coast-island-01-surf-foam",
-      "phase": "noon",
-      "file": "before/coast-island-01-surf-foam/noon.png",
-      "captureMs": 21741
-    },
+    "missingPairs": [],
+    "percent": 0,
+    "elapsedMs": 242857,
+    "averageCaptureMs": null,
+    "remainingFrames": 0,
+    "estimatedRemainingMs": null,
+    "lastCapture": null,
     "focusReviewCount": 0
   },
   "livePairs": [],
   "builds": {
     "before": {
-      "build": "0.6.404",
-      "verified": 1
+      "build": null,
+      "verified": 0
     },
     "after": {
-      "build": "0.6.410",
+      "build": null,
       "verified": 0
     }
   },
-  "failure": "page.evaluate: Error: La captura de rompiente requiere el bombeo de trabajo costero y sus diagnósticos.\n    at eval (eval at evaluate (:377:30), <anonymous>:69:15)\n    at async <anonymous>:388:23\n    at captureZoneFrame (/home/runner/work/Minimo-android/Minimo-android/scripts/hrafn-before-after.mjs:206:43)\n    at captureZoneFrameWithRetry (/home/runner/work/Minimo-android/Minimo-android/scripts/hrafn-before-after.mjs:523:22)\n    at /home/runner/work/Minimo-android/Minimo-android/scripts/hrafn-before-after.mjs:1335:24"
+  "failure": "Error: after startup did not reach worldReady after 240102 ms. Diagnostics: {\"readyState\":\"complete\",\"bodyClass\":\"booting boot-failed\",\"testApiAvailable\":false,\"testApiMethods\":[],\"introOpen\":false,\"startupSmoke\":{\"startedAt\":\"2027-01-02T02:47:41.258Z\",\"consoleErrors\":[{\"at\":\"2027-01-02T02:47:57.974Z\",\"message\":\"EL SIN NOMBRE startGame failed Outpost bedroll lower-corner contact exceeds 2 cm: OutpostBedroll_3_0 (0.020994502381123548)\"},{\"at\":\"2027-01-02T02:47:58.127Z\",\"message\":\"EL SIN NOMBRE boot error Outpost bedroll lower-corner contact exceeds 2 cm: OutpostBedroll_3_0 (0.020994502381123548)\"},{\"at\":\"2027-01-02T02:47:58.127Z\",\"message\":\"EL SIN NOMBRE · detalle de arranque: Babylon.js se descargó, pero el juego falló al construir la escena: Outpost bedroll lower-corner contact exceeds 2 cm: OutpostBedroll_3_0 (0.020994502381123548). Puedes volver a intentarlo.Comprueba Internet y abre el juego con un navegador actualizado compatible con WebGL.\"}],\"runtimeErrors\":[],\"unhandledRejections\":[],\"worldReady\":false,\"playerModelReady\":false,\"completedAt\":null,\"playerModelRef\":\"player.modelReady\"},\"qualitySelectorVisible\":true,\"continueButtonVisible\":true,\"introVisible\":true,\"canvasCount\""
 }
