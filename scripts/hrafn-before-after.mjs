@@ -120,6 +120,17 @@ function inspectPng(buffer, label) {
   };
 }
 
+function relativeCameraFingerprint(readback,groundY){
+  const camera=readback?.camera||readback||{};
+  const target=readback?.target||{x:readback?.targetX,y:readback?.targetY,z:readback?.targetZ};
+  const base=Number(groundY);
+  if(!Number.isFinite(base))throw new Error('Missing local ground height for relative camera fingerprint.');
+  return cameraFingerprint({
+    x:Number(camera.x),y:Number(camera.y)-base,z:Number(camera.z),
+    targetX:Number(target.x),targetY:Number(target.y)-base,targetZ:Number(target.z)
+  });
+}
+
 function inspectCameraPair(before, after, label) {
   if(after?.coastalIntegration?.ready!==true||after.coastalIntegration.islandIndex!==after.islandIndex||
      after.coastalIntegration.textureMapsReady!==true||
@@ -158,17 +169,52 @@ function inspectCameraPair(before, after, label) {
     throw new Error(label+': estado interno del agua distinto entre ANTES y DESPUÉS.');
   }
   const fields = ['x', 'y', 'z', 'targetX', 'targetY', 'targetZ'];
-  for (const field of fields) {
-    const a = Number(before.camera?.[field]);
-    const b = Number(after.camera?.[field]);
-    if (!Number.isFinite(a) || !Number.isFinite(b) || Math.abs(a - b) > 0.001) {
-      throw new Error(label + ': cámara distinta entre builds en ' + field + ' (' + a + ' vs ' + b + ').');
+  if(before.cameraMatching==='ground-relative-translation-preserving-view-direction'&&
+     after.cameraMatching===before.cameraMatching){
+    const beforeGround=Number(before.cameraGroundY),afterGround=Number(after.cameraGroundY);
+    const verticalOffset=beforeGround-afterGround;
+    if(!Number.isFinite(beforeGround)||!Number.isFinite(afterGround)||!Number.isFinite(verticalOffset)){
+      throw new Error(label+': falta la altura de terreno para validar la cámara relativa.');
     }
-  }
-  const beforeFingerprint=before.cameraFingerprint||cameraFingerprint(before.cameraReadback,label+' ANTES');
-  const afterFingerprint=after.cameraFingerprint||cameraFingerprint(after.cameraReadback,label+' DESPUÉS');
-  if(beforeFingerprint!==afterFingerprint||before.plannedCameraFingerprint!==after.plannedCameraFingerprint){
-    throw new Error(label+': huella de cámara distinta entre ANTES y DESPUÉS; se rechaza la pareja.');
+    for(const field of fields){
+      const a=Number(before.camera?.[field]),b=Number(after.camera?.[field]);
+      const expectedOffset=['y','targetY'].includes(field)?verticalOffset:0;
+      if(!Number.isFinite(a)||!Number.isFinite(b)||Math.abs((a-b)-expectedOffset)>.001){
+        throw new Error(label+': encuadre relativo distinto entre builds en '+field+' ('+a+' vs '+b+').');
+      }
+    }
+    const beforeClearance=Number(before.camera?.y)-beforeGround;
+    const afterClearance=Number(after.camera?.y)-afterGround;
+    const beforeTargetHeight=Number(before.camera?.targetY)-beforeGround;
+    const afterTargetHeight=Number(after.camera?.targetY)-afterGround;
+    if(Math.abs(beforeClearance-.55)>.01||Math.abs(afterClearance-.55)>.01||
+       Math.abs(beforeTargetHeight-afterTargetHeight)>.001){
+      throw new Error(label+': la cámara no conserva los 55 cm sobre cada terreno y el mismo ángulo de visión.');
+    }
+    const beforeLive=relativeCameraFingerprint(before.cameraReadback,beforeGround);
+    const afterLive=relativeCameraFingerprint(after.cameraReadback,afterGround);
+    const beforePlanned=relativeCameraFingerprint(before.camera,beforeGround);
+    const afterPlanned=relativeCameraFingerprint(after.camera,afterGround);
+    if(beforeLive!==afterLive||beforePlanned!==afterPlanned||
+       before.cameraFingerprint!==cameraFingerprint(before.cameraReadback,label+' ANTES')||
+       after.cameraFingerprint!==cameraFingerprint(after.cameraReadback,label+' DESPUÉS')||
+       before.plannedCameraFingerprint!==cameraFingerprint(before.camera,label+' planned ANTES')||
+       after.plannedCameraFingerprint!==cameraFingerprint(after.camera,label+' planned DESPUÉS')){
+      throw new Error(label+': huella relativa o verificación individual de cámara distinta entre builds.');
+    }
+  }else{
+    for (const field of fields) {
+      const a = Number(before.camera?.[field]);
+      const b = Number(after.camera?.[field]);
+      if (!Number.isFinite(a) || !Number.isFinite(b) || Math.abs(a - b) > 0.001) {
+        throw new Error(label + ': cámara distinta entre builds en ' + field + ' (' + a + ' vs ' + b + ').');
+      }
+    }
+    const beforeFingerprint=before.cameraFingerprint||cameraFingerprint(before.cameraReadback,label+' ANTES');
+    const afterFingerprint=after.cameraFingerprint||cameraFingerprint(after.cameraReadback,label+' DESPUÉS');
+    if(beforeFingerprint!==afterFingerprint||before.plannedCameraFingerprint!==after.plannedCameraFingerprint){
+      throw new Error(label+': huella de cámara distinta entre ANTES y DESPUÉS; se rechaza la pareja.');
+    }
   }
   if(before.referenceRunId||after.referenceRunId){
     if(before.referenceRunId!==after.referenceRunId||before.referenceZoneId!==after.referenceZoneId||
@@ -1207,21 +1253,40 @@ try {
           islandIndex:zone.islandIndex,x:zone.camera.x,z:zone.camera.z,baseY:zone.camera.y
         });
         return {zoneId:zone.id,renderedGroundY:Number(measurement?.renderedTerrainY),
-          cameraY:Number(zone.camera.y),candidateGroundY:Number(zone.cameraGroundY)};
+          candidateCameraY:Number(zone.camera.y),candidateGroundY:Number(zone.cameraGroundY)};
       });
     },comparisonPlan.zones);
     for(const measurement of baselineSurfaceChecks){
       const zone=comparisonPlan.zones.find(item=>item.id===measurement.zoneId);
-      const baselineClearance=measurement.cameraY-measurement.renderedGroundY;
-      const baselineSurfaceValid=captureScope==='single-surf-macro'
-        ?baselineClearance>=.20&&baselineClearance<=.85
-        :Math.abs(baselineClearance-.55)<=.01&&Math.abs(measurement.renderedGroundY-measurement.candidateGroundY)<=.01;
-      if(!zone||![measurement.renderedGroundY,measurement.cameraY,measurement.candidateGroundY,baselineClearance].every(Number.isFinite)||!baselineSurfaceValid){
-        throw new Error('La cámara compartida no mantiene una separación segura sobre la arena en ambos builds: '+JSON.stringify({...measurement,baselineClearance}));
+      const verticalOffset=measurement.renderedGroundY-measurement.candidateGroundY;
+      const candidateClearance=measurement.candidateCameraY-measurement.candidateGroundY;
+      if(!zone||![measurement.renderedGroundY,measurement.candidateCameraY,measurement.candidateGroundY,
+        verticalOffset,candidateClearance].every(Number.isFinite)||Math.abs(candidateClearance-.55)>.01){
+        throw new Error('No se pudo medir una pareja de superficies válida para la cámara relativa: '+JSON.stringify({...measurement,verticalOffset,candidateClearance}));
       }
+      // The old release has a different shoreline elevation. Translate its camera and
+      // look target together by that measured ground delta: both builds remain 55 cm
+      // above their own rendered sand while preserving the exact same view direction.
+      const baselineCamera={...zone.camera,y:Number((zone.camera.y+verticalOffset).toFixed(5)),
+        targetY:Number((zone.camera.targetY+verticalOffset).toFixed(5))};
+      const baselineClearance=baselineCamera.y-measurement.renderedGroundY;
+      if(Math.abs(baselineClearance-.55)>.01){
+        throw new Error('La cámara ANTES no conserva los 55 cm sobre su propio terreno: '+JSON.stringify({zoneId:zone.id,baselineClearance,verticalOffset}));
+      }
+      zone.baselineCamera={...baselineCamera};
+      zone.baselineCameraFingerprint=cameraFingerprint(baselineCamera);
       zone.baselineCameraGroundY=Number(measurement.renderedGroundY.toFixed(4));
       zone.baselineCameraSurfaceClearanceMeters=Number(baselineClearance.toFixed(4));
+      zone.baselineCameraVerticalOffsetMeters=Number(verticalOffset.toFixed(4));
       zone.baselineCameraSurfaceVerified=true;
+      zone.cameraMatching='ground-relative-translation-preserving-view-direction';
+      for(const shot of comparisonPlan.shots.filter(item=>item.zoneId===zone.id)){
+        shot.beforeCamera={...baselineCamera};
+        shot.beforeCameraFingerprint=zone.baselineCameraFingerprint;
+        shot.beforeCameraGroundY=zone.baselineCameraGroundY;
+        shot.beforeCameraSurfaceClearanceMeters=zone.baselineCameraSurfaceClearanceMeters;
+        shot.cameraMatching=zone.cameraMatching;
+      }
     }
   }
   manifest.islands = comparisonPlan.islands;
@@ -1233,12 +1298,12 @@ try {
     scope: comparisonPlan.scope,
     sourceCoverageIslandCount: comparisonPlan.sourceCoverageIslandCount,
     sourceOriginalRunId:comparisonPlan.sourceOriginalRunId||null,
-    cameraMatching:comparisonPlan.sourceOriginalRunId?'exact-original-camera-readback':'same-runtime-camera-replay',
-    cameraReplayContract:'sha256-live-camera-readback-v1',cameraPositionToleranceMeters:0.01,
-    cameraHeightReference:['island-coast-closeup-24','single-surf-macro'].includes(captureScope)?'rendered-ground-mesh-candidate-and-safe-baseline-clearance':'world-y',
+    cameraMatching:comparisonPlan.sourceOriginalRunId?'exact-original-camera-readback':(['island-coast-closeup-24','single-surf-macro'].includes(captureScope)?'ground-relative-translation-preserving-view-direction':'same-runtime-camera-replay'),
+    cameraReplayContract:['island-coast-closeup-24','single-surf-macro'].includes(captureScope)?'ground-relative-camera-frame-v2':'sha256-live-camera-readback-v1',cameraPositionToleranceMeters:0.01,
+    cameraHeightReference:['island-coast-closeup-24','single-surf-macro'].includes(captureScope)?'rendered-ground-mesh-both-builds':'world-y',
     cameraHeightMeters:['island-coast-closeup-24','single-surf-macro'].includes(captureScope)?0.55:null,
-    cameraTargetReference:['island-coast-closeup-24','single-surf-macro'].includes(captureScope)?'measured-terrain-water-intersection':null,
-    baselineCameraSurfaceToleranceMeters:captureScope==='island-coast-closeup-24'?0.01:(captureScope==='single-surf-macro'?.25:null),
+    cameraTargetReference:['island-coast-closeup-24','single-surf-macro'].includes(captureScope)?'vertical-ground-relative-translation-preserving-view-direction':null,
+    baselineCameraSurfaceToleranceMeters:['island-coast-closeup-24','single-surf-macro'].includes(captureScope)?0.01:null,
     waterTime:captureScope==='single-surf-macro'?macroWaterTime:null,
     distinctCameraPresets:new Set(comparisonPlan.zones.map(zone=>zone.cameraFingerprint).filter(Boolean)).size,
     zones: comparisonPlan.zones.length,
@@ -1260,7 +1325,10 @@ try {
 
   for (const shot of comparisonPlan.shots) {
     const phase=phases.find(item=>item.id===shot.phaseId);
-    const result=await captureZoneFrameWithRetry(before.page,shot,phase,'before');
+    const activeShot=shot.beforeCamera?{...shot,camera:shot.beforeCamera,cameraFingerprint:shot.beforeCameraFingerprint,
+      cameraGroundY:shot.beforeCameraGroundY,cameraSurfaceClearanceMeters:shot.beforeCameraSurfaceClearanceMeters,
+      cameraMatching:shot.cameraMatching}:shot;
+    const result=await captureZoneFrameWithRetry(before.page,activeShot,phase,'before');
     const referenceCameraVerified=shot.referenceCamera?cameraReadbackMatchesReference(result.cameraReadback,shot.referenceCamera):null;
     if(shot.referenceCamera&&!referenceCameraVerified)throw new Error(shot.zoneId+'/'+shot.phaseId+': la cámara ANTES no coincide con la posición guardada en la captura original.');
     const relative=path.join('before',shot.zoneId,shot.phaseId+'.png');
@@ -1275,11 +1343,12 @@ try {
     const capture={zoneId:shot.zoneId,zoneLabel:shot.zoneLabel,islandIndex:shot.islandIndex,phase:shot.phaseId,hour:phase.hour,
       file:relative.replaceAll(path.sep,'/'),previewFile:previewRelative.replaceAll(path.sep,'/'),bytes:result.byteLength,width:result.width,height:result.height,sha256:result.sha256,
       method:result.method,cameraProfile:shot.inspectionPurpose,cameraAngleDegrees:shot.cameraAngleDegrees,
-       cameraHeightMeters:shot.cameraHeightMeters,cameraGroundY:shot.cameraGroundY,
+       cameraHeightMeters:activeShot.cameraHeightMeters,cameraGroundY:activeShot.cameraGroundY,
        baselineCameraGroundY:comparisonPlan.zones.find(zone=>zone.id===shot.zoneId)?.baselineCameraGroundY??null,
        baselineCameraSurfaceClearanceMeters:comparisonPlan.zones.find(zone=>zone.id===shot.zoneId)?.baselineCameraSurfaceClearanceMeters??null,
-       cameraSurfaceClearanceMeters:shot.cameraSurfaceClearanceMeters,shorelineRadiusMeters:shot.shorelineRadiusMeters,cameraGeometry:shot.cameraGeometry,
-      camera:shot.camera,cameraFingerprint:cameraFingerprint(result.cameraReadback),plannedCameraFingerprint:shot.cameraFingerprint||cameraFingerprint(shot.camera),cameraReadback:result.cameraReadback,cameraVerified:result.cameraVerified,cameraControlMode:result.cameraControlMode,
+       cameraSurfaceClearanceMeters:activeShot.cameraSurfaceClearanceMeters,shorelineRadiusMeters:activeShot.shorelineRadiusMeters,cameraGeometry:activeShot.cameraGeometry,
+       cameraMatching:activeShot.cameraMatching||null,
+      camera:activeShot.camera,cameraFingerprint:cameraFingerprint(result.cameraReadback),plannedCameraFingerprint:activeShot.cameraFingerprint||cameraFingerprint(activeShot.camera),cameraReadback:result.cameraReadback,cameraVerified:result.cameraVerified,cameraControlMode:result.cameraControlMode,
       coastalIntegration:result.coastalIntegration||null,coastalPbrTextures:result.coastalPbrTextures||null,coastalStatePrepared:result.coastalStatePrepared||null,
       referenceRunId:shot.sourceOriginalRunId||null,referenceZoneId:shot.sourceOriginalZoneId||null,
       referenceCamera:shot.referenceCamera||null,referenceCameraVerified,
@@ -1351,6 +1420,7 @@ try {
        baselineCameraGroundY:comparisonPlan.zones.find(zone=>zone.id===shot.zoneId)?.baselineCameraGroundY??null,
        baselineCameraSurfaceClearanceMeters:comparisonPlan.zones.find(zone=>zone.id===shot.zoneId)?.baselineCameraSurfaceClearanceMeters??null,
        cameraSurfaceClearanceMeters:shot.cameraSurfaceClearanceMeters,shorelineRadiusMeters:shot.shorelineRadiusMeters,cameraGeometry:shot.cameraGeometry,
+       cameraMatching:shot.cameraMatching||null,
       camera:shot.camera,cameraFingerprint:cameraFingerprint(result.cameraReadback),plannedCameraFingerprint:shot.cameraFingerprint||cameraFingerprint(shot.camera),cameraReadback:result.cameraReadback,cameraVerified:result.cameraVerified,cameraControlMode:result.cameraControlMode,
       coastalIntegration:result.coastalIntegration||null,coastalPbrTextures:result.coastalPbrTextures||null,coastalStatePrepared:result.coastalStatePrepared||null,
       referenceRunId:shot.sourceOriginalRunId||null,referenceZoneId:shot.sourceOriginalZoneId||null,
