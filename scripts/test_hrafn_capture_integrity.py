@@ -482,6 +482,14 @@ def main() -> None:
         relative_validation = relative_saved.get("captureValidation") or {}
         assert relative_validation.get("status") == "passed"
         assert relative_validation.get("verifiedPairs") == 24
+        first_relative_pair = relative_saved["zones"][0]["phases"][0]
+        before_camera = first_relative_pair["before"]["camera"]
+        after_camera = first_relative_pair["after"]["camera"]
+        ground_offset = first_relative_pair["before"]["cameraGroundY"] - first_relative_pair["after"]["cameraGroundY"]
+        assert abs((before_camera["y"] - after_camera["y"]) - ground_offset) <= .001
+        assert abs((before_camera["targetY"] - after_camera["targetY"]) - ground_offset) <= .001
+        assert abs(before_camera["y"] - first_relative_pair["before"]["cameraGroundY"] - .55) <= .01
+        assert abs(after_camera["y"] - first_relative_pair["after"]["cameraGroundY"] - .55) <= .01
 
         # The new mode must reject a baseline camera which is not 55 cm above its own measured sand.
         relative_manifest = create_ground_relative_closeup_fixture(relative_root)
