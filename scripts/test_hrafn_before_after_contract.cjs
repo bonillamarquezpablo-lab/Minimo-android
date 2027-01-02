@@ -593,7 +593,7 @@ assert.match(report,/def relative_camera_fingerprint/);
 assert.match(report,/1704 × 960 image/);
 assert.match(report,/capture_scope == "single-surf-macro"/,"The report validator must enforce the one-frame surf A/B evidence contract.");
 assert.match(report,/surf-one-frame-ab\.jpg/,"The report must publish the single full-resolution A/B comparison image.");
-assert.match(report,/same verified ground-relative live and planned camera frames/,"A/B report must prove the same ground-relative camera frame for the single surf image.");
+assert.match(report,/identical verified ground-relative live and planned camera frames/,"A/B report must prove the same ground-relative camera frame for the single surf image.");
 assert.match(report,/Independent wave-time mismatch/,"The report must validate identical frozen wave time independently of lighting hour.");
 assert.match(capture,/waterTime:captureScope==='single-surf-macro'\?macroWaterTime:phase\.hour/,"The chosen wave phase must be written into each capture record.");
 assert.match(capture,/api\.setWaterState\(\{time:selectedWaterTime,tide,freeze:true\}\)/,"The wave phase must be frozen independently from the noon lighting clock.");
