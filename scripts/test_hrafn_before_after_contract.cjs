@@ -593,6 +593,7 @@ assert.match(report,/camera = row\.get\("referenceCamera"\) or before_camera/);
 assert.match(report,/ground-relative angle/);
 assert.match(report,/55 cm ground clearance/);
 assert.match(report,/def relative_camera_coordinates\(/);
+assert.match(report,/relative_camera_coordinates_match\(live_before, live_after\)/,'The generic image validator must use numeric ground-relative tolerances, not exact hashes.');
 assert.match(report,/def relative_camera_coordinates_match\(/);
 assert.match(report,/1704 × 960 image/);
 assert.match(report,/capture_scope == "single-surf-macro"/,"The report validator must enforce the one-frame surf A/B evidence contract.");
