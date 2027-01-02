@@ -498,6 +498,7 @@ def main() -> None:
         relative_record["cameraReadback"]["camera"]["y"] += .10
         relative_record["cameraFingerprint"] = camera_fingerprint(relative_record["cameraReadback"])
         relative_record["plannedCameraFingerprint"] = camera_fingerprint(relative_record["camera"])
+        relative_manifest["zones"][0]["baselineCameraFingerprint"] = relative_record["plannedCameraFingerprint"]
         (relative_root / "manifest.json").write_text(json.dumps(relative_manifest, indent=2), encoding="utf-8")
         bad_clearance_result = run_report(relative_root)
         assert bad_clearance_result.returncode != 0, "A baseline camera with a wrong ground clearance must be rejected."
