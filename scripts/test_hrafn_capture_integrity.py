@@ -253,6 +253,52 @@ def create_closeup_fixture(root: Path) -> dict:
     (root / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     return manifest
 
+def create_ground_relative_closeup_fixture(root: Path) -> dict:
+    """Emit the R10 camera contract: two elevations, one shared ground-relative view."""
+    manifest = create_closeup_fixture(root)
+    manifest["capturePlan"]["cameraMatching"] = "ground-relative-translation-preserving-view-direction"
+    vertical_offset = 0.7115
+    candidate_ground = 0.1291
+    baseline_ground = candidate_ground + vertical_offset
+    for zone in manifest["zones"]:
+        candidate = dict(zone["camera"])
+        candidate.update({"y": candidate_ground + .55, "targetY": candidate_ground})
+        baseline = {**candidate, "y": candidate["y"] + vertical_offset,
+                    "targetY": candidate["targetY"] + vertical_offset}
+        zone.update({
+            "camera": candidate, "cameraFingerprint": camera_fingerprint(candidate),
+            "baselineCamera": baseline, "baselineCameraFingerprint": camera_fingerprint(baseline),
+            "cameraMatching": manifest["capturePlan"]["cameraMatching"],
+            "cameraGroundY": candidate_ground, "baselineCameraGroundY": baseline_ground,
+            "baselineCameraSurfaceClearanceMeters": .55,
+            "baselineCameraVerticalOffsetMeters": vertical_offset,
+        })
+        distance = math.sqrt(sum((candidate[a] - candidate[b]) ** 2 for a, b in
+            (("x", "targetX"), ("y", "targetY"), ("z", "targetZ"))))
+        zone["cameraGeometry"]["cameraDistanceMeters"] = distance
+        for row in zone["phases"]:
+            for side, record, camera, ground in (
+                ("before", row["before"], baseline, baseline_ground),
+                ("after", row["after"], candidate, candidate_ground),
+            ):
+                readback = {
+                    "source": "game-owned-capture-camera",
+                    "camera": {"x": camera["x"], "y": camera["y"], "z": camera["z"]},
+                    "target": {"x": camera["targetX"], "y": camera["targetY"], "z": camera["targetZ"]},
+                    "cameraMode": "free", "captureLocked": True,
+                    "activeCameraMatchesCapture": True,
+                }
+                record.update({
+                    "camera": dict(camera), "cameraReadback": readback,
+                    "cameraFingerprint": camera_fingerprint(readback),
+                    "plannedCameraFingerprint": camera_fingerprint(camera),
+                    "cameraGroundY": ground, "cameraSurfaceClearanceMeters": .55,
+                    "cameraMatching": manifest["capturePlan"]["cameraMatching"],
+                })
+    (root / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    return manifest
+
+
 def run_report(root: Path) -> subprocess.CompletedProcess:
     return subprocess.run(
         [sys.executable, str(REPORT), str(root)],
@@ -425,7 +471,31 @@ def main() -> None:
         assert closeup_camera_result.returncode != 0, "A close-up pair with a different replayed camera must fail."
         assert "The Babylon render camera moved more than one centimetre from its requested position" in closeup_camera_result.stdout
 
-        # Close-up output must not require row.referenceCamera when the camera exists on both image records.
+        # R10 accepts separate world-space Y positions only when both cameras are 55 cm above their own beaches
+        # and the live + planned camera frames match after subtracting each build's measured ground elevation.
+        relative_root = Path(directory) / "ground-relative-closeup"
+        relative_manifest = create_ground_relative_closeup_fixture(relative_root)
+        relative_result = run_report(relative_root)
+        if relative_result.returncode != 0:
+            raise AssertionError("A valid ground-relative close-up bundle was rejected:\\n" + relative_result.stdout)
+        relative_saved = json.loads((relative_root / "manifest.json").read_text(encoding="utf-8"))
+        relative_validation = relative_saved.get("captureValidation") or {}
+        assert relative_validation.get("status") == "passed"
+        assert relative_validation.get("verifiedPairs") == 24
+
+        # The new mode must reject a baseline camera which is not 55 cm above its own measured sand.
+        relative_manifest = create_ground_relative_closeup_fixture(relative_root)
+        relative_record = relative_manifest["zones"][0]["phases"][0]["before"]
+        relative_record["camera"]["y"] += .10
+        relative_record["cameraReadback"]["camera"]["y"] += .10
+        relative_record["cameraFingerprint"] = camera_fingerprint(relative_record["cameraReadback"])
+        relative_record["plannedCameraFingerprint"] = camera_fingerprint(relative_record["camera"])
+        (relative_root / "manifest.json").write_text(json.dumps(relative_manifest, indent=2), encoding="utf-8")
+        bad_clearance_result = run_report(relative_root)
+        assert bad_clearance_result.returncode != 0, "A baseline camera with a wrong ground clearance must be rejected."
+        assert "55 cm above that build's own rendered beach surface" in bad_clearance_result.stdout
+
+                # Close-up output must not require row.referenceCamera when the camera exists on both image records.
 
     print("HRAFN capture integrity: PNG, SHA-256, blank-frame, camera-sync, close-up camera replay and Babylon frame-barrier tests PASS")
 
