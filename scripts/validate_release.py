@@ -1757,7 +1757,7 @@ def main() -> None:
     if "float humidity=clamp(max(wet*.82,wetEdge*.86)*wetSandStrength,0.0,.90)" not in index_html or "vec3 wetColor=dryColor*vec3(.76,.78,.79)" not in index_html or "color=mix(color,wrackTint,wrackZone*wrackFragments*.045)" not in index_html:
         fail("La arena húmeda debe quedar más oscura y neutra-fría; los restos de arribazón no pueden formar una banda oscura.")
     if ("washMaterial.emissiveColor=new B.Color3(0,0,0)" not in index_html
-            or "const alpha=Math.min(.80,filmAlpha+whitewater*.76+trailingFoam*.70);" not in index_html
+            or "const alpha=Math.min(.88,filmAlpha+whitewater*.96+trailingFoam*.84);" not in index_html
             or "washLeadingCellular[vertex]=Math.exp(-Math.pow((washFractions[row]-.16)/.14,2))*(.22+.78*cellular);" not in index_html
             or "const foamWaterDepth=water-terrainY,foamSubmerged=smooth01((foamWaterDepth-.004)/.065),foamShoreContact=smooth01((foamWaterDepth+.18)/.12)*(1-smooth01((foamWaterDepth-.18)/.18));" not in index_html
             or "const foamTerrainContact=Math.max(foamSubmerged,foamShoreContact,dryFoamResidue);" not in index_html
