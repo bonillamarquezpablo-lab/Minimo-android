@@ -4007,7 +4007,9 @@ function updateWildlife(dt){
     if(alignedSamples.some(sample=>!Number.isFinite(sample.terrainY)))throw new Error('Outpost bedroll aligned corners have invalid terrain: '+mesh.name);
     const lift=Math.max(...alignedSamples.map(sample=>sample.terrainY-sample.point.y));
     if(!Number.isFinite(lift)||Math.abs(lift)>.30)throw new Error('Outpost bedroll slope correction is outside the safe range: '+mesh.name+' ('+lift+')');
-    mesh.position.y+=lift;
+    // Preload the lowest corner by 2 mm so curved terrain between corner samples cannot leave a just-over-2-cm floating edge.
+    // The full four-corner absolute-gap check below remains enforced at 2 cm.
+    mesh.position.y+=lift-.002;
     mesh.computeWorldMatrix(true);
     const finalCorners=bedrollWorldLowerCorners(mesh);
     const finalSamples=finalCorners.map(point=>({point,terrainY:renderedTerrainSurfaceAt(point.x,point.z)}));
