@@ -513,6 +513,9 @@ assert.match(capture,/api\.setWaterState\(\{time:selectedWaterTime,tide,freeze:t
 assert.match(capture,/shorelineFoamDiagnostics\?\.workComplete!==true/,'The single-frame surf comparison must reject an incomplete shoreline foam update.');
 assert.match(capture,/nonZeroAlphaVertices\)<1\|\|Number\(shorelineFoamDiagnostics\?\.maxEffectiveAlpha\)<=\.01/,'The single-frame surf comparison must reject a frame with no visible foam.');
 assert.match(game,/advanceWaterWork:\(\)=>\{/,'The capture must use the existing bounded coastal update pump, not add per-frame rendering work.');
+assert.match(game,/sheetOpacityDepth:\(\)=>getSheetOpacityDepthDiagnostics\(\)/,'The capture must call the actual test API export for foam diagnostics, not a private helper name.');
+assert.match(capture,/typeof api\.sheetOpacityDepth!=='function'/,'The candidate must expose the public foam diagnostics method before capture.');
+assert.match(capture,/shorelineFoamDiagnostics=api\.sheetOpacityDepth\(\)/,'The initial foam diagnostics must use the public test API export.');
 
 assert.match(capture,/macroLandwardOffsetMeters:2\.8,macroTargetOffsetMeters:0/);
 assert.match(capture,/const macroAnchor=macro55Mode\?await page\.evaluate\(\(\{islandIndex,angle,landwardOffsetMeters,targetOffsetMeters,waterTime\}\)=>[\s\S]*?resolveCoastalCameraAnchor\(\{islandIndex,angle,time:waterTime,landwardOffsetMeters,targetOffsetMeters,eyeHeightMeters:\.55\}\)[\s\S]*?waterTime:macroWaterTime\}\):null/,'The macro camera must use the frozen wave time while resolving the measured shoreline intersection.');

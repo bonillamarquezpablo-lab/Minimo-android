@@ -270,13 +270,13 @@ async function captureZoneFrame(page, shot, phase, label) {
     // shoreline update so the still frame contains the actual breaking crest, not stale/empty foam.
     let shorelineFoamDiagnostics=null;
     if(isSurfMacroCapture===true&&requireCoastalIntegration){
-      if(typeof api.advanceWaterWork!=='function'||typeof api.getSheetOpacityDepthDiagnostics!=='function'){
+      if(typeof api.advanceWaterWork!=='function'||typeof api.sheetOpacityDepth!=='function'){
         throw new Error('La captura de rompiente requiere el bombeo de trabajo costero y sus diagnósticos.');
       }
       api.setWaterState({time:selectedWaterTime,tide,freeze:true});
       const foamDeadline=Date.now()+45000;
       let foamAttempts=0;
-      shorelineFoamDiagnostics=api.getSheetOpacityDepthDiagnostics();
+      shorelineFoamDiagnostics=api.sheetOpacityDepth();
       while(shorelineFoamDiagnostics?.updatePending===true&&Date.now()<foamDeadline&&foamAttempts<256){
         shorelineFoamDiagnostics=api.advanceWaterWork();
         foamAttempts++;
