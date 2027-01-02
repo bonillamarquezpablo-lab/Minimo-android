@@ -504,6 +504,9 @@ assert.match(workflow,/required_frame_flags = \("sceneReadyWaitMs", "frameEndSig
 
 // R04 must solve a real rendered-ground/water intersection, then place the camera 55 cm above that ground.
 assert.match(capture,/macroLandwardOffsetMeters:3\.1,macroTargetOffsetMeters:0/);
+assert.match(capture,/async \(\{camera, hour, waterTime, tide, usePresentedCanvas, islandIndex, requireCoastalIntegration, isSurfMacroCapture\}\) =>/,'The browser-side capture must receive the surf-macro flag explicitly from Node rather than reading a Node-only variable.');
+assert.match(capture,/isSurfMacroCapture===true&&requireCoastalIntegration/,'The browser-side foam refresh must run only when the explicit single-surf capture flag is set.');
+assert.match(capture,/isSurfMacroCapture:captureScope==='single-surf-macro'/,'The Node capture scope must be passed into the browser evaluation payload.');
 assert.match(capture,/macroLookTargetHeightOffsetMeters:\.35/,'The one-frame surf camera must aim slightly above the waterline so the same low camera reveals both the wet sand and the breaking edge.');
 assert.match(capture,/targetY:target\.y,targetZ:target\.z/,'The verified live camera must actually use the elevated surf look target.');
 assert.match(capture,/api\.setWaterState\(\{time:selectedWaterTime,tide,freeze:true\}\);[\s\S]*?api\.prepareCoastalBeachState[\s\S]*?api\.setWaterState\(\{time:selectedWaterTime,tide,freeze:true\}\);[\s\S]*?api\.advanceWaterWork\(\)/,'The frozen wave phase must be re-applied after the coastal foam mesh is prepared and its sliced update fully drained.');
