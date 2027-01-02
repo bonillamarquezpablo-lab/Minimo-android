@@ -679,7 +679,7 @@ async function buildComparisonShots(page) {
         const target=macroAnchor
           ?{x:macroAnchor.camera.targetX,y:macroAnchor.camera.targetY+Number(profile.macroLookTargetHeightOffsetMeters||0),z:macroAnchor.camera.targetZ}
           :{x:island.x+radialX*targetRadialDistance,y:profile.targetHeight,z:island.z+radialZ*targetRadialDistance};
-        const camera=macroAnchor?{...macroAnchor.camera}:{x:island.x+radialX*cameraRadialDistance,
+        const camera=macroAnchor?{...macroAnchor.camera,targetX:target.x,targetY:target.y,targetZ:target.z}:{x:island.x+radialX*cameraRadialDistance,
           y:closeupMode?profile.closeupCameraHeight:profile.cameraHeight,z:island.z+radialZ*cameraRadialDistance,
           targetX:target.x,targetY:target.y,targetZ:target.z};
         const measuredCameraHeight=macroAnchor?Number(macroAnchor.cameraSurfaceClearanceMeters):Number(camera.y);
