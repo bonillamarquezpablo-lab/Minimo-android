@@ -520,6 +520,7 @@ assert.match(capture,/shorelineFoamDiagnostics=api\.sheetOpacityDepth\(\)/,'The 
 assert.match(capture,/macroLandwardOffsetMeters:2\.8,macroTargetOffsetMeters:0/);
 assert.match(capture,/const macroAnchor=macro55Mode\?await page\.evaluate\(\(\{islandIndex,angle,landwardOffsetMeters,targetOffsetMeters,waterTime\}\)=>[\s\S]*?resolveCoastalCameraAnchor\(\{islandIndex,angle,time:waterTime,landwardOffsetMeters,targetOffsetMeters,eyeHeightMeters:\.55\}\)[\s\S]*?waterTime:macroWaterTime\}\):null/,'The macro camera must use the frozen wave time while resolving the measured shoreline intersection.');
 assert.match(capture,/cameraSurfaceClearanceMeters/);
+assert.match(capture,/landwardOffsetMeters:captureScope==='single-surf-macro'\?2\.1:profile\.macroLandwardOffsetMeters/,'The one-frame surf macro must move closer to the breaker without changing the existing 24-pair camera plan.');
 assert.match(capture,/cameraGroundY/);
 assert.match(capture,/cameraHeightReference:\['island-coast-closeup-24','single-surf-macro'\]\.includes\(captureScope\)\?'rendered-ground-mesh-both-builds'/);
 assert.match(capture,/cameraMatching:comparisonPlan\.sourceOriginalRunId\?'exact-original-camera-readback':\(\['island-coast-closeup-24','single-surf-macro'\]\.includes\(captureScope\)\?'ground-relative-translation-preserving-view-direction'/);
@@ -552,6 +553,7 @@ assert.match(capture,/targetRadialDistance=closeupMode\?shoreRadius\+profile\.cl
 assert.match(capture,/cameraRadialDistance=closeupMode\?shoreRadius\+profile\.closeupCameraOffsetMeters/);
 assert.match(report,/geometry\.get\("direction"\) != "land-to-sea"/);
 assert.match(report,/2\.5 <= camera_distance <= 5\.0/);
+assert.match(report,/1\.8 <= camera_distance <= 3\.0/,'The single surf macro must use a closer low-angle breaker view.');
 assert.match(report,/targetRadialDistanceMeters.*cameraRadialDistanceMeters/);
 
 
