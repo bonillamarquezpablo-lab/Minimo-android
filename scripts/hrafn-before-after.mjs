@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // [camera-locked-capture] Verify the live Babylon render camera after every manual frame; never accept player-follow framing.
+// [surf-single-frame-ab] R10 retry: update the frozen surf mesh after coastal preparation and reframe above the waterline.
 // [installed-vs-candidate] Resolve ANTES from current main and capture DESPUÉS from the exact V4 candidate commit.
 // [revalidated-baseline] Reject any run whose ANTES build is not the installed main revision captured at job start.
 // [integrity-test-updated] Run the focused 24-pair batch after aligning the readiness contract with the live function.
