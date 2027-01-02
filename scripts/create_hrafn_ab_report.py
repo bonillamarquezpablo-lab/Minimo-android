@@ -22,11 +22,35 @@ def camera_fingerprint(camera_or_readback):
         values.append(int(rounded) if rounded.is_integer() else rounded)
     payload = json.dumps(values, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def relative_camera_coordinates(camera_or_readback, ground_y):
+    """Return pose coordinates relative to the rendered ground without hash-rounding."""
+    if isinstance(camera_or_readback, dict) and isinstance(camera_or_readback.get("camera"), dict):
+        camera = camera_or_readback["camera"]
+        target = camera_or_readback.get("target") or {}
+        raw = {"x": camera.get("x"), "y": float(camera.get("y")) - float(ground_y), "z": camera.get("z"),
+               "targetX": target.get("x"), "targetY": float(target.get("y")) - float(ground_y), "targetZ": target.get("z")}
+    else:
+        camera = camera_or_readback or {}
+        raw = {**camera, "y": float(camera.get("y")) - float(ground_y),
+               "targetY": float(camera.get("targetY")) - float(ground_y)}
+    result = {key: float(raw[key]) for key in ("x", "y", "z", "targetX", "targetY", "targetZ")}
+    if not all(math.isfinite(value) for value in result.values()):
+        raise ValueError("Non-finite ground-relative camera coordinate.")
+    return result
+
+
+def relative_camera_coordinates_match(first, second, tolerance=.001):
+    return all(abs(float(first[key]) - float(second[key])) <= tolerance
+               for key in ("x", "y", "z", "targetX", "targetY", "targetZ"))
+
+
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-from PIL import Image, ImageChops, ImageEnhance, ImageFilter, ImageStat
+from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter, ImageFont, ImageStat
 
 from sand_region_comparison import analyze_sand_region
 
@@ -62,6 +86,13 @@ elif capture_scope == "island-coast-smoke-4":
         raise SystemExit("The four-frame coastal smoke must cover both close-up profiles and dawn/noon on Island 1.")
     if {str(phase.get("id")) for phase in phases} != {"dawn", "noon"}:
         raise SystemExit("The four-frame coastal smoke must use dawn and noon.")
+elif capture_scope == "single-surf-macro":
+    if expected_frames != 1 or expected_zones != 1 or capture_plan.get("sourceCoverageIslandCount") != 13 or len(phases) != 1:
+        raise SystemExit("The single-frame surf comparison must contain exactly one capture pair and retain the 13-island source index.")
+    if capture_plan.get("selectedIslands") != [1] or capture_plan.get("selectedProfiles") != ["surf-foam"]:
+        raise SystemExit("The single-frame surf comparison must use Island 1 and the breaking-foam profile.")
+    if str(phases[0].get("id")) != "noon" or int(phases[0].get("hour", -1)) != 12 or abs(float(capture_plan.get("waterTime", -999)) - 37.0) > 0.001:
+        raise SystemExit("The single-frame surf comparison must use noon lighting and the exact frozen wave phase t=37 seconds.")
 elif len(phases) != 4:
     raise SystemExit("Expected four complete day/night comparison phases.")
 if capture_scope == "single-coast-zone":
@@ -126,7 +157,8 @@ elif capture_scope == "island-coast-closeup-24":
                 raise SystemExit("A close-up island 1 camera zone is missing a matching time phase.")
             before = row.get("before") or {}
             after = row.get("after") or {}
-            for capture in (before, after):
+            relative_camera_mode = capture_plan.get("cameraMatching") == "ground-relative-translation-preserving-view-direction"
+            for capture, zone_fingerprint in ((before, zone.get("baselineCameraFingerprint") if relative_camera_mode else zone.get("cameraFingerprint")), (after, zone.get("cameraFingerprint"))):
                 if capture.get("cameraVerified") is not True:
                     raise SystemExit("A close-up capture has an unverified camera.")
                 if capture.get("cameraControlMode") != "free":
@@ -155,33 +187,129 @@ elif capture_scope == "island-coast-closeup-24":
                     raise SystemExit("A close-up capture does not match the SHA-256 fingerprint of its live Babylon camera readback.")
                 if capture.get("plannedCameraFingerprint") != planned_fingerprint:
                     raise SystemExit("A close-up capture does not match its stored camera preset fingerprint.")
-                if zone.get("cameraFingerprint") != planned_fingerprint:
-                    raise SystemExit("A close-up zone does not preserve the fingerprint of its camera preset.")
+                if zone_fingerprint != planned_fingerprint:
+                    raise SystemExit("A close-up zone does not preserve the fingerprint of its build-specific camera preset.")
+                if relative_camera_mode:
+                    camera_ground_y = float(capture.get("cameraGroundY", float("nan")))
+                    camera_clearance = float(requested.get("y", float("nan"))) - camera_ground_y
+                    if (not math.isfinite(camera_ground_y) or abs(camera_clearance - .55) > .01 or
+                        abs(float(capture.get("cameraSurfaceClearanceMeters", -999)) - .55) > .01):
+                        raise SystemExit("Every close-up camera must remain 55 cm above that build's own rendered beach surface.")
                 if int(capture.get("width", 0)) != 1704 or int(capture.get("height", 0)) != 960:
                     raise SystemExit("Every close-up capture must retain the full 1704 × 960 image.")
             before_camera = before.get("camera") or {}
             after_camera = after.get("camera") or {}
-            # Same-runtime close-ups store the shared coordinates on each capture.
-            # Original-camera-matched runs may additionally carry a row-level referenceCamera.
             camera = row.get("referenceCamera") or before_camera
             required_camera_fields = ("x", "y", "z", "targetX", "targetY", "targetZ")
             if not all(key in camera for key in required_camera_fields) or not all(key in after_camera for key in required_camera_fields):
                 raise SystemExit("The before/after camera coordinates are missing from a close-up comparison.")
-            for key in required_camera_fields:
-                try:
-                    shared_value = float(camera[key])
-                    before_value = float(before_camera[key])
-                    after_value = float(after_camera[key])
-                except (KeyError, TypeError, ValueError):
-                    raise SystemExit("Invalid shared camera coordinate in a close-up comparison: " + key)
-                if abs(shared_value - before_value) > 0.001 or abs(shared_value - after_value) > 0.001:
-                    raise SystemExit("The before/after close-up camera was not replayed exactly on " + key)
-            if before.get("cameraFingerprint") != after.get("cameraFingerprint") or before.get("plannedCameraFingerprint") != after.get("plannedCameraFingerprint"):
-                raise SystemExit("The before/after close-up pair does not share the same live and planned camera fingerprints.")
-            captured_distance = math.sqrt(sum((float(camera[key]) - float(camera[target])) ** 2 for key, target in
+            if capture_plan.get("cameraMatching") == "ground-relative-translation-preserving-view-direction":
+                before_ground = float(before.get("cameraGroundY", float("nan")))
+                after_ground = float(after.get("cameraGroundY", float("nan")))
+                vertical_offset = before_ground - after_ground
+                for key in required_camera_fields:
+                    expected_offset = vertical_offset if key in ("y", "targetY") else 0.0
+                    if key not in before_camera or key not in after_camera or abs((float(before_camera[key]) - float(after_camera[key])) - expected_offset) > .001:
+                        raise SystemExit("The before/after close-up views do not preserve the same ground-relative angle on " + key)
+                before_clearance = float(before_camera.get("y", float("nan"))) - before_ground
+                after_clearance = float(after_camera.get("y", float("nan"))) - after_ground
+                before_target_height = float(before_camera.get("targetY", float("nan"))) - before_ground
+                after_target_height = float(after_camera.get("targetY", float("nan"))) - after_ground
+                if (abs(before_clearance - .55) > .01 or abs(after_clearance - .55) > .01 or
+                    abs(before_target_height - after_target_height) > .001):
+                    raise SystemExit("The two close-up cameras must retain 55 cm ground clearance and the same view direction.")
+                relative_live_before = relative_camera_coordinates(before.get("cameraReadback") or {}, before_ground)
+                relative_live_after = relative_camera_coordinates(after.get("cameraReadback") or {}, after_ground)
+                relative_plan_before = relative_camera_coordinates(before_camera, before_ground)
+                relative_plan_after = relative_camera_coordinates(after_camera, after_ground)
+                if (not relative_camera_coordinates_match(relative_live_before, relative_live_after) or
+                    not relative_camera_coordinates_match(relative_plan_before, relative_plan_after) or
+                    before.get("cameraFingerprint") != camera_fingerprint(before.get("cameraReadback") or {}) or
+                    after.get("cameraFingerprint") != camera_fingerprint(after.get("cameraReadback") or {}) or
+                    before.get("plannedCameraFingerprint") != camera_fingerprint(before_camera) or
+                    after.get("plannedCameraFingerprint") != camera_fingerprint(after_camera)):
+                    raise SystemExit("The close-up pair does not share the same verified ground-relative camera frame.")
+            else:
+                for key in required_camera_fields:
+                    try:
+                        shared_value = float(camera[key])
+                        before_value = float(before_camera[key])
+                        after_value = float(after_camera[key])
+                    except (KeyError, TypeError, ValueError):
+                        raise SystemExit("Invalid shared camera coordinate in a close-up comparison: " + key)
+                    if abs(shared_value - before_value) > 0.001 or abs(shared_value - after_value) > 0.001:
+                        raise SystemExit("The before/after close-up camera was not replayed exactly on " + key)
+                if before.get("cameraFingerprint") != after.get("cameraFingerprint") or before.get("plannedCameraFingerprint") != after.get("plannedCameraFingerprint"):
+                    raise SystemExit("The before/after close-up pair does not share the same live and planned camera fingerprints.")
+            captured_distance = math.sqrt(sum((float(after_camera[key]) - float(after_camera[target])) ** 2 for key, target in
                 (("x", "targetX"), ("y", "targetY"), ("z", "targetZ"))))
             if not 2.5 <= captured_distance <= 5.0:
                 raise SystemExit("A shoreline-detail camera is outside the 2.5–5 metre inspection range: " + str(round(captured_distance, 2)) + " m.")
+elif capture_scope == "single-surf-macro":
+    selected_islands = capture_plan.get("selectedIslands") or []
+    selected_profiles = capture_plan.get("selectedProfiles") or []
+    if expected_frames != 1 or expected_zones != 1 or selected_islands != [1] or selected_profiles != ["surf-foam"] or len(phases) != 1:
+        raise SystemExit("The one-frame surf A/B must contain exactly one Island 1 foam camera.")
+    zone = zones[0]
+    if int(zone.get("islandIndex", -1)) != 0 or zone.get("capturePurpose") != "surf-foam":
+        raise SystemExit("The single surf A/B contains the wrong island or camera purpose.")
+    if str(zone.get("id")) != "coast-island-01-surf-foam":
+        raise SystemExit("The one-frame surf camera must use the canonical Island 1 foam zone.")
+    if str(phases[0].get("id")) != "noon" or int(phases[0].get("hour", -1)) != 12:
+        raise SystemExit("The one-frame surf capture must use noon lighting.")
+    geometry = zone.get("cameraGeometry") or {}
+    if geometry.get("direction") != "land-to-sea":
+        raise SystemExit("The surf camera must face out from the beach toward the water.")
+    camera_distance = float(geometry.get("cameraDistanceMeters", 0))
+    if not 1.8 <= camera_distance <= 3.0:
+        raise SystemExit("The single surf macro camera must stay between 1.8 and three metres from the breaker for a readable low-angle close-up.")
+    if abs(float(zone.get("cameraSurfaceClearanceMeters", -999)) - .55) > .01:
+        raise SystemExit("The candidate surf camera must be 55 cm above the rendered sand.")
+    baseline_clearance = float(zone.get("baselineCameraSurfaceClearanceMeters", -999))
+    if abs(baseline_clearance - .55) > .01:
+        raise SystemExit("The baseline camera must be 55 cm above the 0.6.404 rendered beach surface.")
+    if capture_plan.get("cameraMatching") != "ground-relative-translation-preserving-view-direction":
+        raise SystemExit("The surf comparison must declare its ground-relative camera matching method.")
+    if abs(float(capture_plan.get("waterTime", -999)) - 37.0) > .001:
+        raise SystemExit("The comparison must keep the same mid-break wave time at t=37 seconds.")
+    row = (zone.get("phases") or [])[0]
+    before, after = row.get("before") or {}, row.get("after") or {}
+    for capture in (before, after):
+        if capture.get("cameraVerified") is not True:
+            raise SystemExit("The single-frame surf image has an unverified camera.")
+        if abs(float(capture.get("waterTime", -999)) - 37.0) > .01:
+            raise SystemExit("A surf frame does not contain the requested frozen t=37 wave phase.")
+        if int(capture.get("width", 0)) != 1704 or int(capture.get("height", 0)) != 960:
+            raise SystemExit("The single-frame surf image must retain the full 1704 × 960 capture.")
+        readback = capture.get("cameraReadback") or {}
+        if readback.get("source") != "game-owned-capture-camera" or readback.get("captureLocked") is not True:
+            raise SystemExit("The surf image did not verify the actual locked Babylon camera.")
+    fields = ("x", "y", "z", "targetX", "targetY", "targetZ")
+    before_camera, after_camera = before.get("camera") or {}, after.get("camera") or {}
+    before_ground = float(before.get("cameraGroundY", float("nan")))
+    after_ground = float(after.get("cameraGroundY", float("nan")))
+    vertical_offset = before_ground - after_ground
+    for field in fields:
+        expected_offset = vertical_offset if field in ("y", "targetY") else 0.0
+        if field not in before_camera or field not in after_camera or abs((float(before_camera[field]) - float(after_camera[field])) - expected_offset) > .001:
+            raise SystemExit("The 0.6.404 and 0.6.410 surf captures do not preserve the same ground-relative view on: " + field)
+    before_clearance = float(before_camera.get("y", float("nan"))) - before_ground
+    after_clearance = float(after_camera.get("y", float("nan"))) - after_ground
+    if abs(before_clearance - .55) > .01 or abs(after_clearance - .55) > .01:
+        raise SystemExit("Both surf cameras must remain 55 cm above their own rendered beach surface.")
+    if abs((float(before_camera.get("targetY")) - before_ground) - (float(after_camera.get("targetY")) - after_ground)) > .001:
+        raise SystemExit("The 0.6.404 and 0.6.410 surf cameras do not preserve the same viewing direction.")
+    before_live_relative = relative_camera_coordinates(before.get("cameraReadback") or {}, before_ground)
+    after_live_relative = relative_camera_coordinates(after.get("cameraReadback") or {}, after_ground)
+    before_plan_relative = relative_camera_coordinates(before_camera, before_ground)
+    after_plan_relative = relative_camera_coordinates(after_camera, after_ground)
+    if (not relative_camera_coordinates_match(before_live_relative, after_live_relative) or
+        not relative_camera_coordinates_match(before_plan_relative, after_plan_relative) or
+        before.get("cameraFingerprint") != camera_fingerprint(before.get("cameraReadback") or {}) or
+        after.get("cameraFingerprint") != camera_fingerprint(after.get("cameraReadback") or {}) or
+        before.get("plannedCameraFingerprint") != camera_fingerprint(before_camera) or
+        after.get("plannedCameraFingerprint") != camera_fingerprint(after_camera)):
+        raise SystemExit("The one-frame surf comparison does not have identical verified ground-relative live and planned camera frames.")
 elif capture_scope == "full":
     if expected_frames != 104 or expected_zones != 26:
         raise SystemExit("The full coastal A/B capture must contain 26 zones and 104 views per build.")
@@ -235,7 +363,7 @@ elif capture_scope == "matched-original-16":
                 for key in ("x", "y", "z", "targetX", "targetY", "targetZ"):
                     if key not in reference or key not in camera or abs(float(reference[key]) - float(camera[key])) > 0.001:
                         raise SystemExit("A close-up camera differs from its stored original coordinate: " + key)
-elif capture_scope not in ("single-view", "island-coast-40", "island-coast-closeup-24", "island-coast-smoke-4"):
+elif capture_scope not in ("single-view", "single-surf-macro", "island-coast-40", "island-coast-closeup-24", "island-coast-smoke-4"):
     raise SystemExit("Unknown coastal A/B capture scope: " + capture_scope)
 if len(zones) != expected_zones:
     raise SystemExit("The coastal A/B zone count does not match the declared capture scope.")
@@ -284,7 +412,8 @@ def validate_capture_record(record, expected_hour, label):
         raise SystemExit("Unexpected tide state in capture: " + label)
     water = record.get("waterReadback") or {}
     water_time = float(water.get("oceanTime", -999))
-    if abs(water_time - float(expected_hour)) > 0.01:
+    expected_water_time = float(record.get("waterTime", expected_hour))
+    if abs(water_time - expected_water_time) > 0.01:
         raise SystemExit("Internal ocean clock mismatch: " + label)
     if (water.get("tide") or {}).get("mode") != "natural":
         raise SystemExit("Internal tide state mismatch: " + label)
@@ -376,16 +505,52 @@ def validate_camera_pair(before, after, label):
     fields = ("x", "y", "z", "targetX", "targetY", "targetZ")
     first = before.get("camera") or {}
     second = after.get("camera") or {}
-    for field in fields:
-        try:
-            a = float(first[field])
-            b = float(second[field])
-        except (KeyError, TypeError, ValueError):
-            raise SystemExit("Missing camera coordinate " + field + ": " + label)
-        if abs(a - b) > 0.001:
-            raise SystemExit("Camera mismatch on " + field + ": " + label)
+    relative_mode = (before.get("cameraMatching") == "ground-relative-translation-preserving-view-direction" and
+                     after.get("cameraMatching") == before.get("cameraMatching"))
+    if relative_mode:
+        before_ground = float(before.get("cameraGroundY", float("nan")))
+        after_ground = float(after.get("cameraGroundY", float("nan")))
+        vertical_offset = before_ground - after_ground
+        for field in fields:
+            try:
+                a = float(first[field])
+                b = float(second[field])
+            except (KeyError, TypeError, ValueError):
+                raise SystemExit("Missing camera coordinate " + field + ": " + label)
+            expected_offset = vertical_offset if field in ("y", "targetY") else 0.0
+            if abs((a - b) - expected_offset) > 0.001:
+                raise SystemExit("Ground-relative camera mismatch on " + field + ": " + label)
+        before_clearance = float(first.get("y", float("nan"))) - before_ground
+        after_clearance = float(second.get("y", float("nan"))) - after_ground
+        before_target_height = float(first.get("targetY", float("nan"))) - before_ground
+        after_target_height = float(second.get("targetY", float("nan"))) - after_ground
+        if (abs(before_clearance - .55) > .01 or abs(after_clearance - .55) > .01 or
+            abs(before_target_height - after_target_height) > .001):
+            raise SystemExit("Ground-relative camera height or viewing direction mismatch: " + label)
+        live_before = relative_camera_coordinates(before.get("cameraReadback") or {}, before_ground)
+        live_after = relative_camera_coordinates(after.get("cameraReadback") or {}, after_ground)
+        planned_before = relative_camera_coordinates(first, before_ground)
+        planned_after = relative_camera_coordinates(second, after_ground)
+        if (not relative_camera_coordinates_match(live_before, live_after) or
+            not relative_camera_coordinates_match(planned_before, planned_after) or
+            before.get("cameraFingerprint") != camera_fingerprint(before.get("cameraReadback") or {}) or
+            after.get("cameraFingerprint") != camera_fingerprint(after.get("cameraReadback") or {}) or
+            before.get("plannedCameraFingerprint") != camera_fingerprint(first) or
+            after.get("plannedCameraFingerprint") != camera_fingerprint(second)):
+            raise SystemExit("Ground-relative camera coordinate or fingerprint mismatch: " + label)
+    else:
+        for field in fields:
+            try:
+                a = float(first[field])
+                b = float(second[field])
+            except (KeyError, TypeError, ValueError):
+                raise SystemExit("Missing camera coordinate " + field + ": " + label)
+            if abs(a - b) > 0.001:
+                raise SystemExit("Camera mismatch on " + field + ": " + label)
     if before.get("tide") != after.get("tide") or before.get("hour") != after.get("hour"):
         raise SystemExit("Clock/tide mismatch: " + label)
+    if abs(float(before.get("waterTime", before.get("hour", -999))) - float(after.get("waterTime", after.get("hour", -999)))) > 0.01:
+        raise SystemExit("Independent wave-time mismatch: " + label)
     before_water = before.get("waterReadback") or {}
     after_water = after.get("waterReadback") or {}
     if abs(float(before_water.get("oceanTime", -999)) - float(after_water.get("oceanTime", -999))) > 0.01:
@@ -419,7 +584,7 @@ report_lines = [
     "- Zonas revisadas: " + str(len(zones)),
     "- Enfoque: prueba A/B de texturas costeras (espuma/rompiente y transición arena húmeda/seca)",
     "- Integridad: cámara, marea, hora, resolución, PNG y SHA-256 verificados para cada imagen",
-    "- Horas por zona: Amanecer 06:00, mediodía 12:00, atardecer 18:00 y noche 00:00",
+    "- Fases de luz: " + ", ".join(str(phase.get("id")) + " " + str(phase.get("hour")) + ":00" for phase in phases) + ((" · oleaje congelado t=" + str(capture_plan.get("waterTime")) + " s") if capture_plan.get("waterTime") is not None else ""),
     "- Renderer: " + str(manifest.get("renderer", "not recorded")),
     "",
     "ANTES y DESPUÉS usan la misma cámara, zona, semilla y hora en ambos builds. Los originales completos se conservan en before/ y after/.",
@@ -438,7 +603,7 @@ for zone in zones:
     phase_stats = []
     sand_phase_stats = []
     sand_coverage_stats = []
-    phase_previews = {"before": {}, "after": {}, "difference": {}, "sandDifference": {}, "sandMask": {}}
+    phase_previews = {"before": {}, "after": {}, "difference": {}, "sandDifference": {}, "sandMask": {}, "sideBySide": {}}
     before_size = None
 
     for phase in phases:
@@ -510,6 +675,32 @@ for zone in zones:
         phase_previews["sandMask"][phase_id] = save_full_resolution_preview(
             sand_result["maskPreview"], zone_id + "-" + phase_id + "-sand-mask.jpg"
         )
+        # Single deliverable image: matched frames side by side, with the original capture resolution preserved.
+        header_height = 64
+        divider_width = 6
+        comparison_image = Image.new("RGB", (before.width * 2 + divider_width, before.height + header_height), "#08121b")
+        draw = ImageDraw.Draw(comparison_image)
+        try:
+            title_font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 28)
+            sub_font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 16)
+        except OSError:
+            title_font = ImageFont.load_default()
+            sub_font = ImageFont.load_default()
+        before_build = str((manifest.get("builds", {}).get("before") or {}).get("build") or "ANTES")
+        after_build = str((manifest.get("builds", {}).get("after") or {}).get("build") or "DESPUÉS")
+        draw.text((24, 10), "ANTES · " + before_build, fill="#f3d9a1", font=title_font)
+        draw.text((before.width + divider_width + 24, 10), "DESPUÉS · " + after_build, fill="#f3d9a1", font=title_font)
+        draw.text((24, 43), "Misma cámara · misma luz · mismo oleaje", fill="#c6d4dd", font=sub_font)
+        draw.text((before.width + divider_width + 24, 43), "Misma cámara · misma luz · mismo oleaje", fill="#c6d4dd", font=sub_font)
+        comparison_image.paste(before, (0, header_height))
+        comparison_image.paste(after, (before.width + divider_width, header_height))
+        draw.rectangle((before.width, 0, before.width + divider_width - 1, before.height + header_height), fill="#d0a45f")
+        side_by_side_name = zone_id + "-" + phase_id + "-one-image-ab.jpg"
+        phase_previews["sideBySide"][phase_id] = save_full_resolution_preview(comparison_image, side_by_side_name)
+        if capture_scope == "single-surf-macro":
+            single_frame_path = root / "surf-one-frame-ab.jpg"
+            comparison_image.save(single_frame_path, format="JPEG", quality=96, subsampling=0, optimize=True, progressive=True)
+            row["singleFrameComparisonImage"] = "surf-one-frame-ab.jpg"
         contact_before.append(make_contact_preview(before))
         contact_after.append(make_contact_preview(after))
         contact_sand_items.append(make_contact_preview(sand_result["difference"]))
@@ -523,14 +714,14 @@ for zone in zones:
         )
 
     zone["phasePreviews"] = phase_previews
-    comparison_name = "comparison-" + zone_id + ".jpg"
+    comparison_name = "surf-one-frame-ab.jpg" if capture_scope == "single-surf-macro" else "comparison-" + zone_id + ".jpg"
     # Contact sheet only: it is deliberately separate from the full-resolution viewer assets.
     contact = Image.new("RGB", (contact_before[0].width * 4, contact_before[0].height * 2), "#07101b")
     for index, image in enumerate(contact_before):
         contact.paste(image, (image.width * index, 0))
     for index, image in enumerate(contact_after):
         contact.paste(image, (image.width * index, image.height))
-    contact.save(root / comparison_name, quality=90, optimize=True, progressive=True)
+    contact.save(root / ("contact-" + zone_id + ".jpg" if capture_scope == "single-surf-macro" else comparison_name), quality=90, optimize=True, progressive=True)
 
     # Third contact-sheet row isolates mineral sand changes; water, foam and sky
     # remain visible only in the two original comparison rows above.
@@ -553,6 +744,7 @@ for zone in zones:
         "averageSandMaskCoveragePct": round(average_sand_coverage, 3) if average_sand_coverage is not None else None,
         "phasePreviews": phase_previews,
         "comparisonImage": comparison_name,
+        "singleFrameImage": comparison_name if capture_scope == "single-surf-macro" else None,
         "sandComparisonImage": sand_comparison_name
     })
 

@@ -27,7 +27,13 @@ assert.ok(builder.includes("const fitBedrollGroundPlane=samples=>{"));
 assert.ok(builder.includes("const normal=new BABYLON.Vector3(-slope.slopeX,1,-slope.slopeZ).normalize()"));
 assert.ok(builder.includes("BABYLON.Quaternion.RotationQuaternionFromAxis(tangentX,normal,tangentZ)"));
 assert.ok(builder.includes("for(const bedroll of camp.__groundingBedrolls||[])alignBedrollToRenderedGround(bedroll)"));
-assert.ok(builder.includes("maximumAbsoluteGap>.02"));
+assert.ok(builder.includes("const alignedGaps=alignedSamples.map(sample=>sample.point.y-sample.terrainY)"),'Bedroll seating must evaluate all four final lower-corner clearances.');
+assert.ok(builder.includes("const lift=-(minimumGap+maximumGap)*.5"),'Bedroll seating must center the residual range to minimize worst-case absolute contact error.');
+assert.ok(builder.includes("maximumAbsoluteGap>.02"),'The strict 2 cm four-corner contact check must remain enabled after the minimax adjustment.');
+const measuredResidualRange=[0,.020994502381123548];
+const centeredResidualOffset=-(Math.min(...measuredResidualRange)+Math.max(...measuredResidualRange))*.5;
+assert.ok(Math.max(...measuredResidualRange.map(gap=>Math.abs(gap+centeredResidualOffset)))<.02,
+  'The reported 2.099 cm bedroll residual must fit under the unchanged 2 cm limit after centering.');
 assert.ok(builder.includes("bedroll_support_marker = \"camp.__groundingSupportMeshes.push({mesh:bedroll,kind:'box',halfHeight:.08});\""));
 assert.ok(builder.includes("bedroll_support_code = \"camp.__groundingSupportMeshes.push({mesh:bedroll,kind:'oriented-box',halfHeight:.08});\""));
 assert.ok(builder.includes("html = html.replace(bedroll_support_marker, bedroll_support_code, 1)"));

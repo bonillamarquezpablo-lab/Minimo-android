@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // [camera-locked-capture] Verify the live Babylon render camera after every manual frame; never accept player-follow framing.
+// [surf-single-frame-ab] R10 retry: update the frozen surf mesh after coastal preparation and reframe above the waterline.
 // [installed-vs-candidate] Resolve ANTES from current main and capture DESPUÉS from the exact V4 candidate commit.
 // [revalidated-baseline] Reject any run whose ANTES build is not the installed main revision captured at job start.
 // [integrity-test-updated] Run the focused 24-pair batch after aligning the readiness contract with the live function.
@@ -67,8 +68,10 @@ async function safeCloseBrowser(browser) {
 }
 
 const captureScope=process.env.HRAFN_CAPTURE_SCOPE||'full';
-if(!['full','single-coast-zone','single-view','capture-batch','matched-original-16','island-coast-40','island-coast-closeup-24','island-coast-smoke-4'].includes(captureScope)){
-  throw new Error('HRAFN_CAPTURE_SCOPE must be full, single-coast-zone, single-view, capture-batch, matched-original-16, island-coast-40, island-coast-closeup-24 or island-coast-smoke-4.');
+const macroWaterTime=Number.parseFloat(process.env.HRAFN_CAPTURE_WATER_TIME||'37');
+if(captureScope==='single-surf-macro'&&!Number.isFinite(macroWaterTime))throw new Error('HRAFN_CAPTURE_WATER_TIME must be a finite wave time in seconds.');
+if(!['full','single-coast-zone','single-view','single-surf-macro','capture-batch','matched-original-16','island-coast-40','island-coast-closeup-24','island-coast-smoke-4'].includes(captureScope)){
+  throw new Error('HRAFN_CAPTURE_SCOPE must be full, single-coast-zone, single-view, single-surf-macro, capture-batch, matched-original-16, island-coast-40, island-coast-closeup-24 or island-coast-smoke-4.');
 }
 const allPhases = [
   { id: 'dawn', hour: 6 },
@@ -77,12 +80,12 @@ const allPhases = [
   { id: 'midnight', hour: 0 }
 ];
 const requestedPhase=process.env.HRAFN_CAPTURE_PHASE||'dawn';
-if(['single-view','capture-batch'].includes(captureScope)&&!['all',...allPhases.map(phase=>phase.id)].includes(requestedPhase)){
+if(['single-view','single-surf-macro','capture-batch'].includes(captureScope)&&!['all',...allPhases.map(phase=>phase.id)].includes(requestedPhase)){
   throw new Error('HRAFN_CAPTURE_PHASE must be dawn, noon, dusk, midnight or all.');
 }
 const phases=captureScope==='island-coast-smoke-4'
   ?allPhases.filter(phase=>['dawn','noon'].includes(phase.id))
-  :['single-view','capture-batch'].includes(captureScope)&&requestedPhase!=='all'
+  :['single-view','single-surf-macro','capture-batch'].includes(captureScope)&&requestedPhase!=='all'
     ?allPhases.filter(phase=>phase.id===requestedPhase)
     :allPhases;
 
@@ -115,6 +118,24 @@ function inspectPng(buffer, label) {
     width, height, byteLength: buffer.length,
     sha256: createHash('sha256').update(buffer).digest('hex')
   };
+}
+
+function relativeCameraCoordinates(readback,groundY){
+  const camera=readback?.camera||readback||{};
+  const target=readback?.target||{x:readback?.targetX,y:readback?.targetY,z:readback?.targetZ};
+  const base=Number(groundY);
+  if(!Number.isFinite(base))throw new Error('Missing local ground height for relative camera validation.');
+  const values={
+    x:Number(camera.x),y:Number(camera.y)-base,z:Number(camera.z),
+    targetX:Number(target.x),targetY:Number(target.y)-base,targetZ:Number(target.z)
+  };
+  if(Object.values(values).some(value=>!Number.isFinite(value)))throw new Error('Non-finite ground-relative camera coordinate.');
+  return values;
+}
+function relativeCameraCoordinatesMatch(a,b,tolerance=.001){
+  return ['x','y','z','targetX','targetY','targetZ'].every(field=>
+    Number.isFinite(Number(a?.[field]))&&Number.isFinite(Number(b?.[field]))&&
+    Math.abs(Number(a[field])-Number(b[field]))<=tolerance);
 }
 
 function inspectCameraPair(before, after, label) {
@@ -155,17 +176,52 @@ function inspectCameraPair(before, after, label) {
     throw new Error(label+': estado interno del agua distinto entre ANTES y DESPUÉS.');
   }
   const fields = ['x', 'y', 'z', 'targetX', 'targetY', 'targetZ'];
-  for (const field of fields) {
-    const a = Number(before.camera?.[field]);
-    const b = Number(after.camera?.[field]);
-    if (!Number.isFinite(a) || !Number.isFinite(b) || Math.abs(a - b) > 0.001) {
-      throw new Error(label + ': cámara distinta entre builds en ' + field + ' (' + a + ' vs ' + b + ').');
+  if(before.cameraMatching==='ground-relative-translation-preserving-view-direction'&&
+     after.cameraMatching===before.cameraMatching){
+    const beforeGround=Number(before.cameraGroundY),afterGround=Number(after.cameraGroundY);
+    const verticalOffset=beforeGround-afterGround;
+    if(!Number.isFinite(beforeGround)||!Number.isFinite(afterGround)||!Number.isFinite(verticalOffset)){
+      throw new Error(label+': falta la altura de terreno para validar la cámara relativa.');
     }
-  }
-  const beforeFingerprint=before.cameraFingerprint||cameraFingerprint(before.cameraReadback,label+' ANTES');
-  const afterFingerprint=after.cameraFingerprint||cameraFingerprint(after.cameraReadback,label+' DESPUÉS');
-  if(beforeFingerprint!==afterFingerprint||before.plannedCameraFingerprint!==after.plannedCameraFingerprint){
-    throw new Error(label+': huella de cámara distinta entre ANTES y DESPUÉS; se rechaza la pareja.');
+    for(const field of fields){
+      const a=Number(before.camera?.[field]),b=Number(after.camera?.[field]);
+      const expectedOffset=['y','targetY'].includes(field)?verticalOffset:0;
+      if(!Number.isFinite(a)||!Number.isFinite(b)||Math.abs((a-b)-expectedOffset)>.001){
+        throw new Error(label+': encuadre relativo distinto entre builds en '+field+' ('+a+' vs '+b+').');
+      }
+    }
+    const beforeClearance=Number(before.camera?.y)-beforeGround;
+    const afterClearance=Number(after.camera?.y)-afterGround;
+    const beforeTargetHeight=Number(before.camera?.targetY)-beforeGround;
+    const afterTargetHeight=Number(after.camera?.targetY)-afterGround;
+    if(Math.abs(beforeClearance-.55)>.01||Math.abs(afterClearance-.55)>.01||
+       Math.abs(beforeTargetHeight-afterTargetHeight)>.001){
+      throw new Error(label+': la cámara no conserva los 55 cm sobre cada terreno y el mismo ángulo de visión.');
+    }
+    const beforeLive=relativeCameraCoordinates(before.cameraReadback,beforeGround);
+    const afterLive=relativeCameraCoordinates(after.cameraReadback,afterGround);
+    const beforePlanned=relativeCameraCoordinates(before.camera,beforeGround);
+    const afterPlanned=relativeCameraCoordinates(after.camera,afterGround);
+    if(!relativeCameraCoordinatesMatch(beforeLive,afterLive)||!relativeCameraCoordinatesMatch(beforePlanned,afterPlanned)||
+       before.cameraFingerprint!==cameraFingerprint(before.cameraReadback,label+' ANTES')||
+       after.cameraFingerprint!==cameraFingerprint(after.cameraReadback,label+' DESPUÉS')||
+       before.plannedCameraFingerprint!==cameraFingerprint(before.camera,label+' planned ANTES')||
+       after.plannedCameraFingerprint!==cameraFingerprint(after.camera,label+' planned DESPUÉS')){
+      throw new Error(label+': encuadre relativo distinto o lectura individual de cámara no verificada.');
+    }
+  }else{
+    for (const field of fields) {
+      const a = Number(before.camera?.[field]);
+      const b = Number(after.camera?.[field]);
+      if (!Number.isFinite(a) || !Number.isFinite(b) || Math.abs(a - b) > 0.001) {
+        throw new Error(label + ': cámara distinta entre builds en ' + field + ' (' + a + ' vs ' + b + ').');
+      }
+    }
+    const beforeFingerprint=before.cameraFingerprint||cameraFingerprint(before.cameraReadback,label+' ANTES');
+    const afterFingerprint=after.cameraFingerprint||cameraFingerprint(after.cameraReadback,label+' DESPUÉS');
+    if(beforeFingerprint!==afterFingerprint||before.plannedCameraFingerprint!==after.plannedCameraFingerprint){
+      throw new Error(label+': huella de cámara distinta entre ANTES y DESPUÉS; se rechaza la pareja.');
+    }
   }
   if(before.referenceRunId||after.referenceRunId){
     if(before.referenceRunId!==after.referenceRunId||before.referenceZoneId!==after.referenceZoneId||
@@ -199,8 +255,8 @@ function cameraReadbackMatchesReference(readback,reference,tolerance=.002){
 
 async function captureZoneFrame(page, shot, phase, label) {
   const captureStartedAt=Date.now();
-  const usePresentedCanvas=['single-view','capture-batch','matched-original-16','island-coast-40','island-coast-closeup-24','island-coast-smoke-4'].includes(captureScope);
-  const prepared = await withTimeout(page.evaluate(async ({camera, hour, tide, usePresentedCanvas, islandIndex, requireCoastalIntegration}) => {
+  const usePresentedCanvas=['single-view','single-surf-macro','capture-batch','matched-original-16','island-coast-40','island-coast-closeup-24','island-coast-smoke-4'].includes(captureScope);
+  const prepared = await withTimeout(page.evaluate(async ({camera, hour, waterTime, tide, usePresentedCanvas, islandIndex, requireCoastalIntegration, isSurfMacroCapture}) => {
     const clock = window.__ELSN_ATMOSPHERE_CONTROLS;
     const api = window.__ELSN_TEST__;
     if (!clock || typeof clock.pause !== 'function' || typeof clock.setTime !== 'function' ||
@@ -216,6 +272,7 @@ async function captureZoneFrame(page, shot, phase, label) {
     }
     clock.pause();
     const clockState=clock.setTime(hour);
+    const selectedWaterTime=Number.isFinite(Number(waterTime))?Number(waterTime):hour;
     let coastalPbrTextures=null;
     if(requireCoastalIntegration){
       if(typeof api.prepareCoastalPbrTextures!=='function'){
@@ -241,7 +298,7 @@ async function captureZoneFrame(page, shot, phase, label) {
       throw new Error('La arena V4 no está activa y enlazada al material fotografiado de la isla '+(islandIndex+1)+'.');
     }
     api.setCamera(camera);
-    api.setWaterState({time:hour,tide,freeze:true});
+    api.setWaterState({time:selectedWaterTime,tide,freeze:true});
     let coastalStatePrepared=null;
     if(requireCoastalIntegration){
       if(typeof api.prepareCoastalBeachState!=='function')throw new Error('El candidato no ofrece preparación completa de humedad y espuma costera.');
@@ -260,6 +317,30 @@ async function captureZoneFrame(page, shot, phase, label) {
         await new Promise(resolve=>setTimeout(resolve,1500));
       }
       coastalStatePrepared={...coastalStatePrepared,settleRetries:beachAttempts};
+    }
+    // The first setWaterState runs before the inspected beach/foam meshes are fully prepared.
+    // Re-apply the frozen wave phase after beach preparation, then drain the existing sliced
+    // shoreline update so the still frame contains the actual breaking crest, not stale/empty foam.
+    let shorelineFoamDiagnostics=null;
+    if(isSurfMacroCapture===true&&requireCoastalIntegration){
+      if(typeof api.advanceWaterWork!=='function'||typeof api.sheetOpacityDepth!=='function'){
+        throw new Error('La captura de rompiente requiere el bombeo de trabajo costero y sus diagnósticos.');
+      }
+      api.setWaterState({time:selectedWaterTime,tide,freeze:true});
+      const foamDeadline=Date.now()+45000;
+      let foamAttempts=0;
+      shorelineFoamDiagnostics=api.sheetOpacityDepth();
+      while(shorelineFoamDiagnostics?.updatePending===true&&Date.now()<foamDeadline&&foamAttempts<256){
+        shorelineFoamDiagnostics=api.advanceWaterWork();
+        foamAttempts++;
+      }
+      if(shorelineFoamDiagnostics?.workComplete!==true||Number(shorelineFoamDiagnostics?.totalColumns)<1){
+        throw new Error('La malla de espuma no terminó de actualizarse en la fase congelada: '+JSON.stringify({foamAttempts,shorelineFoamDiagnostics}));
+      }
+      if(Number(shorelineFoamDiagnostics?.nonZeroAlphaVertices)<1||Number(shorelineFoamDiagnostics?.maxEffectiveAlpha)<=.01){
+        throw new Error('La fase elegida no produce espuma visible en la zona de rompiente; se rechaza la captura vacía: '+JSON.stringify(shorelineFoamDiagnostics));
+      }
+      coastalStatePrepared={...coastalStatePrepared,shorelineFoamDiagnostics:{...shorelineFoamDiagnostics,foamPumpCalls:foamAttempts}};
     }
     const readActiveRenderCamera=()=>{
       if(typeof api.getCaptureCameraReadback!=='function'){
@@ -290,15 +371,15 @@ async function captureZoneFrame(page, shot, phase, label) {
     const rawWaterReadback=api.snapshot()||{};
     const actualWaterTime=Number(rawWaterReadback?.oceanTime);
     const expectedTideMode=tide==='natural'?'natural':tide==='high'?'forced-high':'forced-low';
-    if(Number.isFinite(actualWaterTime)&&Math.abs(actualWaterTime-hour)>.01){
-      throw new Error('El reloj interno del oleaje no está congelado en la fase solicitada: '+JSON.stringify({expectedHour:hour,actualWaterTime,waterReadback:rawWaterReadback}));
+    if(Number.isFinite(actualWaterTime)&&Math.abs(actualWaterTime-selectedWaterTime)>.01){
+      throw new Error('El reloj interno del oleaje no está congelado en la fase solicitada: '+JSON.stringify({expectedWaterTime:selectedWaterTime,lightingHour:hour,actualWaterTime,waterReadback:rawWaterReadback}));
     }
     if(rawWaterReadback?.tide?.mode&&rawWaterReadback.tide.mode!==expectedTideMode){
       throw new Error('La marea real no coincide con la solicitada: '+JSON.stringify({expectedTideMode,waterReadback:rawWaterReadback}));
     }
     const waterReadback={
       ...rawWaterReadback,
-      oceanTime:Number.isFinite(actualWaterTime)?actualWaterTime:hour,
+      oceanTime:Number.isFinite(actualWaterTime)?actualWaterTime:selectedWaterTime,
       tide:rawWaterReadback?.tide||{mode:expectedTideMode,verification:'setWaterState-acknowledged-legacy'},
       clockVerification:Number.isFinite(actualWaterTime)?'snapshot-readback':'setWaterState-acknowledged-legacy'
     };
@@ -344,7 +425,7 @@ async function captureZoneFrame(page, shot, phase, label) {
     return {clockState:clockReadback||clockState,cameraReadback:renderedCameraReadback,cameraVerified,
       cameraControlMode:cameraControl.getMode(),waterReadback,frameBarrier,coastalIntegration,coastalPbrTextures,coastalStatePrepared,
       preparationMs:Number((performance.now()-renderStarted).toFixed(1))};
-  }, {camera:shot.camera,hour:phase.hour,tide:shot.tide||'natural',usePresentedCanvas,islandIndex:shot.islandIndex,requireCoastalIntegration:label==='after'}), 240000, label+' '+shot.zoneId+' '+phase.id+' preparación de cámara y fotograma');
+  }, {camera:shot.camera,hour:phase.hour,waterTime:shot.waterTime??phase.hour,tide:shot.tide||'natural',usePresentedCanvas,islandIndex:shot.islandIndex,requireCoastalIntegration:label==='after',isSurfMacroCapture:captureScope==='single-surf-macro'}), 240000, label+' '+shot.zoneId+' '+phase.id+' preparación de cámara y fotograma');
 
   let canvasInfo=canvasDimensionsByPage.get(page);
   if(!canvasInfo){
@@ -508,7 +589,7 @@ async function buildComparisonShots(page) {
   const runtime = await page.evaluate((requestedScope) => {
     const api=window.__ELSN_TEST__;
     if(!api||!Array.isArray(api.islands))throw new Error('El juego no publicó el inventario real de islas.');
-    if(requestedScope==='island-coast-closeup-24'&&typeof api.resolveCoastalCameraAnchor!=='function'){
+    if(['island-coast-closeup-24','single-surf-macro'].includes(requestedScope)&&typeof api.resolveCoastalCameraAnchor!=='function'){
       throw new Error('El juego no expone el anclaje de cámara sobre la arena renderizada.');
     }
     return {islands:api.islands.map(island=>({name:island.name,x:Number(island.x),z:Number(island.z),r:Number(island.r)}))};
@@ -573,19 +654,19 @@ async function buildComparisonShots(page) {
   if(focusedCameraPlanFile)throw new Error('El plan de cámaras originales solo puede usarse con matched-original-16.');
   const shots=[];
   const zones=[];
-  const closeupMode=captureScope==='full'||captureScope==='island-coast-closeup-24'||captureScope==='island-coast-smoke-4';
+  const closeupMode=captureScope==='full'||captureScope==='single-surf-macro'||captureScope==='island-coast-closeup-24'||captureScope==='island-coast-smoke-4';
   // Only the dedicated 24-pair review uses the macro camera; other capture modes keep their established heights.
-  const macro55Mode=captureScope==='island-coast-closeup-24';
+  const macro55Mode=captureScope==='island-coast-closeup-24'||captureScope==='single-surf-macro';
   const viewProfiles=[
     // Close, raised views: sand must fill enough of the frame to judge the material, not appear as a distant strip.
-    {id:'surf-foam',label:'Espuma y rompiente',cameraHeight:4.2,targetHeight:.08,cameraOffsetMeters:7.5,targetOffsetMeters:-.6,closeupCameraOffsetMeters:-3.2,closeupTargetOffsetMeters:0.6,closeupCameraHeight:1.05,macroLandwardOffsetMeters:3.1,macroTargetOffsetMeters:0},
+    {id:'surf-foam',label:'Espuma y rompiente',cameraHeight:4.2,targetHeight:.08,cameraOffsetMeters:7.5,targetOffsetMeters:-.6,closeupCameraOffsetMeters:-3.2,closeupTargetOffsetMeters:0.6,closeupCameraHeight:1.05,macroLandwardOffsetMeters:3.1,macroTargetOffsetMeters:0,macroLookTargetHeightOffsetMeters:.18},
     {id:'wet-dry-transition',label:'Arena húmeda y seca',cameraHeight:7.5,targetHeight:.08,cameraOffsetMeters:6.0,targetOffsetMeters:-5.0,closeupCameraOffsetMeters:-2.8,closeupTargetOffsetMeters:0.15,closeupCameraHeight:1.0,macroLandwardOffsetMeters:2.8,macroTargetOffsetMeters:0}
   ];
   const selectedIslandNumber=Number.parseInt(process.env.HRAFN_CAPTURE_ISLAND_INDEX||'1',10);
   if(closeupMode&&selectedIslandNumber!==1){
     throw new Error('La tanda de primeros planos está limitada exclusivamente a la Isla 1.');
   }
-  if(['single-view','island-coast-40','island-coast-closeup-24','island-coast-smoke-4'].includes(captureScope)&&(!Number.isInteger(selectedIslandNumber)||selectedIslandNumber<1||selectedIslandNumber>13)){
+  if(['single-view','single-surf-macro','island-coast-40','island-coast-closeup-24','island-coast-smoke-4'].includes(captureScope)&&(!Number.isInteger(selectedIslandNumber)||selectedIslandNumber<1||selectedIslandNumber>13)){
     throw new Error('HRAFN_CAPTURE_ISLAND_INDEX must be an island number from 1 to 13.');
   }
   const parseIslandList=(raw,fallback)=>{
@@ -597,16 +678,16 @@ async function buildComparisonShots(page) {
   };
   const selectedIslandNumbers=captureScope==='capture-batch'
     ?parseIslandList(process.env.HRAFN_CAPTURE_ISLANDS,'1,2')
-    :['single-view','island-coast-40','island-coast-closeup-24','island-coast-smoke-4'].includes(captureScope)?[selectedIslandNumber]
+    :['single-view','single-surf-macro','island-coast-40','island-coast-closeup-24','island-coast-smoke-4'].includes(captureScope)?[selectedIslandNumber]
     :expectedIndexes.map(index=>index+1);
   if(captureScope==='capture-batch'&&selectedIslandNumbers.length!==2){
     throw new Error('capture-batch requires exactly two selected islands to keep the 16-view budget.');
   }
   const selectedIndexes=captureScope==='single-coast-zone'?[0]
-    :['single-view','capture-batch','island-coast-40','island-coast-closeup-24','island-coast-smoke-4'].includes(captureScope)?selectedIslandNumbers.map(value=>value-1):expectedIndexes;
+    :['single-view','single-surf-macro','capture-batch','island-coast-40','island-coast-closeup-24','island-coast-smoke-4'].includes(captureScope)?selectedIslandNumbers.map(value=>value-1):expectedIndexes;
   // The batch uses both canonical coastal profiles and all four phases for exact 104-set matching.
   const requestedProfile=process.env.HRAFN_CAPTURE_PROFILE||'wet-dry-transition';
-  if(captureScope==='single-view'&&!viewProfiles.some(profile=>profile.id===requestedProfile)){
+  if(['single-view','single-surf-macro'].includes(captureScope)&&!viewProfiles.some(profile=>profile.id===requestedProfile)){
     throw new Error('HRAFN_CAPTURE_PROFILE must be wet-dry-transition or surf-foam.');
   }
   const parseProfileList=(raw,fallback)=>{
@@ -618,7 +699,7 @@ async function buildComparisonShots(page) {
   };
   const selectedProfileIds=captureScope==='capture-batch'
     ?parseProfileList(process.env.HRAFN_CAPTURE_PROFILES,'surf-foam,wet-dry-transition')
-    :captureScope==='single-view'?[requestedProfile]
+    :['single-view','single-surf-macro'].includes(captureScope)?[requestedProfile]
     :captureScope==='single-coast-zone'?['wet-dry-transition']:viewProfiles.map(profile=>profile.id);
   if(captureScope==='capture-batch'&&selectedProfileIds.length!==2){
     throw new Error('capture-batch requires both coastal profiles to keep the 16-view budget.');
@@ -644,15 +725,16 @@ async function buildComparisonShots(page) {
         const shoreRadius=island.r*.92;
         const cameraRadialDistance=closeupMode?shoreRadius+profile.closeupCameraOffsetMeters:shoreRadius+profile.cameraOffsetMeters;
         const targetRadialDistance=closeupMode?shoreRadius+profile.closeupTargetOffsetMeters:shoreRadius+profile.targetOffsetMeters;
-        const macroAnchor=macro55Mode?await page.evaluate(({islandIndex,angle,landwardOffsetMeters,targetOffsetMeters})=>{
+        const macroAnchor=macro55Mode?await page.evaluate(({islandIndex,angle,landwardOffsetMeters,targetOffsetMeters,waterTime})=>{
           const api=window.__ELSN_TEST__;
           if(typeof api?.resolveCoastalCameraAnchor!=='function')throw new Error('Falta el anclaje costero sobre el terreno renderizado.');
-          return api.resolveCoastalCameraAnchor({islandIndex,angle,time:37,landwardOffsetMeters,targetOffsetMeters,eyeHeightMeters:.55});
-        },{islandIndex,angle,landwardOffsetMeters:profile.macroLandwardOffsetMeters,targetOffsetMeters:profile.macroTargetOffsetMeters}):null;
+          return api.resolveCoastalCameraAnchor({islandIndex,angle,time:waterTime,landwardOffsetMeters,targetOffsetMeters,eyeHeightMeters:.55});
+        },{islandIndex,angle,landwardOffsetMeters:captureScope==='single-surf-macro'?2.1:profile.macroLandwardOffsetMeters,
+          targetOffsetMeters:profile.macroTargetOffsetMeters,waterTime:macroWaterTime}):null;
         const target=macroAnchor
-          ?{x:macroAnchor.camera.targetX,y:macroAnchor.camera.targetY,z:macroAnchor.camera.targetZ}
+          ?{x:macroAnchor.camera.targetX,y:macroAnchor.camera.targetY+Number(profile.macroLookTargetHeightOffsetMeters||0),z:macroAnchor.camera.targetZ}
           :{x:island.x+radialX*targetRadialDistance,y:profile.targetHeight,z:island.z+radialZ*targetRadialDistance};
-        const camera=macroAnchor?{...macroAnchor.camera}:{x:island.x+radialX*cameraRadialDistance,
+        const camera=macroAnchor?{...macroAnchor.camera,targetX:target.x,targetY:target.y,targetZ:target.z}:{x:island.x+radialX*cameraRadialDistance,
           y:closeupMode?profile.closeupCameraHeight:profile.cameraHeight,z:island.z+radialZ*cameraRadialDistance,
           targetX:target.x,targetY:target.y,targetZ:target.z};
         const measuredCameraHeight=macroAnchor?Number(macroAnchor.cameraSurfaceClearanceMeters):Number(camera.y);
@@ -675,7 +757,7 @@ async function buildComparisonShots(page) {
         for(const phase of phases){
           const id=zoneId+'-'+phase.id;
           shots.push({
-            id,camera:{...camera},cameraFingerprint:cameraFingerprint(camera),time:phase.hour,tide:'natural',zoneId,zoneLabel,
+            id,camera:{...camera},cameraFingerprint:cameraFingerprint(camera),time:phase.hour,waterTime:captureScope==='single-surf-macro'?macroWaterTime:phase.hour,tide:'natural',zoneId,zoneLabel,
             islandIndex,phaseId:phase.id,hour:phase.hour,
             inspectionFocus:'coast',
             inspectionPurpose:profile.id,
@@ -986,7 +1068,7 @@ async function bootGame(label, url) {
 
   const target = new URL(url);
   target.searchParams.set('test', '1');
-  target.searchParams.set('captureBackend',['single-view','capture-batch','matched-original-16','island-coast-40','island-coast-closeup-24','island-coast-smoke-4'].includes(captureScope)?'canvas':'render-target');
+  target.searchParams.set('captureBackend',['single-view','single-surf-macro','capture-batch','matched-original-16','island-coast-40','island-coast-closeup-24','island-coast-smoke-4'].includes(captureScope)?'canvas':'render-target');
   target.searchParams.delete('coastref');
   await page.goto(target.href, { waitUntil: 'domcontentloaded', timeout: 90000 });
 
@@ -1090,7 +1172,7 @@ async function bootGame(label, url) {
       readiness: prepared,
       clock: clock.getState?.() || null
     };
-  }, ['single-view','capture-batch','matched-original-16','island-coast-40','island-coast-closeup-24','island-coast-smoke-4'].includes(captureScope));
+  }, ['single-view','single-surf-macro','capture-batch','matched-original-16','island-coast-40','island-coast-closeup-24','island-coast-smoke-4'].includes(captureScope));
 
   const startupHeapTrace = await page.evaluate(() => {
     const trace = window.__ELSN_INSPECTOR_HEAP_TRACE;
@@ -1107,7 +1189,7 @@ async function bootGame(label, url) {
     }
     return trace.samples;
   });
-  const performance = ['single-coast-zone','single-view','capture-batch','matched-original-16','island-coast-40','island-coast-closeup-24','island-coast-smoke-4'].includes(captureScope)
+  const performance = ['single-coast-zone','single-view','single-surf-macro','capture-batch','matched-original-16','island-coast-40','island-coast-closeup-24','island-coast-smoke-4'].includes(captureScope)
     ? {label,sampleCount:0,skipped:true,skipReason:'La captura puntual guarda evidencia visual; no ejecuta mediciones FPS ni diagnósticos de rendimiento.'}
     : await sampleGraphicsPerformance(page, label, startupHeapTrace);
   // A product VERSION can stay unchanged across two different commits. Keep that
@@ -1168,7 +1250,7 @@ try {
   await safeClosePage(after.page);
   after = null;
   before = await bootGame('before', beforeUrl);
-  if(captureScope==='island-coast-closeup-24'){
+  if(captureScope==='island-coast-closeup-24'||captureScope==='single-surf-macro'){
     const baselineSurfaceChecks=await before.page.evaluate(zones=>{
       const api=window.__ELSN_TEST__;
       if(typeof api?.measureRenderedFootprint!=='function'){
@@ -1179,19 +1261,40 @@ try {
           islandIndex:zone.islandIndex,x:zone.camera.x,z:zone.camera.z,baseY:zone.camera.y
         });
         return {zoneId:zone.id,renderedGroundY:Number(measurement?.renderedTerrainY),
-          cameraY:Number(zone.camera.y),candidateGroundY:Number(zone.cameraGroundY)};
+          candidateCameraY:Number(zone.camera.y),candidateGroundY:Number(zone.cameraGroundY)};
       });
     },comparisonPlan.zones);
     for(const measurement of baselineSurfaceChecks){
       const zone=comparisonPlan.zones.find(item=>item.id===measurement.zoneId);
-      const baselineClearance=measurement.cameraY-measurement.renderedGroundY;
-      if(!zone||![measurement.renderedGroundY,measurement.cameraY,measurement.candidateGroundY,baselineClearance].every(Number.isFinite)||
-        Math.abs(baselineClearance-.55)>.01||Math.abs(measurement.renderedGroundY-measurement.candidateGroundY)>.01){
-        throw new Error('La cámara no mantiene 55 cm sobre la arena en ambas versiones: '+JSON.stringify({...measurement,baselineClearance}));
+      const verticalOffset=measurement.renderedGroundY-measurement.candidateGroundY;
+      const candidateClearance=measurement.candidateCameraY-measurement.candidateGroundY;
+      if(!zone||![measurement.renderedGroundY,measurement.candidateCameraY,measurement.candidateGroundY,
+        verticalOffset,candidateClearance].every(Number.isFinite)||Math.abs(candidateClearance-.55)>.01){
+        throw new Error('No se pudo medir una pareja de superficies válida para la cámara relativa: '+JSON.stringify({...measurement,verticalOffset,candidateClearance}));
       }
+      // The old release has a different shoreline elevation. Translate its camera and
+      // look target together by that measured ground delta: both builds remain 55 cm
+      // above their own rendered sand while preserving the exact same view direction.
+      const baselineCamera={...zone.camera,y:Number((zone.camera.y+verticalOffset).toFixed(5)),
+        targetY:Number((zone.camera.targetY+verticalOffset).toFixed(5))};
+      const baselineClearance=baselineCamera.y-measurement.renderedGroundY;
+      if(Math.abs(baselineClearance-.55)>.01){
+        throw new Error('La cámara ANTES no conserva los 55 cm sobre su propio terreno: '+JSON.stringify({zoneId:zone.id,baselineClearance,verticalOffset}));
+      }
+      zone.baselineCamera={...baselineCamera};
+      zone.baselineCameraFingerprint=cameraFingerprint(baselineCamera);
       zone.baselineCameraGroundY=Number(measurement.renderedGroundY.toFixed(4));
       zone.baselineCameraSurfaceClearanceMeters=Number(baselineClearance.toFixed(4));
+      zone.baselineCameraVerticalOffsetMeters=Number(verticalOffset.toFixed(4));
       zone.baselineCameraSurfaceVerified=true;
+      zone.cameraMatching='ground-relative-translation-preserving-view-direction';
+      for(const shot of comparisonPlan.shots.filter(item=>item.zoneId===zone.id)){
+        shot.beforeCamera={...baselineCamera};
+        shot.beforeCameraFingerprint=zone.baselineCameraFingerprint;
+        shot.beforeCameraGroundY=zone.baselineCameraGroundY;
+        shot.beforeCameraSurfaceClearanceMeters=zone.baselineCameraSurfaceClearanceMeters;
+        shot.cameraMatching=zone.cameraMatching;
+      }
     }
   }
   manifest.islands = comparisonPlan.islands;
@@ -1203,12 +1306,13 @@ try {
     scope: comparisonPlan.scope,
     sourceCoverageIslandCount: comparisonPlan.sourceCoverageIslandCount,
     sourceOriginalRunId:comparisonPlan.sourceOriginalRunId||null,
-    cameraMatching:comparisonPlan.sourceOriginalRunId?'exact-original-camera-readback':'same-runtime-camera-replay',
-    cameraReplayContract:'sha256-live-camera-readback-v1',cameraPositionToleranceMeters:0.01,
-    cameraHeightReference:captureScope==='island-coast-closeup-24'?'rendered-ground-mesh-both-builds':'world-y',
-    cameraHeightMeters:captureScope==='island-coast-closeup-24'?0.55:null,
-    cameraTargetReference:captureScope==='island-coast-closeup-24'?'measured-terrain-water-intersection':null,
-    baselineCameraSurfaceToleranceMeters:captureScope==='island-coast-closeup-24'?0.01:null,
+    cameraMatching:comparisonPlan.sourceOriginalRunId?'exact-original-camera-readback':(['island-coast-closeup-24','single-surf-macro'].includes(captureScope)?'ground-relative-translation-preserving-view-direction':'same-runtime-camera-replay'),
+    cameraReplayContract:['island-coast-closeup-24','single-surf-macro'].includes(captureScope)?'ground-relative-camera-frame-v2':'sha256-live-camera-readback-v1',cameraPositionToleranceMeters:0.01,
+    cameraHeightReference:['island-coast-closeup-24','single-surf-macro'].includes(captureScope)?'rendered-ground-mesh-both-builds':'world-y',
+    cameraHeightMeters:['island-coast-closeup-24','single-surf-macro'].includes(captureScope)?0.55:null,
+    cameraTargetReference:['island-coast-closeup-24','single-surf-macro'].includes(captureScope)?'vertical-ground-relative-translation-preserving-view-direction':null,
+    baselineCameraSurfaceToleranceMeters:['island-coast-closeup-24','single-surf-macro'].includes(captureScope)?0.01:null,
+    waterTime:captureScope==='single-surf-macro'?macroWaterTime:null,
     distinctCameraPresets:new Set(comparisonPlan.zones.map(zone=>zone.cameraFingerprint).filter(Boolean)).size,
     zones: comparisonPlan.zones.length,
     islandCount: comparisonPlan.islands.length,
@@ -1217,11 +1321,11 @@ try {
     viewsPerZoneAndPhase: 1,
     framesPerBuild: comparisonPlan.shots.length,
     expectedFramesPerBuild: comparisonPlan.shots.length,
-    selectedIslandIndex: ['single-view','island-coast-40','island-coast-closeup-24','island-coast-smoke-4'].includes(captureScope) ? comparisonPlan.shots[0]?.islandIndex ?? null : null,
-    selectedProfile: captureScope==='single-view' ? comparisonPlan.shots[0]?.inspectionPurpose ?? null : null,
-    selectedIslands: ['capture-batch','matched-original-16','island-coast-40','island-coast-closeup-24','island-coast-smoke-4'].includes(captureScope) ? comparisonPlan.selectedIslandNumbers : null,
-    selectedProfiles: ['capture-batch','matched-original-16','island-coast-40','island-coast-closeup-24','island-coast-smoke-4'].includes(captureScope) ? comparisonPlan.selectedProfileIds : null,
-    selectedPhase: captureScope==='island-coast-smoke-4'?'dawn,noon':(['matched-original-16','island-coast-40','island-coast-closeup-24'].includes(captureScope)?'all':(['single-view','capture-batch'].includes(captureScope) ? requestedPhase : 'all'))
+    selectedIslandIndex: ['single-view','single-surf-macro','island-coast-40','island-coast-closeup-24','island-coast-smoke-4'].includes(captureScope) ? comparisonPlan.shots[0]?.islandIndex ?? null : null,
+    selectedProfile: ['single-view','single-surf-macro'].includes(captureScope) ? comparisonPlan.shots[0]?.inspectionPurpose ?? null : null,
+    selectedIslands: ['single-surf-macro','capture-batch','matched-original-16','island-coast-40','island-coast-closeup-24','island-coast-smoke-4'].includes(captureScope) ? comparisonPlan.selectedIslandNumbers : null,
+    selectedProfiles: ['single-surf-macro','capture-batch','matched-original-16','island-coast-40','island-coast-closeup-24','island-coast-smoke-4'].includes(captureScope) ? comparisonPlan.selectedProfileIds : null,
+    selectedPhase: captureScope==='island-coast-smoke-4'?'dawn,noon':(['matched-original-16','island-coast-40','island-coast-closeup-24'].includes(captureScope)?'all':(['single-view','single-surf-macro','capture-batch'].includes(captureScope) ? requestedPhase : 'all'))
   };
   manifest.builds.before.captures = [];
   saveManifest();
@@ -1229,7 +1333,10 @@ try {
 
   for (const shot of comparisonPlan.shots) {
     const phase=phases.find(item=>item.id===shot.phaseId);
-    const result=await captureZoneFrameWithRetry(before.page,shot,phase,'before');
+    const activeShot=shot.beforeCamera?{...shot,camera:shot.beforeCamera,cameraFingerprint:shot.beforeCameraFingerprint,
+      cameraGroundY:shot.beforeCameraGroundY,cameraSurfaceClearanceMeters:shot.beforeCameraSurfaceClearanceMeters,
+      cameraMatching:shot.cameraMatching}:shot;
+    const result=await captureZoneFrameWithRetry(before.page,activeShot,phase,'before');
     const referenceCameraVerified=shot.referenceCamera?cameraReadbackMatchesReference(result.cameraReadback,shot.referenceCamera):null;
     if(shot.referenceCamera&&!referenceCameraVerified)throw new Error(shot.zoneId+'/'+shot.phaseId+': la cámara ANTES no coincide con la posición guardada en la captura original.');
     const relative=path.join('before',shot.zoneId,shot.phaseId+'.png');
@@ -1244,15 +1351,16 @@ try {
     const capture={zoneId:shot.zoneId,zoneLabel:shot.zoneLabel,islandIndex:shot.islandIndex,phase:shot.phaseId,hour:phase.hour,
       file:relative.replaceAll(path.sep,'/'),previewFile:previewRelative.replaceAll(path.sep,'/'),bytes:result.byteLength,width:result.width,height:result.height,sha256:result.sha256,
       method:result.method,cameraProfile:shot.inspectionPurpose,cameraAngleDegrees:shot.cameraAngleDegrees,
-       cameraHeightMeters:shot.cameraHeightMeters,cameraGroundY:shot.cameraGroundY,
+       cameraHeightMeters:activeShot.cameraHeightMeters,cameraGroundY:activeShot.cameraGroundY,
        baselineCameraGroundY:comparisonPlan.zones.find(zone=>zone.id===shot.zoneId)?.baselineCameraGroundY??null,
        baselineCameraSurfaceClearanceMeters:comparisonPlan.zones.find(zone=>zone.id===shot.zoneId)?.baselineCameraSurfaceClearanceMeters??null,
-       cameraSurfaceClearanceMeters:shot.cameraSurfaceClearanceMeters,shorelineRadiusMeters:shot.shorelineRadiusMeters,cameraGeometry:shot.cameraGeometry,
-      camera:shot.camera,cameraFingerprint:cameraFingerprint(result.cameraReadback),plannedCameraFingerprint:shot.cameraFingerprint||cameraFingerprint(shot.camera),cameraReadback:result.cameraReadback,cameraVerified:result.cameraVerified,cameraControlMode:result.cameraControlMode,
+       cameraSurfaceClearanceMeters:activeShot.cameraSurfaceClearanceMeters,shorelineRadiusMeters:activeShot.shorelineRadiusMeters,cameraGeometry:activeShot.cameraGeometry,
+       cameraMatching:activeShot.cameraMatching||null,
+      camera:activeShot.camera,cameraFingerprint:cameraFingerprint(result.cameraReadback),plannedCameraFingerprint:activeShot.cameraFingerprint||cameraFingerprint(activeShot.camera),cameraReadback:result.cameraReadback,cameraVerified:result.cameraVerified,cameraControlMode:result.cameraControlMode,
       coastalIntegration:result.coastalIntegration||null,coastalPbrTextures:result.coastalPbrTextures||null,coastalStatePrepared:result.coastalStatePrepared||null,
       referenceRunId:shot.sourceOriginalRunId||null,referenceZoneId:shot.sourceOriginalZoneId||null,
       referenceCamera:shot.referenceCamera||null,referenceCameraVerified,
-      visualAudit:result.visualAudit,waterReadback:result.waterReadback,captureMs:result.captureMs,captureErrors:result.captureErrors,frameBarrier:result.frameBarrier,clock:result.clockState,tide:shot.tide||'natural'};
+      visualAudit:result.visualAudit,waterReadback:result.waterReadback,captureMs:result.captureMs,captureErrors:result.captureErrors,frameBarrier:result.frameBarrier,clock:result.clockState,tide:shot.tide||'natural',waterTime:result.waterReadback?.oceanTime??shot.waterTime??phase.hour};
     manifest.builds.before.captures.push(capture);
     const zone=manifest.zones.find(item=>item.id===shot.zoneId);
     const row=zone?.phases.find(item=>item.id===shot.phaseId);
@@ -1268,7 +1376,7 @@ try {
   if(!manifest.builds.before.build||!manifest.builds.after.build){
     throw new Error('Comparación rechazada: ambos builds deben publicar un identificador de versión verificable.');
   }
-  if(manifest.capturePlan?.scope==='island-coast-closeup-24'){
+  if(['island-coast-closeup-24','single-surf-macro'].includes(manifest.capturePlan?.scope)){
     const parseGameVersion=value=>{
       const match=/^(\d+)\.(\d+)\.(\d+)$/.exec(String(value||'').trim());
       return match?match.slice(1).map(Number):null;
@@ -1320,11 +1428,12 @@ try {
        baselineCameraGroundY:comparisonPlan.zones.find(zone=>zone.id===shot.zoneId)?.baselineCameraGroundY??null,
        baselineCameraSurfaceClearanceMeters:comparisonPlan.zones.find(zone=>zone.id===shot.zoneId)?.baselineCameraSurfaceClearanceMeters??null,
        cameraSurfaceClearanceMeters:shot.cameraSurfaceClearanceMeters,shorelineRadiusMeters:shot.shorelineRadiusMeters,cameraGeometry:shot.cameraGeometry,
+       cameraMatching:shot.cameraMatching||null,
       camera:shot.camera,cameraFingerprint:cameraFingerprint(result.cameraReadback),plannedCameraFingerprint:shot.cameraFingerprint||cameraFingerprint(shot.camera),cameraReadback:result.cameraReadback,cameraVerified:result.cameraVerified,cameraControlMode:result.cameraControlMode,
       coastalIntegration:result.coastalIntegration||null,coastalPbrTextures:result.coastalPbrTextures||null,coastalStatePrepared:result.coastalStatePrepared||null,
       referenceRunId:shot.sourceOriginalRunId||null,referenceZoneId:shot.sourceOriginalZoneId||null,
       referenceCamera:shot.referenceCamera||null,referenceCameraVerified,
-      visualAudit:result.visualAudit,waterReadback:result.waterReadback,captureMs:result.captureMs,captureErrors:result.captureErrors,frameBarrier:result.frameBarrier,clock:result.clockState,tide:shot.tide||'natural'};
+      visualAudit:result.visualAudit,waterReadback:result.waterReadback,captureMs:result.captureMs,captureErrors:result.captureErrors,frameBarrier:result.frameBarrier,clock:result.clockState,tide:shot.tide||'natural',waterTime:result.waterReadback?.oceanTime??shot.waterTime??phase.hour};
     manifest.builds.after.captures.push(capture);
     const zone=manifest.zones.find(item=>item.id===shot.zoneId);
     const row=zone?.phases.find(item=>item.id===shot.phaseId);
