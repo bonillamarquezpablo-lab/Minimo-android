@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "runId": "53237160903",
-  "status": "running",
+  "status": "failed",
   "startedAt": "2027-01-02T02:41:27.383Z",
-  "updatedAt": "2027-01-02T02:44:17.620Z",
+  "updatedAt": "2027-01-02T02:45:14.361Z",
   "capturePlan": {
     "scope": "single-surf-macro",
     "framesPerBuild": 1,
@@ -15,7 +15,7 @@
     ]
   },
   "progress": {
-    "updatedAt": "2027-01-02T02:44:17.618Z",
+    "updatedAt": "2027-01-02T02:45:14.358Z",
     "stage": "after",
     "beforeVerified": 1,
     "afterVerified": 0,
@@ -25,7 +25,7 @@
       "coast-island-01-surf-foam/noon"
     ],
     "percent": 50,
-    "elapsedMs": 170235,
+    "elapsedMs": 226975,
     "averageCaptureMs": 21741,
     "remainingFrames": 1,
     "estimatedRemainingMs": 21741,
@@ -49,5 +49,5 @@
       "verified": 0
     }
   },
-  "failure": null
+  "failure": "page.evaluate: Error: La captura de rompiente requiere el bombeo de trabajo costero y sus diagnósticos.\n    at eval (eval at evaluate (:377:30), <anonymous>:69:15)\n    at async <anonymous>:388:23\n    at captureZoneFrame (/home/runner/work/Minimo-android/Minimo-android/scripts/hrafn-before-after.mjs:206:43)\n    at captureZoneFrameWithRetry (/home/runner/work/Minimo-android/Minimo-android/scripts/hrafn-before-after.mjs:523:22)\n    at /home/runner/work/Minimo-android/Minimo-android/scripts/hrafn-before-after.mjs:1335:24"
 }
