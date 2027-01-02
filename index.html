@@ -3854,7 +3854,7 @@ function waterSurfaceNormalAt(x,z,t=oceanTime,step=.25,fadeRadius=WATER_DETAIL_R
       positions[offset+1]=foamWaterDepth>0?water+.014+foamBreakStrength*crestLip*(.012+chop)+chop:terrainY+.006;
       positions[offset+2]=z;
       const foamVisibility=Math.max(Math.min(.96,foamStrength/.14),.52,foamBreakStrength*.92);
-      // Fade visible foam at the shore corridor edges. Mesh rows and segments remain untouched.
+      // Fade visible foam at the shore corridor edges. Mesh rows and segments remain untouched. [surf-single-frame-ab]
       const radialOffsetFromShore=radius-shoreline;
       const shorelineBandFade=smooth01((radialOffsetFromShore+1.50)/.18)*(1-smooth01((radialOffsetFromShore-.58)/.22));
       const foamFlowAxis=x*.74+z*.67,foamCrossAxis=x*.36-z*.93;
