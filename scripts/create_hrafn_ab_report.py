@@ -24,8 +24,8 @@ def camera_fingerprint(camera_or_readback):
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
-def relative_camera_fingerprint(camera_or_readback, ground_y):
-    """Fingerprint camera pose after subtracting the local rendered ground elevation."""
+def relative_camera_coordinates(camera_or_readback, ground_y):
+    """Return pose coordinates relative to the rendered ground without hash-rounding."""
     if isinstance(camera_or_readback, dict) and isinstance(camera_or_readback.get("camera"), dict):
         camera = camera_or_readback["camera"]
         target = camera_or_readback.get("target") or {}
@@ -35,7 +35,15 @@ def relative_camera_fingerprint(camera_or_readback, ground_y):
         camera = camera_or_readback or {}
         raw = {**camera, "y": float(camera.get("y")) - float(ground_y),
                "targetY": float(camera.get("targetY")) - float(ground_y)}
-    return camera_fingerprint(raw)
+    result = {key: float(raw[key]) for key in ("x", "y", "z", "targetX", "targetY", "targetZ")}
+    if not all(math.isfinite(value) for value in result.values()):
+        raise ValueError("Non-finite ground-relative camera coordinate.")
+    return result
+
+
+def relative_camera_coordinates_match(first, second, tolerance=.001):
+    return all(abs(float(first[key]) - float(second[key])) <= tolerance
+               for key in ("x", "y", "z", "targetX", "targetY", "targetZ"))
 
 
 import sys
@@ -210,11 +218,12 @@ elif capture_scope == "island-coast-closeup-24":
                 if (abs(before_clearance - .55) > .01 or abs(after_clearance - .55) > .01 or
                     abs(before_target_height - after_target_height) > .001):
                     raise SystemExit("The two close-up cameras must retain 55 cm ground clearance and the same view direction.")
-                relative_live_before = relative_camera_fingerprint(before.get("cameraReadback") or {}, before_ground)
-                relative_live_after = relative_camera_fingerprint(after.get("cameraReadback") or {}, after_ground)
-                relative_plan_before = relative_camera_fingerprint(before_camera, before_ground)
-                relative_plan_after = relative_camera_fingerprint(after_camera, after_ground)
-                if (relative_live_before != relative_live_after or relative_plan_before != relative_plan_after or
+                relative_live_before = relative_camera_coordinates(before.get("cameraReadback") or {}, before_ground)
+                relative_live_after = relative_camera_coordinates(after.get("cameraReadback") or {}, after_ground)
+                relative_plan_before = relative_camera_coordinates(before_camera, before_ground)
+                relative_plan_after = relative_camera_coordinates(after_camera, after_ground)
+                if (not relative_camera_coordinates_match(relative_live_before, relative_live_after) or
+                    not relative_camera_coordinates_match(relative_plan_before, relative_plan_after) or
                     before.get("cameraFingerprint") != camera_fingerprint(before.get("cameraReadback") or {}) or
                     after.get("cameraFingerprint") != camera_fingerprint(after.get("cameraReadback") or {}) or
                     before.get("plannedCameraFingerprint") != camera_fingerprint(before_camera) or
@@ -290,11 +299,12 @@ elif capture_scope == "single-surf-macro":
         raise SystemExit("Both surf cameras must remain 55 cm above their own rendered beach surface.")
     if abs((float(before_camera.get("targetY")) - before_ground) - (float(after_camera.get("targetY")) - after_ground)) > .001:
         raise SystemExit("The 0.6.404 and 0.6.410 surf cameras do not preserve the same viewing direction.")
-    before_live_relative = relative_camera_fingerprint(before.get("cameraReadback") or {}, before_ground)
-    after_live_relative = relative_camera_fingerprint(after.get("cameraReadback") or {}, after_ground)
-    before_plan_relative = relative_camera_fingerprint(before_camera, before_ground)
-    after_plan_relative = relative_camera_fingerprint(after_camera, after_ground)
-    if (before_live_relative != after_live_relative or before_plan_relative != after_plan_relative or
+    before_live_relative = relative_camera_coordinates(before.get("cameraReadback") or {}, before_ground)
+    after_live_relative = relative_camera_coordinates(after.get("cameraReadback") or {}, after_ground)
+    before_plan_relative = relative_camera_coordinates(before_camera, before_ground)
+    after_plan_relative = relative_camera_coordinates(after_camera, after_ground)
+    if (not relative_camera_coordinates_match(before_live_relative, after_live_relative) or
+        not relative_camera_coordinates_match(before_plan_relative, after_plan_relative) or
         before.get("cameraFingerprint") != camera_fingerprint(before.get("cameraReadback") or {}) or
         after.get("cameraFingerprint") != camera_fingerprint(after.get("cameraReadback") or {}) or
         before.get("plannedCameraFingerprint") != camera_fingerprint(before_camera) or
