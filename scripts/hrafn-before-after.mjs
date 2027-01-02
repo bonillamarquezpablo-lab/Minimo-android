@@ -264,6 +264,30 @@ async function captureZoneFrame(page, shot, phase, label) {
       }
       coastalStatePrepared={...coastalStatePrepared,settleRetries:beachAttempts};
     }
+    // The first setWaterState runs before the inspected beach/foam meshes are fully prepared.
+    // Re-apply the frozen wave phase after beach preparation, then drain the existing sliced
+    // shoreline update so the still frame contains the actual breaking crest, not stale/empty foam.
+    let shorelineFoamDiagnostics=null;
+    if(captureScope==='single-surf-macro'&&requireCoastalIntegration){
+      if(typeof api.advanceWaterWork!=='function'||typeof api.getSheetOpacityDepthDiagnostics!=='function'){
+        throw new Error('La captura de rompiente requiere el bombeo de trabajo costero y sus diagnósticos.');
+      }
+      api.setWaterState({time:selectedWaterTime,tide,freeze:true});
+      const foamDeadline=Date.now()+45000;
+      let foamAttempts=0;
+      shorelineFoamDiagnostics=api.getSheetOpacityDepthDiagnostics();
+      while(shorelineFoamDiagnostics?.updatePending===true&&Date.now()<foamDeadline&&foamAttempts<256){
+        shorelineFoamDiagnostics=api.advanceWaterWork();
+        foamAttempts++;
+      }
+      if(shorelineFoamDiagnostics?.workComplete!==true||Number(shorelineFoamDiagnostics?.totalColumns)<1){
+        throw new Error('La malla de espuma no terminó de actualizarse en la fase congelada: '+JSON.stringify({foamAttempts,shorelineFoamDiagnostics}));
+      }
+      if(Number(shorelineFoamDiagnostics?.nonZeroAlphaVertices)<1||Number(shorelineFoamDiagnostics?.maxEffectiveAlpha)<=.01){
+        throw new Error('La fase elegida no produce espuma visible en la zona de rompiente; se rechaza la captura vacía: '+JSON.stringify(shorelineFoamDiagnostics));
+      }
+      coastalStatePrepared={...coastalStatePrepared,shorelineFoamDiagnostics:{...shorelineFoamDiagnostics,foamPumpCalls:foamAttempts}};
+    }
     const readActiveRenderCamera=()=>{
       if(typeof api.getCaptureCameraReadback!=='function'){
         throw new Error('El juego no expone getCaptureCameraReadback(); no se aceptará una cámara global ambigua.');
@@ -581,7 +605,7 @@ async function buildComparisonShots(page) {
   const macro55Mode=captureScope==='island-coast-closeup-24'||captureScope==='single-surf-macro';
   const viewProfiles=[
     // Close, raised views: sand must fill enough of the frame to judge the material, not appear as a distant strip.
-    {id:'surf-foam',label:'Espuma y rompiente',cameraHeight:4.2,targetHeight:.08,cameraOffsetMeters:7.5,targetOffsetMeters:-.6,closeupCameraOffsetMeters:-3.2,closeupTargetOffsetMeters:0.6,closeupCameraHeight:1.05,macroLandwardOffsetMeters:3.1,macroTargetOffsetMeters:0},
+    {id:'surf-foam',label:'Espuma y rompiente',cameraHeight:4.2,targetHeight:.08,cameraOffsetMeters:7.5,targetOffsetMeters:-.6,closeupCameraOffsetMeters:-3.2,closeupTargetOffsetMeters:0.6,closeupCameraHeight:1.05,macroLandwardOffsetMeters:3.1,macroTargetOffsetMeters:0,macroLookTargetHeightOffsetMeters:.35},
     {id:'wet-dry-transition',label:'Arena húmeda y seca',cameraHeight:7.5,targetHeight:.08,cameraOffsetMeters:6.0,targetOffsetMeters:-5.0,closeupCameraOffsetMeters:-2.8,closeupTargetOffsetMeters:0.15,closeupCameraHeight:1.0,macroLandwardOffsetMeters:2.8,macroTargetOffsetMeters:0}
   ];
   const selectedIslandNumber=Number.parseInt(process.env.HRAFN_CAPTURE_ISLAND_INDEX||'1',10);
@@ -653,7 +677,7 @@ async function buildComparisonShots(page) {
           return api.resolveCoastalCameraAnchor({islandIndex,angle,time:waterTime,landwardOffsetMeters,targetOffsetMeters,eyeHeightMeters:.55});
         },{islandIndex,angle,landwardOffsetMeters:profile.macroLandwardOffsetMeters,targetOffsetMeters:profile.macroTargetOffsetMeters,waterTime:macroWaterTime}):null;
         const target=macroAnchor
-          ?{x:macroAnchor.camera.targetX,y:macroAnchor.camera.targetY,z:macroAnchor.camera.targetZ}
+          ?{x:macroAnchor.camera.targetX,y:macroAnchor.camera.targetY+Number(profile.macroLookTargetHeightOffsetMeters||0),z:macroAnchor.camera.targetZ}
           :{x:island.x+radialX*targetRadialDistance,y:profile.targetHeight,z:island.z+radialZ*targetRadialDistance};
         const camera=macroAnchor?{...macroAnchor.camera}:{x:island.x+radialX*cameraRadialDistance,
           y:closeupMode?profile.closeupCameraHeight:profile.cameraHeight,z:island.z+radialZ*cameraRadialDistance,
