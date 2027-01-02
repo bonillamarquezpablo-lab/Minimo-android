@@ -45,6 +45,7 @@ on:
       - 'scripts/nordic/atmosphere-system.js'
       - 'scripts/nordic/coastal-interaction.js'
       - 'scripts/test_coastal_interaction.cjs'
+      - 'scripts/test_coastal_geometry.cjs'
       - 'scripts/test_water_shore.cjs'
       - 'scripts/test_coastal_reference_contract.cjs'
       - 'scripts/test_coastal_structure_grounding_contract.cjs'
