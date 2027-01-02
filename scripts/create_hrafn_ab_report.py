@@ -495,14 +495,45 @@ def validate_camera_pair(before, after, label):
     fields = ("x", "y", "z", "targetX", "targetY", "targetZ")
     first = before.get("camera") or {}
     second = after.get("camera") or {}
-    for field in fields:
-        try:
-            a = float(first[field])
-            b = float(second[field])
-        except (KeyError, TypeError, ValueError):
-            raise SystemExit("Missing camera coordinate " + field + ": " + label)
-        if abs(a - b) > 0.001:
-            raise SystemExit("Camera mismatch on " + field + ": " + label)
+    relative_mode = (before.get("cameraMatching") == "ground-relative-translation-preserving-view-direction" and
+                     after.get("cameraMatching") == before.get("cameraMatching"))
+    if relative_mode:
+        before_ground = float(before.get("cameraGroundY", float("nan")))
+        after_ground = float(after.get("cameraGroundY", float("nan")))
+        vertical_offset = before_ground - after_ground
+        for field in fields:
+            try:
+                a = float(first[field])
+                b = float(second[field])
+            except (KeyError, TypeError, ValueError):
+                raise SystemExit("Missing camera coordinate " + field + ": " + label)
+            expected_offset = vertical_offset if field in ("y", "targetY") else 0.0
+            if abs((a - b) - expected_offset) > 0.001:
+                raise SystemExit("Ground-relative camera mismatch on " + field + ": " + label)
+        before_clearance = float(first.get("y", float("nan"))) - before_ground
+        after_clearance = float(second.get("y", float("nan"))) - after_ground
+        before_target_height = float(first.get("targetY", float("nan"))) - before_ground
+        after_target_height = float(second.get("targetY", float("nan"))) - after_ground
+        if (abs(before_clearance - .55) > .01 or abs(after_clearance - .55) > .01 or
+            abs(before_target_height - after_target_height) > .001):
+            raise SystemExit("Ground-relative camera height or viewing direction mismatch: " + label)
+        if (relative_camera_fingerprint(before.get("cameraReadback") or {}, before_ground) !=
+            relative_camera_fingerprint(after.get("cameraReadback") or {}, after_ground) or
+            relative_camera_fingerprint(first, before_ground) != relative_camera_fingerprint(second, after_ground) or
+            before.get("cameraFingerprint") != camera_fingerprint(before.get("cameraReadback") or {}) or
+            after.get("cameraFingerprint") != camera_fingerprint(after.get("cameraReadback") or {}) or
+            before.get("plannedCameraFingerprint") != camera_fingerprint(first) or
+            after.get("plannedCameraFingerprint") != camera_fingerprint(second)):
+            raise SystemExit("Ground-relative camera fingerprint mismatch: " + label)
+    else:
+        for field in fields:
+            try:
+                a = float(first[field])
+                b = float(second[field])
+            except (KeyError, TypeError, ValueError):
+                raise SystemExit("Missing camera coordinate " + field + ": " + label)
+            if abs(a - b) > 0.001:
+                raise SystemExit("Camera mismatch on " + field + ": " + label)
     if before.get("tide") != after.get("tide") or before.get("hour") != after.get("hour"):
         raise SystemExit("Clock/tide mismatch: " + label)
     if abs(float(before.get("waterTime", before.get("hour", -999))) - float(after.get("waterTime", after.get("hour", -999)))) > 0.01:
