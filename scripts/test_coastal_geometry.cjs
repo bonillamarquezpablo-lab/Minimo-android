@@ -187,5 +187,5 @@ assert.ok(html.includes('let lo=island.r*.70,hi=island.r*1.085,loDelta=sample(lo
           html.includes('if(dx*dx+dz*dz>limit*limit)continue;'),
   'The shoreline solve must bracket inside the beach transition and include the exact outer terrain boundary.');
 assert.ok(html.includes('return Number.isFinite(recovered)?recovered:center;'), 'An animated solver failure must hold the previous measured shoreline instead of injecting a fixed-radius jump.');
-assert.ok(html.includes('foamVisibility=Math.max(Math.min(.94,foamStrength/.16),.22,foamBreakStrength*.82)'), 'Foam must remain readable during weak crest/backwash phases.');
+assert.ok(html.includes('foamVisibility=Math.max(Math.min(.96,foamStrength/.14),.52,foamBreakStrength*.92)'), 'Foam must remain readable during weak crest/backwash phases.');
 assert.ok(html.includes('emissiveColor=new B.Color3(.12,.15,.16)'), 'White foam must remain legible at night.');
